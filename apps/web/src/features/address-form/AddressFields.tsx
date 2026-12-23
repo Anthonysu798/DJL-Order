@@ -23,7 +23,7 @@ export function AddressFields({ form, disabled = false }: { readonly form: Addre
           value={draft.city} onChange={(e) => set({ city: e.target.value })} error={err("city")} />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="address-province" className="text-sm font-medium text-ink">{t("checkout.address.province")}</label>
-          <select id="address-province" name="province" autoComplete="address-level1" disabled={disabled} className={`min-h-11 ${control}`}
+          <select id="address-province" name="province" autoComplete="address-level1" disabled={disabled} className={`min-h-12 ${control}`}
             value={draft.province} onChange={(e) => set({ province: e.target.value as AddressProvince })}>
             {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>

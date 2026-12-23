@@ -11,7 +11,7 @@ import { StepFrame } from "../StepFrame.tsx";
 import { useStepDraft } from "../useStepDraft.ts";
 import type { StepProps } from "./stepProps.ts";
 
-const selectCls = "min-h-11 rounded-sm border border-line bg-surface px-3 text-[15px] text-ink hover:border-line-strong";
+const selectCls = "min-h-12 rounded-sm border border-line bg-surface px-3 text-[15px] text-ink hover:border-line-strong";
 type Province = (typeof ProvinceWire.options)[number];
 
 export function StoreForm({ status, busy, error, notices, post, onBack }: StepProps) {

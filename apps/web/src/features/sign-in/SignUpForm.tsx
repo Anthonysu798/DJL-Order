@@ -18,7 +18,7 @@ export function SignUpForm({ showDevMailbox }: { readonly showDevMailbox: boolea
         <Field label={t("auth.signUp.firstName")} autoComplete="given-name" autoFocus maxLength={60} value={first} onChange={(e) => setFirst(e.target.value)} />
         <Field label={t("auth.signUp.lastName")} autoComplete="family-name" maxLength={60} value={last} onChange={(e) => setLast(e.target.value)} />
       </div>
-      <Button type="submit" variant="primary" size="lg" disabled={!ok}>{t("auth.signUp.continue")}</Button>
+      <Button type="submit" variant="primary" shape="key" className="min-h-12" disabled={!ok}>{t("auth.signUp.continue")}</Button>
     </form>
   );
 }

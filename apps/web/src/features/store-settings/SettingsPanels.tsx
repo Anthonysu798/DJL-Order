@@ -7,7 +7,7 @@ import { CuisinePicker } from "./CuisinePicker.tsx";
 import type { SettingsForm } from "./settingsForm.ts";
 
 const ACCEPT_STEPS = [60, 120, 180, 240, 300, 420, 600] as const;
-const selectCls = "min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong disabled:opacity-60";
+const selectCls = "min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong disabled:opacity-60";
 
 interface EditableProps {
   readonly form: SettingsForm;

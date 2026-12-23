@@ -13,7 +13,7 @@ import { centsToInput, parsePriceToCents } from "../price-input/index.ts";
 export type EditorTarget = { readonly kind: "existing"; readonly item: MenuItemWire } | { readonly kind: "new"; readonly categoryKey: string };
 type Form = Omit<MenuItemWire, "stable_key" | "sort">;
 
-const selectCls = "min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong";
+const selectCls = "min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong";
 
 function initialForm(target: EditorTarget): Form {
   if (target.kind === "existing") {

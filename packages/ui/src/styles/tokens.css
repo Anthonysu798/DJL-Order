@@ -1,13 +1,13 @@
 /* Colour, depth and shape values ("Service light", docs/DESIGN.md). Every value below is checked for contrast by
    packages/testing/test/designTokens.test.ts. Components use the names in styles.css, never these numbers. */
 
-:root {
+:root, .m-day {
   color-scheme: light;
   --m-bg: #eff0f3; --m-rail: #ffffff; --m-surface: #ffffff; --m-sunken: #f3f4f6; --m-raised: #ffffff; --m-paper: #fff4e8;
   --m-ink: #15161b; --m-ink-muted: #42454f; --m-ink-subtle: #595d68;
   --m-line: #e2e4e9; --m-line-strong: #c3c7cf; --m-field: #858a95;
   --m-accent: #b83805; --m-accent-hover: #962c02; --m-accent-wash: #f0f1f4; --m-on-accent: #ffffff;
-  --m-attention: #e39a12;
+  --m-attention: #e39a12; --m-button: #c2410c; --m-button-hover: #a93708;
   --m-success: #0c6e40; --m-success-wash: #dff5e8; --m-warning: #7a4a00; --m-warning-wash: #ffefcc;
   --m-danger: #b5122f; --m-danger-wash: #ffe6ea; --m-info: #42454f; --m-info-wash: #f3f4f6;
   --m-focus: #15161b;
@@ -15,13 +15,12 @@
   --m-series-1: #e8500f; --m-series-2: #1668c9; --m-series-3: #e0a21a;
   --m-on-series-1: #1d0b02; --m-on-series-2: #ffffff; --m-on-series-3: #1d0b02;
   --m-series-muted: #d9dce2; --m-grid: #eceef1; --m-axis: #c3c7cf;
-  --m-hatch: rgb(21 22 27 / 0.13); --m-glass: rgb(255 255 255 / 0.72); --m-edge: rgb(255 255 255 / 0.9);
+  --m-hatch: rgb(21 22 27 / 0.13); --m-glass: rgb(255 255 255 / 0.92); --m-edge: rgb(255 255 255 / 0.9);
   --m-shadow-card: 0 1px 2px rgb(21 22 27 / 0.05), 0 12px 32px -20px rgb(21 22 27 / 0.22);
   --m-shadow-lift: 0 2px 4px rgb(21 22 27 / 0.06), 0 24px 48px -20px rgb(21 22 27 / 0.3);
   --m-shadow-pop: 0 24px 64px -20px rgb(21 22 27 / 0.42), 0 2px 6px rgb(21 22 27 / 0.1);
   /* Gradients. Ember carries the one main action or panel, red a mistake, green a success. Text on ember is dark. */
   --g-ember: linear-gradient(168deg, #ffb45a 0%, #ff8136 46%, #ff6030 100%);
-  --g-ember-hot: linear-gradient(168deg, #ffc373 0%, #ff9147 46%, #ff6f41 100%);
   --g-red: linear-gradient(135deg, #e0244b 0%, #c0123a 48%, #8d0f3d 100%);
   --g-green: linear-gradient(135deg, #0d7d49 0%, #0a6b45 50%, #07504a 100%);
   --g-night: linear-gradient(160deg, #22252d 0%, #131419 58%);
@@ -44,7 +43,7 @@
     --m-series-1: #f56a2c; --m-series-2: #3d8fe0; --m-series-3: #c9921f;
     --m-on-series-1: #1d0b02; --m-on-series-2: #061423; --m-on-series-3: #1d0b02;
     --m-series-muted: #343841; --m-grid: #20232a; --m-axis: #434751;
-    --m-hatch: rgb(255 255 255 / 0.13); --m-glass: rgb(20 22 26 / 0.74); --m-edge: rgb(255 255 255 / 0.07);
+    --m-hatch: rgb(255 255 255 / 0.13); --m-glass: rgb(20 22 26 / 0.92); --m-edge: rgb(255 255 255 / 0.07);
     --m-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -24px rgb(0 0 0 / 0.8);
     --m-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.4), 0 28px 56px -24px rgb(0 0 0 / 0.95);
     --m-shadow-pop: 0 28px 72px -20px rgb(0 0 0 / 0.9), 0 2px 6px rgb(0 0 0 / 0.5);
@@ -64,7 +63,7 @@
     --m-series-1: #f56a2c; --m-series-2: #3d8fe0; --m-series-3: #c9921f;
     --m-on-series-1: #1d0b02; --m-on-series-2: #061423; --m-on-series-3: #1d0b02;
     --m-series-muted: #343841; --m-grid: #20232a; --m-axis: #434751;
-    --m-hatch: rgb(255 255 255 / 0.13); --m-glass: rgb(20 22 26 / 0.74); --m-edge: rgb(255 255 255 / 0.07);
+    --m-hatch: rgb(255 255 255 / 0.13); --m-glass: rgb(20 22 26 / 0.92); --m-edge: rgb(255 255 255 / 0.07);
     --m-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -24px rgb(0 0 0 / 0.8);
     --m-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.4), 0 28px 56px -24px rgb(0 0 0 / 0.95);
     --m-shadow-pop: 0 28px 72px -20px rgb(0 0 0 / 0.9), 0 2px 6px rgb(0 0 0 / 0.5);

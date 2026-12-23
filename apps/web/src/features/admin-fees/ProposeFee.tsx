@@ -10,7 +10,7 @@ import { apiCall } from "../api/index.ts";
 import { readFeeForm, today, type FeeForm, type FeeProblem } from "./feeForm.ts";
 
 const PAYERS = ["CUSTOMER", "MERCHANT", "NONE"] as const satisfies readonly FeePayer[];
-const SELECT = "min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink";
+const SELECT = "min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink";
 
 export function ProposeFee({ onClose, onChanged }: { readonly onClose: () => void; readonly onChanged: (f: FeePolicies) => void }) {
   const t = useT();

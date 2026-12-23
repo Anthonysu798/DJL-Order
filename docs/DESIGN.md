@@ -49,7 +49,7 @@ spacing:
   gutter-tablet: "24px"
   gutter-desktop: "32px"
 components:
-  button-primary: { backgroundColor: "#FF8136", textColor: "#1D0B02", rounded: "{rounded.full}", padding: "0 20px", height: "44px", typography: "{typography.body}" }
+  button-primary: { backgroundColor: "#C2410C", textColor: "#FFFFFF", rounded: "{rounded.full}", padding: "0 20px", height: "44px", typography: "{typography.body}" }
   button-secondary: { backgroundColor: "{colors.surface}", textColor: "{colors.ink}", rounded: "{rounded.full}", padding: "0 20px", height: "44px" }
   button-danger: { backgroundColor: "#C0123A", textColor: "#FFFFFF", rounded: "{rounded.full}", padding: "0 20px", height: "44px" }
   input: { backgroundColor: "{colors.surface}", textColor: "{colors.ink}", rounded: "{rounded.sm}", padding: "0 14px", height: "44px" }
@@ -75,7 +75,8 @@ Code: tokens in `packages/ui/src/styles/tokens.css`, surfaces, motion and messag
 ## Colors
 
 - **Sky** (`m-sky`): three soft lights, fixed behind the page. The dashboard takes them from the restaurant's own clock (`daypart.ts`: morning, midday, evening, night). Customer pages keep midday.
-- **Ember** (`--g-ember`): the main panel, the main button and progress already made. Text on it is always dark.
+- **Ember** (`--g-ember`): the main panel and progress already made. Text on it is always dark.
+- **Main button** (`--m-button`): one solid burnt orange with white text, a lit upper edge, a darker lower one and a short shadow. No gradient, no glow.
 - **Ink**: a filled ink pill marks the page you are on and the choice you made. This keeps ember free for the thing to do next.
 - **Red** (`--g-red`) is a mistake or something that cannot be undone. **Green** (`--g-green`) is a success. Both carry white text and are never decoration.
 - **Text**: ink, ink-muted, ink-subtle. All reach 4.5:1 on every surface.
@@ -118,7 +119,9 @@ Breakpoints 600, 1024 and 1280px. Everything sits on a 4px grid. Cards are 16px 
 - **Order ticket**: light runs round its edge until somebody answers it.
 - **Progress** (`RouteStrip`): filled bars behind, hatched ahead, red where an order ended early.
 - **Figures** (`RollingNumber`, `StatTile`): digits roll to the new value. Screen readers get the number once.
-- **Buttons**: 36 (44 on touch) / 44 / 56px.
+- **Buttons**: 36 (44 on touch) / 44 / 56px. `shape="key"` has the corners of a field and goes down when pressed, for forms where the two stand together.
+- **Lists** are real `<select>` elements with a styled list (`styles/select.css`). A browser that cannot style the list shows its own.
+- **Sign-in** is one light page for everyone (`m-day`), whatever the theme of the dashboard, beside a photo of a real kitchen (`docs/PHOTOS.md`).
 - **Icons**: Hugeicons free, stroke-rounded, through `Icon` (18px, stroke 1.6). Add glyphs to `icons.ts` under the name of their job.
 
 ## Motion

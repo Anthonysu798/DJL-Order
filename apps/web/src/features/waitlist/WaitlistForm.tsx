@@ -61,7 +61,7 @@ export function WaitlistForm({ kind, city: first }: { readonly kind: WaitlistKin
           <label htmlFor="waitlist-province" className="text-sm font-medium text-ink">{t("checkout.address.province")}</label>
           <select id="waitlist-province" autoComplete="address-level1" required value={province} onChange={(e) => setProvince(PROVINCES.find((p) => p === e.target.value) ?? "")}
             aria-invalid={problem === "province"} aria-describedby={problem === "province" ? "waitlist-province-error" : undefined}
-            className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong">
+            className="min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong">
             <option value="">–</option>
             {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>

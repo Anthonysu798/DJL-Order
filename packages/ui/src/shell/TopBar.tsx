@@ -16,8 +16,8 @@ export interface TopBarProps {
 export function TopBar({ title, subtitle, scope, status, actions, actionsBeside = false }: TopBarProps) {
   return (
     <>
-      <header className="relative z-20 px-4 pt-3 sm:sticky sm:top-0 sm:pr-6 sm:pl-3">
-        <div className="m-card m-glass mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1.5 sm:rounded-full">
+      <header className="m-bar relative z-20 px-4 pt-3 sm:sticky sm:top-0 sm:pr-6 sm:pl-3">
+        <div className="m-card m-glass mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-3 gap-y-1 p-1.5 sm:rounded-full">
           {scope ? <div className="flex min-w-0 items-center gap-2">{scope}</div> : null}
           {status ? <div className="flex min-w-0 items-center gap-3">{status}</div> : null}
           <div className="hidden flex-1 sm:block" />

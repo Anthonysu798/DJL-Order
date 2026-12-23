@@ -6,6 +6,7 @@
 @import "./styles/motion.css";
 @import "./styles/messages.css";
 @import "./styles/figures.css";
+@import "./styles/select.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 

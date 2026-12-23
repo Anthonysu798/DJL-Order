@@ -39,8 +39,13 @@
   .m-torn { padding-bottom: 32px; border-radius: 22px 22px 0 0; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%; }
   @media print { .m-paper, .m-card { background: none; box-shadow: none; } .m-torn { mask: none; } }
 
-  .m-glass { background: var(--m-glass); backdrop-filter: blur(18px) saturate(1.5); }
+  .m-glass { background: var(--m-glass); backdrop-filter: blur(20px); }
   @media (prefers-reduced-transparency: reduce) { .m-glass { background: var(--m-surface); backdrop-filter: none; } }
+
+  /* What scrolls under the bar softens before it reaches the top edge, so no half-cut words show above it. */
+  @media (width >= 600px) {
+    .m-bar::before { content: ""; position: absolute; inset: 0 0 -8px; z-index: -1; pointer-events: none; backdrop-filter: blur(14px); mask-image: linear-gradient(#000 45%, transparent); }
+  }
 
   .m-red { background: var(--g-red); color: #ffffff; }
   .m-green { background: var(--g-green); color: #ffffff; }
@@ -55,11 +60,18 @@
   &::after { content: ""; min-width: 16px; flex: 1 1 16px; border-bottom: 2px dotted color-mix(in srgb, var(--m-ink) 26%, transparent); }
 }
 
-/* The one main action, and progress already made: ember, with a lit upper edge. */
+/* The one main action: one solid colour, a lit upper edge, a darker lower one and a short shadow, like a real key. */
 @layer components {
-  .m-heat { background: var(--g-ember); color: var(--m-on-ember); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(120 30 0 / 0.2), 0 10px 24px -12px rgb(255 96 48 / 0.75); }
-  @media (hover: hover) { .m-heat:hover { background: var(--g-ember-hot); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(120 30 0 / 0.2), 0 14px 30px -12px rgb(255 96 48 / 0.95); } }
-  .m-ember .m-heat { background: #1d0b02; color: #ffe9d6; box-shadow: none; }
+  .m-heat { background: var(--m-button); color: #ffffff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 1px 2px rgb(0 0 0 / 0.24); }
+  @media (hover: hover) { .m-heat:hover { background: var(--m-button-hover); } }
+  .m-heat:active { box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.36); }
+  .m-key { transition: background-color 120ms linear, border-color 120ms linear, color 120ms linear, box-shadow 80ms linear; }
+  .m-key:not(.m-heat) { box-shadow: 0 1px 2px rgb(0 0 0 / 0.07); }
+  .m-key:active { transform: translateY(1px); }
+  .m-key:not(.m-heat):active { box-shadow: none; }
+
+  /* Progress already made. */
+  .m-ember .m-heat { background: #1d0b02; color: #ffe9d6; }
   .m-heat-x { background: linear-gradient(90deg, #ffb45a, #ff6030); }
   .m-ember .m-heat-x { background: #1d0b02; }
 }
