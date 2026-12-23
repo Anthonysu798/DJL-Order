@@ -29,3 +29,6 @@ export const useT = (): Translate<AgentMessageKey> => useAgentI18n().t;
 export const useLocale = (): Locale => useAgentI18n().locale;
 export { DEFAULT_LOCALE, htmlLang, isLocale, LOCALES, negotiateLocale, type Locale } from "../locale/index.ts";
 export { formatCents, formatClock, formatCount, formatDay, formatElapsed, formatList, formatPercent } from "../format/index.ts";
+
+/** A store's cuisine tag we have a name for (`agent.cuisine.*`); imported menus may bring others. */
+export const isCuisine = (tag: string): tag is keyof AgentCatalog["agent"]["cuisine"] => Object.hasOwn(AGENT_CATALOGS[DEFAULT_LOCALE].agent.cuisine, tag);

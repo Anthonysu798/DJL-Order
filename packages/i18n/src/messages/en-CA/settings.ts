@@ -1,4 +1,6 @@
 // Store settings (specs/08 §7).
+import { cuisineTag } from "./cuisines.ts";
+
 export const settings = {
   title: "Settings",
   profile: { title: "Store profile", hint: "What customers and AI assistants see about your store.", name: "Store name", description: "Short description",
@@ -18,10 +20,5 @@ export const settings = {
   save: "Save changes", saved: "Settings saved", unsaved: "Unsaved changes", discard: "Undo changes",
   errors: { conflict: "Someone else changed these settings. We loaded the latest. Please check and save again.", unsafe: "Remove links, contact details or instructions from the text.",
     invalid: "Check the highlighted fields." },
-  cuisineTag: {
-    bubble_tea: "Bubble tea", cafe: "Café", bakery: "Bakery", chinese: "Chinese", cantonese: "Cantonese", sichuan: "Sichuan", taiwanese: "Taiwanese",
-    japanese: "Japanese", sushi: "Sushi", ramen: "Ramen", korean: "Korean", vietnamese: "Vietnamese", thai: "Thai", indian: "Indian", filipino: "Filipino",
-    pizza: "Pizza", burgers: "Burgers", poutine: "Poutine", mexican: "Mexican", middle_eastern: "Middle Eastern", italian: "Italian", desserts: "Desserts",
-    vegetarian: "Vegetarian", breakfast: "Breakfast", noodles: "Noodles", dumplings: "Dumplings", hot_pot: "Hot pot", bbq: "BBQ", seafood: "Seafood", sandwiches: "Sandwiches",
-  },
+  cuisineTag,
 } as const;

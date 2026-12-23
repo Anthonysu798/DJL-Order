@@ -1,4 +1,6 @@
 // fr-CA (machine-drafted, flagged for review).
+import { cuisineTag } from "./cuisines.ts";
+
 export const settings = {
   title: "Paramètres",
   profile: { title: "Profil du restaurant", hint: "Ce que les clients et les assistants IA voient de votre restaurant.", name: "Nom du restaurant", description: "Brève description",
@@ -17,10 +19,5 @@ export const settings = {
   save: "Enregistrer", saved: "Paramètres enregistrés", unsaved: "Modifications non enregistrées", discard: "Annuler les modifications",
   errors: { conflict: "Quelqu'un d'autre a modifié ces paramètres. La dernière version est chargée. Vérifiez et enregistrez à nouveau.", unsafe: "Retirez les liens, coordonnées ou instructions du texte.",
     invalid: "Vérifiez les champs indiqués." },
-  cuisineTag: {
-    bubble_tea: "Thé aux perles", cafe: "Café", bakery: "Boulangerie", chinese: "Chinoise", cantonese: "Cantonaise", sichuan: "Sichuanaise", taiwanese: "Taïwanaise",
-    japanese: "Japonaise", sushi: "Sushi", ramen: "Ramen", korean: "Coréenne", vietnamese: "Vietnamienne", thai: "Thaïe", indian: "Indienne", filipino: "Philippine",
-    pizza: "Pizza", burgers: "Burgers", poutine: "Poutine", mexican: "Mexicaine", middle_eastern: "Moyen-orientale", italian: "Italienne", desserts: "Desserts",
-    vegetarian: "Végétarienne", breakfast: "Déjeuner", noodles: "Nouilles", dumplings: "Dumplings", hot_pot: "Fondue chinoise", bbq: "BBQ", seafood: "Fruits de mer", sandwiches: "Sandwichs",
-  },
+  cuisineTag,
 } as const;

@@ -1,77 +1,77 @@
-// order-tracker (06 §8) ← get_order_status, cancel_order. Route strip, ETA, a large high-contrast pickup code, what was
-// charged, Refresh, Cancel (asks first; only when can_cancel) and the support link (ui/open-link).
+// order-tracker (06 §8) ← get_order_status, cancel_order. What is happening, when, the code to show, and the route.
+// It re-reads the order by itself while the card is on screen, so "ready" shows without asking. Cancel asks first.
 import { formatCents, useLocale, useT } from "@maple/i18n/agent";
 import { useState } from "react";
-import { Button, ErrorState, Icon, Notice, RefreshIcon, SupportIcon } from "../../controls/index.ts";
-import { formatTime } from "../../format/index.ts";
-import type { HostBridge, ToolOutcome } from "../../host/index.ts";
+import { Button, ErrorState, Icon, IconButton, Notice, RefreshIcon } from "../../controls/index.ts";
+import { errorText, type HostBridge, type ToolOutcome } from "../../host/index.ts";
 import type { OrderStatus } from "../../payloads/index.ts";
+import { Alternatives, OrderFacts, storeZone } from "./OrderFacts.tsx";
 import { RouteStrip } from "./RouteStrip.tsx";
 import { useOrderActions } from "./useOrderActions.ts";
-import { errorText } from "../../host/index.ts";
 
-function OrderFacts({ order, timeZone }: { readonly order: OrderStatus; readonly timeZone: string | undefined }) {
+function Unpaid({ order, onAsk }: { readonly order: OrderStatus; readonly onAsk: () => void }) {
   const t = useT();
-  const locale = useLocale();
-  const etaKey = order.fulfillment === "PICKUP" ? "agent.quote.ready" : "agent.widget.arrivesAbout";
+  if (order.stage !== "AWAITING_PAYMENT" || !order.link_expired) return null;
   return (
     <>
-      <p className="w-row__name" role="status">{t(`agent.stage.${order.stage}`)}</p>
-      <RouteStrip order={order} />
-      {order.eta && <p className="w-muted w-tnum">{t(etaKey, { time: formatTime(order.eta, locale, timeZone) })}</p>}
-      {order.pickup_code && (
-        <div className="w-stack">
-          <span className="w-meta">{t("agent.widget.pickupCode")}</span>
-          <span className="w-code">{order.pickup_code}</span>
-        </div>
-      )}
-      {order.pickup_address && <p className="w-muted">{order.pickup_address}</p>}
-      <p className="w-muted">{order.items_summary}</p>
-      <div className="w-spread">
-        <span className="w-meta">{t(`agent.charged.${order.charged}`)}</span>
-        <span className="w-price">{formatCents(order.total_cents, locale)}</span>
-      </div>
+      <Notice tone="warning">{t("agent.widget.linkRanOut")}</Notice>
+      <Button variant="primary" block onClick={onAsk}>{t("agent.widget.newLink")}</Button>
     </>
   );
 }
 
-/** The restaurant's zone when the server sent one (a valid-looking IANA name), else the host's (M8 A10). */
-function storeZone(order: OrderStatus): string | undefined {
-  const z = order.store_timezone;
-  return typeof z === "string" && /^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){1,2}$/.test(z) ? z : undefined;
+function Payment({ order }: { readonly order: OrderStatus }) {
+  const t = useT();
+  const locale = useLocale();
+  return (
+    <div className="w-totals">
+      <span>{order.items_summary}</span>
+      <span className="w-num w-name">{formatCents(order.total_cents, locale)}</span>
+      <span className="w-small">{t(`agent.charged.${order.charged}`)}</span>
+    </div>
+  );
 }
 
 export function OrderTrackerView({ outcome, bridge, timeZone }: { readonly outcome: ToolOutcome; readonly bridge: HostBridge; readonly timeZone: string | undefined }) {
   const t = useT();
   const { view, busy, error, refresh, cancel } = useOrderActions(bridge, outcome);
   const [confirming, setConfirming] = useState(false);
-  const [linkFailed, setLinkFailed] = useState(false);
+  const [failed, setFailed] = useState(false);
   const { order } = view;
   if (!order) return view.cancel ? <div className="w-root"><Notice tone="info">{t(`agent.cancel.${view.cancel}`)}</Notice></div> : <ErrorState />;
 
+  const idle = busy === null && view.ref !== null;
+  const say = (text: string) => void bridge.sendMessage(text).then((ok) => setFailed(!ok));
   return (
     <section className="w-root" aria-labelledby="w-order-title">
-      <header className="w-head">
-        <h2 id="w-order-title" className="w-title">{order.store_name}</h2>
-        {order.short_code && <span className="w-meta w-tnum">{t("agent.widget.orderCode", { code: order.short_code })}</span>}
+      <header className="w-stack">
+        <div className="w-head">
+          <span className="w-small">{order.store_name}{order.short_code && ` · ${t("agent.widget.orderCode", { code: order.short_code })}`}</span>
+          <IconButton label={t("agent.widget.refresh")} edge aria-busy={busy === "refresh"} disabled={!idle} onClick={refresh}><Icon icon={RefreshIcon} /></IconButton>
+        </div>
+        <h2 id="w-order-title" className="w-title" aria-live="polite">{t(`agent.stage.${order.stage}`)}</h2>
       </header>
-      {order.test_order && <Notice tone="warning">{t("agent.widget.testOrder")}</Notice>}
+      {order.test_order && <Notice tone="info">{t("agent.widget.testOrder")}</Notice>}
       {view.cancel && <Notice tone="info">{t(`agent.cancel.${view.cancel}`)}</Notice>}
+      {order.no_courier && <Notice tone="warning">{t("agent.widget.noCourier")}</Notice>}
       <OrderFacts order={order} timeZone={storeZone(order) ?? timeZone} />
-      {(error || linkFailed) && <Notice tone="danger">{errorText(t, error)}</Notice>}
+      <Unpaid order={order} onAsk={() => say(t("agent.widget.newLinkMessage"))} />
+      {order.stage !== "AWAITING_PAYMENT" && <RouteStrip order={order} />}
+      <Alternatives order={order} onOpen={(slug) => say(t("agent.widget.showMenu", { slug }))} />
+      <Payment order={order} />
+      {(error || failed) && <Notice tone="danger">{errorText(t, error)}</Notice>}
       {confirming && order.can_cancel ? (
-        <div className="w-stack" role="group" aria-label={t("agent.widget.cancelConfirm")}>
-          <p className="w-row__name">{t("agent.widget.cancelConfirm")}</p>
-          <Button variant="danger" block busy={busy === "cancel"} onClick={() => { cancel(); setConfirming(false); }}>{t("agent.widget.cancelOrder")}</Button>
-          <Button variant="ghost" block onClick={() => setConfirming(false)}>{t("agent.widget.keepOrder")}</Button>
+        <div className="w-group-gap" role="group" aria-label={t("agent.widget.cancelConfirm")}>
+          <p className="w-name">{t("agent.widget.cancelConfirm")}</p>
+          <div className="w-actions">
+            <Button onClick={() => setConfirming(false)}>{t("agent.widget.keepOrder")}</Button>
+            <Button variant="danger" busy={busy === "cancel"} onClick={() => { cancel(); setConfirming(false); }}>{t("agent.widget.cancelOrder")}</Button>
+          </div>
         </div>
       ) : (
-        <div className="w-inline">
-          <Button busy={busy === "refresh"} disabled={busy !== null || !view.ref} onClick={refresh}><Icon icon={RefreshIcon} />{t("agent.widget.refresh")}</Button>
-          {order.can_cancel && <Button variant="danger" disabled={busy !== null || !view.ref} onClick={() => setConfirming(true)}>{t("agent.widget.cancelOrder")}</Button>}
-          <Button variant="ghost" onClick={() => void bridge.openLink(order.support_url).then((ok) => setLinkFailed(!ok))}>
-            <Icon icon={SupportIcon} />{t("agent.widget.support")}
-          </Button>
+        <div className="w-actions">
+          <Button onClick={() => void bridge.openLink(order.support_url).then((ok) => setFailed(!ok))}>{t("agent.widget.support")}</Button>
+          {order.can_cancel && <Button disabled={!idle} onClick={() => setConfirming(true)}>{t("agent.widget.cancelOrder")}</Button>}
         </div>
       )}
     </section>

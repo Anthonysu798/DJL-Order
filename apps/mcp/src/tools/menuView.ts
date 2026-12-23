@@ -69,7 +69,7 @@ export function compactMenu(menu: PublicMenuResponse, filter: MenuFilter, locale
       store_slug: s.slug, name: s.name, city: s.city, open_now: s.open_now, ordering: s.ordering, ...(s.opens_at ? { opens_at: s.opens_at } : {}), accepts_pickup: s.accepts_pickup,
       accepts_delivery: s.accepts_delivery, prep_time_minutes: s.prep_time_minutes,
     },
-    categories, ...(sort ? { ranked: ranked(placed, sort, locale) } : {}), truncated, allergen_note: getTranslator(locale)("agent.widget.allergenNote"),
+    categories, ...(sort ? { ranked: ranked(placed, sort, locale), ranked_by: sort } : {}), truncated, allergen_note: getTranslator(locale)("agent.widget.allergenNote"),
   };
 }
 

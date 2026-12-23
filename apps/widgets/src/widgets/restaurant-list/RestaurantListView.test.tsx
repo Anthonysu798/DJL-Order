@@ -13,10 +13,10 @@ describe("restaurant-list", () => {
     expect(screen.getByRole("heading", { name: "Near Toronto M5V" })).toBeTruthy();
     expect(screen.getByText("North Dumpling <b>House</b>")).toBeTruthy();
     expect(container.querySelector("b")).toBeNull();
-    expect(screen.getByText("Ready in 15 min")).toBeTruthy();
+    expect(screen.getByText("15 min")).toBeTruthy();
     expect(screen.getByText("$14.50")).toBeTruthy();
-    expect(screen.getByText("In-store prices")).toBeTruthy();
-    expect(screen.queryByText("UNKNOWN_BADGE")).toBeNull();
+    expect(screen.getByText(/In-store prices/)).toBeTruthy();
+    expect(screen.queryByText(/UNKNOWN_BADGE/)).toBeNull();
   });
 
   it("tapping a card asks for that store's menu as a user message, by slug", async () => {
@@ -41,6 +41,26 @@ describe("restaurant-list", () => {
   it("an unnamed area reads 'Near you', not 'Near '", () => {
     render(<RestaurantListView data={{ ...sampleSearch, location_label: "" }} bridge={fakeBridge()} />);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Near you");
+  });
+
+  it("EC-238: no match says so, then offers the open places nearby, by slug", async () => {
+    const bridge = fakeBridge();
+    render(<RestaurantListView data={{ ...sampleSearch, results: [], empty_reason: "NO_MATCH", nearby_open: sampleSearch.results.slice(0, 1) }} bridge={bridge} />);
+    expect(screen.getByText("No restaurants match that search.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Open near there now" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /Maple Noodle Bar/ }));
+    await waitFor(() => expect(bridge.messages).toEqual(["Show me the menu for maple-noodle-bar"]));
+  });
+
+  it("shows four places, and the rest on request", async () => {
+    const [first] = sampleSearch.results;
+    if (!first) throw new Error("sample has no results");
+    const results = Array.from({ length: 6 }, (_, i) => ({ ...first, store_slug: `place-${i}`, name: `Place ${i}`, badges: ["IN_STORE_PRICES"] }));
+    render(<RestaurantListView data={{ ...sampleSearch, results }} bridge={fakeBridge()} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.queryByText(/In-store prices/)).toBeNull(); // said once under the list, not on each row
+    await userEvent.click(screen.getByRole("button", { name: "Show 2 more" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(6);
   });
 
   it("explains an empty result", () => {

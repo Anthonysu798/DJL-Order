@@ -1,6 +1,6 @@
 // Connects a widget to its host over the MCP Apps bridge (ext-apps App + our quiet transport) and exposes the latest
 // tool result, the host's locale/theme and a HostBridge. Outside a host (file://) it stays on the skeleton.
-import { App, type McpUiHostContext } from "@modelcontextprotocol/ext-apps";
+import { App, applyHostFonts, applyHostStyleVariables, type McpUiHostContext } from "@modelcontextprotocol/ext-apps";
 import { negotiateLocale, type Locale } from "@maple/i18n/agent";
 import { useEffect, useState } from "react";
 import { createAppBridge, createDetachedBridge, type HostBridge } from "./bridge.ts";
@@ -26,6 +26,9 @@ function documentLocale(): string | undefined {
 
 function fromContext(ctx: McpUiHostContext | undefined, prev: HostSnapshot): HostSnapshot {
   if (!ctx) return prev;
+  // The card wears the chat's own colours, corners and font when the host sends them (theme/widget.css has the fallbacks).
+  if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+  if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
   return {
     ...prev,
     locale: ctx.locale ? negotiateLocale(ctx.locale) : prev.locale,

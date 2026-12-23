@@ -11,6 +11,8 @@ export interface MenuItemModel {
   readonly unavailableReason: "SOLD_OUT" | "NOT_SERVED_NOW" | null;
   readonly groupKeys: readonly string[];
   readonly maxQty: number;
+  readonly spice: number;
+  readonly popular: boolean;
   /** False when the item needs option choices we do not have (compact menu only). */
   readonly configurable: boolean;
 }
@@ -39,7 +41,7 @@ function fromFull(compact: CompactMenu, full: FullMenu): MenuModel {
       items: c.items.map((i) => ({
         key: i.stable_key, name: i.name, description: i.description_short ?? null, priceCents: i.price_cents,
         available: i.available, unavailableReason: i.unavailable_reason, groupKeys: i.group_keys,
-        maxQty: i.max_qty_per_order, configurable: true,
+        maxQty: i.max_qty_per_order, spice: i.spice_level ?? 0, popular: i.popular_rank !== undefined, configurable: true,
       })),
     })),
   };
@@ -55,7 +57,7 @@ function fromCompact(compact: CompactMenu): MenuModel {
       items: c.items.map((i) => ({
         key: i.item_key, name: i.name, description: i.short ?? null, priceCents: i.price_cents, available: i.available,
         unavailableReason: i.available ? null : c.served_now ? "SOLD_OUT" : "NOT_SERVED_NOW",
-        groupKeys: [], maxQty: 20, configurable: !i.has_required_options,
+        groupKeys: [], maxQty: 20, spice: 0, popular: i.popular === true, configurable: !i.has_required_options,
       })),
     })),
   };
@@ -75,6 +77,26 @@ export function filterMenu(model: MenuModel, categoryId: string | null, query: s
       items: q ? c.items.filter((i) => `${i.name} ${i.description ?? ""}`.toLocaleLowerCase().includes(q)) : c.items,
     }))
     .filter((c) => c.items.length > 0);
+}
+
+/** The first `limit` dishes, still under their sections, and how many are left out: a chat card stays short. */
+export function firstItems(categories: readonly MenuCategoryModel[], limit: number): { readonly shown: readonly MenuCategoryModel[]; readonly hidden: number } {
+  let left = limit;
+  const shown = categories.map((c) => {
+    const items = c.items.slice(0, Math.max(0, left));
+    left -= items.length;
+    return { ...c, items };
+  }).filter((c) => c.items.length > 0);
+  const count = (list: readonly MenuCategoryModel[]) => list.reduce((n, c) => n + c.items.length, 0);
+  return { shown, hidden: count(categories) - count(shown) };
+}
+
+/** The short list the assistant asked for (cheapest, dearest, most ordered), in the server's order. */
+export function rankedItems(model: MenuModel, compact: CompactMenu): readonly { readonly item: MenuItemModel; readonly category: string }[] {
+  return (compact.ranked ?? []).flatMap((r) => {
+    const item = findItem(model, r.item_key);
+    return item ? [{ item, category: r.category }] : [];
+  });
 }
 
 export function findItem(model: MenuModel, key: string): MenuItemModel | null {

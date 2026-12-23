@@ -1,6 +1,9 @@
 // zh-Hant (Traditional Chinese): machine-drafted, pending professional review (07 §8).
 // AI 助理管道（specs/06）。與 en-CA/agent.ts 鍵相同。
+import { cuisineTag } from "./cuisines.ts";
+
 export const agent = {
+  cuisine: cuisineTag,
   quote: {
     tax: "稅金",
     service: "服務費", delivery: "外送費", discount: "優惠", tip: "小費", total: "合計",
@@ -54,7 +57,7 @@ export const agent = {
   widget: {
     loading: "載入中", empty: "目前沒有內容", error: "發生錯誤，請重試。", retry: "重試",
     openNow: "營業中", closed: "休息中", readyIn: "{minutes} 分鐘可取餐", km: "{distance} 公里",
-    showMenu: "看看 {slug} 的菜單", add: "加入", added: "已加入", soldOut: "售完", notServedNow: "目前時段不供應",
+    showMenu: "看看 {slug} 的菜單", added: "已加入", soldOut: "售完", notServedNow: "目前時段不供應",
     required: "必選", chooseUpTo: "最多選 {count} 項", review: "查看購物車", items: "{count, plural, one {# 件} other {# 件}}",
     getTotal: "計算總價", checkout: "結帳 · {total}", stale: "購物車已變動，總價需要更新", remove: "移除{name}",
     increase: "{name}加一份", decrease: "{name}減一份", pickupCode: "取餐碼", refresh: "重新整理",
@@ -67,7 +70,14 @@ export const agent = {
     close: "關閉", quantity: "數量", addWithPrice: "加入 · {price}", noMatch: "沒有符合的品項。", allCategories: "全部",
     unavailable: "已無法供應", menuChanged: "部分品項加入購物車後，菜單有變動。",
     change: { PRICE_CHANGED: "價格已變動", UNAVAILABLE: "已無法供應", OPTION_UNAVAILABLE: "某個選項已無法選擇" },
-    linkExpired: "連結已失效，請重新索取。", arrivesAbout: "約 {time} 送達", orderCode: "訂單 {code}",
+    showMore: "{count, plural, other {再看 # 個}}", nearbyOpen: "附近現在營業的餐廳", opensAt: "{time} 開門", minutes: "{minutes} 分鐘", pickup: "自取",
+    ranked: { PRICE_LOW: "價格由低到高", PRICE_HIGH: "價格由高到低", POPULAR: "近 30 天最多人點" },
+    wholeMenu: "查看完整菜單", spice: "辣度 {level}/3", feeLater: "付款頁會在付款前顯示準確的外送費。",
+    paid: "我已付款", paidMessage: "我已付款，訂單現在怎麼樣了？", linkRanOut: "付款連結已失效，沒有扣款。",
+    newLink: "取得新連結", newLinkMessage: "付款連結失效了，請重新計算總價並給我新的連結。",
+    readyLabel: "大約可取餐時間", arrivesLabel: "大約送達時間", doorCode: "給外送員的驗證碼", carriedBy: "{name} 正在為您送餐",
+    noCourier: "目前沒有外送員。您可以在訂單頁改為自取，或取消並全額退款。",
+    orderCode: "訂單 {code}",
     orderProgress: "訂單進度", cancelConfirm: "確定要取消這張訂單嗎？", keepOrder: "保留訂單",
     stop: { sent: "已下單", preparing: "準備中", ready: "可取餐", pickedUp: "已取餐", onTheWay: "外送中", delivered: "已送達" },
   },

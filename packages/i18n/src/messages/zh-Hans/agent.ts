@@ -1,5 +1,8 @@
 // zh-Hans: AI 助手渠道（specs/06）。
+import { cuisineTag } from "./cuisines.ts";
+
 export const agent = {
+  cuisine: cuisineTag,
   quote: {
     tax: "税费",
     service: "服务费", delivery: "配送费", discount: "优惠", tip: "小费", total: "合计",
@@ -53,7 +56,7 @@ export const agent = {
   widget: {
     loading: "加载中", empty: "暂无内容", error: "出错了，请重试。", retry: "重试",
     openNow: "营业中", closed: "休息中", readyIn: "{minutes} 分钟可取", km: "{distance} 公里",
-    showMenu: "看看 {slug} 的菜单", add: "加入", added: "已加入", soldOut: "售罄", notServedNow: "当前时段不供应",
+    showMenu: "看看 {slug} 的菜单", added: "已加入", soldOut: "售罄", notServedNow: "当前时段不供应",
     required: "必选", chooseUpTo: "最多选 {count} 项", review: "查看购物车", items: "{count} 件",
     getTotal: "计算总价", checkout: "结账 · {total}", stale: "购物车已变动，总价需更新", remove: "删除{name}",
     increase: "{name}加一份", decrease: "{name}减一份", pickupCode: "取餐码", refresh: "刷新",
@@ -66,7 +69,14 @@ export const agent = {
     close: "关闭", quantity: "数量", addWithPrice: "加入 · {price}", noMatch: "没有匹配的菜品。", allCategories: "全部",
     unavailable: "已不可售", menuChanged: "部分菜品加入购物车后，菜单有变动。",
     change: { PRICE_CHANGED: "价格已变", UNAVAILABLE: "已不可售", OPTION_UNAVAILABLE: "某个选项已不可选" },
-    linkExpired: "链接已失效，请重新获取。", arrivesAbout: "约 {time} 送达", orderCode: "订单 {code}",
+    showMore: "{count, plural, other {再看 # 个}}", nearbyOpen: "附近现在营业的餐厅", opensAt: "{time} 开门", minutes: "{minutes} 分钟", pickup: "自取",
+    ranked: { PRICE_LOW: "价格从低到高", PRICE_HIGH: "价格从高到低", POPULAR: "近 30 天点得最多" },
+    wholeMenu: "查看完整菜单", spice: "辣度 {level}/3", feeLater: "付款页会在付款前显示准确的配送费。",
+    paid: "我已付款", paidMessage: "我已付款，订单现在怎么样了？", linkRanOut: "付款链接已失效，没有扣款。",
+    newLink: "获取新链接", newLinkMessage: "付款链接失效了，请重新算总价并给我新的链接。",
+    readyLabel: "大约可取时间", arrivesLabel: "大约送达时间", doorCode: "给送餐员的验证码", carriedBy: "{name} 正在为您送餐",
+    noCourier: "暂时没有送餐员。您可以在订单页改为自取，或取消并全额退款。",
+    orderCode: "订单 {code}",
     orderProgress: "订单进度", cancelConfirm: "确定取消这个订单吗？", keepOrder: "保留订单",
     stop: { sent: "已下单", preparing: "制作中", ready: "可取餐", pickedUp: "已取餐", onTheWay: "配送中", delivered: "已送达" },
   },

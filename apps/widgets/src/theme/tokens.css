@@ -7,12 +7,11 @@
   --m-ink: #15161b; --m-ink-muted: #42454f; --m-ink-subtle: #595d68;
   --m-line: #e2e4e9; --m-line-strong: #c3c7cf; --m-field: #858a95;
   --m-accent: #b83805; --m-accent-hover: #962c02; --m-accent-wash: #f0f1f4; --m-on-accent: #ffffff;
+  --m-button: #c2410c; --m-button-hover: #a93708;
   --m-success: #0c6e40; --m-attention: #e39a12; --m-warning: #7a4a00; --m-warning-wash: #ffefcc;
   --m-danger: #b5122f; --m-danger-wash: #ffe6ea; --m-focus: #15161b;
-  --font-sans: "Radio Canada Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Radio Canada Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
-  --radius-sm: 12px; --radius-md: 20px; --radius-lg: 26px;
-  --g-ember: linear-gradient(168deg, #ffb45a 0%, #ff8136 46%, #ff6030 100%); --m-on-ember: #1d0b02;
+  /* The reader's own chat font: both hosts ask cards not to bring one (06 §8). The host's value replaces this. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans TC", "Microsoft YaHei", sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

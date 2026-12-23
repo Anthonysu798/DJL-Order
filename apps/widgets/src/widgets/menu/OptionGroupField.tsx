@@ -24,7 +24,7 @@ function OptionRow({ group, option, selection, onChange }: Props & { readonly op
   if (group.max_qty_per_option > 1) {
     return (
       <div className={`w-option${option.available ? "" : " w-option--off"}`}>
-        <span className="w-option__name">{option.name}{status && <span className="w-meta w-tnum"> {status}</span>}</span>
+        <span className="w-option__name">{option.name}{status && <span className="w-small w-num"> {status}</span>}</span>
         <Stepper
           value={qty} min={0} max={full ? qty : group.max_qty_per_option}
           disabled={!option.available}
@@ -43,7 +43,7 @@ function OptionRow({ group, option, selection, onChange }: Props & { readonly op
         onChange={(e) => onChange(chooseOption(selection, group, option.stable_key, e.currentTarget.checked))}
       />
       <span className="w-option__name">{option.name}</span>
-      {status && <span className="w-meta w-tnum">{status}</span>}
+      {status && <span className="w-small w-num">{status}</span>}
     </label>
   );
 }
@@ -54,8 +54,8 @@ export function OptionGroupField({ group, selection, onChange, missing }: Props 
     <fieldset className="w-group">
       <legend>
         <span>{group.name}</span>
-        {group.min_select > 0 && <span className={missing ? "w-tag w-notice--warning" : "w-tag"}>{t("agent.widget.required")}</span>}
-        {group.max_select > 1 && <span className="w-meta">{t("agent.widget.chooseUpTo", { count: group.max_select })}</span>}
+        {group.min_select > 0 && <span className={missing ? "w-small w-need" : "w-small"}>{t("agent.widget.required")}</span>}
+        {group.max_select > 1 && <span className="w-small">{t("agent.widget.chooseUpTo", { count: group.max_select })}</span>}
       </legend>
       {group.options.map((option) => (
         <OptionRow key={option.stable_key} group={group} option={option} selection={selection} onChange={onChange} />

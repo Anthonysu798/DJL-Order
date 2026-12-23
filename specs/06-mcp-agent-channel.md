@@ -134,6 +134,7 @@ output = { store: { store_id, name, open_now, accepts: ('PICKUP'|'DELIVERY')[], 
                         , has_required_options: boolean, dietary_tags: string[]
                         , allergens: string[] | 'UNKNOWN', popular?: boolean }>
          , ranked?: item[] /* ≤10 orderable dishes from the whole menu, with category, spice_level and dietary_tags; popular = in ≥5 accepted orders in 30 days */
+         , ranked_by?: 'PRICE_LOW'|'PRICE_HIGH'|'POPULAR'
          , next_cursor?: string
          , disclaimer: "Allergen info is provided by the restaurant and may be incomplete. Cross-contact is possible." }
 ```
@@ -292,11 +293,13 @@ Built in `apps/widgets` with React + Vite → single-file HTML, design tokens fr
 
 | Widget | Shows | Interactions |
 |---|---|---|
-| `restaurant-list` | Horizontal cards: photo, name, cuisines, distance, "Ready in 12 min"/"Delivery 25–35 min · ~$4.99", rating, `IN_STORE_PRICES` badge | Tap card → sends follow-up "Show me the menu for {name}" (message bridge) |
-| `menu` | Sticky category chips, search, item rows with photo/price/sold-out state; item sheet with option groups (radio/checkbox/stepper), live line price | "Add" → `update_cart` via `tools/call`; mini-cart bar with count + subtotal → "Review" |
-| `cart` | Lines with options, qty steppers, remove; fulfillment toggle; totals block from last quote (stale badge if revision changed); tip chips (delivery) | Steppers → `update_cart`; "Get total" → `quote_order`; **"Checkout · $16.93"** → `create_checkout_link` then open link |
-| `checkout-card` | Store, total, expiry countdown, "Pay securely on maple" button, "Not charged yet" note | Open link |
-| `order-tracker` | Status stepper, ETA, pickup code (large, high contrast), static map with courier pin (delivery), support link | "Refresh" → `get_order_status`; "Cancel" (if allowed) → `cancel_order` (host confirm) |
+| `restaurant-list` | A short list, one row per place: name, cuisines, price level, distance, matched dishes; how soon pickup is ready on the right. Four rows, then "Show more". No match: says so, then `nearby_open`. Photos join when restaurants can upload them (`02`) | Tap a row → follow-up "Show me the menu for {slug}" (message bridge) |
+| `menu` | The assistant's short list first when it asked for one (`ranked`, `ranked_by`); else search, sections, the first six dishes and "Show more". Dish view with option groups (radio/checkbox/stepper), spice level, live line price | "Add" → `update_cart` via `tools/call`; foot with count + subtotal → "Review cart" |
+| `cart` | Lines with options, qty steppers, remove; pickup time; totals from the last quote (stale notice if the revision changed); for a PROVISIONAL quote the fee range and "Total up to" | Steppers → `update_cart`; "Get total" → `quote_order`; **"Checkout · $16.93"** → `create_checkout_link` then open link |
+| `checkout-card` | Store, total, "Not charged yet", minutes left | "Pay securely" → open link; then "I've paid" → follow-up asking for the order. Link ran out: "Get a new link" → follow-up |
+| `order-tracker` | Status, time, pickup or door code (large), who brings it or where to collect, route, what was charged; no driver found; other open places after a refusal; before paying, that nothing was charged | Reads `get_order_status` once a minute while on screen, until the order is over or the host refuses once; Refresh; "Cancel" (if allowed, asks first) → `cancel_order` |
+
+Look: the host's own font, text, surface and corner tokens (`hostContext.styles.variables`), with our values as fallback; brand colour only on the one main button and the route. No gradients, tinted panels, shadows, logo or sideways carousel (both hosts want a photo on every carousel card). At most two buttons at the foot. Sources: https://developers.openai.com/apps-sdk/concepts/ui-guidelines, https://claude.com/docs/connectors/building/mcp-apps/design-guidelines.
 
 Widget rules: skeleton states < 100 ms; no layout shift; 44 px touch targets; respects `prefers-reduced-motion`; all strings from `packages/i18n`; prices formatted with `Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD' })`; works at 320 px width; never show a total that did not come from `quote_order`.
 

@@ -1,5 +1,7 @@
 // zh-Hant (Traditional Chinese): machine-drafted, pending professional review (07 §8).
 // 門市設定。
+import { cuisineTag } from "./cuisines.ts";
+
 export const settings = {
   title: "設定",
   profile: { title: "門市資料", hint: "顧客和 AI 助理看到的門市資訊。", name: "門市名稱", description: "簡介",
@@ -17,10 +19,5 @@ export const settings = {
   readOnly: { title: "由 DJL Order 管理", status: "門市狀態", timezone: "時區", source: "訂單傳送至", sourceDirect: "本管理後台", sourcePos: "您的 Square POS", location: "位置" },
   save: "儲存變更", saved: "設定已儲存", unsaved: "有尚未儲存的變更", discard: "復原變更",
   errors: { conflict: "有其他人修改了設定。已載入最新版本，請檢查後重新儲存。", unsafe: "請刪除文字中的連結、聯絡方式或指令。", invalid: "請檢查標示的欄位。" },
-  cuisineTag: {
-    bubble_tea: "珍珠奶茶", cafe: "咖啡店", bakery: "烘焙坊", chinese: "中式料理", cantonese: "粵菜", sichuan: "川菜", taiwanese: "台灣菜",
-    japanese: "日式料理", sushi: "壽司", ramen: "拉麵", korean: "韓式料理", vietnamese: "越南菜", thai: "泰國菜", indian: "印度菜", filipino: "菲律賓菜",
-    pizza: "披薩", burgers: "漢堡", poutine: "肉汁薯條", mexican: "墨西哥菜", middle_eastern: "中東菜", italian: "意大利菜", desserts: "甜點",
-    vegetarian: "素食", breakfast: "早餐", noodles: "麵食", dumplings: "餃子", hot_pot: "火鍋", bbq: "燒烤", seafood: "海鮮", sandwiches: "三明治",
-  },
+  cuisineTag,
 } as const;

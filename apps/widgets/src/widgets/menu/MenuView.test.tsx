@@ -51,4 +51,13 @@ describe("menu", () => {
     expect(await screen.findByText("Your cart changed in another place. Showing the latest version.")).toBeTruthy();
     expect(bridge.calls.map((c) => c.name)).toEqual(["create_cart", "update_cart", "get_cart"]);
   });
+
+  it("EC-239: 'the cheapest' shows that short list first, and the whole menu on request", async () => {
+    const ranked = [{ item_key: "soy-milk", name: "Soy milk", price_cents: 350, available: true, has_required_options: false, category: "Drinks" }];
+    render(<MenuView menu={{ ...sampleCompactMenu, ranked, ranked_by: "PRICE_LOW" }} fullMenu={sampleFullMenu} bridge={fakeBridge()} />);
+    expect(screen.getByRole("heading", { name: "Cheapest first" })).toBeTruthy();
+    expect(screen.queryByText("Dan dan noodles")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "See the whole menu" }));
+    expect(screen.getByText("Dan dan noodles")).toBeTruthy();
+  });
 });

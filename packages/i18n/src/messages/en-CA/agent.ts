@@ -1,6 +1,9 @@
 // Agent channel (specs/06): text the MCP server puts in tool results and the widgets render. Fixed text only; merchant
 // and user strings are passed in as variables and never become instructions.
+import { cuisineTag } from "./cuisines.ts";
+
 export const agent = {
+  cuisine: cuisineTag,
   quote: {
     tax: "Tax",
     service: "Service fee", delivery: "Delivery", discount: "Discount", tip: "Tip", total: "Total",
@@ -54,7 +57,7 @@ export const agent = {
   widget: {
     loading: "Loading", empty: "Nothing here yet", error: "Something went wrong. Try again.", retry: "Try again",
     openNow: "Open now", closed: "Closed", readyIn: "Ready in {minutes} min", km: "{distance} km",
-    showMenu: "Show me the menu for {slug}", add: "Add", added: "Added", soldOut: "Sold out", notServedNow: "Not served now",
+    showMenu: "Show me the menu for {slug}", added: "Added", soldOut: "Sold out", notServedNow: "Not served now",
     required: "Required", chooseUpTo: "Choose up to {count}", review: "Review cart", items: "{count, plural, one {# item} other {# items}}",
     getTotal: "Get total", checkout: "Checkout · {total}", stale: "Cart changed since this total", remove: "Remove {name}",
     increase: "Add one {name}", decrease: "Remove one {name}", pickupCode: "Pickup code", refresh: "Refresh",
@@ -68,7 +71,14 @@ export const agent = {
     close: "Close", quantity: "Quantity", addWithPrice: "Add · {price}", noMatch: "No items match.", allCategories: "All",
     unavailable: "No longer available", menuChanged: "The menu changed since some items were added.",
     change: { PRICE_CHANGED: "Price changed", UNAVAILABLE: "No longer available", OPTION_UNAVAILABLE: "An option is no longer available" },
-    linkExpired: "This link has expired. Ask for a new one.", arrivesAbout: "Arrives about {time}", orderCode: "Order {code}",
+    showMore: "{count, plural, one {Show # more} other {Show # more}}", nearbyOpen: "Open near there now", opensAt: "Opens {time}", minutes: "{minutes} min", pickup: "Pickup",
+    ranked: { PRICE_LOW: "Cheapest first", PRICE_HIGH: "Most expensive first", POPULAR: "Most ordered in the last 30 days" },
+    wholeMenu: "See the whole menu", spice: "Spice level {level} of 3", feeLater: "The payment page shows the exact delivery fee before you pay.",
+    paid: "I've paid", paidMessage: "I've paid. How is my order?", linkRanOut: "The payment link ran out. Nothing was charged.",
+    newLink: "Get a new link", newLinkMessage: "The payment link ran out. Please get me a new total and a new link.",
+    readyLabel: "Ready about", arrivesLabel: "Arrives about", doorCode: "Code for the driver", carriedBy: "{name} is bringing it",
+    noCourier: "No driver was free. On your order page you can collect it yourself or cancel for a full refund.",
+    orderCode: "Order {code}",
     orderProgress: "Order progress", cancelConfirm: "Cancel this order?", keepOrder: "Keep order",
     stop: { sent: "Sent", preparing: "Preparing", ready: "Ready", pickedUp: "Picked up", onTheWay: "On the way", delivered: "Delivered" },
   },

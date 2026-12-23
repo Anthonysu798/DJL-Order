@@ -1,5 +1,8 @@
 // fr-CA — MACHINE-DRAFTED, not yet reviewed. Canal agent (specs/06).
+import { cuisineTag } from "./cuisines.ts";
+
 export const agent = {
+  cuisine: cuisineTag,
   quote: {
     tax: "Taxes",
     service: "Frais de service", delivery: "Livraison", discount: "Rabais", tip: "Pourboire", total: "Total",
@@ -53,7 +56,7 @@ export const agent = {
   widget: {
     loading: "Chargement", empty: "Rien pour l'instant", error: "Une erreur s'est produite. Réessayez.", retry: "Réessayer",
     openNow: "Ouvert", closed: "Fermé", readyIn: "Prêt dans {minutes} min", km: "{distance} km",
-    showMenu: "Montre-moi le menu de {slug}", add: "Ajouter", added: "Ajouté", soldOut: "Épuisé", notServedNow: "Non servi maintenant",
+    showMenu: "Montre-moi le menu de {slug}", added: "Ajouté", soldOut: "Épuisé", notServedNow: "Non servi maintenant",
     required: "Obligatoire", chooseUpTo: "Jusqu'à {count} choix", review: "Voir le panier", items: "{count, plural, one {# article} other {# articles}}",
     getTotal: "Obtenir le total", checkout: "Payer · {total}", stale: "Le panier a changé depuis ce total", remove: "Retirer {name}",
     increase: "Ajouter un {name}", decrease: "Retirer un {name}", pickupCode: "Code de ramassage", refresh: "Actualiser",
@@ -66,9 +69,16 @@ export const agent = {
     close: "Fermer", quantity: "Quantité", addWithPrice: "Ajouter · {price}", noMatch: "Aucun article ne correspond.", allCategories: "Tout",
     unavailable: "Plus disponible", menuChanged: "Le menu a changé depuis l'ajout de certains articles.",
     change: { PRICE_CHANGED: "Prix modifié", UNAVAILABLE: "Plus disponible", OPTION_UNAVAILABLE: "Une option n'est plus disponible" },
-    linkExpired: "Ce lien a expiré. Demandez-en un nouveau.", arrivesAbout: "Arrivée vers {time}", orderCode: "Commande {code}",
+    showMore: "{count, plural, one {En voir # de plus} other {En voir # de plus}}", nearbyOpen: "Ouverts près de là maintenant", opensAt: "Ouvre à {time}", minutes: "{minutes} min", pickup: "Ramassage",
+    ranked: { PRICE_LOW: "Du moins cher au plus cher", PRICE_HIGH: "Du plus cher au moins cher", POPULAR: "Les plus commandés depuis 30 jours" },
+    wholeMenu: "Voir tout le menu", spice: "Piquant : {level} sur 3", feeLater: "La page de paiement affiche les frais de livraison exacts avant de payer.",
+    paid: "J'ai payé", paidMessage: "J'ai payé. Où en est ma commande ?", linkRanOut: "Le lien de paiement a expiré. Rien n'a été débité.",
+    newLink: "Obtenir un nouveau lien", newLinkMessage: "Le lien de paiement a expiré. Donne-moi un nouveau total et un nouveau lien.",
+    readyLabel: "Prête vers", arrivesLabel: "Arrivée vers", doorCode: "Code pour le livreur", carriedBy: "{name} vous l'apporte",
+    noCourier: "Aucun livreur n'était libre. Sur la page de votre commande, vous pouvez la ramasser vous-même ou l'annuler avec remboursement complet.",
+    orderCode: "Commande {code}",
     orderProgress: "Progression de la commande", cancelConfirm: "Annuler cette commande ?", keepOrder: "Garder la commande",
-    stop: { sent: "Envoyée", preparing: "En préparation", ready: "Prête", pickedUp: "Ramassée", onTheWay: "En route", delivered: "Livrée" },
+    stop: { sent: "Envoyée", preparing: "En cuisine", ready: "Prête", pickedUp: "Ramassée", onTheWay: "En route", delivered: "Livrée" },
   },
   errors: {
     NOT_FOUND: "Introuvable. Cet élément a peut-être été retiré.",

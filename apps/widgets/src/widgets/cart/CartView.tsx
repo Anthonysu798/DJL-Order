@@ -41,7 +41,7 @@ export function CartView({ outcome, bridge }: { readonly outcome: ToolOutcome; r
     <section className="w-root" aria-labelledby="w-cart-title">
       <header className="w-head">
         <h2 id="w-cart-title" className="w-title">{cart.store_name}</h2>
-        <span className="w-meta">{t("agent.widget.items", { count: cart.item_count })}</span>
+        <span className="w-small">{t("agent.widget.items", { count: cart.item_count })}</span>
       </header>
       <Notes state={state} />
       {hasLines ? (
@@ -50,22 +50,23 @@ export function CartView({ outcome, bridge }: { readonly outcome: ToolOutcome; r
         <EmptyState>{t("agent.widget.empty")}</EmptyState>
       )}
       {quote && status !== "none" ? (
-        <QuoteBlock quote={quote.quote} stale={status === "stale"} />
+        <QuoteBlock quote={quote.quote} stale={status === "stale"} delivery={cart.fulfillment === "DELIVERY"} />
       ) : (
         hasLines && (
-          <div className="w-spread">
-            <span className="w-meta">{t("agent.widget.subtotal")}</span>
-            <span className="w-price">{formatCents(cart.subtotal_cents, locale)}</span>
-          </div>
+          <dl className="w-totals">
+            <dt>{t("agent.widget.subtotal")}</dt>
+            <dd>{formatCents(cart.subtotal_cents, locale)}</dd>
+          </dl>
         )
       )}
       {state.error && <Notice tone="danger">{errorText(t, state.error)}</Notice>}
       {state.checkoutUrl ? (
-        <div className="w-stack">
-          <p className="w-meta">{t("agent.checkout.notCharged")}</p>
+        <div className="w-group-gap">
+          <p className="w-small">{t("agent.checkout.notCharged")}</p>
           <Button variant="primary" block onClick={() => void actions.reopen()}>
-            {t("agent.checkout.pay")} <Icon icon={ExternalIcon} />
+            {t("agent.checkout.pay")}<Icon icon={ExternalIcon} />
           </Button>
+          <Button block onClick={() => void bridge.sendMessage(t("agent.widget.paidMessage"))}>{t("agent.widget.paid")}</Button>
         </div>
       ) : status === "fresh" && quote ? (
         <Button variant="primary" block busy={state.busy === "checkout"} disabled={state.busy !== null} onClick={() => void actions.checkout()}>

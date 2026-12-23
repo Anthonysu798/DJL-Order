@@ -78,6 +78,8 @@ export const GetMenuOutput = z.strictObject({
   })).max(40),
   /** Only with a sort. Empty for POPULAR when no dish has had enough orders yet. */
   ranked: z.array(RankedMenuEntry).max(10).optional(),
+  /** How `ranked` is ordered. */
+  ranked_by: z.enum(["PRICE_LOW", "PRICE_HIGH", "POPULAR"]).optional(),
   /** True when items were left out to stay compact; call again with category_id or query. */
   truncated: z.boolean(),
   allergen_note: z.string().max(200),
