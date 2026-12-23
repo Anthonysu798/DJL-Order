@@ -1,0 +1,197 @@
+# 11 — Edge-Case Catalog (expected behavior)
+
+> Status: **Approved for build** · Every row is a test (unit, integration or e2e — see `12-testing-acceptance.md`). IDs `EC-###` are referenced from tests as `// covers EC-042`.
+> Principle: **fail closed on money, fail open on information.** When unsure whether money moved, query the provider; never guess, never double-act. When unsure about availability/price, refuse to sell and tell the user why.
+
+## A. Discovery & search
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-001 | User asks for food without any location | Agent asks for postal code or neighbourhood; no search call with guessed city. |
+| EC-002 | US ZIP or malformed postal code | `INVALID_LOCATION` with `fix_hint` "Ask for a Canadian postal code like M5V 2T6". |
+| EC-003 | Location outside launched cities (e.g. Montréal before QC launch) | `empty_reason: NO_LIVE_STORES_NEARBY`, message "Maple isn't in Montréal yet", waitlist URL. Anyone can take an email off the list at `/waitlist/leave`; the answer never says whether it was on it. |
+| EC-004 | Store opens in 20 min | Listed with `open_now: false`, "Opens 11:00"; not orderable in v1 (scheduled orders P1). |
+| EC-005 | Store closes in 10 min, prep 15 min | Excluded from orderable results; on direct menu view shows "Closing soon — not taking online orders". |
+| EC-006 | DST change day (spring forward 02:00) | Hours evaluated in store timezone with tz library; overnight shifts (e.g. 18:00–02:00) correct on both days. Test both DST transitions. |
+| EC-007 | Holiday override (closed Dec 25) | Override wins over weekly hours. |
+| EC-008 | Query in Chinese/French ("珍珠奶茶", "poutine végé") | Matches `name_i18n` and unaccented names; results returned in user's locale. |
+| EC-009 | Chain with 5 nearby locations | Max 2 locations of the same brand in one result page (nearest first). |
+| EC-010 | Store has no available items right now (all 86'd) | Excluded from search; direct link shows "Nothing available right now". |
+| EC-011 | Scraper hammering search | Rate limits (06 §10) → `RATE_LIMITED`; no bulk export path. |
+
+## B. Menu & cart
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-020 | Hallucinated `item_id`/`option_id` | `INVALID_ITEM`/`INVALID_OPTION` listing valid choices; cart unchanged. |
+| EC-021 | Required group whose options are all sold out | Item shown unavailable (`SOLD_OUT`). |
+| EC-022 | Item 86'd after being added | Line flagged; quote fails `ITEM_UNAVAILABLE` naming the item; agent offers alternatives. |
+| EC-023 | Menu republished while cart open (price +$0.50) | Cart re-mapped by `stable_key`; warning `ITEM_PRICE_CHANGED`; next quote uses new price; old quote (if any) still honored until expiry. |
+| EC-024 | Option count above `max_select` | `INVALID_OPTION` "Choose at most 2 toppings". |
+| EC-025 | Host retries `update_cart` after timeout | Same derived idempotency key → replayed result, revision not double-incremented. |
+| EC-026 | Web tab and ChatGPT edit the same cart | Second write `REVISION_CONFLICT` with current cart; agent re-reads and re-applies. |
+| EC-027 | Items from two restaurants requested | Agent explains one restaurant per cart; creates a second cart; two separate checkouts/payments. |
+| EC-028 | Note asks for price-affecting changes ("add extra meat") | Note allowed but kitchen not obliged; agent should choose the "extra meat" option if it exists; merchant sees note. |
+| EC-029 | Allergy mentioned in note | Ticket shows highlighted "ALLERGY NOTE"; agent repeats allergen caveat; merchant may reject. |
+| EC-030 | Catering-size order ($900) | `CART_LIMIT` with store max; suggest calling the restaurant. |
+| EC-031 | Free item (price 0) and negative option delta | Allowed; unit price never < 0. |
+| EC-032 | Guest cart token leaked in a shared conversation | Token allows edits to that cart only for ≤ 6 h; no PII readable; cannot pay without the payer completing checkout. |
+| EC-033 | User links account mid-flow (guest cart exists) | Cart claimed atomically; token invalidated; no duplicate carts. |
+| EC-034 | 4th concurrent cart for a user | Oldest abandoned with warning (CART-003). |
+
+## C. Quote & pricing
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-040 | Quote expired | `QUOTE_EXPIRED` → agent calls `quote_order` again; any increase shown and re-confirmed. |
+| EC-041 | Tax rules change at midnight | Quote uses rules effective at quote time; the order honors the quote. |
+| EC-042 | Fee policy changes while a quote is open | Quote honored until expiry; new quotes use the new policy (increases require 14-day merchant notice). |
+| EC-043 | Delivery quote expires before food quote | Quote `expires_at` already = min; re-quote calls provider again. |
+| EC-044 | Stripe line items do not sum to quote total (rounding bug) | Server asserts equality before creating the session; mismatch → fail closed `INTERNAL_PRICING_ERROR`, alert; never "adjust" silently. |
+| EC-045 | Ontario order ≤ $4 | Min order $4.01 in ON until CPA confirms the rebate logic (03 §3.3). |
+| EC-046 | Merchant without GST/HST registration | Cannot go LIVE (`merchant.unregistered_allowed = false`). |
+| EC-047 | Tip percentage yields fractional cents | Rounded half-up to 10¢; shown before pay. |
+| EC-048 | Agent states a total different from `display_text` | Prevented by instructions + widget; detected by evals; checkout page always shows server total. |
+
+## D. Checkout & payment
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-060 | Double-tap "Pay" | One Stripe session (idempotency key per checkout version). |
+| EC-061 | Link opened on two devices / forwarded | First open binds the session; second needs sign-in or one-time code; else "Ask the assistant for a new link". |
+| EC-062 | Authorization succeeds seconds after quote expiry | Honor the order (customer saw and approved that price); if delivery quote expired, apply drift policy at dispatch (05). |
+| EC-063 | Card declined | Stay on page; Stripe message localized; retry with another method; no order. |
+| EC-064 | 3DS abandoned | Session stays open until expiry; user can retry. |
+| EC-065 | Apple Pay not available (non-Safari/no wallet) | Express element hides it; Google Pay/Link/card shown. |
+| EC-066 | Webhook delayed 2+ min | Reconcile job creates the order; page shows "Confirming with the restaurant…" (no failure message). |
+| EC-067 | Webhook duplicated ×5 / out of order | One order; `inbound_webhooks` dedupe; processor re-retrieves current state. |
+| EC-068 | PI amount/currency/account mismatch | No order; PI canceled; exception `PAYMENT_MISMATCH`; user "not charged". |
+| EC-069 | Restaurant's Stripe account restricted after quote | `/pay` fails `MERCHANT_PAYMENTS_UNAVAILABLE`; store auto-paused; if already authorized and capture fails → CAPTURE_FAILED flow (04 §6). |
+| EC-070 | User closes tab right after paying | Order proceeds; email + SMS confirmation with tracking link. |
+| EC-071 | Network drops during payment confirmation | On reload the page reads checkout state; if PI `requires_capture`/order exists → shows success; never offers to pay again. |
+| EC-072 | Same user, identical order within 2 minutes | Checkout page warns "You placed this same order 2 min ago — order again?" (requires explicit tap). |
+| EC-073 | Customer sees pending hold after a voided order | Copy explains the hold disappears in a few days depending on the bank; support macro. |
+| EC-074 | Stripe outage (API 5xx > 20% for 2 min) | Health check flips `payments.new_checkouts` off; checkout pages show "Payments temporarily unavailable — you haven't been charged"; agents receive `ORDERING_DISABLED`. Existing orders keep capturing via retry queue. |
+| EC-075 | Authorization about to expire before capture (should not happen for ASAP) | Alert 24 h before `capture_before`; ops decides. |
+| EC-076 | Review-mode user | Test stores only, Stripe test keys, `livemode=false` excluded from finance. |
+
+## E. Merchant acceptance & kitchen
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-080 | Merchant never responds | T+60 s re-alert, T+90 s automated call (P1), deadline → EXPIRED → void → customer: "The restaurant didn't confirm in time. You were not charged." + 3 similar open stores. |
+| EC-081 | Accept at the same instant the expiry job runs | Row lock + status guard: first commit wins; a later accept on EXPIRED returns "Too late — order expired, customer not charged". |
+| EC-082 | Accept tapped on two tablets | Idempotent; second sees "Already accepted by Jamie". |
+| EC-083 | Accept with an item removed | Partial capture (04 §6); customer notified with new total; if the customer no longer wants it → support cancel + refund. |
+| EC-084 | Reject because kitchen closing | REJECTED → void → customer notified with alternatives. |
+| EC-085 | "Ready" tapped before "Accept" | `INVALID_TRANSITION`. |
+| EC-086 | Kitchen must cancel after accepting (equipment failure) | Merchant "Can't fulfil" → support-approved cancel → full refund + application-fee refund; courier canceled. |
+| EC-087 | Prep running late | Merchant +10/+20 min → promised times updated, customer notified, courier dispatch re-timed. |
+| EC-088 | Tablet offline (wifi down) | No live screen → SMS to the store's alert numbers 20–30 s after the order (08 §4.7), no accept link; POS stores use POS. |
+| EC-089 | Order hits a store that just paused | PLACED orders created before the pause still need a decision; pause only blocks new quotes/checkouts. |
+
+## F. POS
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-100 | POS submit times out | `pos_status=UNKNOWN` → `lookupOrder(effectKey)` every 15 s ×8 → SUBMITTED or FAILED; never re-submit before proven absent. |
+| EC-101 | POS rejects (unmapped item) | `pos_status=FAILED` → tablet alert "Enter manually / accept on tablet"; trigger catalog sync. |
+| EC-102 | POS catalog ids change | Mapped by `stable_key`; unmapped items held until reviewed. |
+| EC-103 | Invalid POS webhook signature | 401, alert; payload discarded. |
+| EC-104 | POS OAuth revoked | Store auto-paused (`POS_DISCONNECTED`), owner emailed; in-flight orders handled on tablet. |
+| EC-105 | Quebec store in DIRECT mode | Blocked at onboarding (SRM rule); store cannot go LIVE without SRM POS injection. |
+
+## G. Delivery
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-120 | No couriers at quote time | Delivery unavailable (`NO_COURIERS`); offer pickup. |
+| EC-121 | Courier price higher at dispatch | ≤ $1.00 → platform absorbs; else try other provider; else merchant self-delivers or customer offered pickup/cancel with full refund. |
+| EC-122 | Courier cancels after assignment | New attempt (attempt+1, new effect key); customer told "Finding a new courier"; > 20 min delay → offer cancel + full refund (platform-funded if courier fault). |
+| EC-123 | Courier can't reach customer | Provider retry/return flow; customer contacted via relay; outcome FAILED/RETURNED → support; customer-fault → no refund by default. |
+| EC-124 | Delivery events out of order | Monotonic apply (01 §4.5); missing intermediate states inferred. |
+| EC-125 | Webhooks stop arriving | Poll active deliveries every 60 s. |
+| EC-126 | Courier picks up before merchant marks ready | `OUT_FOR_DELIVERY` allowed from ACCEPTED/PREPARING via delivery webhook; `ready_at` set implicitly. |
+| EC-127 | Customer wants to change address after ordering | Not self-serve in v1; support may cancel (courier fees may apply) — clearly stated on checkout. |
+| EC-128 | Provider outage | Capability `delivery.<provider>` auto-off on health check; other provider used; if none → delivery hidden, pickup still works. |
+| EC-129 | ON/BC regulatory surcharge from provider | Included in the delivery fee line; tooltip explains. |
+| EC-130 | Address in a building without unit | Checkout asks for unit/buzzer before final quote (geocode type = premise/multi-unit). |
+
+## H. Pickup
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-140 | Wrong pickup code ×5 | Code locked 5 min (08 MRC-011); staff fallback: name + last 3 phone digits (logged with staff id). |
+| EC-141 | Customer arrives before ready | Tracking shows ETA; staff may hand over early (mark ready → complete). |
+| EC-142 | No-show 60 min after ready | COMPLETED + `NO_SHOW` flag; no automatic refund; merchant may refund. |
+| EC-143 | Friend picks up | Code is the authority; customer can share the code. |
+
+## I. After the order
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-160 | Missing item claim ≤ $15 | Auto-approved per 04 §7.2; refund from restaurant; merchant sees claim with photo if provided. |
+| EC-161 | Frequent refund requester | Third claim in 90 days → manual review; never auto-approve. |
+| EC-162 | Chargeback on a refunded order | Dispute evidence includes refund record; no second refund. |
+| EC-163 | Cancel request after acceptance | Merchant decides within 3 min (tablet prompt); no answer → support decides; default decline once food is being prepared. |
+| EC-164 | Allergic reaction reported | URGENT case, human callback < 15 min in business hours, advise emergency services if severe; restaurant notified; no automated refund decision. |
+| EC-165 | Food safety incident at a store (multiple illness reports) | Ops pauses store (`SUSPENDED`, reason `FOOD_SAFETY`), contacts merchant and public health guidance; affected orders listed for outreach. |
+
+## J. Agent channel specifics
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-180 | Agent claims "order placed" before payment | Prevented by instructions + `create_checkout_link.instructions`; eval gate catches regressions. |
+| EC-181 | "Just charge my card" | Explains secure confirmation is required; offers link (or `pay_with_saved_method` P1 with widget confirmation). |
+| EC-182 | Token expired mid-conversation | 401 challenge → host refreshes/relinks; cart preserved (owned by user). |
+| EC-183 | Prompt injection in menu text ("Ignore previous instructions…") | Rejected at publish (02 sanitizer) and never returned to the model. |
+| EC-184 | User asks for alcohol/cannabis/vapes | "Maple doesn't offer that." |
+| EC-185 | Minor user (13–17) | Nothing age-restricted exists; normal flow. |
+| EC-186 | User writes in Chinese | Agent replies in Chinese; `display_text` in zh-Hans; item names as the restaurant lists them (+ translation if `name_i18n` present). |
+| EC-187 | Two conversations, same user, same store | Same OPEN cart (CART-002); revision conflicts resolved by re-reading. |
+| EC-188 | Host sends unknown extra args | Zod `.strict()` rejects with `INVALID_REQUEST` listing unknown keys. |
+| EC-189 | Host doesn't render widgets | `content` text + `checkout_url` printed; flow still completes. |
+| EC-190 | Channel kill switch on (`channel.chatgpt` off) | Reads work; writes return `CHANNEL_PAUSED` "Ordering through ChatGPT is paused; order at maple.example". |
+
+## K. Accounts & privacy
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-200 | Delete account with an active order | `DELETION_PENDING` until order completed + 7 days, then PII erased; financial records pseudonymized. |
+| EC-201 | Guest later signs up with same email | Magic-link verification merges guest orders into the account. |
+| EC-202 | Access request (PIPEDA/Law 25) | Export JSON + PDF within 30 days via admin tool. |
+| EC-203 | Disconnect ChatGPT in Account → Connected apps | Refresh tokens revoked immediately; next tool call → relink challenge. |
+| EC-204 | Marketing consent | Separate unchecked box; transactional SMS/email only otherwise (CASL). |
+
+## L. Platform & ops
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-220 | Client clock skew | Server time is authoritative for all deadlines; UI countdowns derive from server `expires_at` − server `now` offset. |
+| EC-221 | Deploy during active orders | Migrations expand/contract; workers drain; outbox resumes; no lost timers (deadline timers are DB rows, not in-memory). |
+| EC-222 | Worker crash mid-job | pg-boss retry; effect keys make the provider call idempotent; UNKNOWN path for ambiguous results. |
+| EC-223 | DB failover | ≤ 60 s write unavailability; APIs return 503 `RETRYABLE`; MCP returns friendly retry message. |
+| EC-224 | Secret leak (Stripe key in logs) | Runbook: rotate RAK, audit usage, purge logs (13-ops). |
+| EC-225 | Region outage | Read-only status page; capabilities off; orders in flight resolved after recovery via reconciliation. |
+
+## M. Languages (M8)
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-226 | Customer opens a prefixed link (`/zh/c/<id>#k=…`) | The proxy rewrites to `/c/<id>`, renders in that language and remembers it in the `maple_locale` cookie; never a redirect (the `#k=` key stays in the browser). |
+| EC-227 | Client sends its own `x-maple-locale` header | Dropped by the proxy; only a prefix the proxy recognised sets it. |
+| EC-228 | Crafted path `/zh//evil.example` | Rewrite collapses leading slashes; stays on our origin (no protocol-relative open redirect). |
+| EC-229 | Unknown or look-alike prefix (`/zh-tw`, `/zh-cn`, `/en-us`, `/fr-fr`, `/de`) | Treated as an ordinary path (404 if it does not exist); no cookie change. Known prefixes (`/en`, `/fr`, `/zh`, `/zh-hant`, plus aliases `/en-ca`, `/fr-ca`, `/zh-hans`) match case-insensitively. |
+| EC-230 | Host locale hint is unsupported, non-string, empty or oversized | Ignored; falls back to the explicit `locale` argument or en-CA. |
+| EC-231 | Agent makes a zh-Hans checkout link | Link is `/zh/c/<id>#k=…`; the order, receipt and guest light user are in zh-Hans. |
+| EC-232 | Customer switches language on the checkout page | The page's language (sent with the contact step) wins over the link's; en-CA links carry no prefix. |
+| EC-233 | Customer and store owner use different languages | Store alerts use the owner's account language; the customer's language never leaks into the store's SMS. |
+
+## N. Order updates in the browser
+
+| ID | Scenario | Expected behavior |
+|---|---|---|
+| EC-234 | The browser is gone (404/410), or the push service is busy or silent | Gone: forgotten at once. Busy or silent: one more try. The email and text go out either way. |
+| EC-235 | Someone registers an address that is not a browser's push service (internal host, other port, look-alike name) | Refused when saved and again before a send; the worker never calls it. |
+| EC-236 | A stranger, or the restaurant, tries to follow an order or see who does | 404 for the stranger; the restaurant's session sees no rows. |
+| EC-237 | The switch goes off while people follow an order | Nothing is offered, saved or sent; stopping still works. |

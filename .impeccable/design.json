@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T00:00:00Z",
+  "title": "Design system: Maple",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "light": "#ffffff",
+        "dark": "#131513"
+      },
+      "rail": {
+        "light": "#f6f7f5",
+        "dark": "#181a18"
+      },
+      "surface": {
+        "light": "#ffffff",
+        "dark": "#181a18"
+      },
+      "sunken": {
+        "light": "#f4f5f3",
+        "dark": "#1e211e"
+      },
+      "raised": {
+        "light": "#ffffff",
+        "dark": "#232623"
+      },
+      "paper": {
+        "light": "#eaf2e8",
+        "dark": "#1b2a20"
+      },
+      "ink": {
+        "light": "#171a17",
+        "dark": "#edf0ec"
+      },
+      "ink-muted": {
+        "light": "#474c47",
+        "dark": "#bcc2bb"
+      },
+      "ink-subtle": {
+        "light": "#5f655f",
+        "dark": "#979e96"
+      },
+      "line": {
+        "light": "#e5e7e4",
+        "dark": "#2a2e2a"
+      },
+      "line-strong": {
+        "light": "#c3c8c2",
+        "dark": "#474d46"
+      },
+      "field": {
+        "light": "#8c938b",
+        "dark": "#6f776e"
+      },
+      "accent": {
+        "light": "#1b5a38",
+        "dark": "#8dcfa6"
+      },
+      "accent-hover": {
+        "light": "#13442a",
+        "dark": "#a7dfbb"
+      },
+      "accent-wash": {
+        "light": "#edf0ec",
+        "dark": "#262a26"
+      },
+      "on-accent": {
+        "light": "#ffffff",
+        "dark": "#0e1a12"
+      },
+      "attention": {
+        "light": "#d99a00",
+        "dark": "#e8b43a"
+      },
+      "success": {
+        "light": "#1b6b41",
+        "dark": "#7cc798"
+      },
+      "success-wash": {
+        "light": "#eaf2e8",
+        "dark": "#1b2a20"
+      },
+      "warning": {
+        "light": "#7a5200",
+        "dark": "#ebc05c"
+      },
+      "warning-wash": {
+        "light": "#faf1da",
+        "dark": "#2b2412"
+      },
+      "danger": {
+        "light": "#ab2e1c",
+        "dark": "#f0907f"
+      },
+      "danger-wash": {
+        "light": "#faece8",
+        "dark": "#331d18"
+      },
+      "info": {
+        "light": "#474c47",
+        "dark": "#bcc2bb"
+      },
+      "info-wash": {
+        "light": "#f4f5f3",
+        "dark": "#1e211e"
+      },
+      "focus": {
+        "light": "#1b5a38",
+        "dark": "#8dcfa6"
+      },
+      "series-1": {
+        "light": "#1b5a38",
+        "dark": "#8dcfa6"
+      },
+      "series-2": {
+        "light": "#8b918a",
+        "dark": "#7f867e"
+      },
+      "series-3": {
+        "light": "#cbd0ca",
+        "dark": "#474d46"
+      },
+      "on-series-1": {
+        "light": "#ffffff",
+        "dark": "#0e1a12"
+      },
+      "on-series-2": {
+        "light": "#171a17",
+        "dark": "#0e1a12"
+      },
+      "on-series-3": {
+        "light": "#171a17",
+        "dark": "#edf0ec"
+      },
+      "series-muted": {
+        "light": "#e5e7e4",
+        "dark": "#2a2e2a"
+      },
+      "grid": {
+        "light": "#eceeeb",
+        "dark": "#242824"
+      },
+      "axis": {
+        "light": "#c3c8c2",
+        "dark": "#474d46"
+      }
+    },
+    "shadows": [
+      {
+        "name": "pop",
+        "value": "0 16px 40px -16px rgb(23 26 23 / 0.24), 0 1px 3px rgb(23 26 23 / 0.08)",
+        "purpose": "Sheets, menus and dialogs only"
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Every transition"
+      },
+      {
+        "name": "ticket",
+        "value": "1.2s, twice",
+        "purpose": "A new order's ticket"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "600px"
+      },
+      {
+        "name": "md",
+        "value": "1024px"
+      },
+      {
+        "name": "lg",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [],
+  "narrative": {
+    "northStar": "Guest check",
+    "overview": "A printed takeout menu on plain white; the only surface is the pale green pad an order is written on. See docs/DESIGN.md."
+  }
+}

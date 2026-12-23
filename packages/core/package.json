@@ -1,0 +1,26 @@
+{
+  "name": "@maple/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests --exclude 'test/**'",
+    "test:int": "vitest run test --testTimeout=30000 --hookTimeout=60000"
+  },
+  "dependencies": {
+    "@maple/adapters": "workspace:*",
+    "@maple/contracts": "workspace:*",
+    "@maple/db": "workspace:*",
+    "@maple/domain": "workspace:*",
+    "@maple/observability": "workspace:*",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "vitest": "5.1.2"
+  }
+}

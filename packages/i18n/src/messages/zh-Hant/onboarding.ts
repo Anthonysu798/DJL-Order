@@ -1,0 +1,66 @@
+// zh-Hant (Traditional Chinese): machine-drafted, pending professional review (07 §8).
+// 開店引導。
+export const onboarding = {
+  errors: { stepUp: "為了安全，簽署協議前請重新登入（之後會回到這裡）。", locked: "此門市已提交審核。請到「設定」中修改。" },
+  field: { required: "必填", invalid: "格式不正確，請檢查。" },
+  title: "開店設定", progress: "已完成 {percent}%", resume: "從上次的地方繼續，您填寫的內容都已儲存。",
+  continue: "儲存並繼續", back: "返回", saved: "已儲存", skipForNow: "稍後再做",
+  step: { account: "建立帳戶", business: "商家資料", store: "門市資料", hours: "營業時間", menu: "菜單", payments: "收款", fulfillment: "自取和外送", agreement: "協議", submit: "測試並提交" },
+  stepState: { done: "已完成", current: "進行中", todo: "待完成", pending: "可稍後完成" },
+  business: {
+    legalName: "公司法定名稱", operatingName: "營業名稱（如不同）", type: "企業類型",
+    typeOption: { CORPORATION: "公司", SOLE_PROPRIETORSHIP: "獨資經營", PARTNERSHIP: "合夥經營" },
+    bn: "CRA 企業編號", bnHint: "現在可先不填，上線前需要。", gst: "GST/HST 稅號", gstHint: "格式如 123456789RT0001。",
+    qst: "QST 稅號", qstHint: "僅限魁北克商家。", contactEmail: "商家電子郵件", contactPhone: "商家電話",
+    noGst: "未登記 GST/HST 的餐廳暫時無法上線。我們的團隊會與您聯絡。",
+  },
+  store: {
+    name: "門市名稱", street: "街道地址", unit: "單位號碼（選填）", city: "城市", province: "省份", postal: "郵遞區號", phone: "門市電話",
+    description: "簡介", slug: "網址", slugHint: "/s/{slug}", quebec: "魁北克門市目前需透過 Square 接單（銷售紀錄法規）。您會在「菜單」步驟中連結。",
+  },
+  menu: { hint: "至少發布一個品項。上線後仍可繼續編輯。", build: "在這裡建立", buildHint: "在菜單編輯器中新增分類和品項。",
+    csv: "上傳試算表", csvHint: "用 Excel 或 Google 試算表一次新增多個品項。", square: "連結 Square", squareHint: "匯入您的 Square 菜單。即將推出。", published: "菜單已發布 · {count} 個品項",
+    open: "開啟菜單編輯器" },
+  payments: { header: "顧客透過 Stripe 直接付款給您。DJL Order 從不經手您的款項。刷卡手續費（約 2.9% + 30¢）由 Stripe 收取。",
+    pending: "請在「收款」步驟連結 Stripe。您可以先提交審核，上線前再連結。" },
+  fulfillment: {
+    pickup: "提供自取", pickupInstructions: "取餐說明", prep: "一般備餐時間（分鐘）", accept: "接單時限（秒）",
+    delivery: "外送", deliveryOption: { OFF: "不外送", OWN_DRIVERS: "自有外送員", MAPLE_COURIERS: "DJL Order 外送（Uber Direct / DoorDash）", BOTH: "兩者皆有" },
+    radius: "外送範圍", radiusValue: "{km} 公里", fee: "外送費", eta: "外送時間（分鐘）", minOrder: "最低訂購金額",
+    feesNote: "外送費用由顧客支付；小費 100% 歸外送員。",
+  },
+  agreement: {
+    summary: "簡單來說", points: {
+      commission: "0% 佣金。菜單價格由您決定。",
+      fee: "每張訂單 $1.00 DJL Order 服務費，由顧客支付，除非您選擇自行負擔。",
+      prices: "您在 DJL Order 上的價格必須與店內價格相同。",
+      refunds: "餐點問題的退款由您處理；爭議由 DJL Order 協助。",
+      data: "顧客資料僅用於完成及支援訂單，我們絕不出售。",
+    },
+    feePayer: "我來負擔 $1 服務費，顧客不會看到這筆費用", read: "閱讀完整商家條款", accept: "我同意 DJL Order 商家條款",
+    signature: "輸入您的全名以簽署", signedAs: "簽署人：{name}",
+  },
+  submit: {
+    testTitle: "試一張測試訂單", testBody: "用一張虛構訂單練習：接單、標記備好，然後輸入取餐碼 1234。不會向任何人收費。", testAction: "傳送測試訂單給我",
+    testDone: "測試訂單已完成",
+    checklist: "上線前還需完成", ready: "可以提交", blocked: "請先完成以下事項",
+    action: "提交審核", submitted: "我們正在審核 {store}。審核結果會顯示在這裡。",
+  },
+  phone: { title: "驗證門市電話", body: "有訂單等待而平板無人處理時，我們會撥打或傳簡訊到這個號碼。", send: "傳簡訊驗證碼給我", sent: "已傳送到尾號 {last4} 的號碼，可能需要一分鐘。", check: "驗證電話", done: "門市電話已驗證", unavailable: "暫時無法傳送簡訊。您可以先提交，稍後再驗證電話。" },
+  review: { changes: "我們審核了您的門市，需要做一些修改", rejected: "我們未能核准您的門市", wait: "{date} 起可以重新提交。" },
+  blocker: {
+    AGREEMENT: "同意商家條款", STRIPE_CARD_PAYMENTS: "連結 Stripe 以接受刷卡付款", GST_HST_NUMBER: "新增 GST/HST 稅號",
+    PHONE: "驗證門市電話", ADDRESS_GEOCODE: "核對門市地址", MENU: "發布菜單", HOURS: "新增營業時間",
+    FULFILLMENT_MODE: "開啟自取或外送", PICKUP_INSTRUCTIONS: "新增取餐說明", REVIEWER_CHECKS: "DJL Order 審核",
+    TEST_ORDER: "試一張測試訂單", QUEBEC_POS: "連結 Square（魁北克）", QUEBEC_FRENCH: "為菜單加入法文名稱（魁北克）",
+    RESTRICTED_ITEMS: "刪除酒類、大麻或菸草品項",
+  },
+  notice: {
+    GST_HST_MISSING: "未登記 GST/HST 的餐廳暫時無法上線。我們的團隊會與您聯絡。",
+    QST_MISSING: "魁北克餐廳上線前還需要 QST 稅號。",
+    QUEBEC_POS_REQUIRED: "魁北克門市目前需透過 Square 接單（銷售紀錄法規）。您會在「菜單」步驟中連結。",
+    STRIPE_PENDING_M3: "請在「收款」步驟連結 Stripe。您可以先提交審核，上線前再連結。",
+    MAPLE_COURIERS_OFF: "DJL Order 外送尚未涵蓋您所在的地區。在此之前僅由您的自有外送員外送。",
+    PHONE_VERIFICATION_PENDING: "上線前請在最後一步驗證門市電話。",
+  },
+} as const;

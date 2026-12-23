@@ -1,0 +1,6 @@
+// Public surface of the auth module of the MCP app.
+export {
+  callerFromAuthInfo, channelFromUserAgent,
+  type AgentChannel, type Caller, type RequestMeta,
+} from "./caller.ts";
+export { optionalBearer, type BearerCheck } from "./bearer.ts";

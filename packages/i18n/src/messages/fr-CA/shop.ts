@@ -1,0 +1,63 @@
+// fr-CA — MACHINE-DRAFTED, not yet reviewed. Site client : accueil, recherche, page du restaurant et panier.
+export const shop = {
+  shell: { cart: "Panier", cartCount: "{count, plural, =0 {Panier vide} one {Panier, # article} other {Panier, # articles}}", skip: "Passer au contenu", footer: "Liens du site", help: "Aide", terms: "Conditions", privacy: "Confidentialité", refunds: "Remboursements", accessibility: "Accessibilité", forRestaurants: "Pour les restaurants" },
+  home: {
+    metaTitle: "Commandez aux restaurants du coin", metaDescription: "Les prix du restaurant et des frais fixes de 1 $. Commandez ici, ou demandez à ChatGPT ou à Claude.",
+    title: "Les prix du restaurant. Des frais fixes de 1 $.",
+    lead: "Commandez aux restaurants du coin ici, ou demandez simplement à ChatGPT ou à Claude.",
+    slip: "Exemple : ce que quelqu'un demande, et la commande qui en résulte", slipItem: "Thé au lait classique", slipOptions: "Moyen, moins sucré",
+    assistantTitle: "Commandez dans un clavardage", assistantLead: "Dites à votre assistant ce qui vous tente et où vous êtes. Il trouve des restaurants ouverts, prépare le panier et vous donne un lien pour payer.",
+    prompts: { one: "Deux thés au lait à emporter près de M5V, moins sucrés", two: "Du pho pour quatre personnes, livré, moins de 80 $", three: "Qu'est-ce qui est ouvert près de Queen Ouest avec des plats végétariens ?" },
+    assistantPay: "Vous payez toujours sur notre page, jamais dans le clavardage.", openChatgpt: "Ouvrir dans ChatGPT", openClaude: "Ouvrir dans Claude", assistantSoon: "DJL Order pour ChatGPT et Claude n'est pas encore offert à tous.",
+    moneyTitle: "Ce que vous payez", money: { food: "Repas", foodNote: "Les prix du restaurant", fee: "DJL Order", feeNote: "1,00 $ par commande, ici comme dans un clavardage", tax: "Taxes", taxNote: "Affichées avant le paiement", delivery: "Livraison", deliveryNote: "Le prix du livreur, seulement si vous choisissez la livraison", tip: "Pourboire", tipNote: "Aucun au départ. Il va en entier au livreur." },
+    chargeTitle: "Quand votre carte est débitée", chargeBody: "Nous bloquons le montant à la commande et le débitons seulement quand le restaurant accepte. S'il ne peut pas la préparer, le montant est libéré.",
+    restaurantsTitle: "Vous avez un restaurant ?", restaurantsBody: "Aucune commission sur vos commandes. Configurez votre menu et vos heures, puis recevez les commandes sur une tablette.", restaurantsAction: "Ajouter votre restaurant",
+  },
+  place: {
+    label: "Code postal ou quartier", hint: "Par exemple M5V 2T6 ou Kensington Market", find: "Trouver un repas", useLocation: "Utiliser ma position", locating: "Recherche de votre secteur…",
+    denied: "Nous n'avons pas pu obtenir votre position. Entrez un code postal.", invalid: "Entrez un code postal comme M5V 2T6, un quartier ou une ville.", notFound: "Nous n'avons pas trouvé cet endroit. Essayez un code postal.", current: "Près de vous", change: "Changer de lieu",
+  },
+  search: {
+    title: "Restaurants", near: "Près de {place}", whereTitle: "Où devons-nous chercher ?", query: "Plat, cuisine ou restaurant", submit: "Rechercher", mode: "Mode de réception", either: "À emporter ou livré", pickup: "À emporter", delivery: "Livraison",
+    price: "Prix", priceUpTo: "Jusqu'à {level}", dietary: "Régime", clear: "Effacer les filtres",
+    count: "{count, plural, =0 {Aucun restaurant} one {# restaurant} other {# restaurants}}", countMore: "{count, plural, one {Premier restaurant} other {# premiers restaurants}}", more: "Afficher plus", distance: "{km} km",
+    open: "Ouvert", opensAt: "Ouvre à {time}", openUntil: "Ouvert jusqu'à {time}", closed: "Fermé", pickupReady: "À emporter dans environ {minutes} min", deliveryEta: "Livraison {low}–{high} min", deliveryFee: "{low} à {high}", matches: "Propose {items}", priceLevel: "Niveau de prix {level} sur 4",
+    loading: "Recherche de restaurants…", errorTitle: "La recherche n'a pas fonctionné", errorBody: "Vérifiez votre connexion et réessayez.",
+    empty: { NO_LIVE_STORES_NEARBY: { titleIn: "DJL Order n'est pas encore à {place}", title: "Pas encore de restaurants ici", body: "Nous ne sommes pas encore dans ce quartier. Essayez un autre code postal." }, ALL_CLOSED: { title: "Tout est fermé à proximité", body: "Réessayez plus tard ou cherchez dans un autre quartier." }, NO_MATCH: { title: "Aucun résultat", body: "Essayez un autre plat ou effacez les filtres." } },
+  },
+  store: {
+    metaDescription: "Menu et prix de {store} à {city}. Commandez à emporter ou en livraison avec des frais fixes de 1 $.",
+    open: "Prend les commandes", closed: "Fermé en ce moment", paused: "Ne prend pas de commandes en ce moment", prep: "Prêt en {minutes} min environ", closing: "Ferme bientôt", closingNote: "Le restaurant ferme bientôt et ne prend plus de commandes en ligne. Vous pouvez consulter le menu.", nothing: "Rien de disponible en ce moment", nothingNote: "Tout le menu est épuisé ou n'est pas servi en ce moment. Revenez plus tard.", opensAt: "Ouverture : {time}.", closedNote: "Vous pouvez consulter le menu. Les commandes reprennent à l'ouverture du restaurant.", pausedNote: "Le restaurant a suspendu les commandes en ligne. Consultez le menu et réessayez bientôt.",
+    pickup: "À emporter", delivery: "Livraison", categories: "Sections du menu", searchLabel: "Chercher dans ce menu", noMatch: "Rien dans ce menu ne correspond à « {query} ».", clearSearch: "Effacer la recherche",
+    soldOut: "Épuisé", servedAt: "Servi {times}", notServedNow: "Non servi en ce moment", from: "À partir de {price}", allergens: "Contient {list}", allergensNone: "Le restaurant n'indique aucun des 12 principaux allergènes", allergensUnknown: "Allergènes : demandez au restaurant",
+    allergenNote: "Les renseignements sur les allergènes viennent du restaurant et peuvent être incomplets. En cas d'allergie grave, appelez le restaurant avant de commander.", spice: "Piquant : {level} sur 3", emptyMenu: "Ce menu est vide pour l'instant.",
+  },
+  item: {
+    close: "Fermer", required: "Obligatoire", chooseOne: "Choisissez-en 1", chooseCount: "Choisissez-en {count}", chooseUpTo: "Jusqu'à {count} choix", chooseRange: "De {min} à {max} choix", chooseThis: "Choisissez une option pour {group}.", quantity: "Quantité", more: "Ajouter un {name}", fewer: "Retirer un {name}",
+    instructions: "Instructions particulières", instructionsHint: "La cuisine fera son possible. Aucun supplément payant ne peut être ajouté ici.", left: "{count, plural, one {# caractère restant} other {# caractères restants}}", add: "Ajouter · {price}", adding: "Ajout…",
+    replaceTitle: "Commencer un nouveau panier ?", replaceBody: "Votre panier contient des articles de {current}. Chaque commande va à un seul restaurant; ajouter cet article videra le panier.", replaceYes: "Vider et ajouter", replaceNo: "Garder mon panier",
+    added: "{name} ajouté au panier",
+  },
+  bar: { view: "Voir le panier", items: "{count, plural, one {# article} other {# articles}}" },
+  cart: {
+    title: "Votre panier", from: "De {store}", addMore: "Ajouter des articles", loading: "Chargement du panier…", emptyTitle: "Votre panier est vide", emptyBody: "Trouvez quelque chose de bon près de vous.", browse: "Trouver un restaurant", errorTitle: "Votre panier ne s'est pas chargé", errorBody: "Vos articles sont enregistrés. Réessayez.",
+    remove: "Retirer", removeItem: "Retirer {name}", soldOut: "N'est plus offert. Retirez-le pour continuer.", note: "Note", mode: "Mode de réception", kitchenNote: "Note pour la cuisine", kitchenNoteHint: "Pour toute la commande, 200 caractères au maximum.", saveNote: "Enregistrer la note",
+    price: "Prix", pricing: "Calcul du prix complet…", priceWait: "Les frais et les taxes suivent.", deliveryNote: "Ajoutez votre adresse au paiement pour voir le prix exact de la livraison.", totalUpTo: "Total (jusqu'à)", total: "Total", checkout: "Passer au paiement", checkoutTotal: "Passer au paiement · {total}", nothingYet: "Rien n'est débité pour l'instant.",
+    repriced: "Le prix a été actualisé. Vérifiez le total, puis continuez.", inCheckout: "Cette commande est déjà au paiement. Terminez dans cet onglet ou commencez un nouveau panier.", startNew: "Nouveau panier",
+  },
+  errors: {
+    paused: "Le restaurant vient de suspendre les commandes en ligne. Réessayez dans quelques minutes.", closed: "Le restaurant est fermé en ce moment. Votre panier est conservé un certain temps.", ordering: "Les commandes sont suspendues pour l'instant. Réessayez bientôt.", payments: "Le restaurant ne peut pas accepter les cartes en ce moment. Réessayez dans quelques minutes.",
+    unavailable: "Un article vient d'être épuisé. Retirez-le ou choisissez autre chose.", options: "Choisissez d'abord les options obligatoires.", fulfillment: "Le restaurant n'offre pas ce mode en ce moment. Essayez l'autre.", rate: "Trop de changements d'affilée. Attendez une minute, puis réessayez.", offline: "Vous êtes hors ligne. Reconnectez-vous et réessayez.",
+    locked: "Cette commande est déjà au paiement.", limit: "C'est plus que ce qu'une commande peut contenir.", minimum: "La commande minimale de ce restaurant est de {amount} avant les frais et les taxes.", generic: "Cela n'a pas fonctionné. Rien n'a été débité. Réessayez.",
+  },
+  help: {
+    title: "Aide", lead: "Des réponses courtes aux questions les plus fréquentes.",
+    fees: { q: "Combien coûte DJL Order ?", a: "Des frais fixes de 1,00 $ par commande, les mêmes sur ce site, dans ChatGPT et dans Claude. Les repas sont aux prix du restaurant et les taxes sont affichées avant le paiement." },
+    charged: { q: "Quand ma carte est-elle débitée ?", a: "Nous bloquons le montant à la commande. Le débit se fait seulement quand le restaurant accepte. S'il refuse ou ne répond pas, le montant est libéré; votre banque peut mettre quelques jours à l'afficher." },
+    cancel: { q: "Puis-je annuler ?", a: "Oui, tant que le restaurant n'a pas accepté. Ouvrez la page de votre commande et choisissez d'annuler. Ensuite, communiquez avec le restaurant ou avec nous." },
+    wrong: { q: "Il manque quelque chose ou il y a une erreur", a: "Ouvrez la page de votre commande ou répondez à votre reçu et dites-nous ce qui s'est passé. Nous réglerons la question avec le restaurant." },
+    allergy: { q: "J'ai une allergie alimentaire", a: "Les renseignements sur les allergènes viennent du restaurant et peuvent être incomplets. Si votre allergie est grave, appelez le restaurant avant de commander. En cas de réaction, composez le 911." },
+    chat: { q: "Comment commander dans ChatGPT ou Claude ?", a: "Votre assistant cherche des restaurants, prépare votre panier et affiche le prix complet. Vous recevez un lien vers notre page pour ajouter vos coordonnées et payer. L'assistant ne voit jamais votre carte ni votre adresse." },
+    contactTitle: "Toujours coincé ?", contactBody: "Écrivez à {email} avec le code de votre commande. N'envoyez pas de numéro de carte.",
+  },
+} as const;

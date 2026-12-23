@@ -1,0 +1,17 @@
+# SDL-007: security-sensitive paths need a review from the security owner.
+# Replace @your-org/security and @your-org/core with real GitHub teams before enabling branch protection.
+*                                    @your-org/core
+/packages/domain/src/pricing/        @your-org/security
+/packages/domain/src/tax/            @your-org/security
+/packages/domain/src/catalog/        @your-org/security
+/packages/core/src/payments/         @your-org/security
+/packages/auth/                      @your-org/security
+/apps/mcp/src/auth/                  @your-org/security
+/apps/api/src/webhooks/              @your-org/security
+/packages/db/src/rls/                @your-org/security
+/.github/                            @your-org/security
+/.semgrep/                           @your-org/security
+/scripts/                            @your-org/security
+/eslint.config.mjs                   @your-org/security
+/specs/10-security-privacy-compliance.md @your-org/security
+/specs/14-security-redteam.md        @your-org/security

@@ -1,0 +1,45 @@
+// Legal pages (07 UX-010, 10 §7.1), read only by server components so the text never reaches the browser bundle.
+// TODO(legal): counsel must review before launch: PIPEDA, Law 25, CASL, provincial consumer law, limitation of liability.
+export const legal = {
+  draft: "这是草稿，尚未经过律师审阅，上线前可能修改。",
+  terms: {
+    title: "使用条款", lead: "简单说：您向餐厅购买，DJL Order 负责下单。",
+    seller: { title: "您向谁购买", body: "餐厅向您出售食物并收款。餐厅是登记商户，收据上显示的是餐厅名称。" },
+    platform: { title: "DJL Order 做什么", body: "DJL Order 展示菜单，把订单转给餐厅，并在您选择配送时安排配送员。我们不是餐厅，也不制作食物。" },
+    price: { title: "您要付什么", body: "您支付餐厅菜单价、税、固定 $1.00 的 DJL Order 费用，选择配送时再加配送方的价格。付款前会显示完整总额。小费可选，默认为无，全部归配送员。" },
+    charge: { title: "什么时候扣款", body: "下单时，我们会在您的卡上预授权。餐厅接单后才会扣款。如果餐厅拒单或未及时回应，预授权会释放。" },
+    cancel: { title: "改变主意", body: "餐厅接单前可以免费取消。接单后厨房已经开始制作，请联系餐厅或我们。退款页面说明了后续处理。" },
+    delivery: { title: "配送", body: "订单由独立配送公司或餐厅自己的司机送达。时间为预估。请确保您填写的地址和电话能联系到人。" },
+    allergens: { title: "过敏原", body: "过敏原信息由餐厅提供，可能不完整。如果过敏严重，请在下单前致电餐厅。" },
+    assistants: { title: "通过 ChatGPT 或 Claude 下单", body: "由助手代您下单时，同样适用这些条款。助手可能出错，付款前请在我们的页面上核对餐点和总额。" },
+    fairUse: { title: "合理使用", body: "请勿下虚假订单、批量复制我们的内容，或绕过安全措施和限制。我们可能停止为这类账户服务。" },
+    law: { title: "适用法律", body: "适用安大略省法律，以及您所在省份的消费者保护规定。" },
+  },
+  privacy: {
+    title: "隐私", lead: "我们收集什么、为什么收集，以及您可以要求我们做什么。",
+    collect: { title: "我们收集什么", body: "下单需要姓名、邮箱或电话、所点餐点以及付款状态。配送还需要地址。银行卡信息直接交给 Stripe，我们看不到完整卡号。" },
+    assistants: { title: "来自 ChatGPT 或 Claude", body: "我们只接收下单所需的信息，例如邮编和您选的餐点。我们不保存您的对话，也不通过助手接收街道地址或精确位置。" },
+    use: { title: "我们如何使用", body: "用于下单、发送收据和更新、防止欺诈，以及履行法律和税务义务。我们不建立广告画像。营销信息须先得到您的明确同意。" },
+    share: { title: "谁会收到", body: "您下单的餐厅、负责付款的 Stripe、为我们发送邮件和短信的服务，以及配送订单的配送公司。我们不出售个人信息。" },
+    keep: { title: "保存多久", body: "订单记录按税法要求保存，其余信息在不再需要时删除或匿名化。联系方式和地址均已加密。" },
+    choices: { title: "您可以要求什么", body: "您可以要求查看、更正或删除您的信息，或撤回同意。部分订单记录因税务原因必须保留。" },
+    cookies: { title: "Cookie", body: "我们只使用网站必需的 Cookie：语言、主题、登录和进行中的结账。购物车保存在您自己的浏览器里。没有广告跟踪。" },
+    contact: { title: "联系我们", body: "隐私方面的问题或请求，请写信至 {email}。" },
+  },
+  refunds: {
+    title: "退款与取消", lead: "计划有变或出了问题时，您的钱会怎样处理。",
+    before: { title: "餐厅接单前", body: "在订单页面取消即可。您不会被扣款，卡上的预授权会释放。" },
+    after: { title: "餐厅接单后", body: "厨房已经开始制作，因此不会自动退款。如果由餐厅取消，您会收到全额退款，包括 DJL Order 费用。" },
+    wrong: { title: "漏送、送错或未送达", body: "请在订单页面告诉我们。我们会向餐厅或配送员核实，并退还出错的部分及其税款。" },
+    amount: { title: "可能无法退款的情况", body: "如果地址或电话有误、联系不到人，或自取订单无人领取，通常无法退款。" },
+    timing: { title: "需要多久", body: "退款会退回您付款的卡。银行通常在 5 到 10 个工作日内显示。" },
+    contact: { title: "联系我们", body: "请写信至 {email} 并附上订单号。请勿提供卡号。" },
+  },
+  accessibility: {
+    title: "无障碍", lead: "每个人都应该能顺利点餐。",
+    goal: { title: "我们的目标", body: "本网站按 WCAG 2.2 AA 级标准建设。" },
+    how: { title: "我们如何检查", body: "每个页面都会测试键盘操作、对比度、标签、文字大小和减少动态效果，涵盖浅色、深色和每种语言。" },
+    gaps: { title: "已知不足", body: "菜单由餐厅撰写，部分描述可能不够清楚。法语和繁体中文内容仍待专业审校。" },
+    contact: { title: "告诉我们哪里不好用", body: "请写信至 {email}，说明是哪个页面，以及您使用的设备或辅助技术。您也可以通过邮件向我们提问。" },
+  },
+} as const;

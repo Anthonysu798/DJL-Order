@@ -1,0 +1,46 @@
+// Order-board effects (08 §6, 02 §10, EC-163): customer and restaurant notifications, the POS ticket, and a
+// restaurant-approved cancellation (cancel → refund). Text comes from @maple/i18n; nothing here logs PII.
+import {
+  alertUnwatchedOrder, autoAcceptTestOrder, cancelApproved, pickupInstead, openCaseItem, sendAdminAlert, sendCustomerNotification, sendDriverText, sendFarewell, sendMerchantNotification, sendPasskeyNotice, sendWaitlistInvite, sendTeamInvite, submitToPos,
+  type AuthorizedDeps, type NotifyDeps, type OutboxHandlers, type PosDeps, type RenderNotification,
+} from "@maple/core";
+import { formatCents, formatDay, getTranslator, type MessageKey } from "@maple/i18n/server";
+
+/** `order.delayed.1` + EMAIL → notify.customer.order_delayed_1.{subject,body}; SMS uses `.sms` and
+ *  browsers `.push` when present. */
+export const renderNotification: RenderNotification = (who, template, locale, channel, raw) => {
+  const t = getTranslator(locale);
+  const { amount_cents: cents, starts_at: starts, ...rest } = raw;
+  const vars = {
+    ...rest, ...(cents === undefined ? {} : { amount: formatCents(Number.parseInt(String(cents), 10), locale) }),
+    ...(starts === undefined ? {} : { date: formatDay(starts, locale, "America/Toronto") }), // fee changes start on DJL Order's own day
+  };
+  const id = template.replaceAll(".", "_");
+  const audience = who === "CUSTOMER" ? "customer" : "merchant";
+  const key = (leaf: string) => `notify.${audience}.${id}.${leaf}` as MessageKey;
+  const lookup = (leaf: string) => { const v = t(key(leaf), vars); return v === key(leaf) ? null : v; };
+  if (channel === "SMS") { const sms = lookup("sms"); return sms ? { subject: null, body: sms } : null; }
+  if (channel === "PUSH") { const push = lookup("push"); return push ? { subject: t("notify.push_title", { code: String(raw["code"] ?? "") }), body: push } : null; }
+  const subject = lookup("subject");
+  const body = lookup("body");
+  return subject && body ? { subject, body } : null;
+};
+
+export function orderHandlers(sys: AuthorizedDeps, notify: NotifyDeps, pos: PosDeps): OutboxHandlers {
+  return {
+    "notify.send": (row) => sendCustomerNotification(notify, row),
+    "merchant.notify": (row) => sendMerchantNotification(notify, row),
+    "driver.notify": (row) => sendDriverText(notify, row),
+    "team.invite": (row) => sendTeamInvite(notify, row),
+    "admin.alert": (row) => sendAdminAlert(notify, row),
+    "account.farewell": (row) => sendFarewell(notify, row),
+    "account.passkey_added": (row) => sendPasskeyNotice(notify, row),
+    "waitlist.invite": (row) => sendWaitlistInvite(notify, row),
+    "support.case": (row) => openCaseItem(sys, row),
+    "pos.submit": (row) => submitToPos(pos, row),
+    "order.unwatched": (row) => alertUnwatchedOrder(sys, row),
+    "order.auto_accept": (row) => autoAcceptTestOrder(sys, row),
+    "order.cancel_approved": (row) => cancelApproved(sys, row),
+    "order.pickup_instead": (row) => pickupInstead(sys, row),
+  };
+}

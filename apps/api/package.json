@@ -1,0 +1,33 @@
+{
+  "name": "@maple/app-api",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@hono/zod-openapi": "1.6.4",
+    "@maple/adapters": "workspace:*",
+    "@maple/auth": "workspace:*",
+    "@maple/contracts": "workspace:*",
+    "@maple/core": "workspace:*",
+    "@maple/db": "workspace:*",
+    "@maple/i18n": "workspace:*",
+    "@maple/observability": "workspace:*",
+    "hono": "4.13.26",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "vitest": "5.1.2",
+    "@types/pg": "8.23.1"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts"
+  },
+  "exports": {
+    "./testkit": "./src/http/testkit.ts"
+  }
+}

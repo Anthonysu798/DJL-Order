@@ -1,0 +1,56 @@
+// Composition root: the only file in apps/mcp that wires infrastructure (docs/CODEBASE.md §3).
+import { createPaymentsAdapter, googleGeocoder, MockDeliveryAdapter, mockGeocoder } from "@maple/adapters";
+import { destinationHash, normalizeEmail, remoteKeys } from "@maple/auth";
+import { countedPayments, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type SharedLimit } from "@maple/core";
+import { createPool } from "@maple/db";
+import { optionalBearer } from "./auth/index.ts";
+import { loadConfig, type McpConfig } from "./config.ts";
+import type { AppDeps } from "./http/index.ts";
+import { loadPaymentsEnv } from "./paymentsConfig.ts";
+import { loadWidgets } from "./widgets/index.ts";
+
+export function createContainer(env: Record<string, string | undefined>): AppDeps & { config: McpConfig; close: () => Promise<void> } {
+  const config = loadConfig(env);
+  const keys = remoteKeys(config.oauth.jwksUrl);
+  const bearer = (resource: URL) => optionalBearer(resource, { issuer: config.oauth.issuer, resource: resource.href, keys });
+  const pool = createPool(config.databaseUrl);
+  const pay = loadPaymentsEnv(env, config);
+  const clock = systemClock;
+  const pepper = config.authPepper;
+  // The mock knows a dozen areas: local/ci only (config.ts refuses to start without a key elsewhere). Fixed log line, no place.
+  const area = config.mapsApiKey ? googleGeocoder({
+    apiKey: config.mapsApiKey, allow: (use) => mapsLookupAllowed(pool, use),
+    onFailure: (reason) => console.error(`maps.lookup_failed: ${reason}`),
+  }) : mockGeocoder();
+  // 05 §3 (M7): the mock courier exists only with dev shortcuts; elsewhere delivery is refused (fail closed). MCP never
+  // geocodes street addresses (AGENTS §5): only postal codes here, the street address is entered on the checkout page.
+  const fulfillment = {
+    courier: config.devShortcuts ? new MockDeliveryAdapter({ clock: () => clock.now() }) : null,
+    geocodeAddress: null,
+    resolvePostal: async (postalCode: string) => area.resolve({ postalCode }),
+  };
+  const services = {
+    commerce: {
+      pool, clock, payments: countedPayments(createPaymentsAdapter(pay.adapter), pool), tokenPepper: pepper, piiKey: pay.piiKey,
+      webOrigin: pay.webOrigin, env: pay.env, normalizeEmail, emailHash: (n: string) => destinationHash(n, pepper), fulfillment,
+    },
+    search: { pool, clock, geocoder: area },
+    resolveUser: (subject: string) => resolveLinkedUser({ pool, clock }, subject),
+    // 06 §10 limits shared by every instance (Postgres windows, 0019); a counter failure refuses briefly (fail closed).
+    limiter: {
+      hit: (limit: SharedLimit, subject: string) =>
+        // Fixed line only: driver errors can echo connection details, never the key (subjects are hashes/ids anyway).
+        hitSharedLimit({ pool, onError: () => console.error("ratelimit.unavailable: refusing for 5s") }, limit, subject),
+    },
+    widgets: loadWidgets(),
+  };
+  const ready = async () => {
+    try {
+      await pool.query("SELECT 1");
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  return { config, bearer, webOrigin: pay.webOrigin, ready, services, close: () => pool.end() };
+}

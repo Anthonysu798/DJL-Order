@@ -1,0 +1,27 @@
+{
+  "name": "@maple/app-worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@maple/adapters": "workspace:*",
+    "@maple/core": "workspace:*",
+    "@maple/db": "workspace:*",
+    "@maple/i18n": "workspace:*",
+    "@maple/observability": "workspace:*",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "vitest": "5.1.2"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "dev": "node --watch src/main.ts",
+    "start": "node src/main.ts",
+    "invariants": "node src/invariants.ts",
+    "rekey": "node src/rekey.ts"
+  }
+}

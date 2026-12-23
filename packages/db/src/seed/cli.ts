@@ -1,0 +1,32 @@
+// pnpm db:seed [--profile=dev] — local and CI databases only. Idempotent.
+import pg from "pg";
+import { PROFILES, seedProfile, type SeedProfile } from "./profiles.ts";
+
+const profile = process.argv.find((a) => a.startsWith("--profile="))?.split("=")[1] ?? "dev";
+if (!(PROFILES as readonly string[]).includes(profile)) {
+  console.error(`Unknown profile '${profile}'. Use one of: ${PROFILES.join(", ")}.`);
+  process.exit(1);
+}
+const url = process.env.MIGRATION_DATABASE_URL ?? process.env.DATABASE_URL;
+if (!url) {
+  console.error("Set MIGRATION_DATABASE_URL (or DATABASE_URL).");
+  process.exit(1);
+}
+const host = new URL(url).hostname;
+if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(host) || process.env.MAPLE_ENV === "production") {
+  console.error("Refusing to seed a non-local database.");
+  process.exit(1);
+}
+const client = new pg.Client({ connectionString: url });
+await client.connect();
+try {
+  await client.query("BEGIN");
+  await seedProfile(client, profile as SeedProfile);
+  await client.query("COMMIT");
+  console.log(`Seeded profile '${profile}'.`);
+} catch (error) {
+  await client.query("ROLLBACK");
+  throw error;
+} finally {
+  await client.end();
+}

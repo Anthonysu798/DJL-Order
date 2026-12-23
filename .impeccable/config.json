@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/system-map.html"
+        ],
+        "createdAt": "2026-12-20T21:40:36.887Z",
+        "reason": "Claude decided: flagged elements are full-width section bands whose only boundary is a 1px top divider; padding is 28–56px vertical and ≥16px sides, verified in browser screenshots"
+      }
+    ]
+  }
+}

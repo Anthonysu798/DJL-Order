@@ -1,0 +1,76 @@
+// Idempotent writes (specs/00 §5 step 4). Runs inside the caller's transaction, so the key row commits or rolls
+// back together with the write: a failed request is not remembered and may be retried with the same key.
+// Concurrent requests with the same key serialize on the primary key; the second sees the first's stored response.
+import { createHash } from "node:crypto";
+import { AppError } from "@maple/contracts";
+import { canonicalJson } from "@maple/domain";
+import type { ClientBase } from "pg";
+
+export const IDEMPOTENCY_TTL_MS = { DEFAULT: 24 * 3_600_000, MONEY: 30 * 24 * 3_600_000 } as const;
+const KEY_SHAPE = /^[A-Za-z0-9_.:-]{8,128}$/;
+
+export interface IdempotencyRequest {
+  /** Must equal the transaction's `app.actor_key` (RLS policy on idempotency_keys). */
+  readonly actorKey: string;
+  readonly operation: string;
+  readonly key: string;
+  /** The validated request body; hashed with canonical JSON so key order does not matter. */
+  readonly request: unknown;
+  readonly ttlMs: number;
+  readonly now: Date;
+}
+
+export interface IdempotentResult<T> {
+  readonly status: number;
+  readonly body: T;
+  readonly replayed: boolean;
+}
+
+export function requestHash(request: unknown): Buffer {
+  return createHash("sha256").update(canonicalJson(request)).digest();
+}
+
+export async function withIdempotency<T>(
+  tx: ClientBase,
+  req: IdempotencyRequest,
+  run: () => Promise<{ status: number; body: T }>,
+): Promise<IdempotentResult<T>> {
+  if (!KEY_SHAPE.test(req.key)) {
+    throw new AppError("VALIDATION_FAILED", "Idempotency key must be 8–128 characters of letters, digits, _ . : -");
+  }
+  const hash = requestHash(req.request);
+  const expiresAt = new Date(req.now.getTime() + req.ttlMs);
+  const claimed = await tx.query(
+    `INSERT INTO idempotency_keys (actor_key, operation, key, request_hash, status, expires_at)
+     VALUES ($1, $2, $3, $4, 'IN_PROGRESS', $5) ON CONFLICT DO NOTHING`,
+    [req.actorKey, req.operation, req.key, hash, expiresAt],
+  );
+  if (claimed.rowCount === 0) {
+    const existing = await tx.query<{ request_hash: Buffer; status: string; response: T; http_status: number; expires_at: Date }>(
+      `SELECT request_hash, status, response, http_status, expires_at FROM idempotency_keys
+       WHERE actor_key = $1 AND operation = $2 AND key = $3 FOR UPDATE`,
+      [req.actorKey, req.operation, req.key],
+    );
+    const row = existing.rows[0];
+    if (!row) throw new AppError("IDEMPOTENCY_CONFLICT", "Idempotency key is in use"); // RLS hides another actor's row
+    if (row.expires_at.getTime() > req.now.getTime()) {
+      if (!row.request_hash.equals(hash)) {
+        throw new AppError("IDEMPOTENCY_CONFLICT", "This idempotency key was already used with a different request");
+      }
+      if (row.status === "COMPLETED") return { status: row.http_status, body: row.response, replayed: true };
+      throw new AppError("IDEMPOTENCY_CONFLICT", "A request with this idempotency key is still in progress");
+    }
+    await tx.query(
+      `UPDATE idempotency_keys SET request_hash = $4, status = 'IN_PROGRESS', response = NULL, http_status = NULL, expires_at = $5
+       WHERE actor_key = $1 AND operation = $2 AND key = $3`,
+      [req.actorKey, req.operation, req.key, hash, expiresAt],
+    );
+  }
+  const result = await run();
+  await tx.query(
+    `UPDATE idempotency_keys SET status = 'COMPLETED', response = $4, http_status = $5
+     WHERE actor_key = $1 AND operation = $2 AND key = $3`,
+    [req.actorKey, req.operation, req.key, JSON.stringify(result.body), result.status],
+  );
+  return { ...result, replayed: false };
+}

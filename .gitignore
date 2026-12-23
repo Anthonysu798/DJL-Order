@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.e2e-results/
+.speed-results/
+.lighthouseci/
+packages/testing/speed/targets.json
+.demo/
+# Local tools: paths on one machine, and caches
+.claude/launch.json
+.claude/settings.local.json
+**/.impeccable/hook.cache.json
+# Screenshots: pnpm test:e2e makes them again (about 90 MB)
+docs/screens/

@@ -1,0 +1,26 @@
+// What a notice says beyond the order and the store, loaded when it is sent. The queue only carries ids: a person's words
+// and the terms of a fee change never sit in the outbox (AGENTS §5 Privacy).
+import type { OutboxRow } from "../outbox/index.ts";
+import type { NotifyDeps } from "./notifyDeps.ts";
+
+export type Facts = Readonly<Record<string, string>>;
+const idOf = (row: OutboxRow, key: string): string | null => (typeof row.payload[key] === "string" ? row.payload[key] : null);
+
+/** A staff message, only from the thread this reader may see. */
+export async function messageFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow, thread: "CUSTOMER" | "RESTAURANT"): Promise<Facts> {
+  const id = idOf(row, "message_id");
+  if (!id) return {};
+  const { rows } = await deps.pool.query<{ body: string }>("SELECT body FROM support_messages WHERE id = $1 AND thread = $2 AND author = 'STAFF'", [id, thread]);
+  if (!rows[0]) throw new Error("support message not found");
+  return { message: rows[0].body };
+}
+
+/** Amount and start of a fee change; who pays picks the text (fee.change → fee.change_customer). */
+export async function feeFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow, template: string): Promise<{ readonly template: string; readonly facts: Facts }> {
+  const id = idOf(row, "fee_proposal_id");
+  if (!id) return { template, facts: {} };
+  const { rows } = await deps.pool.query<{ payer: string; amount_cents: string; effective_from: Date }>("SELECT payer, amount_cents, effective_from FROM fee_policy_proposals WHERE id = $1", [id]);
+  const p = rows[0];
+  if (!p) throw new Error("fee change not found");
+  return { template: template === "fee.change" ? `fee.change_${p.payer.toLowerCase()}` : template, facts: { amount_cents: p.amount_cents, starts_at: p.effective_from.toISOString() } };
+}

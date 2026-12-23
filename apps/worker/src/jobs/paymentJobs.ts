@@ -1,0 +1,54 @@
+// Payment effects and sweeps (specs/04 §5–7, §11). Outbox topics run through outbox.dispatch; the sweeps catch what a
+// lost webhook or a crashed request left behind: unanswered checkouts every 2 min, stale checkouts and carts every 5.
+import {
+  capturePayment, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, sweepReportPhotos, sweepSharedLimits, sweepWaitlist, sweepFollowers, expireCheckouts, expireUnaccepted, processPaymentEvent, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
+  submitRefund, voidPayment, warnStoresWithoutDevice, type AuthorizedDeps, type OutboxHandlers, type SweepReport,
+} from "@maple/core";
+import type { Job } from "../schedule.ts";
+
+export function paymentHandlers(sys: AuthorizedDeps): OutboxHandlers {
+  return {
+    "webhook.process": (row) => processPaymentEvent(sys, row),
+    "payment.capture": (row) => capturePayment(sys, row),
+    "payment.void": (row) => voidPayment(sys, row),
+    "payment.refund": (row) => submitRefund(sys, row),
+    "appfee.refund": (row) => refundPlatformFee(sys, row),
+    "order.deadline_timer": (row) => expireUnaccepted(sys, row),
+  };
+}
+
+function sweep(name: string, everyMs: number, sys: AuthorizedDeps, run: () => Promise<SweepReport>): Job {
+  return {
+    name, everyMs,
+    run: async () => {
+      const report = await run();
+      if (report.changed + report.failed > 0) sys.logger.info("sweep.done", { job: name, ...report });
+    },
+  };
+}
+
+export function paymentSweepJobs(sys: AuthorizedDeps, webOrigin: string): Job[] {
+  return [
+    sweep("reconcile.checkouts", 120_000, sys, () => reconcileCheckouts(sys)),
+    sweep("checkouts.expire", 300_000, sys, () => expireCheckouts(sys)),
+    sweep("carts.expire", 300_000, sys, () => expireCarts(sys)),
+    sweep("devices.watch", 60_000, sys, () => warnStoresWithoutDevice(sys)), // MRC-017: open, and no screen receiving
+    sweep("stores.resume", 15_000, sys, () => endPauses(sys)), // 08 §5: a timed pause ends by itself
+    sweep("orders.finish", 60_000, sys, () => finishOrders(sys)), // DLV-003, EC-142: ends by itself, no refund
+    sweep("orders.late", 60_000, sys, () => flagLateOrders(sys)), // 05 §7.4, 09 §4 LATE_ORDER
+    sweep("exceptions.close", 120_000, sys, () => closeClearedExceptions(sys)), // ADM-010
+    sweep("payments.holds", 3_600_000, sys, () => warnExpiringHolds(sys)), // EC-075
+    sweep("payments.health", 60_000, sys, () => stopCheckoutsWhenDown(sys)), // EC-074
+    sweep("accounts.erase", 900_000, sys, () => eraseAccounts(sys)), // EC-200: a week after the last order
+    sweep("wallets.register", 3_600_000, sys, () => registerWalletDomains(sys, webOrigin)), // 04 §2: Apple Pay on our checkout
+    sweep("effects.stuck", 120_000, sys, () => raiseStuckEffects(sys)), // 09 §4: unknown money/POS outcomes → ops queue
+    // 06 §10: drop rate-limit windows older than a day (0019); counters are UNLOGGED and never hold PII.
+    sweep("ratelimit.sweep", 3_600_000, sys, async () => ({ checked: 0, changed: await sweepSharedLimits(sys.pool), failed: 0 })),
+    sweep("passkeys.sweep", 3_600_000, sys, async () => ({ checked: 0, changed: await sweepPasskeyChallenges(sys), failed: 0 })),
+    sweep("photos.sweep", 6 * 3_600_000, sys, async () => ({ checked: 0, changed: await sweepReportPhotos(sys), failed: 0 })), // 10 §8: 180 days
+    sweep("waitlist.sweep", 6 * 3_600_000, sys, async () => ({ checked: 0, changed: await sweepWaitlist(sys), failed: 0 })),
+    sweep("push.sweep", 3_600_000, sys, async () => ({ checked: 0, changed: await sweepFollowers(sys), failed: 0 })), // 07 §14: a day after the order ends
+    // 04 §11 finance.daily: yesterday's fees (UTC) vs our payments; idempotent, so every 6 h is safe and self-healing.
+    sweep("finance.daily", 6 * 3_600_000, sys, () => reconcileFeesForDay(sys, new Date(sys.clock.now().getTime() - 86_400_000))),
+  ];
+}

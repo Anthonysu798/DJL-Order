@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "@maple/ui/styles.css";
+
+/* Tailwind scans the shared UI kit too. */
+@source "../../../packages/ui/src";
+
+/* Kitchen ticket (08 §4.8): while one is on the page, paper shows only the ticket. The page size is set as it prints. */
+@media print {
+  body:has(> [data-kitchen-ticket]) > :not([data-kitchen-ticket]) { display: none !important; }
+  /* One person's data (EC-202): only that block goes on paper, not the list of other people's requests around it. */
+  body:has([data-print-only]) :not(:has([data-print-only]), [data-print-only], [data-print-only] *) { display: none !important; }
+}

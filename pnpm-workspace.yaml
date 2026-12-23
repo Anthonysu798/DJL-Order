@@ -1,0 +1,9 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# SDL-005: supply-chain defaults.
+# Refuse package versions published less than 7 days ago (most malicious releases are caught within days).
+minimumReleaseAge: 10080
+# No dependency may run install scripts unless listed here after review.
+onlyBuiltDependencies: []

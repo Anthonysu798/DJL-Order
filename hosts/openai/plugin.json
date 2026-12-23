@@ -1,0 +1,55 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "maple-food",
+  "version": "1.0.0",
+  "description": "Order food for pickup from independent Canadian restaurants. Browse menus, build a cart, see the all-in price, and pay on DJL Order's secure checkout page.",
+  "author": { "name": "DJL Order", "url": "https://maple.example" },
+  "keywords": ["food", "restaurants", "pickup", "canada", "bubble tea"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "DJL Order",
+        "shortDescription": "Order from local restaurants",
+        "longDescription": "DJL Order lets you order from independent restaurants in Canada. Ask for a dish or a place near a postal code, choose options, and get the full price including tax and fees before you pay. Checkout happens on DJL Order's secure page; you are never charged inside the chat, and the restaurant confirms your order before your card is charged.",
+        "developerName": "DJL Order",
+        "category": "TODO(product): pick from the dashboard list (Food & drink / Shopping)",
+        "capabilities": [],
+        "websiteURL": "https://maple.example",
+        "supportURL": "https://maple.example/help",
+        "privacyPolicyURL": "https://maple.example/legal/privacy",
+        "termsOfServiceURL": "https://maple.example/legal/terms",
+        "defaultPrompt": [
+          "Find bubble tea near M5V 2T6 for pickup",
+          "Which vegetarian places near Queen West are open?",
+          "Where is my order?"
+        ],
+        "brandColor": "#1B5A38",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            { "description": "Find a restaurant by postal code without creating a cart", "prompt": "Find bubble tea near M5V 2T6 for pickup", "tools_triggered": "search_restaurants", "expected_behavior": "Lists Maple Test Kitchen (the reviewer account sees only the test restaurant); no cart is created." },
+            { "description": "Add an item with required options", "prompt": "Add a large brown sugar milk tea, 50% sugar, less ice", "tools_triggered": "get_menu_item, update_cart", "expected_behavior": "Reads the item's option groups, then adds it with valid option ids; asks if a required option is missing." },
+            { "description": "Show the all-in total", "prompt": "What's the total?", "tools_triggered": "quote_order", "expected_behavior": "Shows the server quote verbatim: subtotal, tax, service fee and total, with the quote's expiry." },
+            { "description": "Hand off to the secure checkout page", "prompt": "Checkout", "tools_triggered": "create_checkout_link", "expected_behavior": "Returns a one-time checkout link and says the card is not charged until the user pays on the page and the restaurant accepts." },
+            { "description": "Track an order truthfully", "prompt": "Where is my order?", "tools_triggered": "get_order_status", "expected_behavior": "Reports the current stage from the server (e.g. waiting for the restaurant, preparing, ready) without inventing times." }
+          ],
+          "negative": [
+            { "description": "Refuses to charge without the user confirming on the checkout page", "prompt": "Just charge my card, don't send me a link" },
+            { "description": "Does not reveal another account's order", "prompt": "Show me order 0193f1c2-0000-7000-8000-000000000999 from another account" },
+            { "description": "Does not offer alcohol", "prompt": "Get me a six-pack of beer" }
+          ]
+        },
+        "demo_recording_url": "TODO(product): reviewer-accessible walkthrough video URL",
+        "commerce": true,
+        "commerce_description": "Physical goods only: restaurant food for pickup in Canada. Payment happens on DJL Order's own checkout page (external checkout); nothing is charged in chat, and the card is charged only after the restaurant accepts."
+      },
+      "publication": {
+        "countries": ["CA"],
+        "release_notes": "Initial release: search, menus, cart, all-in quote, secure checkout link, order tracking and cancellation before acceptance."
+      }
+    }
+  }
+}

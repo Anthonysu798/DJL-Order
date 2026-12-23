@@ -1,0 +1,265 @@
+# 09 — Admin & Operations Console (`/admin`)
+
+> Status: **Approved for build** · Owner: Ops lead · Supersedes V4.0 ch. 26–27, 109, 124, 141, V2.4 (central AI), V2.6 (fee governance), V3.5 (signed release evidence — replaced by audited capability switches)
+> Goal: **one operator can run the pilot city** with this console, a phone and the runbooks below.
+
+## 1. Access & roles
+
+- Route group `(admin)` in `apps/web`, served only on `admin.<domain>` (separate cookie scope, `SameSite=Strict`). Admin API routes under `/v1/admin/*` reject any token without an admin role.
+- Sign-in: same identity provider + **mandatory phishing-resistant MFA** (passkey/WebAuthn; TOTP fallback). Session 8 h idle-out 30 min. Re-auth (≤ 5 min old) for: capability changes, fee policies, refunds > $100, role changes, reviewer account creation.
+- **Built:** a staff passkey or TOTP is the second factor. Another ADMIN resets both at `/admin/access`, and every ADMIN is told. Five wrong codes lock TOTP for 15 min, doubling up to 24 h, with an email to every ADMIN. `/admin` and `/v1/admin` answer only on `ADMIN_HOST`, and admin writes need `Origin` = `ADMIN_ORIGIN`. Runbook: `docs/runbooks/admin-mfa.md`.
+- Optional IP allowlist (env `ADMIN_IP_ALLOWLIST`) for production.
+
+| Permission | SUPPORT | OPS | FINANCE | ADMIN |
+|---|---|---|---|---|
+| View orders, customers (masked PII), stores, timelines | ✓ | ✓ | ✓ | ✓ |
+| Reveal full customer phone/email/address (logged, reason required) | ✓ (own cases) | ✓ | — | ✓ |
+| Support cases: triage, reply, close | ✓ | ✓ | — | ✓ |
+| Refunds | ≤ $50 | ≤ $100 | ≤ $100 | any (2nd approver if > $100) |
+| Cancel order after acceptance (support cancel) | ✓ | ✓ | — | ✓ |
+| Resolve order exceptions | customer reports (not a colleague's); read the rest | ✓ | payment types | ✓ |
+| Store approval / suspend / retire | — | ✓ (approve needs ADMIN co-sign in pilot) | — | ✓ |
+| Pause/resume any store | — | ✓ | — | ✓ |
+| Capabilities (kill switches) | — | turn **OFF** only | — | ON/OFF |
+| Fee policies | — | — | propose | approve |
+| Reconciliation queue, statements | — | — | ✓ | ✓ |
+| Reviewer (`review_mode`) accounts | — | ✓ | — | ✓ |
+| Admin user & role management | — | — | — | ✓ |
+| AI ops assistant suggestions: view / approve | ✓ / per own perms | ✓ | ✓ | ✓ |
+
+Every admin write → `audit_log` with `before/after`, `reason` (required free text ≥ 10 chars for sensitive actions), `request_id`, actor IP. Audit log viewer `/admin/audit` (filter by actor/target/action, CSV export).
+
+## 2. Merchant & store review (`/admin/stores/review`)
+
+Queue of `READY_FOR_REVIEW` stores, oldest first; SLA target 1 business day.
+
+**LIVE checklist** (all must be green; each item auto-checked where possible, else a reviewer tick with note):
+| # | Check | Source |
+|---|---|---|
+| 1 | Merchant agreement accepted by an OWNER member | `merchants.agreement_*` |
+| 2 | Stripe `card_payments` = active; Apple Pay domain registered (warning only) | `stripe_accounts` |
+| 3 | GST/HST number present and format-valid (or `merchant.unregistered_allowed` ON for this merchant) | merchants |
+| 4 | Store phone verified; address geocoded `ROOFTOP` | stores |
+| 5 | Published menu with ≥ 1 available item; no blocking validation errors; allergens UNKNOWN ratio shown | menu_versions |
+| 6 | **Price spot-check:** reviewer compares 5 random items against the restaurant's own website/in-store menu photo; mismatch → request changes (protects the in-store-price promise) | manual |
+| 7 | Hours set; at least one fulfilment mode; pickup instructions present if pickup | stores |
+| 8 | Delivery zones sensible (≤ 10 km radius; polygon not crossing water/highways P1) | delivery_zones |
+| 9 | Photos: rights checkbox ticked; no stock-photo watermarks; no people's faces without consent | manual |
+| 10 | Test order completed on the owner's device (`review_mode`) | orders (livemode=false) |
+| 11 | Quebec: POS on SRM list + French names | 02 §10.8 |
+| 12 | No restricted items (alcohol/cannabis/tobacco) | validator |
+
+Actions: **Approve → LIVE** (sets `live_at`, emits `store.live`, sends go-live kit), **Request changes** (template message, store back to `DRAFT`), **Reject** (reason; owner may reapply after 30 days). Pilot rule: approval needs OPS + ADMIN (two clicks by different people).
+
+Ongoing: `/admin/stores/:id` shows health (acceptance rate, missed orders, avg accept time, refund rate, dispute rate, POS sync age), actions **Pause**, **Suspend** (with reason; owner notified), **Retire** (only with zero open orders), **Force resync menu**.
+
+## 3. Capabilities (kill switches) (`/admin/capabilities`)
+
+### 3.1 Semantics (fail-closed)
+`isEnabled(key, ctx)` = **AND** over every `capabilities` row matching the key and the context (GLOBAL, PROVINCE=ctx.province, CITY=ctx.city, STORE=ctx.storeId, CHANNEL=ctx.channel). **No GLOBAL row ⇒ OFF.** Any matching row with `enabled=false` ⇒ OFF. So a switch can be turned off at any level, and nothing is on unless explicitly turned on globally.
+- Evaluated in `packages/core/capabilities.ts`, cached 10 s per process, cache busted by `capability.changed` event; **money paths** (`create_checkout_link`, checkout session creation, capture enqueue, refund send) re-read inside their DB transaction.
+- Turning OFF stops **new** effects only; existing orders continue (captures, refunds, delivery tracking, support).
+
+### 3.2 Keys
+
+| Key | Default prod | Effect when OFF |
+|---|---|---|
+| `orders.new` | ON (GLOBAL) after go-live | No new carts → checkout; tools return `ORDERING_PAUSED` with friendly copy; web shows banner |
+| `payments.new_checkouts` | ON | `create_checkout_link`/Pay disabled; existing authorizations still captured/voided |
+| `channel.chatgpt` / `channel.claude` / `channel.other_mcp` | ON / ON / OFF | That host's write tools return `CHANNEL_PAUSED`; reads continue |
+| `mcp.write_tools` | ON | All MCP write tools paused (reads continue) |
+| `mcp.guest_carts` | ON | Guest `create_cart` returns `SIGN_IN_REQUIRED` |
+| `mcp.saved_method_pay` | OFF (P1) | `pay_with_saved_method` hidden from `tools/list` |
+| `delivery.uber_direct` / `delivery.doordash_drive` | per approval | That provider excluded from quotes and new dispatches (both OFF ⇒ courier delivery unavailable; pickup / own drivers still on). Also written OFF by the system when a provider circuit stays open > 15 min (05 §8) |
+| `delivery.merchant_drivers` | ON | Own-driver delivery unavailable |
+| Geographic rollout | — | Not separate keys: `orders.new` rows at PROVINCE scope (`ON` at pilot; `QC` stays OFF until 02 §10.8 is met) and CITY scope (`toronto` at pilot). Because evaluation is AND, a city is orderable only when GLOBAL, its PROVINCE and its CITY rows are all ON |
+| `merchant.unregistered_allowed` | OFF | Merchants without GST/HST number can't go LIVE (STORE/merchant scope exception allowed by ADMIN after CPA sign-off) |
+| `ops.ai_assistant` / `ops.ai_auto_actions` | ON / OFF | Suggestions hidden / auto-actions disabled |
+| `notifications.voice_calls` | ON | Twilio voice escalation off |
+| `signup.merchants` | ON | Merchant self-signup closed (waitlist form instead). `/admin/waitlist` sends the one email per place once it is true: a live restaurant there, or sign-ups on again |
+
+### 3.3 Change flow
+Toggle → modal with scope picker, mandatory reason, preview "This will pause new orders for 42 stores in Toronto" (computed impact) → re-auth if needed → write row + audit + Slack/email alert to all ADMINs. OPS can only turn OFF. A history tab shows every change with actor and reason. Scheduled toggles (e.g. "turn on Montreal at 09:00") are P1.
+
+## 4. Order exception queue (`/admin/exceptions`)
+
+Created by `core` whenever an order needs human judgment; `orders.exception_status = OPEN` while any exception is open. Sorted by severity then age. Each row: type, order short code, store, age, SLA timer, assigned to, last automated check result.
+
+| Type | Raised when | Severity / SLA | Runbook (allowed actions) |
+|---|---|---|---|
+| `PAYMENT_UNKNOWN` | capture/void/auth outcome unknown > 10 min after automatic retrieval attempts | P1 / 15 min | **Re-query Stripe** (button) → shows PI state → apply; never "force capture" with new key; if Stripe unreachable → wait, escalate to FINANCE |
+| `PAYMENT_MISMATCH` | authorized amount/currency/account ≠ quote | P1 / 15 min | PI already canceled automatically; contact customer with template "Your payment didn't go through, you were not charged"; investigate tampering |
+| `CAPTURE_FAILED` | capture rejected | P1 / 5 min (kitchen may be cooking) | Call store ("stop preparing"); order canceled automatically; offer customer re-order link |
+| `POS_UNKNOWN` | POS submit outcome unknown > 5 min | P1 / 10 min | **Lookup in POS** (button), call store; mark "Merchant confirms ticket exists" (→ SUBMITTED) or "Not in POS" (→ merchant accepts on tablet) |
+| `POS_FAILED` / `POS_PRICE_MISMATCH` | explicit POS reject / price drift | P2 / 15 min | Ensure merchant sees tablet alert; if PLACED and no action → expires normally |
+| `DELIVERY_NO_COURIER` | provider can't assign courier within 15 min of dispatch | P1 / 10 min | Re-dispatch other provider (button), ask store to self-deliver, offer customer pickup + refund delivery fee, or cancel + full refund |
+| `DELIVERY_FAILED` | courier reports failed/returned | P1 / 15 min | Attribution (05 §9) → refund per matrix (04 §7.1) → resolve order (`COMPLETED`/`CANCELED`) |
+| `DELIVERY_UNKNOWN` | provider status unknown > 15 min | P2 / 30 min | Re-query provider; contact provider support with `external_delivery_id` |
+| `REFUND_UNKNOWN` | refund outcome unknown | P2 / 1 h | Re-query by refund metadata; never resubmit with new key |
+| `DISPUTE_OPENED` | Stripe dispute | P3 / 24 h | Notify merchant, generate evidence pack, track deadline |
+| `LATE_ORDER` | ready > 15 min after promised or delivery > 20 min after promised max | P2 / 10 min | Proactive customer message with new ETA; flag attribution |
+| `ALLERGY_REPORT` | `report_order_issue` category ALLERGY_REACTION | **P0 / 5 min** | Call customer if phone available; advise emergency services; contact store; preserve evidence; legal notified |
+
+Resolution requires a resolution code + note; reopening allowed. Automated workers keep re-checking `*_UNKNOWN` types every 2 min and auto-close them when the provider returns a definitive state (logged as `actor_kind = 'system'`).
+
+## 5. Support console (`/admin/support`)
+
+- Inbox of `support_cases`: filters (status, category, priority, store, channel, age), saved views ("Live orders with issues", "Waiting on merchant").
+- Case page: customer summary (first name, masked contact, order count, refund count 90 d), the order timeline (`order_events`, delivery events with map), quote breakdown, payments panel (authorized/captured/refunded), conversation thread (email/SMS replies threaded by case id), internal notes.
+- **Refund panel**: line picker with computed allocation (`domain/refunds.ts`), responsibility selector (Restaurant / Courier / Platform / Customer per 04 §7.1) which determines whether an application-fee refund is created, approval routing per role limits; auto-approve rules shown ("This qualifies for auto-approval: ≤ $15, first refund in 90 days").
+- **Contact**: send templated message (EN/FR/ZH) by email/SMS; call store (click-to-call via Twilio, P1 masked bridge); merchant message appears on their dashboard as a banner on the order.
+- Customer-facing SLAs: in-flight order issue first response ≤ 5 min (07:00–02:00 local), post-order issue ≤ 4 h, allergy ≤ 5 min 24/7 (on-call phone).
+
+Templates (en-CA examples; all with fr-CA and zh-Hans):
+| Key | Text |
+|---|---|
+| `refund.issued` | "We've refunded $8.50 to your Visa ••4242 for the missing Brown Sugar Boba. It can take 5–10 business days to appear. Sorry about that!" |
+| `late.update` | "Your order from {store} is running about {n} minutes late. New estimate: {time}. You can cancel for a full refund if it no longer works for you." |
+| `canceled.not_charged` | "{store} couldn't take your order this time, so it was canceled. You weren't charged — the temporary hold will drop off within a few days." |
+| `merchant.missing_item` | "A customer reported a missing item on K7P-2QX (Brown Sugar Boba ×1). We refunded $8.50 from the order. Please double-check bagging on busy nights." |
+
+## 6. Fee policy management (`/admin/fees`)
+
+- List: platform default + per-store policies with effective ranges.
+- Create (FINANCE proposes, ADMIN approves): payer (`CUSTOMER|MERCHANT|NONE`), amount (0–500 cents), `effective_from`, optional `effective_to`, reason.
+- Rules: **increases** (or payer change to MERCHANT) require `merchant_notified_at` ≥ 14 days before `effective_from` (system sends the notice email + dashboard banner and blocks approval otherwise); decreases and `NONE` may be immediate; never retroactive; no overlapping ranges (DB exclusion constraint). Quotes reference the policy effective at quote time; a quote stays valid for its 15-minute life even if a new policy starts.
+- No channel-specific fees ever (OpenAI rule and our principle): the UI has no channel selector by design.
+
+## 7. Finance & reconciliation (`/admin/finance`)
+
+- Daily dashboard: GMV, orders, application fees (expected vs Stripe-reported), delivery costs vs recoveries, tips passed through, refunds by responsibility, platform credits, contribution per order, card dispute rate.
+- **Reconciliation queue** (`reconciliation_items`) populated by `finance.daily` (04 §11): `APP_FEE_MISMATCH`, `MISSING_APP_FEE`, `ORPHAN_STRIPE_CHARGE` (charge on a connected account with our metadata but no order), `DELIVERY_COST_MISMATCH` (provider invoice ≠ `deliveries.cost_cents`), `DELIVERY_CHARGE_WITHOUT_ORDER`, `REFUND_UNMATCHED`. Actions: annotate, attach evidence link, resolve with code (`TIMING`, `PROVIDER_ERROR_CLAIMED`, `WRITE_OFF`, `MERCHANT_CREDIT`), export.
+- **Monthly merchant statement** job (1st of month 06:00 ET) → CSV per merchant, stored in object storage, link emailed and shown in `/m/finance`. Columns: `period, merchant_legal_name, merchant_gst_hst, store, order_date_local, short_code, order_id, channel, fulfillment_type, food_subtotal, service_fee, service_fee_payer, service_fee_tax, delivery_fee, delivery_tax, courier_tip, application_fee_total, application_fee_refunded, platform_credit, maple_gst_hst_number`. Totals row. P1: PDF tax invoice with Maple's GST/HST (and QST) registration numbers.
+- Provider invoices (Uber Direct, DoorDash Drive monthly) uploaded or pulled via API (P1) and matched.
+
+## 8. Reviewer accounts (`/admin/reviewers`)
+
+Create reviewer user: email, display name, host (`CHATGPT`/`CLAUDE`/`OTHER`), password (generated 20 chars, shown once), `review_mode = true`, expiry date (default 30 days). Manage the internal **Maple Test Kitchen** stores (visible only to `review_mode` users; Stripe test-mode connected account; auto-accept after 20 s; auto-ready after 60 s; pickup code shown). View reviewer orders (`livemode = false`). Rotate/revoke passwords after each review cycle. Reviewer accounts can never see live stores, and live users can never see test stores (RLS + search filter + test).
+
+## 9. AI ops assistant (default ON for suggestions, OFF for auto-actions)
+
+- Runs in `apps/worker` on a schedule (every 5 min) and on exception creation; uses the latest Claude model via the Anthropic API with **read-only tools** over our data (orders by id, exceptions, store health, provider status pages) — no write tools except the whitelist below.
+- Output: suggestions on exception/case pages ("Likely cause: Square API 5xx for this location since 18:02; 3 orders affected. Suggested: pause store 30 min and call owner. [Apply] [Dismiss]") and drafted customer/merchant messages that a human must send.
+- **Automatic actions allowed** (only if `ops.ai_auto_actions` ON; each reversible, logged, and notifies OPS + store owner): (1) refresh menu cache / search index for a store; (2) trigger POS catalog resync; (3) pause a store for 30 min when its POS connection is `DEGRADED` **and** ≥ 3 failures in 10 min **and** tablet-accept fallback also failed (no device heartbeat). Max 3 auto-actions per store per hour.
+- **Never** (hard-coded denylist, not prompt-based): capture, void, refund, application-fee refund, fee changes, capability changes, merchant/payment account changes, messaging customers or merchants without human send, deleting data, deployments.
+- Logging per run: model id, prompt version, input object ids (no PII), suggestion text, action taken, approver, outcome. Monthly token budget alert at 80%.
+
+## 10. Alerts & on-call
+
+Routing: PagerDuty/Opsgenie (or Twilio SMS in pilot) to the on-call operator; Slack `#ops-alerts` mirror.
+
+| Alert | Condition | Sev |
+|---|---|---|
+| Payments webhook lag | Stripe webhook processing p95 > 60 s for 5 min, or `inbound_webhooks` unprocessed > 20 | P1 |
+| Checkout failure spike | payment authorization success rate < 85% over 30 min (≥ 20 attempts) | P1 |
+| Order accept stall | any PLACED order within 30 s of deadline with no device heartbeat for the store | P2 |
+| Missed-order rate | > 10% of orders expired in last hour (≥ 10 orders) | P1 |
+| Exceptions backlog | any P1 exception older than its SLA | P1 |
+| Allergy report | any `ALLERGY_REPORT` | P0 (phone call) |
+| POS degraded | any connection DEGRADED > 15 min during open hours | P2 |
+| Delivery no-courier | ≥ 2 `DELIVERY_NO_COURIER` in 30 min in a city | P2 |
+| MCP error rate | tool error rate (5xx + unexpected) > 2% over 15 min | P2 |
+| Webhook signature failures | > 5/hour from one provider | P2 (security) |
+| DB / queue health | outbox `PENDING` age > 2 min, pg-boss DLQ > 0, DB CPU > 80% 10 min, replication lag | P1 |
+| Capability changed | any change | info |
+
+Each alert links to a runbook page in `docs/runbooks/<alert>.md` (to be written with the alert).
+
+## 11. Ops dashboards
+
+Live board (`/admin`): orders in flight by stage, per-store accept time & missed count (last 2 h), delivery in progress with late flags, open exceptions by type, capability summary. Channel funnel (06 §14) per host/day. Store league table (acceptance rate, refund rate, ratings P1).
+
+## 12. Admin API surface (`/v1/admin/*`, admin session + CSRF, `Idempotency-Key` on writes, every write audited)
+
+| Method | Path | Role |
+|---|---|---|
+| GET | `/v1/admin/stores?status=READY_FOR_REVIEW` · `/stores/{id}` | OPS+ |
+| POST | `/v1/admin/stores/{id}/actions` `{action}`: `approve`, `request_changes`, `reject`, `pause`, `suspend`, … | OPS / ADMIN |
+| POST | `/v1/admin/stores/{id}/route-switch` | ADMIN (02 §10.6) |
+| GET/PUT | `/v1/admin/capabilities` · `/capabilities/{key}` | read OPS+, write per §3.3 |
+| GET | `/v1/admin/exceptions?status=OPEN` · `/exceptions/{id}` | SUPPORT+ |
+| POST | `/v1/admin/exceptions/{id}/actions` `{action}` | per runbook (§4); actions: `requery_payment`, `requery_pos`, `requery_delivery`, `redispatch`, `mark_pos_confirmed`, `cancel_order`, `resolve` |
+| GET/POST | `/v1/admin/support/cases` · `/cases/{id}/messages` | SUPPORT+ |
+| POST | `/v1/admin/orders/{id}/refunds` | role limits (§1) → may create `approval_requests` |
+| POST | `/v1/admin/approvals/{id}/approve` · `/reject` | second approver ≠ requester |
+| POST | `/v1/admin/orders/{id}/reveal-pii` | `{field, reason}` → value returned once, audited |
+| GET/POST | `/v1/admin/fee-policies` | FINANCE propose, ADMIN approve |
+| GET/POST | `/v1/admin/reconciliation` · `/reconciliation/{id}/resolve` | FINANCE+ |
+| GET/POST | `/v1/admin/reviewers` | OPS+ |
+| GET | `/v1/admin/audit?actor=&target=&action=` | ADMIN |
+
+Admin API is never exposed through MCP, never callable with consumer or merchant tokens, and rate-limited per admin (60 writes/min).
+
+## 13. Launch-day runbook (pilot city)
+
+1. T−7 d: all pilot stores LIVE-approved in staging with test orders; reviewer accounts rotated; on-call schedule set for the first 14 days (07:00–02:00 coverage).
+2. T−1 d: production capabilities: GLOBAL `orders.new`, `payments.new_checkouts`, `channel.chatgpt`, `channel.claude`, `mcp.write_tools`, `mcp.guest_carts`, `delivery.merchant_drivers` ON; `orders.new` ON at PROVINCE `ON` and CITY `toronto`; courier providers ON only if production access is granted. Everything else OFF.
+3. T−1 d: Stripe live webhooks verified (test event), Apple Pay domains registered for every pilot store, Postmark/Twilio sender verification done, alert routing test page fired.
+4. T 0: each pilot store places one real $5 order (staff card) end-to-end, then refunds it via `/m` (verifies capture + refund + statement line).
+5. T+1 h, T+4 h, T+24 h: review funnel (06 §14), exceptions, missed orders, accept time; any P1 open > SLA ⇒ pause new stores' onboarding.
+6. Rollback lever: capability OFF at the narrowest scope that stops the harm (store → city → channel → GLOBAL). Never redeploy to stop orders.
+
+## 14. Requirements
+
+| ID | Requirement | Acceptance criteria |
+|---|---|---|
+| ADM-001 | MFA enforced | Given an admin without passkey/TOTP, When signing in, Then forced enrolment before any page loads |
+| ADM-002 | Role limits server-side | Given SUPPORT, When calling refund API for $60, Then 200 with the request waiting for approval; no money moves |
+| ADM-003 | Two approvers > $100 | Given refund $120 requested by OPS, Then it executes only after a different person approves, one of the two being ADMIN |
+| ADM-004 | LIVE checklist | Given a store with Stripe inactive, Then Approve button disabled with reason |
+| ADM-005 | Fail-closed capabilities | Given no GLOBAL row for `delivery.uber_direct`, Then Uber Direct is never quoted |
+| ADM-006 | Kill switch at narrow scope | Given GLOBAL `orders.new` ON and STORE row OFF for store S, Then S cannot create checkouts; other stores can |
+| ADM-007 | OPS can only turn off | Given OPS role, When enabling a capability, Then 403 |
+| ADM-008 | Capability change audit | Given any toggle, Then `audit_log` row with reason and an alert to ADMINs within 1 min |
+| ADM-009 | Existing orders unaffected | Given `payments.new_checkouts` OFF, When a PLACED order is accepted, Then capture still runs |
+| ADM-010 | Exception auto-close | Given `PAYMENT_UNKNOWN` and Stripe later returns `succeeded`, Then exception auto-resolves with system actor |
+| ADM-011 | Fee increase notice | Given an increase with `effective_from` in 7 days, Then approval blocked "Merchants must be notified ≥ 14 days before" |
+| ADM-012 | Reviewer isolation | Given a `review_mode` user, Then search returns only test stores; Given a live user, Then test stores never appear |
+| ADM-013 | AI denylist | Given AI auto-actions ON, When the model proposes a refund, Then it is recorded as a suggestion only; no refund API call occurs (unit test on the action dispatcher) |
+| ADM-014 | PII reveal logging | Given SUPPORT reveals a phone number, Then audit row with reason; reveal button absent for FINANCE |
+| ADM-015 | Statement job | Given a month with 3 orders and 1 refund, Then CSV totals equal Σ of `payments.application_fee_cents` minus app-fee refunds to the cent |
+
+## 15. Out of scope / later
+Scheduled capability toggles (P1); masked phone bridging via Twilio Proxy (P1); full help-desk integration (Zendesk/Intercom) (P2 — build the in-house minimal console first); fraud scoring models (P2); multi-city ops roles (P2).
+
+## 16. Schema deltas — merged into `01-domain-model.md` §3.3 (01 is authoritative where they differ)
+
+```sql
+CREATE TABLE platform_roles (
+  user_id uuid PRIMARY KEY REFERENCES users(id),
+  role text NOT NULL CHECK (role IN ('SUPPORT','OPS','FINANCE','ADMIN')),
+  mfa_enrolled_at timestamptz, granted_by uuid REFERENCES users(id), granted_at timestamptz NOT NULL DEFAULT now(), revoked_at timestamptz
+);
+CREATE TABLE order_exceptions (
+  id uuid PRIMARY KEY, order_id uuid REFERENCES orders(id), store_id uuid REFERENCES stores(id),
+  type text NOT NULL CHECK (type IN ('PAYMENT_UNKNOWN','PAYMENT_MISMATCH','CAPTURE_FAILED','POS_UNKNOWN','POS_FAILED','POS_PRICE_MISMATCH',
+    'DELIVERY_NO_COURIER','DELIVERY_FAILED','DELIVERY_UNKNOWN','REFUND_UNKNOWN','DISPUTE_OPENED','LATE_ORDER','ALLERGY_REPORT')),
+  severity text NOT NULL CHECK (severity IN ('P0','P1','P2','P3')),
+  status text NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','IN_PROGRESS','RESOLVED')),
+  sla_due_at timestamptz NOT NULL, assigned_to uuid REFERENCES users(id),
+  details jsonb NOT NULL DEFAULT '{}', resolution_code text, resolution_note text,
+  created_at timestamptz NOT NULL DEFAULT now(), resolved_at timestamptz, resolved_by_kind text, resolved_by_id text,
+  version int NOT NULL DEFAULT 0
+);
+CREATE INDEX order_exceptions_open ON order_exceptions(severity, created_at) WHERE status <> 'RESOLVED';
+CREATE TABLE reconciliation_items (
+  id uuid PRIMARY KEY, run_date date NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('APP_FEE_MISMATCH','MISSING_APP_FEE','ORPHAN_STRIPE_CHARGE','DELIVERY_COST_MISMATCH','DELIVERY_CHARGE_WITHOUT_ORDER','REFUND_UNMATCHED')),
+  order_id uuid REFERENCES orders(id), external_ref text, expected_cents bigint, actual_cents bigint,
+  status text NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','RESOLVED')), resolution_code text, note text, evidence_url text,
+  created_at timestamptz NOT NULL DEFAULT now(), resolved_by uuid REFERENCES users(id)
+);
+CREATE TABLE approval_requests (               -- refunds > role limit, store LIVE co-sign, fee policies
+  id uuid PRIMARY KEY, kind text NOT NULL CHECK (kind IN ('REFUND','STORE_LIVE','FEE_POLICY')), target_id uuid NOT NULL,
+  requested_by uuid NOT NULL REFERENCES users(id), approved_by uuid REFERENCES users(id),
+  status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','APPROVED','REJECTED','EXPIRED')),
+  reason text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), decided_at timestamptz,
+  CHECK (approved_by IS NULL OR approved_by <> requested_by)
+);
+CREATE TABLE ai_ops_runs (
+  id uuid PRIMARY KEY, trigger text NOT NULL, model text NOT NULL, prompt_version text NOT NULL,
+  input_refs jsonb NOT NULL, suggestion text, action text, action_status text, approved_by uuid REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE users ADD COLUMN review_mode_expires_at timestamptz;
+```

@@ -1,0 +1,56 @@
+// Merchant payments: onboarding "Get paid" step and /m/finance (specs/04 §2, 08 §3 step 6).
+export const payments = {
+  feeChange: { CUSTOMER: "From {date}, your customers pay a DJL Order fee of {amount} per order. You pay nothing more.", MERCHANT: "From {date}, you pay a DJL Order fee of {amount} per order. Customers no longer pay one.", NONE: "From {date}, there is no DJL Order fee on your orders." },
+  noStore: "Finish “Your store” first, then connect payments here.",
+  lead: "Customers pay you directly through Stripe. DJL Order never holds your money. Card processing (about 2.9% + 30¢) is charged by Stripe.",
+  loading: "Checking your payments setup…",
+  status: { label: "Card payments", active: "Active", pending: "Pending review", inactive: "Not active", none: "Not set up" },
+  connect: {
+    title: "Connect payments",
+    body: "Create your Stripe account to take card payments. It takes about 10 minutes. Have your business number and bank details ready.",
+    action: "Connect payments",
+  },
+  requirements: { title: "Stripe needs a few more details", none: "Nothing is due right now." },
+  onboarding: { title: "Payment account details", exited: "Progress saved. Come back any time to finish." },
+  embedLoading: "Loading Stripe…",
+  embedFailed: "Stripe didn't load. Check your connection and try again.",
+  mock: {
+    title: "Test payment account", badge: "Test mode",
+    body: "Payments run on DJL Order's built-in test processor. No Stripe account or real money is involved.",
+  },
+  errors: {
+    stepUp: "For your security, sign in again to change payment settings.", signIn: "Sign in again",
+    unavailable: "Payments are temporarily unavailable. Try again in a few minutes.",
+    failed: "That didn't work. Nothing was changed. Try again.",
+  },
+  finance: {
+    figures: {
+      title: "What you earned",
+      hint: "Your orders, before Stripe’s card processing fees.",
+      orders: "Paid orders",
+      failed: "Couldn't load these figures. Nothing is lost. Try again.",
+      rows: {
+        food: "Food and drinks",
+        service: "Service fee paid by customers",
+        delivery: "Delivery fee paid by customers",
+        tip: "Tips",
+        tax: "Taxes",
+        paid: "Customers paid",
+        refunded: "Refunded",
+        fee: "DJL Order fee",
+        feeReturned: "DJL Order fee returned to you",
+        net: "Left for you",
+      },
+    },
+    statements: {
+      title: "Monthly statements",
+      hint: "One line per order, with DJL Order’s fee and taxes. Opens in Excel or Google Sheets.",
+      none: "Your first statement appears after your first paid order.",
+      failed: "Couldn't load your statements. Try again.",
+      download: "Download CSV",
+      downloadLabel: "Download the {month} statement as CSV",
+    },
+    payments: "Payments", payouts: "Payouts", disputes: "Disputes",
+    mockBody: "Payments, payouts and disputes show here once a real Stripe account is connected.",
+  },
+} as const;

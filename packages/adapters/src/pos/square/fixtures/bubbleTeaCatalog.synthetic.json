@@ -1,0 +1,112 @@
+{
+  "_synthetic": "SYNTHETIC FIXTURE — hand-authored in the shape of a Square ListCatalog response (Square-Version 2026-12-16). Not recorded from any real merchant; all ids, names and prices are invented.",
+  "location_id": "SYNTH_LOC_MAIN",
+  "other_location_id": "SYNTH_LOC_OTHER",
+  "objects": [
+    { "type": "CATEGORY", "id": "SYNTH_CAT_MILK_TEA", "version": 1000, "present_at_all_locations": true, "category_data": { "name": "Milk Tea" } },
+    { "type": "CATEGORY", "id": "SYNTH_CAT_FRUIT_TEA", "version": 1000, "present_at_all_locations": true, "category_data": { "name": "Fruit Tea" } },
+    { "type": "CATEGORY", "id": "SYNTH_CAT_SNACKS", "version": 1000, "present_at_all_locations": true, "category_data": { "name": "Snacks" } },
+
+    { "type": "TAX", "id": "SYNTH_TAX_HST_DRINK", "version": 1001, "present_at_all_locations": true, "tax_data": { "name": "HST (drinks)", "percentage": "13.0", "enabled": true } },
+    { "type": "TAX", "id": "SYNTH_TAX_HST_FOOD", "version": 1001, "present_at_all_locations": true, "tax_data": { "name": "HST (food)", "percentage": "13.0", "enabled": true } },
+    { "type": "TAX", "id": "SYNTH_TAX_LEGACY", "version": 1001, "present_at_all_locations": true, "tax_data": { "name": "Old tax", "percentage": "5.0", "enabled": true } },
+
+    { "type": "MODIFIER_LIST", "id": "SYNTH_ML_SUGAR", "version": 1002, "present_at_all_locations": true,
+      "modifier_list_data": { "name": "Sugar Level", "min_selected_modifiers": 1, "max_selected_modifiers": 1, "modifier_type": "LIST",
+        "modifiers": [
+          { "type": "MODIFIER", "id": "SYNTH_MOD_SUGAR_0", "version": 1002, "present_at_all_locations": true, "modifier_data": { "name": "0% sugar", "ordinal": 0, "modifier_list_id": "SYNTH_ML_SUGAR" } },
+          { "type": "MODIFIER", "id": "SYNTH_MOD_SUGAR_30", "version": 1002, "present_at_all_locations": true, "modifier_data": { "name": "30% sugar", "ordinal": 1, "modifier_list_id": "SYNTH_ML_SUGAR" } },
+          { "type": "MODIFIER", "id": "SYNTH_MOD_SUGAR_50", "version": 1002, "present_at_all_locations": true, "modifier_data": { "name": "50% sugar", "ordinal": 2, "modifier_list_id": "SYNTH_ML_SUGAR" } },
+          { "type": "MODIFIER", "id": "SYNTH_MOD_SUGAR_100", "version": 1002, "present_at_all_locations": true, "modifier_data": { "name": "100% sugar", "ordinal": 3, "on_by_default": true, "modifier_list_id": "SYNTH_ML_SUGAR" } }
+        ] } },
+    { "type": "MODIFIER_LIST", "id": "SYNTH_ML_ICE", "version": 1002, "present_at_all_locations": true,
+      "modifier_list_data": { "name": "Ice Level", "selection_type": "SINGLE", "min_selected_modifiers": -1, "max_selected_modifiers": -1,
+        "modifiers": [
+          { "type": "MODIFIER", "id": "SYNTH_MOD_ICE_NONE", "version": 1002, "present_at_all_locations": true, "modifier_data": { "name": "No ice", "ordinal": 0, "modifier_list_id": "SYNTH_ML_ICE" } },
+          { "type": "MODIFIER", "id": "SYNTH_MOD_ICE_LESS", "version": 1002, "present_at_all_locations": true, "modifier_data": { "name": "Less ice", "ordinal": 1, "modifier_list_id": "SYNTH_ML_ICE" } },
+          { "type": "MODIFIER", "id": "SYNTH_MOD_ICE_REGULAR", "version": 1002, "present_at_all_locations": true, "modifier_data": { "name": "Regular ice", "ordinal": 2, "on_by_default": true, "modifier_list_id": "SYNTH_ML_ICE" } }
+        ] } },
+    { "type": "MODIFIER_LIST", "id": "SYNTH_ML_TOPPINGS", "version": 1003, "present_at_all_locations": true,
+      "modifier_list_data": { "name": "Toppings", "allow_quantities": true, "min_selected_modifiers": -1, "max_selected_modifiers": -1,
+        "modifiers": [
+          { "type": "MODIFIER", "id": "SYNTH_MOD_PEARLS", "version": 1003, "present_at_all_locations": true, "modifier_data": { "name": "Tapioca pearls", "ordinal": 0, "price_money": { "amount": 75, "currency": "CAD" }, "modifier_list_id": "SYNTH_ML_TOPPINGS" } },
+          { "type": "MODIFIER", "id": "SYNTH_MOD_PUDDING", "version": 1003, "present_at_all_locations": true, "modifier_data": { "name": "Egg pudding", "ordinal": 1, "price_money": { "amount": 100, "currency": "CAD" }, "modifier_list_id": "SYNTH_ML_TOPPINGS" } },
+          { "type": "MODIFIER", "id": "SYNTH_MOD_GRASS_JELLY", "version": 1003, "present_at_all_locations": true, "modifier_data": { "name": "Grass jelly", "ordinal": 2, "price_money": { "amount": 75, "currency": "CAD" }, "modifier_list_id": "SYNTH_ML_TOPPINGS" } },
+          { "type": "MODIFIER", "id": "SYNTH_MOD_ALOE", "version": 1003, "present_at_all_locations": true, "modifier_data": { "name": "Aloe vera", "ordinal": 3, "price_money": { "amount": 75, "currency": "CAD" }, "location_overrides": [ { "location_id": "SYNTH_LOC_MAIN", "price_money": { "amount": 85, "currency": "CAD" } } ], "modifier_list_id": "SYNTH_ML_TOPPINGS" } },
+          { "type": "MODIFIER", "id": "SYNTH_MOD_LYCHEE_JELLY", "version": 1003, "present_at_all_locations": true, "modifier_data": { "name": "Lychee jelly", "ordinal": 4, "price_money": { "amount": 75, "currency": "CAD" }, "hidden_online": true, "modifier_list_id": "SYNTH_ML_TOPPINGS" } }
+        ] } },
+    { "type": "MODIFIER_LIST", "id": "SYNTH_ML_MESSAGE", "version": 1004, "present_at_all_locations": true,
+      "modifier_list_data": { "name": "Cup message", "modifier_type": "TEXT" } },
+    { "type": "MODIFIER_LIST", "id": "SYNTH_ML_COMBO", "version": 1004, "present_at_all_locations": true,
+      "modifier_list_data": { "name": "Make it a combo", "min_selected_modifiers": 0, "max_selected_modifiers": 1,
+        "modifiers": [
+          { "type": "MODIFIER", "id": "SYNTH_MOD_COMBO_DRINK", "version": 1004, "present_at_all_locations": true, "modifier_data": { "name": "Add a drink", "ordinal": 0, "price_money": { "amount": 300, "currency": "CAD" }, "child_modifier_list_ids": ["SYNTH_ML_SUGAR"], "modifier_list_id": "SYNTH_ML_COMBO" } }
+        ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_BROWN_SUGAR", "version": 1010, "present_at_all_locations": true,
+      "item_data": { "name": "Brown Sugar Boba Milk", "description_plaintext": "Fresh milk with brown sugar syrup and pearls.", "product_type": "FOOD_AND_BEV",
+        "categories": [ { "id": "SYNTH_CAT_MILK_TEA", "ordinal": 1 } ], "tax_ids": ["SYNTH_TAX_HST_DRINK"],
+        "food_and_beverage_details": { "dietary_preferences": [ { "type": "STANDARD", "standard_name": "VEGETARIAN" } ], "ingredients": [ { "type": "STANDARD", "standard_name": "MILK" } ] },
+        "modifier_list_info": [
+          { "modifier_list_id": "SYNTH_ML_SUGAR", "min_selected_modifiers": -1, "max_selected_modifiers": -1, "enabled": true, "ordinal": 0 },
+          { "modifier_list_id": "SYNTH_ML_ICE", "min_selected_modifiers": -1, "max_selected_modifiers": -1, "enabled": true, "ordinal": 1 },
+          { "modifier_list_id": "SYNTH_ML_TOPPINGS", "min_selected_modifiers": 0, "max_selected_modifiers": 3, "enabled": true, "ordinal": 2 }
+        ],
+        "variations": [
+          { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_BS_REGULAR", "version": 1010, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_BROWN_SUGAR", "name": "Regular", "ordinal": 0, "pricing_type": "FIXED_PRICING", "price_money": { "amount": 595, "currency": "CAD" }, "sellable": true } },
+          { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_BS_LARGE", "version": 1010, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_BROWN_SUGAR", "name": "Large", "ordinal": 1, "pricing_type": "FIXED_PRICING", "price_money": { "amount": 695, "currency": "CAD" }, "sellable": true } }
+        ] } },
+    { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_BS_REGULAR", "version": 1010, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_BROWN_SUGAR", "name": "Regular", "ordinal": 0, "pricing_type": "FIXED_PRICING", "price_money": { "amount": 595, "currency": "CAD" }, "sellable": true } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_TARO", "version": 1011, "present_at_all_locations": true,
+      "item_data": { "name": "Taro Milk Tea", "product_type": "FOOD_AND_BEV", "categories": [ { "id": "SYNTH_CAT_MILK_TEA", "ordinal": 2 } ], "tax_ids": ["SYNTH_TAX_HST_DRINK"],
+        "modifier_list_info": [
+          { "modifier_list_id": "SYNTH_ML_SUGAR", "enabled": true, "ordinal": 0 },
+          { "modifier_list_id": "SYNTH_ML_ICE", "enabled": true, "ordinal": 1 },
+          { "modifier_list_id": "SYNTH_ML_TOPPINGS", "enabled": true, "ordinal": 2, "modifier_overrides": [ { "modifier_id": "SYNTH_MOD_PUDDING", "hidden_online_override": "YES" } ] }
+        ],
+        "variations": [
+          { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_TARO_MEDIUM", "version": 1011, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_TARO", "name": "Medium", "ordinal": 1, "pricing_type": "FIXED_PRICING", "price_money": { "amount": 625, "currency": "CAD" } } },
+          { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_TARO_REGULAR", "version": 1011, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_TARO", "name": "Regular", "ordinal": 0, "pricing_type": "FIXED_PRICING", "price_money": { "amount": 575, "currency": "CAD" } } },
+          { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_TARO_LARGE", "version": 1011, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_TARO", "name": "Large", "ordinal": 2, "pricing_type": "FIXED_PRICING", "price_money": { "amount": 675, "currency": "CAD" }, "location_overrides": [ { "location_id": "SYNTH_LOC_MAIN", "price_money": { "amount": 699, "currency": "CAD" } } ] } }
+        ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_MANGO", "version": 1012, "present_at_all_locations": false, "present_at_location_ids": ["SYNTH_LOC_OTHER"],
+      "item_data": { "name": "Mango Green Tea", "categories": [ { "id": "SYNTH_CAT_FRUIT_TEA" } ], "tax_ids": ["SYNTH_TAX_HST_DRINK"],
+        "variations": [ { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_MANGO", "version": 1012, "present_at_all_locations": false, "present_at_location_ids": ["SYNTH_LOC_OTHER"], "item_variation_data": { "item_id": "SYNTH_ITEM_MANGO", "name": "Regular", "pricing_type": "FIXED_PRICING", "price_money": { "amount": 550, "currency": "CAD" } } } ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_SEASONAL", "version": 1013, "present_at_all_locations": true,
+      "item_data": { "name": "Seasonal Special", "categories": [ { "id": "SYNTH_CAT_FRUIT_TEA", "ordinal": 9 } ], "tax_ids": ["SYNTH_TAX_HST_DRINK"],
+        "variations": [ { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_SEASONAL", "version": 1013, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_SEASONAL", "name": "Regular", "pricing_type": "VARIABLE_PRICING" } } ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_EGG_PUFF", "version": 1014, "present_at_all_locations": true,
+      "item_data": { "name": "Egg Puff Waffle", "description_plaintext": "Hong Kong style egg waffle.", "tax_ids": ["SYNTH_TAX_HST_FOOD"],
+        "variations": [ { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_EGG_PUFF", "version": 1014, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_EGG_PUFF", "name": "Regular", "pricing_type": "FIXED_PRICING", "price_money": { "amount": 800, "currency": "CAD" } } } ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_LYCHEE_OLD", "version": 1015, "is_deleted": true, "present_at_all_locations": true,
+      "item_data": { "name": "Lychee Tea (discontinued)", "tax_ids": ["SYNTH_TAX_HST_DRINK"],
+        "variations": [ { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_LYCHEE_OLD", "version": 1015, "is_deleted": true, "item_variation_data": { "item_id": "SYNTH_ITEM_LYCHEE_OLD", "name": "Regular", "pricing_type": "FIXED_PRICING", "price_money": { "amount": 500, "currency": "CAD" } } } ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_JASMINE", "version": 1016, "present_at_all_locations": true, "absent_at_location_ids": ["SYNTH_LOC_OTHER"],
+      "item_data": { "name": "Jasmine Green Tea", "categories": [ { "id": "SYNTH_CAT_FRUIT_TEA", "ordinal": 1 } ], "tax_ids": ["SYNTH_TAX_LEGACY"],
+        "variations": [ { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_JASMINE", "version": 1016, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_JASMINE", "name": "Regular", "pricing_type": "FIXED_PRICING", "price_money": { "amount": 450, "currency": "CAD" } } } ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_HOT_OOLONG", "version": 1017, "present_at_all_locations": true, "absent_at_location_ids": ["SYNTH_LOC_MAIN"],
+      "item_data": { "name": "Hot Oolong Tea", "categories": [ { "id": "SYNTH_CAT_FRUIT_TEA" } ], "tax_ids": ["SYNTH_TAX_HST_DRINK"],
+        "variations": [ { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_HOT_OOLONG", "version": 1017, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_HOT_OOLONG", "name": "Regular", "pricing_type": "FIXED_PRICING", "price_money": { "amount": 400, "currency": "CAD" } } } ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_MESSAGE_CAKE", "version": 1018, "present_at_all_locations": true,
+      "item_data": { "name": "Message Cake", "categories": [ { "id": "SYNTH_CAT_SNACKS" } ], "tax_ids": ["SYNTH_TAX_HST_FOOD"],
+        "modifier_list_info": [ { "modifier_list_id": "SYNTH_ML_MESSAGE", "enabled": true } ],
+        "variations": [ { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_MESSAGE_CAKE", "version": 1018, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_MESSAGE_CAKE", "name": "Regular", "pricing_type": "FIXED_PRICING", "price_money": { "amount": 1200, "currency": "CAD" } } } ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_SNACK_COMBO", "version": 1019, "present_at_all_locations": true,
+      "item_data": { "name": "Popcorn Chicken Combo", "categories": [ { "id": "SYNTH_CAT_SNACKS" } ], "tax_ids": ["SYNTH_TAX_HST_FOOD"],
+        "modifier_list_info": [ { "modifier_list_id": "SYNTH_ML_COMBO", "enabled": true } ],
+        "variations": [ { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_SNACK_COMBO", "version": 1019, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_SNACK_COMBO", "name": "Regular", "pricing_type": "FIXED_PRICING", "price_money": { "amount": 900, "currency": "CAD" } } } ] } },
+
+    { "type": "ITEM", "id": "SYNTH_ITEM_YAKULT_SOJU", "version": 1020, "present_at_all_locations": true,
+      "item_data": { "name": "Yakult Soju", "is_alcoholic": true, "categories": [ { "id": "SYNTH_CAT_FRUIT_TEA" } ], "tax_ids": ["SYNTH_TAX_HST_DRINK"],
+        "variations": [ { "type": "ITEM_VARIATION", "id": "SYNTH_VAR_YAKULT_SOJU", "version": 1020, "present_at_all_locations": true, "item_variation_data": { "item_id": "SYNTH_ITEM_YAKULT_SOJU", "name": "Regular", "pricing_type": "FIXED_PRICING", "price_money": { "amount": 1100, "currency": "CAD" } } } ] } }
+  ]
+}

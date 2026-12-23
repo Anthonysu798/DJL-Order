@@ -1,0 +1,64 @@
+// Platform roles (09 §1). Admin reads and writes run on the system pool (no RLS) — that bypass is allowed only
+// through these audited admin services (AGENTS §5). Outside local/ci a role without MFA enrolment does not count.
+import { AppError } from "@maple/contracts";
+import type { PoolClient } from "pg";
+import type { SystemPaymentsDeps } from "../payments/index.ts";
+
+export type PlatformRole = "SUPPORT" | "OPS" | "FINANCE" | "ADMIN";
+
+export interface AdminActor {
+  readonly userId: string;
+  readonly role: PlatformRole;
+  readonly requestId: string;
+  readonly ip: string | null;
+  /** When this session last proved the user (sign-in or step-up); money-affecting actions need it ≤ 5 min (ADM-001). */
+  readonly recentAuthAt: Date | null;
+}
+
+export type SessionKindForAdmin = "CUSTOMER" | "MERCHANT" | "ADMIN" | "DEVICE";
+export const ADMIN_RECENT_AUTH_MS = 5 * 60_000;
+
+/** Outside local/ci only an ADMIN session (issued after a passkey/TOTP check, M6+) reaches admin; an email-OTP
+ *  customer, merchant or device session never does, even for a user who holds a platform role (09 §1). */
+export function sessionMayUseAdmin(deps: AdminDeps, kind: SessionKindForAdmin): boolean {
+  return kind === "ADMIN" || (!deps.requireMfa && kind !== "DEVICE");
+}
+
+export function assertRecentAdminAuth(actor: AdminActor, now: Date): void {
+  if (!actor.recentAuthAt || now.getTime() - actor.recentAuthAt.getTime() > ADMIN_RECENT_AUTH_MS) {
+    throw new AppError("STEP_UP_REQUIRED", "For your security, confirm it's you again first.");
+  }
+}
+
+export interface AdminDeps extends SystemPaymentsDeps {
+  /** True outside local/ci: `platform_roles.mfa_enrolled_at` must be set (09 §1, passkey enrolment). */
+  readonly requireMfa: boolean;
+}
+
+export async function loadAdminRole(deps: AdminDeps, userId: string): Promise<PlatformRole | null> {
+  const { rows } = await deps.pool.query<{ role: PlatformRole; mfa_enrolled_at: Date | null }>(
+    "SELECT role, mfa_enrolled_at FROM platform_roles WHERE user_id = $1 AND revoked_at IS NULL", [userId]);
+  const r = rows[0];
+  if (!r || (deps.requireMfa && !r.mfa_enrolled_at)) return null;
+  return r.role;
+}
+
+export function allowRoles(actor: AdminActor, roles: readonly PlatformRole[]): void {
+  if (!roles.includes(actor.role)) throw new AppError("ROLE_NOT_ALLOWED", "Your role cannot do this");
+}
+
+export const ADMIN_WRITES_PER_MINUTE = 60;
+
+/** Every admin write is audited in the same transaction as the change (09 §1). `before`/`after` hold no PII. Over the
+ *  per-person write limit (09 §12) it throws, which rolls the change back too. */
+export async function writeAudit(tx: PoolClient, actor: AdminActor, a: {
+  action: string; targetKind: string; targetId: string; before: unknown; after: unknown; reason: string | null; now: Date;
+}): Promise<void> {
+  const recent = await tx.query<{ n: number }>("SELECT count(*)::int AS n FROM audit_log WHERE actor_kind = 'ADMIN' AND actor_id = $1 AND occurred_at > $2",
+    [actor.userId, new Date(a.now.getTime() - 60_000)]);
+  if ((recent.rows[0]?.n ?? 0) >= ADMIN_WRITES_PER_MINUTE) throw new AppError("RATE_LIMITED", "Too many changes. Wait a minute.", { retry_after_s: 60 });
+  await tx.query(
+    `INSERT INTO audit_log (occurred_at, actor_kind, actor_id, actor_ip, channel, action, target_kind, target_id, before, after, reason, request_id)
+     VALUES ($1, 'ADMIN', $2, $3, 'admin', $4, $5, $6, $7, $8, $9, $10)`,
+    [a.now, actor.userId, actor.ip, a.action, a.targetKind, a.targetId, JSON.stringify(a.before), JSON.stringify(a.after), a.reason, actor.requestId]);
+}

@@ -1,0 +1,56 @@
+// zh-Hans: 商家收款设置与财务页面。
+export const payments = {
+  feeChange: { CUSTOMER: "从 {date} 起，您的顾客每单支付 {amount} 的 DJL Order 服务费，您无需多付。", MERCHANT: "从 {date} 起，您每单支付 {amount} 的 DJL Order 服务费，顾客不再支付。", NONE: "从 {date} 起，您的订单不再收取 DJL Order 服务费。" },
+  noStore: "请先完成“您的门店”，然后在这里连接收款。",
+  lead: "顾客通过 Stripe 直接向您付款。DJL Order 从不经手您的资金。刷卡手续费（约 2.9% + 30¢）由 Stripe 收取。",
+  loading: "正在检查您的收款设置…",
+  status: { label: "银行卡收款", active: "已启用", pending: "审核中", inactive: "未启用", none: "未设置" },
+  connect: {
+    title: "连接收款",
+    body: "创建您的 Stripe 账户以接受银行卡付款。大约需要 10 分钟，请准备好企业编号和银行账户信息。",
+    action: "连接收款",
+  },
+  requirements: { title: "Stripe 还需要一些信息", none: "目前没有待办事项。" },
+  onboarding: { title: "收款账户信息", exited: "进度已保存。随时可以回来完成。" },
+  embedLoading: "正在加载 Stripe…",
+  embedFailed: "Stripe 未能加载。请检查网络后重试。",
+  mock: {
+    title: "测试收款账户", badge: "测试模式",
+    body: "付款使用 DJL Order 内置的测试处理器，不涉及 Stripe 账户或真实资金。",
+  },
+  errors: {
+    stepUp: "为了安全，修改收款设置前请重新登录。", signIn: "重新登录",
+    unavailable: "收款功能暂时不可用。请几分钟后再试。",
+    failed: "操作没有成功，没有任何更改，请重试。",
+  },
+  finance: {
+    figures: {
+      title: "您的收入",
+      hint: "按您的订单计算，未扣除 Stripe 刷卡手续费。",
+      orders: "已付款订单",
+      failed: "无法加载这些数据。数据没有丢失，请重试。",
+      rows: {
+        food: "餐品",
+        service: "顾客支付的服务费",
+        delivery: "顾客支付的配送费",
+        tip: "小费",
+        tax: "税",
+        paid: "顾客实付",
+        refunded: "已退款",
+        fee: "DJL Order 费用",
+        feeReturned: "退还给您的 DJL Order 费用",
+        net: "您的所得",
+      },
+    },
+    statements: {
+      title: "月结单",
+      hint: "每笔订单一行，含 DJL Order 费用和税。可用 Excel 或 Google Sheets 打开。",
+      none: "有第一笔付款订单后，这里会出现月结单。",
+      failed: "无法加载月结单，请重试。",
+      download: "下载 CSV",
+      downloadLabel: "下载 {month} 月结单（CSV）",
+    },
+    payments: "付款", payouts: "结算", disputes: "争议",
+    mockBody: "连接真实的 Stripe 账户后，付款、结算和争议会显示在这里。",
+  },
+} as const;

@@ -1,0 +1,34 @@
+{
+  "name": "@maple/testing",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests --exclude 'test/**'",
+    "test:int": "vitest run test --testTimeout=30000 --hookTimeout=60000",
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "test:speed": "pnpm --filter @maple/app-web build && node speed/prepare.ts && lhci autorun --config=speed/lighthouserc.mjs && playwright test -c speed/playwright.config.mjs"
+  },
+  "dependencies": {
+    "@maple/adapters": "workspace:*",
+    "@maple/app-api": "workspace:*",
+    "@maple/app-mcp": "workspace:*",
+    "@maple/core": "workspace:*",
+    "@maple/db": "workspace:*",
+    "@maple/domain": "workspace:*",
+    "@maple/i18n": "workspace:*",
+    "@maple/observability": "workspace:*",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.17.0",
+    "@playwright/test": "1.58.2",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "vitest": "5.1.2"
+  }
+}

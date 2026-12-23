@@ -1,0 +1,186 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MCP server skeleton > descriptor snapshot (RT-105: tool descriptions change only on purpose) 1`] = `
+[
+  {
+    "access": "public",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Use this when the user wants to order food and you know roughly where they are. Pass a Canadian postal code (for example M5V 2T6) or a city or neighbourhood name; never a street address or exact coordinates. Ask for one if you do not have it. The optional query matches restaurant names, cuisines and dishes. Returns open status, pickup time and whether delivery is offered; use store_slug with get_restaurant_menu.",
+    "name": "search_restaurants",
+    "title": "Find restaurants",
+  },
+  {
+    "access": "public",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Use this when the user picked a restaurant and wants to see or order from its menu. Pass store_slug from search_restaurants. Long menus come back shortened (truncated: true): call again with category_id or a query (for example "milk tea") to narrow. Items with has_required_options need get_menu_item before adding.",
+    "name": "get_restaurant_menu",
+    "title": "Show a menu",
+  },
+  {
+    "access": "public",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Use this before adding an item that has options (size, sugar, ice, toppings, sides) to get the valid group_key and option_key values and the min/max rules. Ask the user about required groups (min ≥ 1) instead of picking defaults. Also returns the restaurant's allergen information, which may be incomplete.",
+    "name": "get_menu_item",
+    "title": "Item options",
+  },
+  {
+    "access": "guest_or:orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "description": "Use this when the user wants to start an order at a restaurant. Pass store_slug from search_restaurants. Returns the cart and, for guests, a cart_token: keep it and pass it with every later call for this cart. A connected account gets its existing open cart at that restaurant back.",
+    "name": "create_cart",
+    "title": "Start a cart",
+  },
+  {
+    "access": "guest_or:orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "description": "Use this to add, change or remove items. Send all changes in one call as operations, with expected_revision from the last cart result. add needs item_key and the option choices from get_menu_item (group_key, option_key). Ask the user before choosing required options. On REVISION_CONFLICT call get_cart and repeat with the new revision.",
+    "name": "update_cart",
+    "title": "Change the cart",
+  },
+  {
+    "access": "guest_or:orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Use this to read the current cart, for example after REVISION_CONFLICT or when the user asks what is in it. Lines marked available: false or warnings must be resolved with update_cart before quote_order.",
+    "name": "get_cart",
+    "title": "Show the cart",
+  },
+  {
+    "access": "guest_or:orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Use this before quote_order to learn whether pickup and delivery are available for this cart, when pickup would be ready, and what courier delivery costs. Pass a postal_code (estimate) or a saved address_id from list_saved_addresses (exact price and a delivery_option_id for quote_order). Never pass a street address: the user enters it on the checkout page.",
+    "name": "get_fulfillment_options",
+    "title": "Pickup or delivery",
+  },
+  {
+    "access": "guest_or:orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "description": "Use this when the cart is ready, to get the all-in price: items, fees, tax, tip and total in CAD. Pass expected_revision and the fulfillment from get_fulfillment_options; for delivery pass delivery_option_id when get_fulfillment_options returned one. Show display_text to the user exactly as given and ask them to confirm before create_checkout_link. A PROVISIONAL quote is a delivery estimate: the user adds the street address on the checkout page and sees the exact total there. Tips default to none; add one only if the user asks.",
+    "name": "quote_order",
+    "title": "Price the order",
+  },
+  {
+    "access": "guest_or:orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "description": "Use this only after the user confirmed the total from quote_order. Pass quote_id and quote_hash from that result. Returns a secure DJL Order link where the user pays; give them the link as is. Nothing is charged until the restaurant accepts the order. Never ask the user for card details in the conversation.",
+    "name": "create_checkout_link",
+    "title": "Get the payment link",
+  },
+  {
+    "access": "guest_or:orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Use this when the user asks where their order is or whether they were charged. Connected accounts pass order_id; guests pass the cart_id and cart_token of the cart they paid for. Report the stage and the charged state plainly.",
+    "name": "get_order_status",
+    "title": "Order status",
+  },
+  {
+    "access": "orders:read",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Use this when a connected user asks about their recent orders or wants to order something again. Newest first; use next_cursor for more. Pass an order_id to reorder or get_order_status.",
+    "name": "list_my_orders",
+    "title": "My past orders",
+  },
+  {
+    "access": "orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "description": "Use this when a connected user wants the same order as before. Pass order_id from list_my_orders. Items are added at today's prices to their cart; tell the user about every entry in changes (unavailable items, new prices, dropped options) before calling quote_order.",
+    "name": "reorder",
+    "title": "Order again",
+  },
+  {
+    "access": "guest_or:orders:write",
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "description": "Use this only when the user clearly asks to cancel. Before the restaurant accepts, the order is canceled and the card hold is released. After it accepts, the restaurant is asked and decides. Confirm with the user first.",
+    "name": "cancel_order",
+    "title": "Cancel an order",
+  },
+  {
+    "access": "orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "description": "Use this when a connected user says something went wrong with an order: missing or wrong items, quality, lateness, or an allergic reaction. Pass order_id, a category and the user's own description. For an allergic reaction, also tell the user to seek medical help.",
+    "name": "report_order_issue",
+    "title": "Report a problem",
+  },
+  {
+    "access": "addresses:read",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "Use this when a connected user wants delivery to one of their saved places. Returns labels and areas only; pass the address_id to get_fulfillment_options.",
+    "name": "list_saved_addresses",
+    "title": "Saved addresses",
+  },
+]
+`;

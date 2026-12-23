@@ -1,0 +1,38 @@
+/* The same token values as packages/ui/src/styles.css (docs/DESIGN.md). Copied rather than imported:
+   that file is a Tailwind entry and the widgets ship as plain CSS inside one HTML file. Keep the two in step.
+   Theme comes from the host (data-theme on <html>); without one, the OS setting decides. */
+:root {
+  color-scheme: light;
+  --m-bg: #ffffff; --m-surface: #ffffff; --m-sunken: #f4f5f3; --m-paper: #eaf2e8;
+  --m-ink: #171a17; --m-ink-muted: #474c47; --m-ink-subtle: #5f655f;
+  --m-line: #e5e7e4; --m-line-strong: #c3c8c2; --m-field: #8c938b;
+  --m-accent: #1b5a38; --m-accent-hover: #13442a; --m-accent-wash: #edf0ec; --m-on-accent: #ffffff;
+  --m-success: #1b6b41; --m-attention: #d99a00; --m-warning: #7a5200; --m-warning-wash: #faf1da;
+  --m-danger: #ab2e1c; --m-danger-wash: #faece8; --m-focus: #1b5a38;
+  --font-sans: "Radio Canada Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Radio Canada Big Variable", "Radio Canada Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 8px; --radius-md: 10px; --radius-lg: 14px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --m-bg: #131513; --m-surface: #181a18; --m-sunken: #1e211e; --m-paper: #1b2a20;
+    --m-ink: #edf0ec; --m-ink-muted: #bcc2bb; --m-ink-subtle: #979e96;
+    --m-line: #2a2e2a; --m-line-strong: #474d46; --m-field: #6f776e;
+    --m-accent: #8dcfa6; --m-accent-hover: #a7dfbb; --m-accent-wash: #262a26; --m-on-accent: #0e1a12;
+    --m-success: #7cc798; --m-attention: #e8b43a; --m-warning: #ebc05c; --m-warning-wash: #2b2412;
+    --m-danger: #f0907f; --m-danger-wash: #331d18; --m-focus: #8dcfa6;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --m-bg: #131513; --m-surface: #181a18; --m-sunken: #1e211e; --m-paper: #1b2a20;
+  --m-ink: #edf0ec; --m-ink-muted: #bcc2bb; --m-ink-subtle: #979e96;
+  --m-line: #2a2e2a; --m-line-strong: #474d46; --m-field: #6f776e;
+  --m-accent: #8dcfa6; --m-accent-hover: #a7dfbb; --m-accent-wash: #262a26; --m-on-accent: #0e1a12;
+  --m-success: #7cc798; --m-attention: #e8b43a; --m-warning: #ebc05c; --m-warning-wash: #2b2412;
+  --m-danger: #f0907f; --m-danger-wash: #331d18; --m-focus: #8dcfa6;
+}

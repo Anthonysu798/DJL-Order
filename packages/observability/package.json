@@ -1,0 +1,19 @@
+{
+  "name": "@maple/observability",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "1.10.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "vitest": "5.1.2"
+  }
+}

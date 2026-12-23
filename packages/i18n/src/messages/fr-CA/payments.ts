@@ -1,0 +1,56 @@
+// fr-CA (machine-drafted, flagged for review). Paiements marchands : étape « Être payé » et /m/finance.
+export const payments = {
+  feeChange: { CUSTOMER: "À partir du {date}, vos clients paient des frais DJL Order de {amount} par commande. Vous ne payez rien de plus.", MERCHANT: "À partir du {date}, vous payez des frais DJL Order de {amount} par commande. Les clients n’en paient plus.", NONE: "À partir du {date}, il n’y a plus de frais DJL Order sur vos commandes." },
+  noStore: "Terminez d'abord « Votre restaurant », puis connectez les paiements ici.",
+  lead: "Les clients vous paient directement par Stripe. DJL Order ne détient jamais votre argent. Le traitement des cartes (environ 2,9 % + 0,30 $) est facturé par Stripe.",
+  loading: "Vérification de votre configuration de paiement…",
+  status: { label: "Paiements par carte", active: "Actifs", pending: "En vérification", inactive: "Inactifs", none: "Non configurés" },
+  connect: {
+    title: "Connecter les paiements",
+    body: "Créez votre compte Stripe pour accepter les cartes. Comptez environ 10 minutes. Ayez votre numéro d'entreprise et vos coordonnées bancaires à portée de main.",
+    action: "Connecter les paiements",
+  },
+  requirements: { title: "Stripe a besoin de quelques renseignements", none: "Rien à fournir pour l'instant." },
+  onboarding: { title: "Renseignements du compte de paiement", exited: "Progression enregistrée. Revenez quand vous voulez pour terminer." },
+  embedLoading: "Chargement de Stripe…",
+  embedFailed: "Stripe ne s'est pas chargé. Vérifiez votre connexion et réessayez.",
+  mock: {
+    title: "Compte de paiement test", badge: "Mode test",
+    body: "Les paiements utilisent le processeur test intégré de DJL Order. Aucun compte Stripe ni argent réel n'est en jeu.",
+  },
+  errors: {
+    stepUp: "Par sécurité, reconnectez-vous pour modifier les paramètres de paiement.", signIn: "Se reconnecter",
+    unavailable: "Les paiements sont temporairement indisponibles. Réessayez dans quelques minutes.",
+    failed: "Cela n'a pas fonctionné. Rien n'a changé. Réessayez.",
+  },
+  finance: {
+    figures: {
+      title: "Ce que vous avez gagné",
+      hint: "Vos commandes, avant les frais de carte de Stripe.",
+      orders: "Commandes payées",
+      failed: "Impossible de charger ces chiffres. Rien n’est perdu. Réessayez.",
+      rows: {
+        food: "Nourriture et boissons",
+        service: "Frais de service payés par les clients",
+        delivery: "Frais de livraison payés par les clients",
+        tip: "Pourboires",
+        tax: "Taxes",
+        paid: "Payé par les clients",
+        refunded: "Remboursé",
+        fee: "Frais DJL Order",
+        feeReturned: "Frais DJL Order qui vous sont rendus",
+        net: "Il vous reste",
+      },
+    },
+    statements: {
+      title: "Relevés mensuels",
+      hint: "Une ligne par commande, avec les frais DJL Order et les taxes. S’ouvre dans Excel ou Google Sheets.",
+      none: "Votre premier relevé apparaîtra après votre première commande payée.",
+      failed: "Impossible de charger vos relevés. Réessayez.",
+      download: "Télécharger le CSV",
+      downloadLabel: "Télécharger le relevé de {month} en CSV",
+    },
+    payments: "Paiements", payouts: "Versements", disputes: "Litiges",
+    mockBody: "Les paiements, versements et litiges s'afficheront ici une fois un vrai compte Stripe connecté.",
+  },
+} as const;

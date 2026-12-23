@@ -1,0 +1,24 @@
+// Public surface of the routes module: one register function per feature file.
+export { healthRoutes } from "./health.ts";
+export { authRoutes } from "./auth.ts";
+export { isPhotoUpload, photoLimit, reportPhotoRoutes } from "./reportPhotos.ts";
+export { waitlistRoutes } from "./waitlist.ts";
+export { passkeyRoutes } from "./passkeys.ts";
+export { merchantStoreRoutes } from "./merchantStores.ts";
+export { merchantMenuRoutes } from "./merchantMenu.ts";
+export { publicCatalogRoutes } from "./publicCatalog.ts";
+export { merchantTeamRoutes } from "./merchantTeam.ts";
+export { onboardingRoutes } from "./onboarding.ts";
+export { cartRoutes } from "./carts.ts";
+export { checkoutRoutes } from "./checkouts.ts";
+export { devMockPaymentRoutes, paymentWebhookRoutes } from "./paymentWebhooks.ts";
+export { merchantPaymentRoutes } from "./merchantPayments.ts";
+export { merchantDeviceRoutes } from "./merchantDevices.ts";
+export { merchantFigureRoutes } from "./merchantFigures.ts";
+export { merchantOrderRoutes } from "./merchantOrders.ts";
+export { orderPushRoutes } from "./orderPush.ts";
+export { orderTrackingRoutes, TRACKING_HEADER } from "./orderTracking.ts";
+export { DRIVER_HEADER, driverRoutes } from "./driver.ts";
+export { accountRoutes } from "./account.ts";
+export { adminRoutes } from "./admin.ts";
+export { isMenuUpload, menuUploadLimit, merchantMenuImportRoutes } from "./merchantMenuImport.ts";

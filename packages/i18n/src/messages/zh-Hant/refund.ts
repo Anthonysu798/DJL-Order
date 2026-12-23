@@ -1,0 +1,31 @@
+// zh-Hant: machine-drafted, pending professional review (07 §8).
+export const refund = {
+  title: "訂單 {code} 退款", open: "退款", openBoard: "退款或取消",
+  load: "正在載入退款…", loadFailed: "無法載入退款資訊。沒有送出任何退款。",
+  charged: "已扣款", refunded: "已退款", left: "還可退",
+  blocked: { NOT_CHARGED: "尚未向顧客扣款，所以沒有可退的金額。", DISPUTED: "顧客的銀行正在處理這筆扣款，無法在這裡退款。", NOTHING_LEFT: "此訂單已全部退款。" },
+  by: { label: "退款方式", items: "依餐點", amount: "依金額" },
+  pick: { left: "{count, plural, one {可退 # 份} other {可退 # 份}}", more: "多退一份 {name}", less: "少退一份 {name}" },
+  amount: "金額（加元）", amountHint: "最多 {max}。", amountBad: "請輸入金額，例如 12.50，最多 {max}。",
+  reasonLabel: "發生了什麼",
+  reason: { MISSING_ITEM: "少了餐點", WRONG_ITEM: "餐點錯誤", QUALITY: "餐點品質", LATE: "遲到", NOT_DELIVERED: "未送達", DUPLICATE: "重複下單", GOODWILL: "善意補償", OTHER: "其他", CANCELED_AFTER_CAPTURE: "訂單已取消" },
+  preview: { gets: "顧客將收到", after: "之後還可退", none: "選擇要退的內容後會顯示金額。", checking: "正在計算金額…", failed: "無法計算金額。沒有送出任何退款。", feeBack: "退還給餐廳的 DJL Order 服務費", owed: "DJL Order 欠餐廳" },
+  owner: "此訂單的退款將超過 $50，需由店主操作。",
+  confirm: "退款 {amount}", sent: "{amount} 正在退回給顧客。銀行需要 3 至 10 個工作天。",
+  signIn: "為了安全，請用新的驗證碼重新登入，並在 10 分鐘內退款。", signInLink: "重新登入",
+  changed: "此訂單已在其他螢幕上變更。請核對金額後重試。", refused: "這筆退款已無法進行。金額已更新。",
+  history: "此訂單的退款", none: "還沒有退款。",
+  status: { REQUESTED: "等待核准", APPROVED: "退款中", SUBMITTED: "退款中", SUCCEEDED: "已退款", FAILED: "失敗", REJECTED: "未核准", UNKNOWN: "核實中" },
+  from: { RESTAURANT: "由餐廳退款", MAPLE: "由 DJL Order 退款" },
+  cancel: {
+    open: "無法製作此訂單", title: "取消訂單 {code}？", body: "顧客將收到退款 {amount}，並會立即收到通知。已在路上的外送員會被取消。此操作無法復原。",
+    reason: { ITEM_UNAVAILABLE: "餐點缺貨", STORE_CLOSED: "廚房已關", OTHER: "其他" }, confirm: "取消並退款 {amount}", back: "保留訂單", done: "正在取消訂單 {code} 並退款。",
+  },
+  staff: {
+    fault: "責任方", faults: { RESTAURANT: "餐廳", COURIER: "外送員", PLATFORM: "DJL Order", CUSTOMER: "顧客" },
+    effect: "退款從餐廳餘額支付。如果是 DJL Order 或外送員的責任，由 DJL Order 補給餐廳。", second: "超出您的權限。需由另一人核准後才會付款。",
+    ask: "申請核准", asked: "等待另一人核准。", approve: "核准", refuse: "拒絕", approveTitle: "核准 {amount}？", refuseTitle: "拒絕 {amount}？",
+    approveEffect: "退款會立即送出。", refuseEffect: "不會付款。申請人可以在日誌中看到您的備註。", mine: "這是您申請的，需由其他人核准。",
+    cancel: "取消訂單", cancelEffect: "剩餘金額全部退還，包括 DJL Order 服務費，並立即通知顧客。已在路上的外送員會被取消。",
+  },
+} as const;

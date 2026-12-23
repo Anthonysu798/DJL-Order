@@ -1,0 +1,106 @@
+// Minimal Square REST client on global fetch (no SDK dependency). One request = one attempt; retries are the
+// worker's decision (02 §10.7). Errors carry HTTP status + Square error codes only — never the token, never the
+// response `detail` text (it can echo request values such as names).
+// Base URLs and Square-Version: https://github.com/square/square-nodejs-sdk/blob/master/src/environments.ts and
+// src/BaseClient.ts (SDK 47.0.0 pins "2026-12-16"); https://developer.squareup.com/docs/build-basics/versioning-overview
+import { PosAdapterError } from "../posAdapterError.ts";
+
+export const SQUARE_VERSION = "2026-12-16";
+export const SQUARE_BASE_URLS = {
+  sandbox: "https://connect.squareupsandbox.com",
+  production: "https://connect.squareup.com",
+} as const;
+export type SquareEnvironment = keyof typeof SQUARE_BASE_URLS;
+export const DEFAULT_TIMEOUT_MS = 3_000; // 02 §11: read timeout 3 s per request
+
+export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
+
+export interface SquareHttpConfig {
+  readonly environment: SquareEnvironment;
+  readonly fetch?: FetchLike;
+  readonly timeoutMs?: number;
+  readonly squareVersion?: string;
+}
+
+export interface SquareRequest {
+  readonly method: "GET" | "POST" | "PUT";
+  readonly path: string;
+  readonly query?: Readonly<Record<string, string>>;
+  readonly body?: unknown;
+  /** True for requests that can change state at Square: failures after send become `outcomeUnknown`. */
+  readonly mutating: boolean;
+}
+
+export interface SquareHttp {
+  request<T>(accessToken: string, req: SquareRequest): Promise<T>;
+}
+
+function errorCodes(text: string): string[] {
+  try {
+    const parsed = JSON.parse(text) as { errors?: Array<{ code?: unknown }> };
+    return (parsed.errors ?? []).map((e) => (typeof e.code === "string" ? e.code : "UNKNOWN")).slice(0, 10);
+  } catch {
+    return [];
+  }
+}
+
+function retryAfterMs(header: string | null): number | null {
+  if (!header || !/^\d{1,6}$/.test(header.trim())) return null;
+  return Number(header.trim()) * 1000;
+}
+
+function statusError(res: Response, text: string, req: SquareRequest): PosAdapterError {
+  const init = { httpStatus: res.status, providerCodes: errorCodes(text) };
+  const label = `Square ${req.method} ${req.path} → HTTP ${res.status}`;
+  if (res.status === 429) return new PosAdapterError("RATE_LIMITED", label, { ...init, retryAfterMs: retryAfterMs(res.headers.get("retry-after")) });
+  if (res.status === 401 || res.status === 403) return new PosAdapterError("UNAUTHORIZED", label, init);
+  if (res.status === 408 || res.status >= 500) return new PosAdapterError("UNAVAILABLE", label, { ...init, outcomeUnknown: req.mutating });
+  return new PosAdapterError("REJECTED", label, init);
+}
+
+function buildUrl(base: string, req: SquareRequest): string {
+  const url = new URL(req.path, base);
+  for (const [k, v] of Object.entries(req.query ?? {})) url.searchParams.set(k, v);
+  return url.toString();
+}
+
+export function createSquareHttp(config: SquareHttpConfig): SquareHttp {
+  const doFetch: FetchLike = config.fetch ?? ((input, init) => fetch(input, init));
+  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const base = SQUARE_BASE_URLS[config.environment];
+  const version = config.squareVersion ?? SQUARE_VERSION;
+
+  async function request<T>(accessToken: string, req: SquareRequest): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const label = `Square ${req.method} ${req.path}`;
+    try {
+      const res = await doFetch(buildUrl(base, req), {
+        method: req.method,
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          "square-version": version,
+          accept: "application/json",
+          ...(req.body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        body: req.body === undefined ? undefined : JSON.stringify(req.body),
+        signal: controller.signal,
+      });
+      const text = await res.text();
+      if (!res.ok) throw statusError(res, text, req);
+      try {
+        return (text === "" ? {} : JSON.parse(text)) as T;
+      } catch {
+        throw new PosAdapterError("UNAVAILABLE", `${label} → unreadable response`, { httpStatus: res.status, outcomeUnknown: req.mutating });
+      }
+    } catch (err) {
+      if (err instanceof PosAdapterError) throw err;
+      if (controller.signal.aborted) throw new PosAdapterError("TIMEOUT", `${label} timed out after ${timeoutMs} ms`, { outcomeUnknown: req.mutating });
+      throw new PosAdapterError("UNAVAILABLE", `${label} network error`, { outcomeUnknown: req.mutating });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { request };
+}

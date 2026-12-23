@@ -1,0 +1,31 @@
+// fr-CA: machine-drafted, pending professional review (07 §8).
+export const refund = {
+  title: "Rembourser la commande {code}", open: "Rembourser", openBoard: "Rembourser ou annuler",
+  load: "Chargement des remboursements…", loadFailed: "Impossible de charger les remboursements. Rien n'a été envoyé.",
+  charged: "Débité", refunded: "Remboursé", left: "Reste à rembourser",
+  blocked: { NOT_CHARGED: "Le client n'a pas été débité; il n'y a rien à rembourser.", DISPUTED: "La banque du client traite ce débit; il ne peut pas être remboursé ici.", NOTHING_LEFT: "Tout est déjà remboursé sur cette commande." },
+  by: { label: "Rembourser", items: "Des articles", amount: "Un montant" },
+  pick: { left: "{count, plural, one {# remboursable} other {# remboursables}}", more: "Rembourser un {name} de plus", less: "Rembourser un {name} de moins" },
+  amount: "Montant en dollars", amountHint: "Jusqu'à {max}.", amountBad: "Entrez un montant comme 12,50, jusqu'à {max}.",
+  reasonLabel: "Que s'est-il passé",
+  reason: { MISSING_ITEM: "Article manquant", WRONG_ITEM: "Mauvais article", QUALITY: "Qualité des plats", LATE: "En retard", NOT_DELIVERED: "Non livré", DUPLICATE: "Commandé deux fois", GOODWILL: "Geste commercial", OTHER: "Autre chose", CANCELED_AFTER_CAPTURE: "Commande annulée" },
+  preview: { gets: "Le client reçoit", after: "Reste ensuite", none: "Choisissez quoi rembourser pour voir le montant.", checking: "Calcul du montant…", failed: "Impossible de calculer le montant. Rien n'a été envoyé.", feeBack: "Frais de DJL Order rendus au restaurant", owed: "DJL Order doit au restaurant" },
+  owner: "Cela dépasse 50 $ pour une commande. Le propriétaire doit le faire.",
+  confirm: "Rembourser {amount}", sent: "{amount} est en route vers le client. Les banques prennent de 3 à 10 jours ouvrables.",
+  signIn: "Par sécurité, reconnectez-vous avec un nouveau code, puis remboursez dans les 10 minutes.", signInLink: "Se reconnecter",
+  changed: "Cette commande a changé sur un autre écran. Vérifiez les montants et réessayez.", refused: "Ce remboursement n'est plus possible. Les montants sont à jour.",
+  history: "Remboursements de cette commande", none: "Aucun remboursement.",
+  status: { REQUESTED: "En attente d'approbation", APPROVED: "En route", SUBMITTED: "En route", SUCCEEDED: "Remboursé", FAILED: "Échoué", REJECTED: "Non approuvé", UNKNOWN: "En vérification" },
+  from: { RESTAURANT: "Par le restaurant", MAPLE: "Par DJL Order" },
+  cancel: {
+    open: "Impossible de préparer", title: "Annuler la commande {code}?", body: "Le client récupère {amount} et est avisé maintenant. Un livreur en route est décommandé. Cette action est irréversible.",
+    reason: { ITEM_UNAVAILABLE: "Article non disponible", STORE_CLOSED: "Cuisine fermée", OTHER: "Autre chose" }, confirm: "Annuler et rembourser {amount}", back: "Garder la commande", done: "La commande {code} est en cours d'annulation et de remboursement.",
+  },
+  staff: {
+    fault: "À qui la faute", faults: { RESTAURANT: "Restaurant", COURIER: "Livreur", PLATFORM: "DJL Order", CUSTOMER: "Client" },
+    effect: "L'argent vient du solde du restaurant. Si DJL Order ou le livreur est en faute, DJL Order le rembourse.", second: "Cela dépasse votre limite. Rien n'est payé avant qu'une deuxième personne approuve.",
+    ask: "Demander l'approbation", asked: "En attente d'une deuxième personne.", approve: "Approuver", refuse: "Refuser", approveTitle: "Approuver {amount}?", refuseTitle: "Refuser {amount}?",
+    approveEffect: "Le remboursement part tout de suite.", refuseEffect: "Rien n'est payé. La personne qui l'a demandé peut voir votre note dans le journal.", mine: "Vous l'avez demandé. Quelqu'un d'autre doit l'approuver.",
+    cancel: "Annuler la commande", cancelEffect: "Tout le reste est remboursé, les frais de DJL Order aussi, et le client est avisé maintenant. Un livreur en route est décommandé.",
+  },
+} as const;

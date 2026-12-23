@@ -1,0 +1,83 @@
+// Read tools on the public catalog (specs/06 §5.1–5.3). Anonymous; structuredContent stays under 4 KB, the full
+// menu tree rides in _meta for the menu widget only.
+import { z } from "zod";
+import { IsoInstant, Uuid } from "../auth/index.ts";
+import { DietaryFilter } from "../search/index.ts";
+import { StableKey, StoreOrdering } from "../catalog/index.ts";
+import { StoreSlug } from "./common.ts";
+
+export const SearchRestaurantsInput = z.strictObject({
+  query: z.string().trim().min(1).max(80).optional(),
+  /** 06 §5.1 + AGENTS §5: postal code or place name; coordinates are rounded to 2 decimals server-side. */
+  postal_code: z.string().trim().min(3).max(12).optional(), // the tool checks the shape itself, to answer EC-002 helpfully
+  place: z.string().trim().min(2).max(120).optional(),
+  fulfillment: z.enum(["PICKUP", "DELIVERY", "EITHER"]).default("EITHER"),
+  dietary: z.array(DietaryFilter).max(5).optional(),
+  max_price_level: z.number().int().min(1).max(4).optional(),
+  cursor: z.string().max(200).optional(),
+  page_size: z.number().int().min(1).max(10).default(5),
+});
+
+export const RestaurantCard = z.strictObject({
+  store_slug: StoreSlug, name: z.string().max(120), cuisines: z.array(z.string().max(40)).max(5), city: z.string().max(80),
+  distance_km: z.number(), open_now: z.boolean(), closes_at_local: z.string().max(10).optional(),
+  /** Closed now, opens at this local time within the hour; it cannot take an order before then. */
+  opens_at_local: z.string().max(10).optional(),
+  pickup_ready_in_min: z.number().int().optional(), delivery_available: z.boolean(),
+  price_level: z.number().int().optional(), badges: z.array(z.string().max(20)).max(3),
+  matched_items: z.array(z.strictObject({ name: z.string().max(120), price_cents: z.number().int() })).max(3).optional(),
+});
+
+export const SearchRestaurantsOutput = z.strictObject({
+  location_label: z.string().max(120),
+  approximate: z.boolean(),
+  results: z.array(RestaurantCard).max(10),
+  next_cursor: z.string().max(200).optional(),
+  empty_reason: z.enum(["NO_LIVE_STORES_NEARBY", "ALL_CLOSED", "NO_MATCH"]).optional(),
+  /** Only when DJL Order isn't there yet: a page where the user can ask for one email when it opens (EC-003). */
+  waitlist_url: z.url().max(200).optional(),
+});
+
+export const GetMenuInput = z.strictObject({
+  store_slug: StoreSlug,
+  /** Narrow a long menu: a category id from a previous call, or words to match item names. */
+  category_id: Uuid.optional(),
+  query: z.string().trim().min(1).max(60).optional(),
+});
+
+export const MenuEntry = z.strictObject({
+  item_key: StableKey, name: z.string().max(120),
+  /** The restaurant's own translation into the user's language, when there is one. The order uses `name`. */
+  translated_name: z.string().max(120).optional(),
+  price_cents: z.number().int(), available: z.boolean(),
+  has_required_options: z.boolean(), short: z.string().max(80).optional(),
+});
+
+export const GetMenuOutput = z.strictObject({
+  store: z.strictObject({
+    store_slug: StoreSlug, name: z.string().max(120), city: z.string().max(80), open_now: z.boolean(), ordering: StoreOrdering, opens_at: IsoInstant.optional(),
+    accepts_pickup: z.boolean(), accepts_delivery: z.boolean(), prep_time_minutes: z.number().int(),
+  }),
+  categories: z.array(z.strictObject({
+    category_id: Uuid, name: z.string().max(120), served_now: z.boolean(), item_count: z.number().int(),
+    items: z.array(MenuEntry).max(40),
+  })).max(40),
+  /** True when items were left out to stay compact; call again with category_id or query. */
+  truncated: z.boolean(),
+  allergen_note: z.string().max(200),
+});
+
+export const GetMenuItemInput = z.strictObject({ store_slug: StoreSlug, item_key: StableKey });
+
+export const GetMenuItemOutput = z.strictObject({
+  item_key: StableKey, name: z.string().max(120), translated_name: z.string().max(120).optional(), description: z.string().max(600).nullable(), price_cents: z.number().int(),
+  available: z.boolean(), max_quantity: z.number().int(),
+  allergens: z.union([z.array(z.string().max(30)).max(12), z.literal("UNKNOWN")]), dietary_tags: z.array(z.string().max(30)).max(7),
+  option_groups: z.array(z.strictObject({
+    group_key: StableKey, name: z.string().max(120), min: z.number().int(), max: z.number().int(), max_per_option: z.number().int(),
+    options: z.array(z.strictObject({
+      option_key: StableKey, name: z.string().max(120), price_delta_cents: z.number().int(), default: z.boolean(), available: z.boolean(),
+    })).max(50),
+  })).max(20),
+  allergen_note: z.string().max(200),
+});

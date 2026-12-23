@@ -1,0 +1,45 @@
+// Legal pages (07 UX-010, 10 §7.1), read only by server components so the text never reaches the browser bundle.
+// TODO(legal): counsel must review before launch: PIPEDA, Law 25, CASL, provincial consumer law, limitation of liability.
+export const legal = {
+  draft: "This is a draft. It has not been reviewed by a lawyer yet and may change before launch.",
+  terms: {
+    title: "Terms of use", lead: "The short version: you buy from the restaurant, and DJL Order takes the order.",
+    seller: { title: "Who you buy from", body: "The restaurant sells you the food and takes your payment. It is the merchant of record, and its name appears on your receipt." },
+    platform: { title: "What DJL Order does", body: "DJL Order shows menus, passes your order to the restaurant and arranges a courier when you choose delivery. We are not the restaurant and we don't prepare food." },
+    price: { title: "What you pay", body: "You pay the restaurant's menu price, tax, a flat $1.00 DJL Order fee, and the courier's price when you choose delivery. You see the full total before you pay. A tip is optional, starts at none and goes to the courier in full." },
+    charge: { title: "When you're charged", body: "When you order, we place a hold on your card. You are charged only after the restaurant accepts. If it declines or doesn't answer in time, the hold is released." },
+    cancel: { title: "Changing your mind", body: "You can cancel for free until the restaurant accepts. After that the kitchen has started, so ask the restaurant or contact us. The refund page explains what happens next." },
+    delivery: { title: "Delivery", body: "Independent delivery companies or the restaurant's own drivers bring your order. Times are estimates. Someone needs to be reachable at the address and phone number you gave." },
+    allergens: { title: "Allergens", body: "Allergen details come from the restaurant and may be incomplete. If your allergy is severe, call the restaurant before you order." },
+    assistants: { title: "Ordering through ChatGPT or Claude", body: "The same terms apply when an assistant builds your order. Assistants make mistakes, so check the items and the total on our page before you pay." },
+    fairUse: { title: "Fair use", body: "Don't place fake orders, copy our listings in bulk, or try to get around security or limits. We may stop serving accounts that do." },
+    law: { title: "Which law applies", body: "Ontario law applies, along with the consumer protection rules of the province you live in." },
+  },
+  privacy: {
+    title: "Privacy", lead: "What we collect, why, and what you can ask us to do.",
+    collect: { title: "What we collect", body: "To take an order we need a name, an email or phone number, what you ordered and whether it was paid. For delivery we also need the address. Card details go straight to Stripe; we never see the full number." },
+    assistants: { title: "From ChatGPT or Claude", body: "We receive only what an order needs, such as a postal code and the items you picked. We don't store your conversation, and we don't take street addresses or exact locations through an assistant." },
+    use: { title: "How we use it", body: "To place your order, send receipts and updates, prevent fraud, and meet legal and tax duties. We don't build advertising profiles. Marketing messages need your clear yes first." },
+    share: { title: "Who receives it", body: "The restaurant you order from, Stripe for payment, the services that send our emails and texts, and a courier company for delivery orders. We don't sell personal information." },
+    keep: { title: "How long we keep it", body: "We keep order records as long as tax law requires, and delete or anonymize the rest when it's no longer needed. Contact details and addresses are encrypted." },
+    choices: { title: "What you can ask for", body: "You can ask to see, correct or delete your information, or take back a consent. Some order records have to stay for tax reasons." },
+    cookies: { title: "Cookies", body: "We use only the cookies the site needs: your language, your theme, your sign-in and an open checkout. Your cart is kept in your own browser. There are no advertising trackers." },
+    contact: { title: "Contact", body: "Write to {email} with privacy questions or requests." },
+  },
+  refunds: {
+    title: "Refunds and cancellations", lead: "What happens to your money when plans change or something goes wrong.",
+    before: { title: "Before the restaurant accepts", body: "Cancel on your order page. You are not charged, and the hold on your card is released." },
+    after: { title: "After the restaurant accepts", body: "The kitchen has started, so a refund isn't automatic. If the restaurant cancels, you get everything back, including the DJL Order fee." },
+    wrong: { title: "Missing, wrong or never arrived", body: "Tell us from your order page. We check with the restaurant or courier and refund what went wrong, including its tax." },
+    amount: { title: "When a refund may not be possible", body: "If the address or phone number was wrong, nobody could be reached, or a pickup order wasn't collected, the order usually can't be refunded." },
+    timing: { title: "How long it takes", body: "Refunds go back to the card you paid with. Banks usually show them within 5 to 10 business days." },
+    contact: { title: "Contact", body: "Write to {email} with your order code. Leave out card numbers." },
+  },
+  accessibility: {
+    title: "Accessibility", lead: "Everyone should be able to order dinner.",
+    goal: { title: "What we aim for", body: "We build this site to meet WCAG 2.2 level AA." },
+    how: { title: "How we check", body: "Every page is tested for keyboard use, contrast, labels, text size and reduced motion, in light and dark and in each language." },
+    gaps: { title: "Known gaps", body: "Menus are written by restaurants, so some descriptions may be unclear. The French and Traditional Chinese text is still waiting for a professional review." },
+    contact: { title: "Tell us what doesn't work", body: "Write to {email} and say which page and which device or assistive technology you use. We can also take your question by email." },
+  },
+} as const;

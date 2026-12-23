@@ -1,0 +1,30 @@
+// en-CA: the source catalog. Every other locale must have exactly these keys (checked by type and test).
+import { admin } from "./admin.ts";
+import { auth } from "./auth.ts";
+import { common } from "./common.ts";
+import { hours } from "./hours.ts";
+import { menu } from "./menu.ts";
+import { settings } from "./settings.ts";
+import { onboarding } from "./onboarding.ts";
+import { team } from "./team.ts";
+import { orders } from "./orders.ts";
+import { shell } from "./shell.ts";
+import { today } from "./today.ts";
+import { checkout } from "./checkout.ts";
+import { payments } from "./payments.ts";
+import { agent } from "./agent.ts";
+import { board } from "./board.ts";
+import { notify } from "./notify.ts";
+import { refund } from "./refund.ts";
+import { driver } from "./driver.ts";
+import { account } from "./account.ts";
+import { track } from "./track.ts";
+import { tools } from "./tools.ts";
+import { passkeys } from "./passkeys.ts";
+import { access } from "./access.ts";
+import { waitlist, waitlistConsole } from "./waitlist.ts";
+import { shop } from "./shop.ts";
+import { legal } from "./legal.ts";
+
+export const enCA = { common, shell, orders, today, auth, menu, hours, settings, team, onboarding, checkout, payments, agent, board, notify, refund, driver, track, admin, tools, passkeys, access, waitlist, waitlistConsole, shop, legal, account } as const;
+export type Catalog = typeof enCA;

@@ -1,0 +1,54 @@
+# Status — 2026-12-22
+
+**Done:** M1–M10 and every P0 piece that needs no outside account, tested on this machine with mock providers.
+- Customers order on the website or through ChatGPT/Claude, in four languages, for pickup or delivery.
+- Restaurants sign up, go live, take orders on a tablet, use their own drivers, refund, and download statements.
+- Maple staff approve restaurants, work through problems, answer customers, refund with a second person and change fees.
+
+What was found missing on 2026-12-21, and what closed it: `P0-GAPS.md`. Decisions: `specs/DECISIONS-LOG.md`.
+
+**Stripe:** run against a real test sandbox on 2026-12-22 (see below); never with live keys.
+
+**Not run against real services:** Square, Uber Direct, DoorDash, Twilio, Postmark, Google Maps, WorkOS. Each has an
+adapter or port tested against a mock. Nothing has run on staging.
+
+**Blocked on people**
+| What | Who |
+|---|---|
+| Accounts and keys for the services above; domain; staging | owner |
+| Lawyer review: terms, privacy, refunds (drafts are marked as such) | legal |
+| May drop-off addresses and item notes stay after an account deletion? (`docs/runbooks/account-deletion.md`) | privacy counsel |
+| Tax model sign-off; Maple's GST/HST number for statements | accountant |
+| Native review of fr-CA and zh-Hant | translators |
+| Host submissions: org verification, demo video, Claude screenshots, agent evals on staging (`hosts/README.md`) | owner |
+
+**New deploy settings:** `GOOGLE_MAPS_API_KEY` (api, mcp, worker; required outside local); `VAPID_PUBLIC_KEY` (api, worker), `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (worker); `ADMIN_HOST`, `ADMIN_ORIGIN`, `MAPLE_GST_HST_NUMBER`; `TRUSTED_IP_HEADER` (required outside local: limits per visitor need it); `PII_KEY_PREVIOUS_HEX` only during a key change. The worker's Stripe key also needs Payment method domains write.
+
+**Needs an account first:** Square sync, Uber Direct and DoorDash, reviewer password sign-in, list of connected assistants
+(EC-203), support by email.
+
+**Built 2026-12-22:** the "small, not built" list (page-speed check, passkeys, staff sign-in reset, waitlist, dish-name translations,
+category rename and time windows, photos in reports, Maple's GST number, personal-data key change) and a new design for every page
+(`docs/DESIGN.md`).
+
+**Then:** checkout and tracking links show the order in under 1.9 s and 1.5 s on a slow phone (target 2.0 s, 07 §6), and people can take
+their email off the waitlist (`/waitlist/leave`).
+
+**Also 2026-12-22:** real Google address lookup, time zones by town, menu upload from a spreadsheet (CAT-015), and order updates in the
+browser (off until the switch `notify.web_push` is on and the VAPID keys are set).
+
+**Claude desktop trial (2026-12-22):** search, cart, pickup and courier delivery work through `claude-local.mjs` with test payments
+(`README.md`).
+
+**Stripe sandbox trial (2026-12-22):** `scripts/demo.sh start` uses the "DJL Order" sandbox when `.env.stripe` holds its test keys.
+Pho Linh Spadina is connected; the other sample restaurants are not, so only its checkout works in that mode. Tried by hand: pay,
+decline, bank verification passed and failed, accept, reject, partial and full refund. Not tried: disputes, wallets, Klarna, payouts.
+Still open:
+- Owner: give the worker's key **Charges and Refunds: Read ("In your account")**; the daily fee check is refused without it.
+
+**Also open:**
+- Legal: Google's terms on kept positions and "inside the zone" answers (DECISIONS-LOG, Maps).
+- Try order updates in Firefox and Edge: their push addresses are assumed, not confirmed.
+- `pnpm test:speed` is not in CI: changing `.github/` needs a person's approval.
+- Legal: wording of the waitlist email under CASL.
+- Report photos sit encrypted in the database until there is object storage.

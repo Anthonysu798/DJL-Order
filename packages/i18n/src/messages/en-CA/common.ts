@@ -1,0 +1,25 @@
+// Shared words. Voice (specs/07 §10): plain, warm, specific; say what happened and what to do next.
+export const common = {
+  appName: "DJL Order",
+  actions: {
+    save: "Save", cancel: "Cancel", close: "Close", retry: "Try again", confirm: "Confirm", back: "Back",
+    edit: "Edit", delete: "Delete", search: "Search", filter: "Filter", clear: "Clear", export: "Export", more: "More",
+  },
+  order: { up: "Move {name} up", down: "Move {name} down", place: "{name} is now {position} of {quantity}" },
+  offlinePage: { title: "You're offline", body: "This page needs a connection. Check your Wi-Fi or mobile data, then try again." },
+  states: { downloadFailed: "Couldn't download the file. Check your connection and that you're still signed in, then try again.",
+    loading: "Loading…",
+    offline: "You're offline. We'll reconnect and catch up automatically.",
+    reconnecting: "Reconnecting…",
+    errorTitle: "That didn't work",
+    errorBody: "Nothing was changed. Try again, or contact DJL Order support if it keeps happening.",
+    emptyTitle: "Nothing here yet",
+    saved: "Saved",
+    comingIn: "This page is built in milestone {milestone}.",
+    stale: "Showing data from {time}. Refreshing…",
+  },
+  money: { total: "Total", subtotal: "Subtotal", serviceFee: "Service fee", delivery: "Delivery", tax: "Tax", tip: "Tip", discount: "Discount" },
+  charts: { viewTable: "View as table" },
+  machineDrafted: "This language was machine-translated and is being reviewed.", notFound: { title: "Page not found", body: "This link may be old or mistyped. Nothing was changed.", home: "Go to DJL Order" }, chartSegment: "{label}: {value} {unit}, {share}",
+  language: "Language", languageChanged: "Language changed to {language}",
+} as const;

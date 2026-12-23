@@ -1,0 +1,68 @@
+// search_restaurants (specs/06 §5.1). Anonymous. Location is a postal code or place name only (AGENTS §5).
+import { SearchRestaurantsInput, SearchRestaurantsOutput, SearchStoresRequest } from "@maple/contracts";
+import { searchStores } from "@maple/core";
+import { LIMITS } from "../limits/index.ts";
+import { scopedUser } from "./actors.ts";
+import { defineTool } from "./defineTool.ts";
+import { ToolRefusal } from "./errors.ts";
+import { enforceGuest } from "./limits.ts";
+
+/** Says why, so the assistant tells the user the right thing (EC-003). */
+function emptyText(reason: string | undefined, place: string, waitlist: string): string {
+  if (reason === "NO_LIVE_STORES_NEARBY") return `DJL Order isn't in ${place || "that area"} yet. Tell the user, and offer to look somewhere else. They can ask for an email when it opens at ${waitlist}`;
+  if (reason === "ALL_CLOSED") return `Every restaurant near ${place || "the user"} is closed right now.`;
+  return `No restaurants near ${place || "the user"} match that. Try other words or fewer filters.`;
+}
+
+const POSTAL = /^[A-Za-z]\d[A-Za-z](?:[ -]?\d[A-Za-z]\d)?$/;
+
+export const searchRestaurants = defineTool({
+  name: "search_restaurants",
+  title: "Find restaurants",
+  description:
+    "Use this when the user wants to order food and you know roughly where they are. Pass a Canadian postal code " +
+    "(for example M5V 2T6) or a city or neighbourhood name; never a street address or exact coordinates. Ask for one if " +
+    "you do not have it. The optional query matches restaurant names, cuisines and dishes. Returns open status, pickup " +
+    "time and whether delivery is offered; use store_slug with get_restaurant_menu.",
+  input: SearchRestaurantsInput,
+  output: SearchRestaurantsOutput,
+  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  access: "public",
+  widget: "restaurant-list",
+  handler: async (input, ctx) => {
+    if (!input.postal_code && !input.place) {
+      throw new ToolRefusal("VALIDATION_FAILED", "Give a postal code or a place name.", "Ask the user for their postal code or city, then call again.");
+    }
+    if (input.postal_code && !POSTAL.test(input.postal_code)) { // EC-002: a US ZIP or a typo
+      throw new ToolRefusal("INVALID_LOCATION", "That isn't a Canadian postal code.", "Ask for a Canadian postal code like M5V 2T6.");
+    }
+    await enforceGuest(ctx, LIMITS.searchPerMinute);
+    await enforceGuest(ctx, LIMITS.searchPerDay);
+    const reviewer = (await scopedUser(ctx, "orders:read").catch(() => null))?.reviewMode ?? false;
+    const req = SearchStoresRequest.parse({
+      ...(input.query ? { query: input.query } : {}),
+      location: { ...(input.postal_code ? { postal_code: input.postal_code } : {}), ...(input.place ? { text: input.place } : {}) },
+      fulfillment: input.fulfillment, page_size: input.page_size,
+      ...(input.dietary ? { dietary: input.dietary } : {}), ...(input.max_price_level ? { max_price_level: input.max_price_level } : {}),
+      ...(input.cursor ? { cursor: input.cursor } : {}),
+    });
+    const res = await searchStores(ctx.services.search, req, { reviewMode: reviewer });
+    const results = res.results.map((r) => ({
+      store_slug: r.slug, name: r.name, cuisines: r.cuisines.slice(0, 5), city: r.city, distance_km: r.distance_km, open_now: r.open_now,
+      ...(r.closes_at_local ? { closes_at_local: r.closes_at_local } : {}), ...(r.opens_at_local ? { opens_at_local: r.opens_at_local } : {}),
+      ...(r.pickup.ready_in_min !== undefined ? { pickup_ready_in_min: r.pickup.ready_in_min } : {}),
+      delivery_available: r.delivery.available, ...(r.price_level ? { price_level: r.price_level } : {}), badges: r.badges.slice(0, 3),
+      ...(r.matched_items ? { matched_items: r.matched_items.map((m) => ({ name: m.name, price_cents: m.price_cents })) } : {}),
+    }));
+    const waitlist = `${ctx.services.commerce.webOrigin}/waitlist`;
+    const data = {
+      location_label: res.location_resolved.label, approximate: res.location_resolved.approximate, results,
+      ...(res.next_cursor ? { next_cursor: res.next_cursor } : {}), ...(res.empty_reason ? { empty_reason: res.empty_reason } : {}),
+      ...(res.empty_reason === "NO_LIVE_STORES_NEARBY" ? { waitlist_url: waitlist } : {}),
+    };
+    const text = results.length === 0
+      ? emptyText(res.empty_reason, data.location_label, waitlist)
+      : `Restaurants near ${data.location_label || "the user"}: ${results.map((r) => `${r.name} (${r.open_now ? "open" : r.opens_at_local ? `opens at ${r.opens_at_local}, can't take orders yet` : "closed"}, ${r.distance_km} km)`).join("; ")}.`;
+    return { ok: true, data, text };
+  },
+});

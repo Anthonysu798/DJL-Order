@@ -1,0 +1,68 @@
+# Maple-specific SAST rules (specs/14 SDL-003). Each rule cites the AGENTS.md §5 rule it protects.
+rules:
+  - id: maple-no-float-money
+    languages: [typescript]
+    severity: ERROR
+    message: Money is integer cents; never parse it as a float (AGENTS.md §5 Money).
+    patterns:
+      - pattern-either:
+          - pattern: parseFloat($X)
+          - pattern: Number.parseFloat($X)
+          - pattern: Number($X)
+          - pattern: $X.toFixed(...)
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?i).*(cent|amount|price|total|fee|tip|tax|subtotal).*
+
+  - id: maple-checkout-key-in-query
+    languages: [typescript]
+    severity: ERROR
+    message: Checkout one-time keys go in the URL fragment (#k=), never the query string (AGENTS.md §5 Privacy).
+    pattern-regex: '[?&]k=\$?\{?'
+
+  - id: maple-pii-in-logs
+    languages: [typescript]
+    severity: ERROR
+    message: PII must not be logged (AGENTS.md §5 Privacy). Log ids or hashes; use the redacting logger.
+    patterns:
+      - pattern-either:
+          - pattern: '$LOG.$M(..., { ..., $KEY: $V, ... }, ...)'
+          - pattern: '$LOG.$M(..., `...${$OBJ.$KEY}...`, ...)'
+      - metavariable-regex:
+          metavariable: $LOG
+          regex: ^(logger|log|console)$
+      - metavariable-regex:
+          metavariable: $KEY
+          regex: (?i)^(email|phone|phone_e164|phoneE164|address|addressLine1|address_line1|street|firstName|lastName|first_name|last_name|fullName|cardNumber|token|accessToken|secret)$
+
+  - id: maple-ssrf-dynamic-fetch
+    languages: [typescript]
+    severity: ERROR
+    message: Outbound HTTP only through an adapter's allow-listed client (SEC-041, RT-060). No fetch of caller-controlled URLs.
+    patterns:
+      - pattern: fetch($URL, ...)
+      - pattern-not: fetch("...", ...)
+    paths:
+      exclude:
+        - "packages/adapters/src/http/**"
+        - "**/*.test.ts"
+
+  - id: maple-domain-no-ambient-time
+    languages: [typescript]
+    severity: ERROR
+    message: Domain code takes time as an argument (inject a Clock); no ambient clock (AGENTS.md §7 Time).
+    pattern-either:
+      - pattern: new Date()
+      - pattern: Date.now()
+    paths:
+      include:
+        - "packages/domain/**"
+
+  - id: maple-no-insecure-random
+    languages: [typescript]
+    severity: ERROR
+    message: Tokens, codes and ids use node:crypto (randomBytes/randomUUID), never Math.random (SEC-012).
+    pattern: Math.random()
+    paths:
+      exclude:
+        - "**/*.test.ts"

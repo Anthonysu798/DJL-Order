@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DJL Order 系统运营图</title>
+<meta name="claude:search" content="A one-page system map for an AI-first restaurant ordering platform: architecture diagram, order sequence across customer, AI assistant, platform, Stripe, restaurant and courier, order state machine, money flow for one order, full feature map and daily operations. Clean white engineering diagrams with one yellow highlight. Also known as architecture overview, ops playbook map, system diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e8ecef);--sl:light-dark(#56616c,#9aa7b3);--ln:light-dark(#d5dbe1,#2f3840);--pn:light-dark(#f3f5f7,#182027);--hi:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Manrope,"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band+.band{border-top:1px solid var(--ln)}
+.w{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.08;margin:0 0 12px;font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 8px;font-weight:800}
+h3{font-size:18px;line-height:1.3;margin:0 0 8px;font-weight:700}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:17px}
+.mut{color:var(--sl)}
+nav{display:flex;gap:8px;flex-wrap:nowrap;padding-top:8px}
+nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--ln);border-radius:999px;color:var(--ink);text-decoration:none;font-size:15px;font-weight:600}
+nav a:hover{border-color:var(--ink)}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.scroll{overflow-x:auto}
+figure{margin:20px 0 0}
+figure svg{display:block;width:100%;height:auto;color:var(--ink)}
+.dg svg{min-width:880px}
+.dg.sq svg{min-width:760px}
+figcaption{color:var(--sl);font-size:15px;max-width:84ch;margin-top:12px}
+svg text{font-family:inherit;fill:currentColor;font-size:13px}
+svg .t{font-size:15px;font-weight:700}
+svg .s{fill:var(--sl);font-size:12px}
+svg .c{text-anchor:middle}
+svg .e{text-anchor:end}
+svg .hd{fill:var(--sl);font-size:13px;font-weight:700}
+svg .b{font-weight:700}
+svg .bx{fill:var(--pn);stroke:var(--ln);stroke-width:1.5}
+svg .bx2{fill:var(--bg);stroke:var(--ln);stroke-width:1.2}
+svg .ar{stroke:currentColor;stroke-width:1.5;fill:none}
+svg .dash{stroke-dasharray:6 5}
+svg .ll{stroke:var(--ln);stroke-width:1.5;stroke-dasharray:4 5}
+svg .lb{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px 48px;margin-top:20px}
+.rc{border-collapse:collapse;width:100%;font-size:15px}
+.rc td{padding:6px 0;border-bottom:1px solid var(--ln)}
+.rc td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.rc tr.tot td{font-weight:800;border-bottom:2px solid var(--ink)}
+.rows{display:grid;gap:14px}
+.row .top{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.row .top b{font-variant-numeric:tabular-nums}
+.trk{height:14px;background:var(--pn);border-radius:7px;margin-top:6px;overflow:hidden}
+.trk i{display:block;height:100%;background:var(--ink);border-radius:7px}
+.row.hi .trk i{background:var(--hi)}
+.slab{background:var(--hi);color:#101418;padding:20px 24px;border-radius:12px;margin-top:20px}
+.slab .big{font-size:clamp(44px,7vw,64px);font-weight:800;line-height:1}
+.slab p{margin:6px 0 0}
+.steps{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;margin:16px 0 4px;padding:0;list-style:none}
+.steps li{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:8px 12px;font-size:15px}
+.steps li.arw{background:none;border:0;padding:0 2px;color:var(--sl)}
+.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:32px 40px;margin-top:20px}
+.fm ul{margin:0;padding:0;list-style:none}
+.fm li{padding:7px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.fm h3 small{font-weight:500;color:var(--sl);font-size:13px;margin-left:6px}
+.p1{display:inline-block;font-size:12px;line-height:18px;padding:0 6px;border:1px solid var(--ln);border-radius:4px;color:var(--sl);margin-left:6px;vertical-align:1px}
+.tl{position:relative;height:28px;margin:22px 8px 0}
+.tl::before{content:"";position:absolute;left:0;right:0;top:12px;height:4px;background:var(--pn);border-radius:2px}
+.tl .fill{position:absolute;left:0;width:100%;top:12px;height:4px;background:var(--ink);border-radius:2px}
+.tl b{position:absolute;top:4px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--bg);border:4px solid var(--ink)}
+.tl b.end{background:var(--ink)}
+.tll{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 24px;margin-top:10px}
+.tll div{font-size:15px}
+.tll strong{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+table.ex{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+.ex th{text-align:left;font-size:13px;color:var(--sl);font-weight:700;padding:8px 10px 8px 0;border-bottom:2px solid var(--ink)}
+.ex td{padding:9px 10px 9px 0;border-bottom:1px solid var(--ln);vertical-align:top}
+.ex td:last-child{white-space:nowrap}
+.ex code{font-size:12px;color:var(--sl)}
+.sw{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:0}
+.sw li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.sw li span{color:var(--sl);display:block;font-size:14px}
+.tg{width:40px;height:24px;border-radius:12px;background:var(--ln);position:relative;margin-top:2px}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.tg.on{background:var(--ink)}
+.tg.on::after{left:19px}
+.rh{list-style:none;margin:12px 0 0;padding:0}
+.rh li{display:grid;grid-template-columns:7em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--ln);font-size:15px}
+.rh li b{font-weight:700}
+footer{color:var(--sl);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start;white-space:normal!important}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--sl)}.stack td:empty{display:none}.rh li{grid-template-columns:5.5em minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band" id="top">
+<div class="w">
+<h1>DJL Order 怎么运转</h1>
+<p class="lead">所有 AI 助手和网页都接到同一套核心逻辑上。顾客的钱直接进餐厅自己的 Stripe 账户，平台每单只留 $1。配送按单租用 Uber Direct 和 DoorDash Drive 的骑手。日常运营主要就三件事：开关、异常队列、每天对账。</p>
+<nav class="scroll" aria-label="页面目录">
+<a href="#arch">架构</a><a href="#flow">下单流程</a><a href="#state">订单状态</a><a href="#money">钱怎么流</a><a href="#features">全部功能</a><a href="#ops">日常运营</a>
+</nav>
+
+<figure class="scroll dg" id="arch">
+<svg viewBox="0 0 1200 640" role="img" aria-label="系统架构：ChatGPT、Claude 和其他 MCP 助手调用 MCP 服务器，顾客、餐厅和运营使用网页，网页再调用 API；两扇前门都经过同一个守门层进入核心用例和领域规则，写入 Postgres；worker 读取待办后调用 Stripe、Uber/DoorDash、POS 和短信服务，外部结果通过签名 webhook 回到 API。">
+<defs><marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<text class="hd" x="16" y="34">谁在用</text>
+<text class="hd" x="246" y="34">前门</text>
+<text class="hd" x="506" y="34">核心：一套逻辑服务所有入口</text>
+<text class="hd" x="786" y="34">后台任务</text>
+<text class="hd" x="1026" y="34">外部服务（租用）</text>
+
+<rect class="bx" x="16" y="56" width="170" height="48" rx="10"/><text class="t c" x="101" y="85">ChatGPT</text>
+<rect class="bx" x="16" y="112" width="170" height="48" rx="10"/><text class="t c" x="101" y="141">Claude</text>
+<rect class="bx" x="16" y="168" width="170" height="48" rx="10"/><text class="t c" x="101" y="197">其他 MCP 助手</text>
+<rect class="bx" x="16" y="264" width="170" height="48" rx="10"/><text class="t c" x="101" y="293">顾客：网页 / PWA</text>
+<rect class="bx" x="16" y="320" width="170" height="48" rx="10"/><text class="t c" x="101" y="349">餐厅：接单平板</text>
+<rect class="bx" x="16" y="376" width="170" height="48" rx="10"/><text class="t c" x="101" y="405">运营后台</text>
+<line class="ar" x1="186" y1="80" x2="244" y2="80" marker-end="url(#ma)"/>
+<line class="ar" x1="186" y1="136" x2="244" y2="136" marker-end="url(#ma)"/>
+<line class="ar" x1="186" y1="192" x2="244" y2="192" marker-end="url(#ma)"/>
+<line class="ar" x1="186" y1="288" x2="244" y2="288" marker-end="url(#ma)"/>
+<line class="ar" x1="186" y1="344" x2="244" y2="344" marker-end="url(#ma)"/>
+<line class="ar" x1="186" y1="400" x2="244" y2="400" marker-end="url(#ma)"/>
+
+<rect class="bx" x="246" y="56" width="200" height="160" rx="12"/>
+<text class="t c" x="346" y="86">MCP 服务器</text>
+<text class="c" x="346" y="112">15 个点餐工具</text>
+<text class="c" x="346" y="134">卡片组件：菜单 · 购物车</text>
+<text class="c" x="346" y="156">游客可点 · OAuth 绑定</text>
+<text class="s c" x="346" y="194">mcp.&lt;域名&gt;</text>
+
+<rect class="bx" x="246" y="264" width="200" height="160" rx="12"/>
+<text class="t c" x="346" y="294">网页（Next.js）</text>
+<text class="c" x="346" y="320">顾客：搜店 · 结账 · 追踪</text>
+<text class="c" x="346" y="342">商家：接单 · 菜单 · 财务</text>
+<text class="c" x="346" y="364">运营：审核 · 异常 · 开关</text>
+<text class="s c" x="346" y="402">www · merchant · admin</text>
+
+<rect class="bx" x="246" y="476" width="200" height="84" rx="12"/>
+<text class="t c" x="346" y="504">API（Hono）</text>
+<text class="c" x="346" y="528">REST /v1 · webhook 入口</text>
+<text class="s c" x="346" y="548">api.&lt;域名&gt;</text>
+<line class="ar" x1="346" y1="424" x2="346" y2="474" marker-end="url(#ma)"/>
+<text class="s" x="356" y="454">REST</text>
+
+<rect class="bx" x="506" y="56" width="220" height="92" rx="12"/>
+<text class="t c" x="616" y="84">守门：每个请求先过</text>
+<text class="c" x="616" y="110">身份 · 限流 · 校验</text>
+<text class="c" x="616" y="132">幂等键：重试不重复</text>
+<line class="ar" x1="446" y1="100" x2="504" y2="100" marker-end="url(#ma)"/>
+<text class="s c lb" x="475" y="92">调用</text>
+<path class="ar" d="M446,518 H476 V130 H504" marker-end="url(#ma)"/>
+
+<rect class="bx" x="506" y="168" width="220" height="232" rx="12"/>
+<text class="t c" x="616" y="196">核心用例（core）</text>
+<text class="c" x="616" y="222">搜店 · 购物车 · 报价</text>
+<text class="c" x="616" y="244">结账 · 接单 · 退款</text>
+<text class="s c" x="616" y="266">唯一开数据库事务的地方</text>
+<rect class="bx2" x="522" y="284" width="188" height="100" rx="8"/>
+<text class="t c" x="616" y="308">领域规则（domain）</text>
+<text class="c" x="616" y="332">定价 · 税 · 状态机</text>
+<text class="s c" x="616" y="353">纯函数，不碰网络</text>
+<text class="s c" x="616" y="373">每条规则都有单测</text>
+<line class="ar" x1="616" y1="148" x2="616" y2="166" marker-end="url(#ma)"/>
+
+<rect class="bx" x="506" y="476" width="220" height="104" rx="12"/>
+<text class="t c" x="616" y="502">Postgres + PostGIS</text>
+<text class="c" x="616" y="526">行级权限 · 报价不可改</text>
+<text class="c" x="616" y="548">订单 · 事件 · outbox 待办</text>
+<text class="s c" x="616" y="570">Redis：限流 / 缓存</text>
+<line class="ar" x1="616" y1="400" x2="616" y2="474" marker-end="url(#ma)"/>
+<text class="s" x="626" y="444">一个事务：写订单 + 待办</text>
+
+<rect class="bx" x="786" y="168" width="180" height="232" rx="12"/>
+<text class="t c" x="876" y="196">worker（pg-boss）</text>
+<text class="c" x="876" y="222">outbox 派发（每秒）</text>
+<text class="c" x="876" y="244">接单倒计时</text>
+<text class="c" x="876" y="266">支付 / 配送对账</text>
+<text class="c" x="876" y="288">POS 菜单同步</text>
+<text class="c" x="876" y="310">短信 · 邮件 · 推送</text>
+<text class="c" x="876" y="332">过期数据清理</text>
+<text class="s c b" x="876" y="364">外部调用都在提交后，</text>
+<text class="s c b" x="876" y="383">并带幂等键</text>
+<path class="ar" d="M726,528 H876 V402" marker-end="url(#ma)"/>
+<text class="s" x="886" y="470">取待办</text>
+
+<line class="ar" x1="966" y1="284" x2="996" y2="284"/>
+<line class="ar" x1="996" y1="80" x2="996" y2="284"/>
+<line class="ar" x1="996" y1="80" x2="1024" y2="80" marker-end="url(#ma)"/>
+<line class="ar" x1="996" y1="140" x2="1024" y2="140" marker-end="url(#ma)"/>
+<line class="ar" x1="996" y1="200" x2="1024" y2="200" marker-end="url(#ma)"/>
+<line class="ar" x1="996" y1="260" x2="1024" y2="260" marker-end="url(#ma)"/>
+
+<rect class="bx" x="1026" y="56" width="158" height="48" rx="10"/><text class="t c" x="1105" y="76">Stripe Connect</text><text class="s c" x="1105" y="95">钱直接进餐厅账户</text>
+<rect class="bx" x="1026" y="116" width="158" height="48" rx="10"/><text class="t c" x="1105" y="136">Uber · DoorDash</text><text class="s c" x="1105" y="155">按单租骑手</text>
+<rect class="bx" x="1026" y="176" width="158" height="48" rx="10"/><text class="t c" x="1105" y="196">Square · Clover</text><text class="s c" x="1105" y="215">餐厅 POS</text>
+<rect class="bx" x="1026" y="236" width="158" height="48" rx="10"/><text class="t c" x="1105" y="256">Twilio · Postmark</text><text class="s c" x="1105" y="275">短信 · 电话 · 邮件</text>
+<rect class="bx" x="1026" y="296" width="158" height="48" rx="10"/><text class="t c" x="1105" y="316">Google Maps</text><text class="s c" x="1105" y="335">地址 · 距离</text>
+<rect class="bx" x="1026" y="356" width="158" height="48" rx="10"/><text class="t c" x="1105" y="376">WorkOS</text><text class="s c" x="1105" y="395">OAuth 登录</text>
+<text class="s c" x="1105" y="428">这两项由前门直接调用</text>
+
+<line class="ar dash" x1="1184" y1="80" x2="1194" y2="80"/>
+<line class="ar dash" x1="1184" y1="140" x2="1194" y2="140"/>
+<line class="ar dash" x1="1184" y1="200" x2="1194" y2="200"/>
+<path class="ar dash" d="M1194,80 V612 H316 V562" marker-end="url(#ma)"/>
+<text class="s c lb" x="760" y="604">签名 webhook 回来：支付 · 配送 · POS 状态</text>
+</svg>
+<figcaption>所有入口最终调用同一套核心用例。凡是要碰外部的动作（扣款、派单、发短信），先和订单一起写进数据库的待办表，事务提交后再由 worker 执行，外部结果通过签名 webhook 回来。结账页用 Stripe 的支付组件，卡号直接交给 Stripe，不经过我们的服务器。</figcaption>
+</figure>
+</div>
+</header>
+
+<section class="band" id="flow">
+<div class="w">
+<h2>一单从开口到送达：顾客只需开口说一句，再在付款页点一下</h2>
+<p>AI 负责搜店、配菜、算总价；付款一定由顾客本人在结账页确认。餐厅接单那一刻才真正扣钱。</p>
+<figure class="scroll dg sq">
+<svg viewBox="0 0 960 740" role="img" aria-label="下单时序图：顾客对 AI 助手说需求；AI 调用 DJL Order 搜店、加购物车、报价，拿到含税总价和结账链接；顾客在结账页用 Apple Pay 付款，Stripe 预授权；DJL Order 通知餐厅平板，餐厅接单后 DJL Order 让 Stripe 扣款，外送单再叫骑手；骑手状态回传，DJL Order 用短信和追踪页通知顾客。">
+<defs><marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<rect class="bx" x="10" y="12" width="140" height="52" rx="10"/><text class="t c" x="80" y="35">顾客</text><text class="s c" x="80" y="54">手机 / 电脑</text>
+<rect class="bx" x="170" y="12" width="140" height="52" rx="10"/><text class="t c" x="240" y="35">AI 助手</text><text class="s c" x="240" y="54">ChatGPT · Claude</text>
+<rect class="bx" x="330" y="12" width="140" height="52" rx="10"/><text class="t c" x="400" y="35">DJL Order</text><text class="s c" x="400" y="54">MCP · API · worker</text>
+<rect class="bx" x="490" y="12" width="140" height="52" rx="10"/><text class="t c" x="560" y="35">Stripe</text><text class="s c" x="560" y="54">餐厅的收款账户</text>
+<rect class="bx" x="650" y="12" width="140" height="52" rx="10"/><text class="t c" x="720" y="35">餐厅</text><text class="s c" x="720" y="54">接单平板 / POS</text>
+<rect class="bx" x="810" y="12" width="140" height="52" rx="10"/><text class="t c" x="880" y="35">骑手</text><text class="s c" x="880" y="54">Uber · DoorDash</text>
+<line class="ll" x1="80" y1="64" x2="80" y2="724"/><line class="ll" x1="240" y1="64" x2="240" y2="724"/><line class="ll" x1="400" y1="64" x2="400" y2="724"/><line class="ll" x1="560" y1="64" x2="560" y2="724"/><line class="ll" x1="720" y1="64" x2="720" y2="724"/><line class="ll" x1="880" y1="64" x2="880" y2="724"/>
+
+<line class="ar" x1="80" y1="100" x2="238" y2="100" marker-end="url(#mb)"/><text class="c lb" x="160" y="92">“附近奶茶，半糖，自取”</text>
+<line class="ar" x1="240" y1="146" x2="398" y2="146" marker-end="url(#mb)"/><text class="c lb" x="320" y="138">搜店 · 看菜单</text>
+<line class="ar" x1="240" y1="192" x2="398" y2="192" marker-end="url(#mb)"/><text class="c lb" x="320" y="184">加购物车 · 报价</text>
+<line class="ar" x1="400" y1="238" x2="242" y2="238" marker-end="url(#mb)"/><text class="c lb" x="320" y="230">含税总价 + 结账链接</text>
+<line class="ar" x1="240" y1="284" x2="82" y2="284" marker-end="url(#mb)"/><text class="c lb" x="160" y="276">卡片：确认去付款</text>
+<line class="ar" x1="80" y1="330" x2="558" y2="330" marker-end="url(#mb)"/><text class="c lb b" x="320" y="322">结账页 Apple Pay（卡号不经过 DJL Order）</text>
+<line class="ar" x1="560" y1="376" x2="402" y2="376" marker-end="url(#mb)"/><text class="c lb b" x="480" y="368">已预授权：冻结，未扣</text>
+<line class="ar" x1="400" y1="422" x2="718" y2="422" marker-end="url(#mb)"/><text class="c lb" x="560" y="414">平板响铃 · 3 分钟内接单</text>
+<line class="ar" x1="720" y1="468" x2="402" y2="468" marker-end="url(#mb)"/><text class="c lb" x="560" y="460">接单，出餐 15 分钟</text>
+<line class="ar" x1="400" y1="514" x2="558" y2="514" marker-end="url(#mb)"/><text class="c lb b" x="480" y="506">接单才扣款</text>
+<line class="ar" x1="400" y1="560" x2="878" y2="560" marker-end="url(#mb)"/><text class="c lb" x="640" y="552">叫骑手（仅外送，扣款后）</text>
+<line class="ar" x1="720" y1="606" x2="878" y2="606" marker-end="url(#mb)"/><text class="c lb" x="800" y="598">出餐交给骑手</text>
+<line class="ar" x1="880" y1="652" x2="402" y2="652" marker-end="url(#mb)"/><text class="c lb" x="640" y="644">已取餐 · 已送达（webhook）</text>
+<line class="ar" x1="400" y1="698" x2="82" y2="698" marker-end="url(#mb)"/><text class="c lb" x="240" y="690">短信 + 追踪页 · 聊天里也能问进度</text>
+</svg>
+<figcaption>AI 用到的工具依次是 <code>search_restaurants</code>、<code>get_restaurant_menu</code>、<code>update_cart</code>、<code>quote_order</code>、<code>create_checkout_link</code>，之后用 <code>get_order_status</code> 查进度。自取单没有骑手这几步，出餐后顾客到店报 4 位取餐码。餐厅拒单、3 分钟内没接或顾客在接单前取消，预授权都会解冻，顾客不被扣钱。</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="state">
+<div class="w">
+<h2>订单状态：每一步都有固定的路，走错一律拒绝</h2>
+<p>订单的“做菜进度”和“钱的状态”分开记录。下单时钱只是冻结，接单时扣款，没接单就结束则解冻。</p>
+<figure class="scroll dg">
+<svg viewBox="0 0 1010 330" role="img" aria-label="订单状态机：已下单经接单、开工、出餐到已出餐；外送单经骑手取餐到配送中、送达后 30 分钟完成；自取单核对取餐码后直接完成；已下单时拒单、超时或取消则结束并解冻；配送失败交给客服处理。">
+<defs><marker id="mc" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<rect class="bx" x="700" y="14" width="126" height="56" rx="10"/><text class="t c" x="763" y="38">配送失败</text><text class="s c" x="763" y="58">客服判责、退款</text>
+<line class="ar" x1="763" y1="110" x2="763" y2="72" marker-end="url(#mc)"/><text class="s e" x="755" y="96">失败 / 退回</text>
+
+<rect class="bx" x="20" y="110" width="126" height="72" rx="10"/><text class="t c" x="83" y="136">已下单</text><text class="s c" x="83" y="155">PLACED</text><text class="s c b" x="83" y="173">钱：冻结</text>
+<rect class="bx" x="190" y="110" width="126" height="72" rx="10"/><text class="t c" x="253" y="136">已接单</text><text class="s c" x="253" y="155">ACCEPTED</text><text class="s c b" x="253" y="173">钱：扣款</text>
+<rect class="bx" x="360" y="110" width="126" height="72" rx="10"/><text class="t c" x="423" y="136">制作中</text><text class="s c" x="423" y="155">PREPARING</text><text class="s c" x="423" y="173">可跳过</text>
+<rect class="bx" x="530" y="110" width="126" height="72" rx="10"/><text class="t c" x="593" y="136">已出餐</text><text class="s c" x="593" y="155">READY</text>
+<rect class="bx" x="700" y="110" width="126" height="72" rx="10"/><text class="t c" x="763" y="136">配送中</text><text class="s c" x="763" y="155">OUT_FOR_DELIVERY</text>
+<rect class="bx" x="870" y="110" width="126" height="72" rx="10"/><text class="t c" x="933" y="136">已送达</text><text class="s c" x="933" y="155">DELIVERED</text>
+<line class="ar" x1="146" y1="146" x2="188" y2="146" marker-end="url(#mc)"/><text class="s c lb" x="167" y="138">接单</text>
+<line class="ar" x1="316" y1="146" x2="358" y2="146" marker-end="url(#mc)"/><text class="s c lb" x="337" y="138">开工</text>
+<line class="ar" x1="486" y1="146" x2="528" y2="146" marker-end="url(#mc)"/><text class="s c lb" x="507" y="138">出餐</text>
+<line class="ar" x1="656" y1="146" x2="698" y2="146" marker-end="url(#mc)"/><text class="s c lb" x="677" y="138">取餐</text>
+<line class="ar" x1="826" y1="146" x2="868" y2="146" marker-end="url(#mc)"/><text class="s c lb" x="847" y="138">送达</text>
+
+<rect class="bx" x="20" y="238" width="126" height="84" rx="10"/><text class="t c" x="83" y="262">未接单就结束</text><text class="s c" x="83" y="284">拒单 / 超时 / 取消</text><text class="s c b" x="83" y="304">钱：解冻，不扣</text>
+<line class="ar" x1="83" y1="182" x2="83" y2="236" marker-end="url(#mc)"/>
+<text class="s" x="190" y="226">接单后顾客想取消 = 提申请，由餐厅 / 客服决定</text>
+
+<rect class="bx" x="870" y="238" width="126" height="56" rx="10"/><text class="t c" x="933" y="262">完成</text><text class="s c" x="933" y="282">COMPLETED</text>
+<line class="ar" x1="933" y1="182" x2="933" y2="236" marker-end="url(#mc)"/><text class="s" x="941" y="214">30 分钟后</text>
+<path class="ar" d="M593,182 V266 H868" marker-end="url(#mc)"/><text class="s c lb" x="730" y="258">自取：核对取餐码</text>
+</svg>
+<figcaption>表里没有的跳转一律拒绝（返回 INVALID_TRANSITION）。另外三条线单独记录：退款（无 / 部分 / 全额）、POS 提交、配送尝试。结果不确定时标 UNKNOWN，只靠向 Stripe 或配送商查询来确认，绝不换个新键盲目重试。</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="money">
+<div class="w">
+<h2>钱怎么流：餐厅拿到菜单全价，平台只留 $1</h2>
+<p>以多伦多一单 $40 的外送为例（HST 13%）。顾客付给的是餐厅自己的 Stripe 账户；Stripe 把平台费直接划给平台；平台再付配送商和骑手。</p>
+<div class="two">
+<div>
+<h3>顾客付了什么</h3>
+<table class="rc">
+<tr><td>食物（2 份主菜）</td><td>$40.00</td></tr>
+<tr><td>食物 HST</td><td>$5.20</td></tr>
+<tr><td>服务费</td><td>$1.00</td></tr>
+<tr><td>服务费 HST</td><td>$0.13</td></tr>
+<tr><td>配送费（按配送商报价原价）</td><td>$6.99</td></tr>
+<tr><td>配送费 HST</td><td>$0.91</td></tr>
+<tr><td>小费（全给骑手）</td><td>$3.00</td></tr>
+<tr class="tot"><td>合计</td><td>$57.23</td></tr>
+</table>
+<ol class="steps" aria-label="资金路径">
+<li>顾客付 $57.23</li><li class="arw">→</li><li>餐厅 Stripe 账户</li><li class="arw">→</li><li>平台费 $12.03 划给平台</li><li class="arw">→</li><li>付配送商 $10.90</li>
+</ol>
+</div>
+<div>
+<h3>钱去了哪里</h3>
+<div class="rows">
+<div class="row"><div class="top"><span>餐厅到手（含 $5.20 待缴 HST）</span><b>$43.24</b></div><div class="trk"><i style="width:75.6%"></i></div></div>
+<div class="row"><div class="top"><span>配送商 + 骑手（配送费、税、小费）</span><b>$10.90</b></div><div class="trk"><i style="width:19%"></i></div></div>
+<div class="row"><div class="top"><span>Stripe 手续费（餐厅付）</span><b>$1.96</b></div><div class="trk"><i style="width:3.4%"></i></div></div>
+<div class="row hi"><div class="top"><span>平台（服务费 + 税）</span><b>$1.13</b></div><div class="trk"><i style="width:2%"></i></div></div>
+</div>
+<div class="slab">
+<div class="big">$1.00</div>
+<p><b>平台每单的全部毛利。</b>同一单放在抽佣 20–30% 的外卖平台上，餐厅要交 $8–12。</p>
+</div>
+</div>
+</div>
+<p class="mut" style="margin-top:20px">税务处理方式（餐厅对食物、服务费、配送费收税，平台对餐厅开具平台费税务发票）要等加拿大会计师确认后才能上线。Stripe 手续费按 2.9% + $0.30 示意。</p>
+</div>
+</section>
+
+<section class="band" id="features">
+<div class="w">
+<h2>全部功能：六块，各自对应一份 spec</h2>
+<p>没标 P1 的都是试点上线必须有的（P0）。标 P1 的在试点开始后 6 周内补上。</p>
+<div class="fm">
+<div>
+<h3>顾客 · AI 渠道<small>spec 06</small></h3>
+<ul>
+<li>一句话搜店：按位置、菜系、营业中</li>
+<li>看菜单、规格、过敏原（商家申报）</li>
+<li>购物车批量修改，自动检查必选项</li>
+<li>报价：自取给精确总价，外送没地址时先给区间</li>
+<li>生成结账链接，一键 Apple Pay / Google Pay</li>
+<li>查进度、历史订单、再来一单</li>
+<li>接单前取消即时生效；报问题，小额自动退款</li>
+<li>游客直接点；绑定账号后存地址和历史</li>
+<li>ChatGPT、Claude 上架材料与审核测试账号</li>
+<li>在聊天里用已存的卡确认后直接付<span class="p1">P1</span></li>
+</ul>
+</div>
+<div>
+<h3>顾客 · 网页 / PWA<small>spec 07</small></h3>
+<ul>
+<li>首页、搜索结果、店铺页、规格弹窗</li>
+<li>购物车与结账：联系方式、地址、小费、付款</li>
+<li>付款前显示全部费用，没有隐藏费</li>
+<li>追踪页：状态、预计时间、骑手位置</li>
+<li>账户：地址、订单、已连接的 AI 应用、通知偏好</li>
+<li>帮助中心与问题上报</li>
+<li>中文、英文；无障碍 WCAG 2.2 AA</li>
+<li>法语全文（进魁北克前必须）<span class="p1">P1</span></li>
+<li>网页推送通知<span class="p1">P1</span></li>
+</ul>
+</div>
+<div>
+<h3>餐厅<small>spec 08 · 02</small></h3>
+<ul>
+<li>自助入驻 15 分钟，内嵌 Stripe 实名</li>
+<li>接单平板：响铃、倒计时、接单 / 改单 / 拒单</li>
+<li>出餐时间、忙碌模式、暂停营业、售罄</li>
+<li>菜单编辑、营业时间、Square 菜单导入与同步</li>
+<li>订单直接进 Square POS；POS 出错时改用平板接单</li>
+<li>取餐码核对，80mm 厨房小票</li>
+<li>财务：订单流水、平台费发票、退款记录</li>
+<li>员工角色权限，共享设备安全</li>
+<li>Clover、Deliverect / Stream 接入<span class="p1">P1</span></li>
+</ul>
+</div>
+<div>
+<h3>配送<small>spec 05</small></h3>
+<ul>
+<li>自取（4 位取餐码）优先上线</li>
+<li>租车队：Uber Direct / DoorDash Drive 报价与派单</li>
+<li>扣款成功后才派单，同一单绝不派两次</li>
+<li>10 分钟没骑手自动换平台；20 分钟让顾客选自取或退款</li>
+<li>商家自己送：司机短信链接 + 送达码</li>
+<li>派单时价格上涨 ≤ $1 由平台兜底，顾客不多付</li>
+<li>迟到责任判定：餐厅 / 骑手 / 平台</li>
+<li>迟到自动补偿 $5<span class="p1">P1</span></li>
+</ul>
+</div>
+<div>
+<h3>运营后台<small>spec 09</small></h3>
+<ul>
+<li>店铺审核：上线前 12 项检查</li>
+<li>开关：按全国、省、城市、店铺、渠道关停</li>
+<li>异常队列：13 类，按 P0–P3 排序并计 SLA</li>
+<li>客服台：订单时间线，退款需二次验证</li>
+<li>费用政策调整提前 14 天通知</li>
+<li>每日对账，每月给餐厅开平台费税务发票</li>
+<li>平台审核员测试账号（测试卡，不扣真钱）</li>
+<li>AI 运营助手：只给建议，自动操作默认关闭</li>
+</ul>
+</div>
+<div>
+<h3>平台底座<small>spec 00 · 01 · 10 · 13</small></h3>
+<ul>
+<li>金额一律用整数分，状态机校验每一步</li>
+<li>幂等键 + outbox：不重复扣款、不重复派单</li>
+<li>行级权限：商家只能看到自己的数据</li>
+<li>个人信息加密，日志自动脱敏，数据存加拿大</li>
+<li>防提示注入：菜单文字只当数据，不当指令</li>
+<li>CASL 营销同意、PIPEDA 与魁北克 Law 25</li>
+<li>监控告警、14 本运维手册、备份与恢复</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="ops">
+<div class="w">
+<h2>日常运营：先自动处理，处理不了进队列，人按手册办</h2>
+<ol class="steps" aria-label="运营闭环">
+<li>监控与事件</li><li class="arw">→</li><li>系统先自动处理</li><li class="arw">→</li><li>异常队列（P0–P3，带时限）</li><li class="arw">→</li><li>运营按手册操作</li><li class="arw">→</li><li>每日对账与复盘</li>
+</ol>
+
+<div class="two">
+<div>
+<h3>餐厅没接单时，系统怎么催</h3>
+<p class="mut">默认 3 分钟接单时限，商家可设 60–600 秒。</p>
+<div class="tl" aria-hidden="true"><div class="fill"></div><b style="left:0%"></b><b style="left:33.3%"></b><b style="left:50%"></b><b class="end" style="left:100%"></b></div>
+<div class="tll">
+<div><strong>0 秒</strong>所有设备响铃 + 推送</div>
+<div><strong>60 秒</strong>再推一次，铃声加大</div>
+<div><strong>90 秒</strong>自动打电话到店<span class="p1">P1</span></div>
+<div><strong>180 秒</strong>订单过期，钱解冻，通知顾客</div>
+</div>
+<p class="mut" style="margin-top:14px">所有设备都离线时，30 秒发短信到店。一天错过 3 单，店铺自动暂停 30 分钟并短信通知店主。</p>
+
+<h3 style="margin-top:28px">异常队列：常见几类</h3>
+<table class="ex stack">
+<thead><tr><th>情况</th><th>系统先做什么</th><th>人工时限</th></tr></thead>
+<tbody>
+<tr><td>过敏反应报告<br><code>ALLERGY_REPORT</code></td><td>立刻升级，联系顾客和餐厅，保留证据</td><td>P0 · 5 分钟</td></tr>
+<tr><td>扣款失败<br><code>CAPTURE_FAILED</code></td><td>自动取消订单，提醒厨房停做</td><td>P1 · 5 分钟</td></tr>
+<tr><td>支付结果不明<br><code>PAYMENT_UNKNOWN</code></td><td>每 2 分钟向 Stripe 查一次，查到就自动关单</td><td>P1 · 15 分钟</td></tr>
+<tr><td>POS 提交结果不明<br><code>POS_UNKNOWN</code></td><td>先在 POS 里查，确认没有才让平板接单</td><td>P1 · 10 分钟</td></tr>
+<tr><td>找不到骑手<br><code>DELIVERY_NO_COURIER</code></td><td>自动换另一家配送商，再给顾客自取或退款选项</td><td>P1 · 10 分钟</td></tr>
+<tr><td>配送失败<br><code>DELIVERY_FAILED</code></td><td>判定责任，按退款规则处理</td><td>P1 · 15 分钟</td></tr>
+<tr><td>迟到<br><code>LATE_ORDER</code></td><td>主动给顾客发新预计时间</td><td>P2 · 10 分钟</td></tr>
+<tr><td>拒付争议<br><code>DISPUTE_OPENED</code></td><td>通知餐厅，生成证据包</td><td>P3 · 24 小时</td></tr>
+</tbody>
+</table>
+</div>
+
+<div>
+<h3>开关：出事时 10 秒内关停，查询照常</h3>
+<p class="mut">下面是试点上线时的默认状态。开关可以按全国、省、城市、店铺生效，判断不了时一律按“关”处理。</p>
+<ul class="sw">
+<li><div class="tg on" role="img" aria-label="开"></div><div>新订单<span>关掉：不能下新单，查进度照常</span></div></li>
+<li><div class="tg on" role="img" aria-label="开"></div><div>新结账<span>关掉：不能付款；已冻结的钱照常扣款或解冻</span></div></li>
+<li><div class="tg on" role="img" aria-label="开"></div><div>ChatGPT 渠道 · Claude 渠道<span>关掉：该渠道只能查不能下单</span></div></li>
+<li><div class="tg" role="img" aria-label="关"></div><div>其他 MCP 助手<span>试点默认关，按需开放</span></div></li>
+<li><div class="tg on" role="img" aria-label="开"></div><div>游客购物车<span>关掉：AI 里必须先登录</span></div></li>
+<li><div class="tg" role="img" aria-label="关"></div><div>聊天里用已存的卡付款<span>P1 功能，按渠道逐个开</span></div></li>
+<li><div class="tg" role="img" aria-label="关"></div><div>Uber Direct · DoorDash Drive<span>正式开通后再打开；都关时自取和商家自送照常</span></div></li>
+<li><div class="tg on" role="img" aria-label="开"></div><div>商家自送<span>关掉：不提供商家自己送</span></div></li>
+<li><div class="tg on" role="img" aria-label="开"></div><div>安大略（多伦多试点）<span>新订单按省、城市开放</span></div></li>
+<li><div class="tg" role="img" aria-label="关"></div><div>魁北克<span>等 SRM 认证 POS、法语全文和隐私评估就绪才开</span></div></li>
+</ul>
+</div>
+</div>
+
+<div class="two">
+<div>
+<h3>餐厅的一生</h3>
+<ol class="steps" aria-label="餐厅生命周期">
+<li>扫街拓展 · 柜台二维码</li><li class="arw">→</li><li>自助入驻 ≤ 15 分钟</li><li class="arw">→</li><li>Stripe 实名</li><li class="arw">→</li><li>后台 12 项审核</li><li class="arw">→</li><li>上线 ⇄ 暂停</li><li class="arw">→</li><li>封禁或退出</li>
+</ol>
+<p class="mut">只上主动加入的餐厅，绝不抓取别家菜单。没有 GST/HST 税号的餐厅先不能上线，等会计师确认。</p>
+</div>
+<div>
+<h3>运营节奏</h3>
+<ul class="rh">
+<li><b>开门前</b><span>平板签到，设备心跳正常；离线就短信店主、打电话到店</span></li>
+<li><b>营业中</b><span>盯异常队列和告警，按手册处理，必要时拨开关</span></li>
+<li><b>每天</b><span>支付和配送自动对账，对不上的进对账队列</span></li>
+<li><b>每周</b><span>看各 AI 渠道转化、接单率、退款率；拓展新餐厅</span></li>
+<li><b>每月</b><span>给餐厅开平台费税务发票。餐款由 Stripe 直接打给餐厅，平台不经手</span></li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<footer class="band">
+<div class="w">
+<p>依据 PRD v5.0 和 specs 00–13（2026-12-20）。税务模型、RPAA、用户与商家条款待会计师和律师确认。<a href="#top" style="color:inherit">回到顶部</a></p>
+</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,86 @@
+// The menu as the widget draws it. Built from the full tree in `_meta["maple/menu"]` when the server sent it (option
+// groups included), else from the compact structuredContent (items only; items that need options cannot be configured).
+import type { CompactMenu, FullMenu, FullMenuGroup } from "../../payloads/index.ts";
+
+export interface MenuItemModel {
+  readonly key: string;
+  readonly name: string;
+  readonly description: string | null;
+  readonly priceCents: number;
+  readonly available: boolean;
+  readonly unavailableReason: "SOLD_OUT" | "NOT_SERVED_NOW" | null;
+  readonly groupKeys: readonly string[];
+  readonly maxQty: number;
+  /** False when the item needs option choices we do not have (compact menu only). */
+  readonly configurable: boolean;
+}
+
+export interface MenuCategoryModel {
+  readonly id: string;
+  readonly name: string;
+  readonly servedNow: boolean;
+  readonly items: readonly MenuItemModel[];
+}
+
+export interface MenuModel {
+  readonly storeSlug: string;
+  readonly storeName: string;
+  readonly categories: readonly MenuCategoryModel[];
+  readonly groups: ReadonlyMap<string, FullMenuGroup>;
+}
+
+function fromFull(compact: CompactMenu, full: FullMenu): MenuModel {
+  return {
+    storeSlug: compact.store.store_slug,
+    storeName: full.store.name,
+    groups: new Map(full.groups.map((g) => [g.stable_key, g])),
+    categories: full.categories.map((c) => ({
+      id: c.category_id, name: c.name, servedNow: c.served_now,
+      items: c.items.map((i) => ({
+        key: i.stable_key, name: i.name, description: i.description_short ?? null, priceCents: i.price_cents,
+        available: i.available, unavailableReason: i.unavailable_reason, groupKeys: i.group_keys,
+        maxQty: i.max_qty_per_order, configurable: true,
+      })),
+    })),
+  };
+}
+
+function fromCompact(compact: CompactMenu): MenuModel {
+  return {
+    storeSlug: compact.store.store_slug,
+    storeName: compact.store.name,
+    groups: new Map(),
+    categories: compact.categories.map((c) => ({
+      id: c.category_id, name: c.name, servedNow: c.served_now,
+      items: c.items.map((i) => ({
+        key: i.item_key, name: i.name, description: i.short ?? null, priceCents: i.price_cents, available: i.available,
+        unavailableReason: i.available ? null : c.served_now ? "SOLD_OUT" : "NOT_SERVED_NOW",
+        groupKeys: [], maxQty: 20, configurable: !i.has_required_options,
+      })),
+    })),
+  };
+}
+
+export function buildMenuModel(compact: CompactMenu, full: FullMenu | null): MenuModel {
+  return full ? fromFull(compact, full) : fromCompact(compact);
+}
+
+/** Categories narrowed to one chip and/or a search query (name or description, case-insensitive). Empty ones drop out. */
+export function filterMenu(model: MenuModel, categoryId: string | null, query: string): readonly MenuCategoryModel[] {
+  const q = query.trim().toLocaleLowerCase();
+  return model.categories
+    .filter((c) => categoryId === null || c.id === categoryId)
+    .map((c) => ({
+      ...c,
+      items: q ? c.items.filter((i) => `${i.name} ${i.description ?? ""}`.toLocaleLowerCase().includes(q)) : c.items,
+    }))
+    .filter((c) => c.items.length > 0);
+}
+
+export function findItem(model: MenuModel, key: string): MenuItemModel | null {
+  for (const c of model.categories) {
+    const hit = c.items.find((i) => i.key === key);
+    if (hit) return hit;
+  }
+  return null;
+}

@@ -1,0 +1,35 @@
+{
+  "name": "@maple/app-web",
+  "private": true,
+  "type": "module",
+  "sideEffects": ["**/*.css"],
+  "dependencies": {
+    "@maple/contracts": "workspace:*",
+    "@maple/i18n": "workspace:*",
+    "@maple/ui": "workspace:*",
+    "@simplewebauthn/browser": "14.2.0",
+    "@stripe/connect-js": "3.5.1",
+    "@stripe/react-connect-js": "3.5.2",
+    "@stripe/react-stripe-js": "8.0.0",
+    "@stripe/stripe-js": "10.5.0",
+    "next": "16.5.1",
+    "radix-ui": "1.8.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "vitest": "5.1.2"
+  },
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  }
+}
