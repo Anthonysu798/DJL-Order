@@ -36,22 +36,22 @@ export function LiveLanes({ orders, nowMs, stores, showStore, busyId, pending, p
   const lanes = byLane(orders);
   if (orders.length === 0) {
     return (
-      <div className="border-t border-line">
+      <div className="m-card px-6">
         <EmptyState icon={KitchenIcon} title={t("board.empty.title")} body={t("board.empty.body")} />
       </div>
     );
   }
   return (
-    <div className="grid items-start gap-6 md:grid-cols-3" aria-label={t("board.lanes.label")} role="region">
+    <div className="grid items-start gap-4 md:grid-cols-3" aria-label={t("board.lanes.label")} role="region">
       {LANES.map((lane) => (
-        <section key={lane} aria-labelledby={`lane-${lane}`} className="flex min-w-0 flex-col gap-3">
-          <h2 id={`lane-${lane}`} className="flex items-center gap-2 font-display text-xl font-medium text-ink">
+        <section key={lane} aria-labelledby={`lane-${lane}`} className="flex min-w-0 flex-col gap-3 rounded-lg bg-[color-mix(in_srgb,var(--m-ink)_4%,transparent)] p-3">
+          <h2 id={`lane-${lane}`} className="flex min-h-9 items-center gap-2 px-2 font-display text-xl font-medium text-ink">
             {t(`board.lanes.${lane}`)}
             <Count value={lanes[lane].length} tone={lane === "new" && lanes[lane].length ? "accent" : "plain"} />
             <span className="sr-only">({lanes[lane].length})</span>
           </h2>
           {lanes[lane].length === 0 ? (
-            <p className="border-t border-line py-4 text-[15px] text-ink-subtle">{t(`board.laneEmpty.${lane}`)}</p>
+            <p className="m-hatch rounded-md border border-dashed border-line-strong px-4 py-8 text-center text-[15px] text-balance text-ink-muted">{t(`board.laneEmpty.${lane}`)}</p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-1">
               {lanes[lane].map((o) => {

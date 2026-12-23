@@ -104,16 +104,23 @@ test("an owner renames a category, translates it and says when it is served", as
 test("delivery distance and drivers can change after go-live", async ({ page }, info) => {
   const { t } = projectLocale(info);
   await signIn(page, "owner@chatime.test");
+  // Also at the start: a run that stopped halfway leaves its settings behind.
+  await resetDelivery(page);
   await page.goto("/m/settings");
   const panel = page.locator("section", { has: page.getByRole("heading", { name: t("settings.delivery.title"), exact: true }) });
   await panel.getByRole("radio", { name: t("onboarding.fulfillment.deliveryOption.BOTH") }).check();
   await panel.getByLabel(t("onboarding.fulfillment.fee")).fill("5.99");
   await panel.getByRole("button", { name: t("settings.delivery.save") }).click();
-  await expect(panel.getByText(t("settings.delivery.saved"))).toBeVisible();
+  await expect(page.getByText(t("settings.delivery.saved"))).toBeVisible();
   await expectAccessible(page);
   await panel.screenshot({ path: join(SHOTS, `delivery-settings-${info.project.name}.png`) });
-  const saved = await webCall<{ version: number; delivery: { mode: string; own_driver_fee_cents: number } }>(page, "GET", `/v1/merchant/stores/${E2E_STORE_ID}/delivery`);
+  const saved = await webCall<{ delivery: { mode: string; own_driver_fee_cents: number } }>(page, "GET", DELIVERY);
   expect(saved.delivery).toMatchObject({ mode: "BOTH", own_driver_fee_cents: 599 });
-  await webCall(page, "PUT", `/v1/merchant/stores/${E2E_STORE_ID}/delivery`, { expected_version: saved.version,
-    delivery: { mode: "MAPLE_COURIERS", radius_m: 5_000, own_driver_fee_cents: null, own_driver_eta_minutes: null } });
+  await resetDelivery(page);
 });
+
+const DELIVERY = `/v1/merchant/stores/${E2E_STORE_ID}/delivery`;
+async function resetDelivery(page: Page): Promise<void> {
+  const { version } = await webCall<{ version: number }>(page, "GET", DELIVERY);
+  await webCall(page, "PUT", DELIVERY, { expected_version: version, delivery: { mode: "MAPLE_COURIERS", radius_m: 5_000, own_driver_fee_cents: null, own_driver_eta_minutes: null } });
+}

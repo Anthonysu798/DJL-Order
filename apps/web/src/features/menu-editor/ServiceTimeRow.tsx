@@ -24,7 +24,7 @@ export function ServiceTimeRow({ row, number, onChange, onRemove }: Props) {
           const on = row.days.includes(d);
           return (
             <button key={d} type="button" aria-pressed={on} aria-label={t(weekdayKey(d))} onClick={() => onChange(toggleDay(row, d))}
-              className={cx("min-h-11 rounded-sm border text-sm font-medium transition-colors", on ? "border-accent bg-accent text-on-accent" : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink")}>
+              className={cx("m-press min-h-11 rounded-full border text-sm font-medium", on ? "border-ink bg-ink text-bg" : "border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink")}>
               {short.format(Date.UTC(2024, 0, d))}
             </button>
           );
@@ -37,7 +37,7 @@ export function ServiceTimeRow({ row, number, onChange, onRemove }: Props) {
           <input id={`${id}-to`} type="time" step={900} required value={row.to} className={time} onChange={(e) => onChange({ ...row, to: e.target.value })} /></div>
         {onRemove ? (
           <button type="button" onClick={onRemove} aria-label={t("menu.categories.removeTime", { number })}
-            className="grid size-11 place-items-center rounded-sm text-ink-muted hover:bg-sunken hover:text-danger"><Icon icon={CloseIcon} size={18} /></button>
+            className="m-press grid size-11 place-items-center rounded-full text-ink-muted hover:bg-sunken hover:text-danger"><Icon icon={CloseIcon} size={18} /></button>
         ) : null}
       </div>
       {complete ? <p className="m-tnum text-sm text-ink-subtle">{formatServiceTimes([row], locale)}{row.to < row.from ? ` · ${t("hours.nextDayNote")}` : ""}</p> : null}

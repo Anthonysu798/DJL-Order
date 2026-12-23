@@ -2,7 +2,7 @@
 "use client";
 import type { DraftResponse } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { AlertIcon, Button, Icon, StatusChip } from "@maple/ui";
+import { AlertIcon, Button, cn, Icon, StatusChip } from "@maple/ui";
 
 interface Props {
   readonly draft: DraftResponse;
@@ -16,7 +16,7 @@ export function DraftBar({ draft, pending, onPublish, onDiscard }: Props) {
   const dirty = draft.changes_count > 0;
   const errors = draft.validation.errors.length;
   return (
-    <div className="flex flex-col gap-3 rounded-md sm:flex-row sm:items-center sm:justify-between bg-sunken px-4 py-3" role="status" aria-live="polite">
+    <div className={cn("m-card flex flex-col gap-3 px-4 py-3 transition-[background-color] duration-300 sm:flex-row sm:items-center sm:justify-between sm:px-5", dirty && "bg-accent-wash")} role="status" aria-live="polite">
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
         <StatusChip tone={dirty ? "accent" : "neutral"}>{dirty ? t("menu.draftChanges", { count: draft.changes_count }) : t("menu.noChanges")}</StatusChip>
         {draft.base_version_id ? <span className="text-sm text-ink-subtle">{t("menu.live", { version: Math.max(1, draft.version_no - 1) })}</span> : null}

@@ -79,16 +79,16 @@ export function OnboardingWizard({ initial, storeNames }: { readonly initial: On
   const Step = STEPS[current];
   const storeName = (status.store_id && storeNames[status.store_id]) || "";
   return (
-    <div className="mx-auto grid w-full max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:py-12">
-      <aside className="min-w-0 lg:sticky lg:top-8 lg:self-start">
+    <div className="mx-auto grid w-full max-w-[1200px] grid-cols-[minmax(0,1fr)] gap-4 px-3 py-3 sm:px-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:py-8">
+      <aside className="m-card min-w-0 p-5 lg:sticky lg:top-8 lg:self-start">
         <h1 className="mb-1 font-display text-[28px] leading-tight font-medium text-ink">{t("onboarding.title")}</h1>
         <p className="mb-4 text-sm text-ink-subtle">{t("onboarding.resume")}</p>
         <LanguagePicker signedIn className="mb-6" />
         <StepRail status={status} current={current} onSelect={go} />
       </aside>
       <main id="main" className="min-w-0">
-        <Step key={current} status={status} busy={busy} error={error} notices={status.notices} post={(k, b) => void post(k, b)} next={advance} onStatus={setStatus}
-          storeName={storeName} {...(idx > 0 && !submitted ? { onBack: () => go(ORDER[idx - 1] ?? current) } : {})} />
+        <div key={current} className="m-arrive"><Step status={status} busy={busy} error={error} notices={status.notices} post={(k, b) => void post(k, b)} next={advance} onStatus={setStatus}
+          storeName={storeName} {...(idx > 0 && !submitted ? { onBack: () => go(ORDER[idx - 1] ?? current) } : {})} /></div>
       </main>
     </div>
   );

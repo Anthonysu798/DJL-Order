@@ -28,9 +28,9 @@ export function NeedsYouNow({ live, timeZone }: { readonly live: LiveOrders; rea
         </Link>
       </div>
       {orders.length === 0 ? (
-        <div className="border-t border-line"><EmptyState compact icon={KitchenIcon} title={t("today.needsYou.none")} /></div>
+        <div className="m-card px-5"><EmptyState compact icon={KitchenIcon} title={t("today.needsYou.none")} /></div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {orders.slice(0, SHOWN).map((o) => (
             <BoardCard key={o.order_id} order={o} nowMs={live.nowMs} timeZone={timeZone} busy={live.actions.busyId === o.order_id} pulse={live.alert.pulse.has(o.order_id)} unsent={live.actions.pending.get(o.order_id)?.action.kind}
               onOpen={(kind) => live.openSheet(o, kind)} onRun={(action) => void live.actions.run(o, action)} />

@@ -23,11 +23,11 @@ export function PreferencesMenu({ theme }: { readonly theme: "light" | "dark" | 
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger aria-label={t("shell.preferences")} aria-busy={pending || undefined}
-        className="grid size-11 place-items-center rounded-sm text-ink-muted transition-colors hover:bg-sunken hover:text-ink">
+        className="m-press grid size-11 place-items-center rounded-full text-ink-muted transition-colors hover:bg-sunken hover:text-ink">
         <Icon icon={SettingsIcon} />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-56 rounded-md border border-line bg-raised p-1.5 shadow-pop">
+        <DropdownMenu.Content align="end" sideOffset={6} className="m-menu z-50 min-w-56 rounded-[20px] border border-line bg-raised p-2 shadow-pop">
           <DropdownMenu.Label className="px-3 pt-1.5 pb-1 text-xs text-ink-subtle">{t("shell.account.language")}</DropdownMenu.Label>
           <DropdownMenu.RadioGroup value={locale} onValueChange={(v) => run(async () => {
             if (!isLocale(v)) return;

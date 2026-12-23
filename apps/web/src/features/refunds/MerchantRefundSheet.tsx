@@ -107,7 +107,7 @@ function CancelOrder({ code, order, send, onBack, onClose, onDone }: {
   const amount = formatCents(order.left_cents, useLocale());
   const [reason, setReason] = useState<CannotReason | null>(null);
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("refund.cancel.title", { code })} description={t("refund.cancel.body", { amount })} closeLabel={t("common.actions.close")}
+    <Sheet open tone="danger" onOpenChange={(o) => !o && onClose()} title={t("refund.cancel.title", { code })} description={t("refund.cancel.body", { amount })} closeLabel={t("common.actions.close")}
       footer={<>
         <Button variant="ghost" onClick={onBack}>{t("refund.cancel.back")}</Button>
         <Button variant="danger" size="lg" busy={send.busy} disabled={!reason} onClick={() => { if (reason) void send.cannotFulfil(order.version, reason).then((r) => { if (r !== null) onDone(); }); }}>

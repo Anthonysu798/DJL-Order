@@ -2,7 +2,7 @@
 "use client";
 import type { HoursBody, StoreView } from "@maple/contracts";
 import { formatClock, useLocale, useT } from "@maple/i18n";
-import { AlertIcon, Banner, Button, ClockIcon, Icon, PageBody, Panel } from "@maple/ui";
+import { AlertIcon, Banner, Button, ClockIcon, Icon, PageBody, Panel, toast } from "@maple/ui";
 import { useMemo, useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
 import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
@@ -18,7 +18,6 @@ export function HoursEditor({ theme, todayLocal }: { readonly theme: "light" | "
   const { view, role, apply } = useStore();
   const [draft, setDraft] = useState<{ weekly: Weekly[]; overrides: Override[] }>(() => fromView(view));
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<{ tone: "info" | "danger"; text: string } | null>(null);
   const canEdit = role !== "STAFF";
   const issues = useMemo(() => checkHours(draft), [draft]);
   const dirty = !sameHours(draft, fromView(view));
@@ -34,16 +33,15 @@ export function HoursEditor({ theme, todayLocal }: { readonly theme: "light" | "
 
   async function save() {
     setSaving(true);
-    setNotice(null);
     try {
       const body: HoursBody = { expected_version: view.version, ...draft };
       const next = await apiCall<StoreView>("PUT", `/v1/merchant/stores/${view.id}/hours`, body);
       apply(next);
       setDraft(fromView(next));
-      setNotice({ tone: "info", text: t("hours.saved") });
+      toast({ tone: "success", title: t("hours.saved") });
     } catch (e) {
       const code = e instanceof ApiFailure ? e.code : "INTERNAL";
-      setNotice({ tone: "danger", text: code === "REVISION_CONFLICT" ? t("hours.errors.conflict") : t("shell.errors.actionFailed") });
+      toast({ tone: "danger", title: code === "REVISION_CONFLICT" ? t("hours.errors.conflict") : t("shell.errors.actionFailed") });
     } finally {
       setSaving(false);
     }
@@ -68,15 +66,14 @@ export function HoursEditor({ theme, todayLocal }: { readonly theme: "light" | "
           ) : null}
         </div>
         {!canEdit ? <Banner tone="info">{t("shell.errors.roleNotAllowed")}</Banner> : null}
-        {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
         {issues.length > 0 && dirty ? (
-          <ul className="flex flex-col gap-1 rounded-md bg-danger-wash px-4 py-3 text-[15px] text-danger">
+          <ul role="alert" className="m-red m-arrive flex flex-col gap-1.5 rounded-md px-5 py-4 text-[15px] font-medium shadow-card">
             {issues.map((i) => <li key={JSON.stringify(i)} className="flex items-center gap-2"><Icon icon={AlertIcon} size={16} />{message(i)}</li>)}
           </ul>
         ) : null}
         <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] 2xl:items-start">
           <Panel title={t("hours.weekly")} description={t("hours.weeklyHint")} bodyClassName="p-0">
-            <ul className="divide-y divide-line">
+            <ul className="-mx-3 flex flex-col gap-1">
               {WEEKDAYS.map((d) => (
                 <DayRow key={d} weekday={d} windows={windowsFor(draft.weekly, d)} invalid={badDays.has(d)} disabled={!canEdit || saving}
                   onChange={(ws) => setDay(d, ws)} onCopy={(to) => copy(d, to)} />

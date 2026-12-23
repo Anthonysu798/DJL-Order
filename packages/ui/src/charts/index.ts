@@ -1,4 +1,3 @@
-export { HourlyLine, type HourlyDatum, type HourlyLineProps } from "./HourlyLine.tsx";
 // Public surface of the charts module (built with the dataviz skill; palette validated in light and dark).
 export { AreaChart, type AreaChartProps } from "./AreaChart.tsx";
 export { ChartTable } from "./ChartTable.tsx";

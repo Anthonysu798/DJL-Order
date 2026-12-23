@@ -24,8 +24,8 @@ export function StepRail({ status, current, onSelect }: Props) {
     <nav aria-label={t("onboarding.title")} className="flex flex-col gap-4">
       <div>
         <div className="flex items-baseline justify-between text-sm"><span className="font-medium text-ink">{t("onboarding.progress", { percent: status.completion_percent })}</span></div>
-        <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-sunken">
-          <div className="h-full rounded-full bg-success transition-[width] duration-300 ease-(--ease-out) motion-reduce:transition-none" style={{ width: `${status.completion_percent}%` }} />
+        <div aria-hidden className="m-hatch mt-3 h-3 overflow-hidden rounded-full">
+          <div className="m-heat-x h-full rounded-full transition-[width] duration-700 ease-(--ease-out) motion-reduce:transition-none" style={{ width: `${status.completion_percent}%` }} />
         </div>
       </div>
       <ol ref={list} className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:gap-0 lg:overflow-visible lg:pb-0">
@@ -37,10 +37,10 @@ export function StepRail({ status, current, onSelect }: Props) {
               {/* The segment below each step turns green once the step is done. */}
               <span aria-hidden className={cx("absolute top-9 bottom-[-8px] left-[21.5px] hidden w-px lg:block lg:group-last:hidden", done ? "bg-success" : "bg-line")} />
               <button type="button" onClick={() => onSelect(s.key)} aria-current={active ? "step" : undefined} disabled={s.key === "account"}
-                className={cx("flex min-h-11 w-full items-center gap-3 rounded-sm px-2.5 text-left text-[15px] whitespace-nowrap",
-                  active ? "font-medium text-ink" : "text-ink-muted hover:bg-[color-mix(in_srgb,var(--m-ink)_5%,transparent)] hover:text-ink disabled:hover:bg-transparent")}>
+                className={cx("flex min-h-11 w-full items-center gap-3 rounded-full px-2.5 text-left text-[15px] whitespace-nowrap",
+                  active ? "bg-ink font-medium text-bg" : "text-ink-muted hover:bg-[color-mix(in_srgb,var(--m-ink)_5%,transparent)] hover:text-ink disabled:hover:bg-transparent")}>
                 <span aria-hidden className={cx("relative z-[1] grid size-6 shrink-0 place-items-center rounded-full border text-xs font-medium m-tnum",
-                  done ? "border-success bg-success text-on-accent" : active ? "border-accent bg-bg text-accent" : "border-line-strong bg-bg text-ink-subtle")}>
+                  done ? "border-success bg-success text-on-accent" : active ? "border-bg bg-bg text-ink" : "border-line-strong bg-surface text-ink-subtle")}>
                   {done ? <Icon icon={TickIcon} size={14} /> : s.step}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{t(`onboarding.step.${s.key}`)}</span>

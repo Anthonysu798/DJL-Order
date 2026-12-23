@@ -1,5 +1,5 @@
-// Merchant Today: the store's facts, then orders needing action, then the figures and their evidence;
-// the line right now runs down the right-hand column (docs/DESIGN.md).
+// Merchant Today: orders needing action first, then the day's count beside what is on right now, then the money, the
+// store's own facts and the evidence (docs/DESIGN.md).
 "use client";
 import type { BoardResponse, TodayFigures } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
@@ -11,8 +11,9 @@ import { BoardBanners, BoardSheets, defaultPrep, useLiveOrders, useTitleAlert } 
 import { weekdayName } from "./delta.ts";
 import { KpiRow } from "./KpiRow.tsx";
 import { NeedsYouNow } from "./NeedsYouNow.tsx";
+import { ServiceNow } from "./ServiceNow.tsx";
 import { StoreTodayStrip } from "./StoreTodayStrip.tsx";
-import { TodayAside } from "./TodayAside.tsx";
+import { TodayHero } from "./TodayHero.tsx";
 import { TodayPanels } from "./TodayPanels.tsx";
 import { useTodayFigures } from "./useTodayFigures.ts";
 
@@ -40,23 +41,17 @@ export function TodayView({ serverNowMs, theme, facts, board, figures: initial }
       <PageBody>
         <div aria-live="assertive" className="sr-only">{live.alert.announced.map((code) => t("board.notices.newOrder", { code })).join("\n")}</div>
         <BoardBanners connection={live.feed.connection} online={online} updatedAtMs={live.feed.updatedAtMs} timeZone={store.timeZone}
-          soundPrompt={false} onEnableSound={live.alert.arm} notice={live.actions.notice} onDismiss={live.actions.dismiss} />
+          soundPrompt={false} onEnableSound={live.alert.arm} />
         <DisputeNotice />
         <FeeNotice />
-        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
-          <div className="flex min-w-0 flex-col gap-10">
-            {/* Phones put waiting orders first; from tablet width the store facts lead. */}
-            <div className="order-2 md:order-1"><StoreTodayStrip view={view} {...facts} /></div>
-            <div className="order-1 md:order-2"><NeedsYouNow live={live} timeZone={store.timeZone} /></div>
-            {figures ? (
-              <>
-                <section aria-label={t("today.figures")} className="order-3"><KpiRow figures={figures} lastWeekDay={lastWeekDay} /></section>
-                <div className="order-4"><TodayPanels figures={figures} timeZone={store.timeZone} lastWeekDay={lastWeekDay} /></div>
-              </>
-            ) : <div className="order-3"><Banner tone="danger">{t("today.loadFailed")}</Banner></div>}
-          </div>
-          <TodayAside orders={live.orders} missed={live.feed.data?.missed_today ?? 0} figures={figures} lastWeekDay={lastWeekDay} />
+        <NeedsYouNow live={live} timeZone={store.timeZone} />
+        <div className="grid items-stretch gap-4 lg:grid-cols-12">
+          {figures ? <TodayHero figures={figures} lastWeekDay={lastWeekDay} className="lg:col-span-8" /> : <div className="lg:col-span-8"><Banner tone="danger">{t("today.loadFailed")}</Banner></div>}
+          <ServiceNow orders={live.orders} missed={live.feed.data?.missed_today ?? 0} className="lg:col-span-4" />
         </div>
+        {figures ? <section aria-label={t("today.figures")}><KpiRow figures={figures} lastWeekDay={lastWeekDay} /></section> : null}
+        <StoreTodayStrip view={view} {...facts} />
+        {figures ? <TodayPanels figures={figures} timeZone={store.timeZone} lastWeekDay={lastWeekDay} /> : null}
       </PageBody>
       <BoardSheets open={live.sheet} busyId={live.actions.busyId} nowMs={live.nowMs} timeZone={store.timeZone}
         initialPrep={defaultPrep(view.prep_time_minutes, view.busy.extra_minutes)} canOverride={role !== "STAFF"}

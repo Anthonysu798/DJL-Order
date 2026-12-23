@@ -62,7 +62,7 @@ export function DevicesPanel({ storeId, storeName, timeZone }: { readonly storeI
           ))}
         </ul>
       ) : null}
-      <Sheet open={ask !== null} onOpenChange={(o) => { if (!o) setAsk(null); }} title={ask?.kind === "remove" ? t("settings.devices.removeTitle", { name: ask.label }) : t("settings.devices.setUpTitle")} closeLabel={t("common.actions.close")}
+      <Sheet open={ask !== null} tone={ask?.kind === "remove" ? "danger" : "plain"} onOpenChange={(o) => { if (!o) setAsk(null); }} title={ask?.kind === "remove" ? t("settings.devices.removeTitle", { name: ask.label }) : t("settings.devices.setUpTitle")} closeLabel={t("common.actions.close")}
         footer={<Button variant={ask?.kind === "remove" ? "danger" : "primary"} busy={busy} onClick={() => void confirm()}>{ask?.kind === "remove" ? t("settings.devices.removeOne", { name: ask.label }) : t("settings.devices.setUpConfirm")}</Button>}>
         <p className="text-[15px] text-ink-muted">{ask?.kind === "remove" ? t("settings.devices.removeBody") : t("settings.devices.setUpBody", { store: storeName })}</p>
         {failed ? <Banner tone="danger">{t("shell.errors.actionFailed")}</Banner> : null}

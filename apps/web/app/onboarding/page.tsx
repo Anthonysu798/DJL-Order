@@ -24,5 +24,5 @@ export default async function OnboardingPage() {
   const status = await serverGet<OnboardingStatus>(setup ? `/v1/merchant/onboarding?store_id=${setup.id}` : "/v1/merchant/onboarding");
   if (!status.ok) throw new Error(`onboarding read failed: ${status.code}`);
   const storeNames = Object.fromEntries(me.data.stores.map((s) => [s.id, s.name]));
-  return <div className="min-h-dvh bg-bg"><OnboardingWizard initial={status.data} storeNames={storeNames} /></div>;
+  return <div className="m-sky min-h-dvh"><OnboardingWizard initial={status.data} storeNames={storeNames} /></div>;
 }

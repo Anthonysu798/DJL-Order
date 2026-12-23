@@ -2,14 +2,13 @@
 "use client";
 import type { DeliverySettings, StoreView } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
-import { Banner, Button, Panel, Skeleton } from "@maple/ui";
+import { Banner, Button, Panel, Skeleton, toast } from "@maple/ui";
 import { useCallback, useEffect, useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
 import { DeliveryTermsFields, formFromTerms, termsFromForm, type DeliveryTermsForm } from "../delivery-terms/index.ts";
 import { useStore } from "../merchant-shell/index.ts";
 
 interface Loaded { readonly saved: DeliverySettings; readonly form: DeliveryTermsForm }
-type Notice = { readonly tone: "info" | "danger"; readonly text: string } | null;
 const same = (a: DeliveryTermsForm, b: DeliveryTermsForm) => a.mode === b.mode && a.km === b.km && a.fee === b.fee && a.eta === b.eta;
 
 export function DeliveryPanel() {
@@ -18,7 +17,6 @@ export function DeliveryPanel() {
   const { view, apply } = useStore();
   const path = `/v1/merchant/stores/${view.id}/delivery` as const;
   const [state, setState] = useState<Loaded | "loading" | "error">("loading");
-  const [notice, setNotice] = useState<Notice>(null);
   const [feeError, setFeeError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const show = useCallback((saved: DeliverySettings) => setState({ saved, form: formFromTerms(saved.delivery, locale) }), [locale]);
@@ -50,21 +48,20 @@ export function DeliveryPanel() {
       await load();
     }
     const key = code === "REVISION_CONFLICT" ? "settings.errors.conflict" : code === "VALIDATION_FAILED" ? "settings.delivery.needOne" : "shell.errors.actionFailed";
-    setNotice({ tone: "danger", text: t(key) });
+    toast({ tone: "danger", title: t(key) });
   };
   const save = async () => {
     const delivery = termsFromForm(form);
     setFeeError(delivery === null ? t("menu.errors.invalidPrice") : null);
     if (delivery === null) return;
     setSaving(true);
-    setNotice(null);
     try {
       const next = await apiCall<DeliverySettings>("PUT", path, { expected_version: view.version, delivery });
       apply({ ...view, version: next.version, accepts_delivery: next.delivery.mode !== "OFF" });
       show(next);
-      setNotice({ tone: "info", text: t("settings.delivery.saved") });
+      toast({ tone: "success", title: t("settings.delivery.saved") });
     } catch (e) {
-      await failed(e).catch(() => setNotice({ tone: "danger", text: t("shell.errors.actionFailed") }));
+      await failed(e).catch(() => toast({ tone: "danger", title: t("shell.errors.actionFailed") }));
     } finally {
       setSaving(false);
     }
@@ -73,7 +70,6 @@ export function DeliveryPanel() {
   return (
     <Panel title={t("settings.delivery.title")} description={t("settings.delivery.body")}>
       <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
         <DeliveryTermsFields value={form} set={(patch) => setState({ saved, form: { ...form, ...patch } })} feeError={feeError} disabled={saving} />
         {usesCouriers ? <p className="text-sm text-ink-muted">{t(saved.couriers_available ? "onboarding.fulfillment.feesNote" : "onboarding.notice.MAPLE_COURIERS_OFF")}</p> : null}
         <Button type="submit" busy={saving} disabled={!dirty} className="self-start">{t("settings.delivery.save")}</Button>

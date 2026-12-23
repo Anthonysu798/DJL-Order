@@ -47,7 +47,7 @@ export function InviteForm({ storeId, myRole, onInvited }: Props) {
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium text-ink">{t("team.invite.role")}</legend>
         {ROLES.map((r) => (
-          <label key={r} className={cx("flex cursor-pointer items-start gap-3 rounded-sm border px-3 py-2.5", role === r ? "border-accent bg-accent-wash" : "border-line hover:border-line-strong",
+          <label key={r} className={cx("flex cursor-pointer items-start gap-3 rounded-sm border px-3 py-2.5", role === r ? "border-ink bg-accent-wash" : "border-line hover:border-line-strong",
             !allowed(r) && "cursor-not-allowed opacity-50")}>
             <input type="radio" name="role" value={r} checked={role === r} disabled={!allowed(r)} onChange={() => setRole(r)} className="mt-1 size-4 accent-[var(--m-accent)]" />
             <span><span className="block text-[15px] font-medium text-ink">{t(`team.role.${r}`)}</span><span className="block text-sm text-ink-subtle">{t(`team.roleHint.${r}`)}</span></span>

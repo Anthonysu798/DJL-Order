@@ -17,7 +17,7 @@ export function CuisinePicker({ value, disabled, onChange }: { readonly value: r
             <button key={tag} type="button" aria-pressed={on} disabled={disabled || (!on && full)}
               onClick={() => onChange(on ? value.filter((v) => v !== tag) : [...value, tag])}
               className={cx("inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-sm border px-3 text-sm transition-colors disabled:opacity-45",
-                on ? "border-accent bg-accent font-medium text-on-accent" : "border-line-strong text-ink-muted hover:border-ink-subtle hover:text-ink")}>
+                on ? "border-ink bg-ink font-medium text-bg" : "border-line-strong text-ink-muted hover:border-ink-subtle hover:text-ink")}>
               {on ? <Icon icon={TickIcon} size={14} /> : null}{t(`settings.cuisineTag.${tag}`)}
             </button>
           );

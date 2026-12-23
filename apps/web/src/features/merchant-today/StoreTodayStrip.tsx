@@ -18,7 +18,7 @@ interface Props {
 
 function Tile({ label, value, href, cta }: { readonly label: string; readonly value: ReactNode; readonly href?: string; readonly cta?: string }) {
   return (
-    <div className="min-w-0 py-2 md:py-0 md:pr-6">
+    <div className="min-w-0 py-2 md:px-6 md:py-0 md:first:pl-0 md:last:pr-0">
       <div className="flex min-h-11 items-center justify-between gap-1">
         <p className="text-sm text-pretty text-ink-subtle">{label}</p>
         {href && cta ? <Link href={href} className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-sm text-accent underline-offset-4 hover:underline">{cta}</Link> : null}
@@ -38,7 +38,7 @@ export function StoreTodayStrip({ view, todayLocal, weekday, soldOutCount, draft
     ? (special.closed || !special.opens_at || !special.closes_at ? t("today.store.closedToday") : `${range(special.opens_at, special.closes_at)} · ${t("today.store.special")}`)
     : windows.length === 0 ? t("today.store.closedToday") : formatList(windows.map((w) => range(w.opens_at, w.closes_at)), locale);
   return (
-    <section aria-label={view.name} className="grid divide-y divide-line md:grid-cols-3 md:gap-6 md:divide-y-0">
+    <section aria-label={view.name} className="m-card m-reveal grid divide-y divide-line px-5 py-3 sm:px-6 md:auto-cols-fr md:grid-flow-col md:divide-x md:divide-y-0 md:py-4">
       <Tile label={t("today.store.hours")} value={hoursText} href="/m/hours" cta={t("today.store.manage")} />
       <Tile label={t("today.store.soldOut")} value={soldOutCount === null ? "–" : soldOutCount === 0 ? t("today.store.soldOutNone") : t("today.store.soldOutCount", { count: soldOutCount })}
         href="/m/menu" cta={t("today.store.manage")} />

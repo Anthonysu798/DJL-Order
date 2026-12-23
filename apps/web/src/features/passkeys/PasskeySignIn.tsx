@@ -29,9 +29,9 @@ export function PasskeySignIn({ next }: { readonly next: string }) {
     }
   };
   return (
-    <div className="mt-6 flex flex-col gap-3 border-t border-line pt-6">
+    <div className="mt-6 flex flex-col gap-3 pt-1">
       <Button size="lg" icon={PasskeyIcon} busy={busy} onClick={() => void go()}>{t("passkeys.signIn")}</Button>
-      {problem ? <p role="alert" className="text-sm text-danger">{t(problem === "canceled" ? "passkeys.problem.none" : "passkeys.problem.refused")}</p> : null}
+      {problem ? <p role="alert" className="m-fault">{t(problem === "canceled" ? "passkeys.problem.none" : "passkeys.problem.refused")}</p> : null}
     </div>
   );
 }

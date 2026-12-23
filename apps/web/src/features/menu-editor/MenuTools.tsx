@@ -1,8 +1,8 @@
 // Under the category list: the option group library and changing the order. Each opens beside the menu, not on a new page.
 "use client";
 import type { AvailabilityEntry, DraftOperation, MenuWire } from "@maple/contracts";
-import { useT, type MessageKey } from "@maple/i18n";
-import { Banner, Button, Sheet } from "@maple/ui";
+import { useT } from "@maple/i18n";
+import { Button, Sheet } from "@maple/ui";
 import { useState } from "react";
 import { CategoryEditor } from "./CategoryEditor.tsx";
 import { OptionGroupEditor } from "./OptionGroupEditor.tsx";
@@ -17,7 +17,6 @@ interface Props {
   readonly category: string | null;
   readonly canEdit: boolean;
   readonly pending: boolean;
-  readonly notice: { readonly tone: "danger" | "info"; readonly key: MessageKey } | null;
   readonly liveKeys: ReadonlySet<string>;
   readonly soldOut: readonly AvailabilityEntry[];
   readonly timeZone: string;
@@ -38,7 +37,7 @@ export function MenuTools(p: Props) {
   const title = open?.kind === "order" ? orderLabel : open?.kind === "category" ? current?.name ?? t("menu.categories.edit") : open?.kind === "group" ? group?.name ?? t("menu.library.add") : t("menu.library.title");
   const library = () => setOpen({ kind: "library" });
   return (
-    <div className="-mx-3 flex flex-wrap gap-x-1 border-t border-line pt-2 lg:flex-col">
+    <div className="flex flex-wrap gap-x-1 border-t border-line pt-2 lg:flex-col">
       <Button variant="ghost" size="sm" className="justify-start" onClick={library}>{t("menu.library.open", { quantity: p.menu.groups.length })}</Button>
       {p.canEdit && current
         ? <Button variant="ghost" size="sm" className="justify-start" onClick={() => setOpen({ kind: "category" })}>{t("menu.categories.edit")}</Button> : null}
@@ -48,7 +47,6 @@ export function MenuTools(p: Props) {
       <Sheet open={open !== null} onOpenChange={(o) => !o && setOpen(null)} closeLabel={t("common.actions.close")} title={title}
         description={open?.kind === "library" ? t("menu.library.body") : undefined}>
         <div className="flex flex-col gap-4">
-          {p.notice ? <Banner tone={p.notice.tone}>{t(p.notice.key)}</Banner> : null}
           {open?.kind === "library" ? (
             <OptionGroupList menu={p.menu} liveKeys={p.liveKeys} soldOut={p.soldOut} timeZone={p.timeZone} pending={p.pending}
               onEdit={p.canEdit ? (key) => setOpen({ kind: "group", key }) : undefined} onSoldOut={p.onSoldOut} />

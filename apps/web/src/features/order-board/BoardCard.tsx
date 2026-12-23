@@ -54,7 +54,7 @@ export function BoardCard({ order, nowMs, timeZone, busy, pulse, onOpen, onRun, 
   const clock = (iso: string) => formatClock(new Date(iso), locale, timeZone);
   const stops = STOPS[order.fulfillment_type].map((key) => ({ key, label: t(`orders.route.${key}`) }));
   return (
-    <article aria-labelledby={codeId} aria-busy={busy || undefined} className={cn("m-paper m-torn flex flex-col gap-4 px-4 pt-4 sm:px-5 sm:pt-5", pulse || urgent ? "m-urgent" : "m-arrive")}>
+    <article aria-labelledby={codeId} aria-busy={busy || undefined} className={cn("m-paper m-torn flex flex-col gap-4 px-4 pt-4 sm:px-5 sm:pt-5", order.status === "PLACED" && "m-beam", pulse || urgent ? "m-urgent" : "m-arrive")}>
       <header className="flex flex-col gap-2">
         {storeName ? <StoreBadge name={storeName} /> : null}
         <div className="flex items-start justify-between gap-3">

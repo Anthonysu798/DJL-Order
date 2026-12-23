@@ -46,7 +46,7 @@ export function SpecialHours({ overrides, today, invalidDates, disabled, onChang
                 <input type="text" maxLength={120} value={o.note ?? ""} disabled={disabled} className={inputCls} onChange={(e) => set(i, { note: e.target.value || null })} />
               </label>
               <button type="button" disabled={disabled} onClick={() => onChange(overrides.filter((_, j) => j !== i))} aria-label={t("hours.removeSpecial", { date: o.date })}
-                className="grid size-11 place-items-center rounded-sm text-ink-subtle hover:bg-sunken hover:text-ink disabled:opacity-50">
+                className="m-press grid size-11 place-items-center rounded-full text-ink-subtle hover:bg-sunken hover:text-ink disabled:opacity-50">
                 <Icon icon={CloseIcon} size={18} />
               </button>
             </li>
