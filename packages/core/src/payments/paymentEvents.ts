@@ -1,6 +1,7 @@
 // Snapshot-event processors other than authorization (04 §5–§9). Each re-reads the provider object and is idempotent:
 // running the same event twice, or out of order, converges on the same rows.
 import { DomainError, resolvePaymentFromProvider, type PaymentStatus } from "@maple/domain";
+import { enqueueEffect } from "../outbox/index.ts";
 import { addOrderEvent, CAPTURED_FEE, inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 
 /** checkout.session.expired (CART-011): the session can no longer be paid, so the checkout ends and the cart re-opens. */
@@ -63,7 +64,11 @@ export async function onIntentSettled(deps: SystemPaymentsDeps, paymentIntentId:
   });
 }
 
-/** charge.dispute.* (scenario 10): record the dispute; reserveRefund refuses refunds while one is open. */
+/** The bank sided with the restaurant, or the question ended without a claim: nothing is left to do. */
+const SETTLED = new Set(["won", "warning_closed"]);
+
+/** charge.dispute.* (scenario 10): record the dispute; reserveRefund refuses refunds while one is open. The staff case and
+ *  the owners' email (04 §8, 08 §9) come with the first news only: later news never opens a case somebody closed. */
 export async function onDispute(deps: SystemPaymentsDeps, disputeId: string, paymentIntentId: string | null, accountId: string,
   details: { amountCents: number; reason: string | null; status: string; evidenceDueBy: Date | null }): Promise<void> {
   if (!paymentIntentId) return;
@@ -74,11 +79,15 @@ export async function onDispute(deps: SystemPaymentsDeps, disputeId: string, pay
        WHERE p.payment_intent_id = $1 AND p.stripe_account_id = $2`, [paymentIntentId, accountId]);
     const p = rows[0];
     if (!p) return;
+    const known = await tx.query("SELECT 1 FROM disputes WHERE stripe_dispute_id = $1", [disputeId]);
     await tx.query(
       `INSERT INTO disputes (id, payment_id, order_id, stripe_dispute_id, reason, amount_cents, status, evidence_due_by, created_at)
        VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (stripe_dispute_id) DO UPDATE SET status = EXCLUDED.status, evidence_due_by = EXCLUDED.evidence_due_by`,
       [p.id, p.order_id, disputeId, details.reason, details.amountCents, details.status, details.evidenceDueBy, now]);
+    if (known.rowCount || SETTLED.has(details.status)) return;
     await openException(tx, { orderId: p.order_id, storeId: p.store_id, type: "DISPUTE_OPENED", severity: "P1", slaMinutes: 24 * 60, details: { dispute_id: disputeId }, now });
+    await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: p.order_id, effectKey: `dispute.opened:${disputeId}`, availableAt: now,
+      payload: { order_id: p.order_id, template: "payment.disputed", channel: "EMAIL", dispute_id: disputeId } });
   });
 }

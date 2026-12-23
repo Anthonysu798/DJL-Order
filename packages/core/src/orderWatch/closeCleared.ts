@@ -1,5 +1,6 @@
 // ADM-010 (09 §4): "unknown" items are checked again every two minutes and close themselves once the answer is in, and
-// so does a late order that has ended. A person's own judgment (failed charge, allergy, dispute, …) is never closed here.
+// so does a late order that has ended or a dispute the restaurant won. A person's own judgment (failed charge, allergy, lost
+// dispute, …) is never closed here.
 import type { PoolClient } from "pg";
 import { asProviderError, inSystemTx, requeryPayment, type SweepReport, type SystemPaymentsDeps } from "../payments/index.ts";
 
@@ -14,6 +15,7 @@ const CLEARED: Readonly<Record<string, string>> = {
   POS_UNKNOWN: "o.pos_status IN ('SUBMITTED','CONFIRMED')",
   DELIVERY_UNKNOWN: `NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.status = 'UNKNOWN') AND NOT ${STUCK("'delivery.create','delivery.cancel'")}`,
   DELIVERY_NO_COURIER: `o.fulfillment_status IN ${ENDED} OR EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.status IN ('ASSIGNED','AT_PICKUP','PICKED_UP','AT_DROPOFF','DELIVERED'))`,
+  DISPUTE_OPENED: "EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id) AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id AND d.status NOT IN ('won','warning_closed'))",
   LATE_ORDER: `o.fulfillment_status IN ${ENDED} OR (o.fulfillment_type = 'PICKUP' AND o.fulfillment_status = 'READY')`,
 };
 

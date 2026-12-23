@@ -78,7 +78,7 @@ export interface MockPaymentsState {
   fees: Record<string, MockFee>;
   idempotency: Record<string, MockIdempotencyRecord>;
   /** Added after v1 shipped; absent in older dev files (treated as empty). */
-  disputes?: Record<string, { readonly id: string; readonly accountId: string; readonly paymentIntentId: string; readonly amount: number; readonly status: string }>;
+  disputes?: Record<string, { readonly id: string; readonly accountId: string; readonly paymentIntentId: string; readonly amount: number; readonly status: string; readonly evidenceDueBy?: string | null }>;
 }
 
 export function emptyMockState(): MockPaymentsState {

@@ -2,8 +2,8 @@
 // stripeAccount header): GET /v1/application_fees with created[gte]/created[lt] and expand[]=data.charge so each fee
 // carries the PaymentIntent of the connected account's charge.
 // Docs: https://docs.stripe.com/api/application_fees/list.md · SDK 23.3.0 types (ApplicationFeeListParams).
-// TODO(H4): confirm in the sandbox that expanding a direct charge's `charge` from the platform returns payment_intent;
-// when it does not, paymentIntentId is null and the item is reported for a human to match (never auto-resolved).
+// Seen in the sandbox on 2026-12-23: expanding a direct charge from the platform returns its payment_intent. If it ever does
+// not, paymentIntentId is null and the item is reported for a human to match (never auto-resolved).
 import type { ApplicationFeeRecord } from "../types.ts";
 import { callStripe } from "./mapErrors.ts";
 import type { StripeApplicationFeeLike, StripeClientLike } from "./stripeClient.ts";

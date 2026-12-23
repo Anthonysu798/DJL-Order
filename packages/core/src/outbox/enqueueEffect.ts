@@ -11,8 +11,8 @@ export type OutboxTopic =
 /** A customer notice is always about an order: the worker finds the address through it. */
 export interface CustomerNotice { readonly order_id: string; readonly audience: "CUSTOMER"; readonly template: string; readonly refund_id?: string; readonly message_id?: string }
 /** Restaurant notices: PUSH = board only, SMS = the store's alert numbers, EMAIL = every active owner. What the text needs
- *  beyond the store and order is loaded by the worker from the fee change or support message named here. */
-export type MerchantNotice = { readonly template: string; readonly channel: "PUSH" | "SMS" | "EMAIL"; readonly fee_proposal_id?: string; readonly message_id?: string }
+ *  beyond the store and order is loaded by the worker from the fee change, support message or dispute named here. */
+export type MerchantNotice = { readonly template: string; readonly channel: "PUSH" | "SMS" | "EMAIL"; readonly fee_proposal_id?: string; readonly message_id?: string; readonly dispute_id?: string }
   & ({ readonly order_id: string } | { readonly store_id: string });
 
 /** A text to a driver: their link (the worker derives the secret again), or that the delivery is no longer theirs. */

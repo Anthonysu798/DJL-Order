@@ -99,7 +99,7 @@ export class MockPaymentsAdapter implements PaymentsAdapter {
   async retrieveDispute(disputeId: string, accountId: string): Promise<DisputeState> {
     const d = this.store.read().disputes?.[disputeId];
     if (!d || d.accountId !== accountId) throw mockError("NOT_FOUND", "No such dispute", "resource_missing");
-    return { id: d.id, paymentIntentId: d.paymentIntentId, amountCents: d.amount, reason: "fraudulent", status: d.status, evidenceDueBy: null };
+    return { id: d.id, paymentIntentId: d.paymentIntentId, amountCents: d.amount, reason: "fraudulent", status: d.status, evidenceDueBy: d.evidenceDueBy ? new Date(d.evidenceDueBy) : null };
   }
 
   async listRefunds(paymentIntentId: string, accountId: string): Promise<readonly RefundResult[]> {
@@ -159,13 +159,23 @@ export class MockPaymentsAdapter implements PaymentsAdapter {
   }
 
   /** The cardholder disputes a captured charge (04 §12 scenario 10). Returns charge.dispute.created. */
-  simulateDispute(paymentIntentId: string, accountId: string): MockStripeEvent {
+  simulateDispute(paymentIntentId: string, accountId: string, evidenceDueBy: Date | null = null): MockStripeEvent {
     return this.store.transact((s) => {
       const pi = findMockIntent(s, paymentIntentId, accountId);
       const id = nextMockId(s, "dp");
-      const dispute = { id, accountId, paymentIntentId, amount: toIntentState(pi).amountReceivedCents, status: "needs_response" };
+      const dispute = { id, accountId, paymentIntentId, amount: toIntentState(pi).amountReceivedCents, status: "needs_response", evidenceDueBy: evidenceDueBy?.toISOString() ?? null };
       s.disputes = { ...(s.disputes ?? {}), [id]: dispute };
       return snapshotEvent(s, "charge.dispute.created", accountId, { id, object: "dispute", payment_intent: paymentIntentId }, this.#now());
+    });
+  }
+
+  /** The bank rules on a dispute. Returns charge.dispute.closed. */
+  simulateDisputeDecision(disputeId: string, status: "won" | "lost" | "warning_closed"): MockStripeEvent {
+    return this.store.transact((s) => {
+      const d = s.disputes?.[disputeId];
+      if (!d) throw mockError("NOT_FOUND", "No such dispute", "resource_missing");
+      s.disputes = { ...s.disputes, [disputeId]: { ...d, status } };
+      return snapshotEvent(s, "charge.dispute.closed", d.accountId, { id: d.id, object: "dispute", payment_intent: d.paymentIntentId }, this.#now());
     });
   }
 

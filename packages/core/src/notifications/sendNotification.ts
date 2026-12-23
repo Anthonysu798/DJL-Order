@@ -6,7 +6,7 @@ import type { Outcome, OutboxRow } from "../outbox/index.ts";
 import { trackingToken } from "../orders/index.ts";
 import { decryptPii, phoneKey } from "../pii/index.ts";
 import { record, sendOne } from "./deliverNotice.ts";
-import { feeFacts, messageFacts, type Facts } from "./noticeFacts.ts";
+import { disputeFacts, feeFacts, messageFacts, type Facts } from "./noticeFacts.ts";
 import type { NotificationLocale, NotifyDeps } from "./notifyDeps.ts";
 import { pushToFollowers } from "./pushToFollowers.ts";
 import type { OutboundChannel } from "@maple/adapters";
@@ -99,8 +99,9 @@ export async function sendMerchantNotification(deps: NotifyDeps, row: OutboxRow)
   await record(deps, { key: `${row.effectKey}:IN_APP`, kind: "STORE", id: s.store_id, channel: "IN_APP", template, locale: s.locale, orderId, status: "SENT", providerId: null });
   if (row.payload["channel"] === "EMAIL") {
     const fee = await feeFacts(deps, row, template);
-    const facts = { ...fee.facts, ...await messageFacts(deps, row, "RESTAURANT") };
-    return emailOwners(deps, row, { id: s.store_id, name: s.store_name, template: fee.template, orderId, code: s.short_code ?? "", facts });
+    const about = await disputeFacts(deps, row, fee.template);
+    const facts = { ...fee.facts, ...about.facts, ...await messageFacts(deps, row, "RESTAURANT") };
+    return emailOwners(deps, row, { id: s.store_id, name: s.store_name, template: about.template, orderId, code: s.short_code ?? "", facts });
   }
   if (row.payload["channel"] !== "SMS" || !deps.sender.supports("SMS")) return { kind: "DONE" };
   const text = deps.render("MERCHANT", template, s.locale, "SMS", { store: s.store_name, code: s.short_code ?? "", ...(s.total_cents ? { amount_cents: s.total_cents } : {}) });

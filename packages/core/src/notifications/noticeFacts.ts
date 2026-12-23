@@ -24,3 +24,13 @@ export async function feeFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow, t
   if (!p) throw new Error("fee change not found");
   return { template: template === "fee.change" ? `fee.change_${p.payer.toLowerCase()}` : template, facts: { amount_cents: p.amount_cents, starts_at: p.effective_from.toISOString() } };
 }
+
+/** What the bank took back and the last day to answer it; without a day the text leaves it out. */
+export async function disputeFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow, template: string): Promise<{ readonly template: string; readonly facts: Facts }> {
+  const id = idOf(row, "dispute_id");
+  if (!id) return { template, facts: {} };
+  const { rows } = await deps.pool.query<{ amount_cents: string; due: Date | null }>("SELECT amount_cents, evidence_due_by AS due FROM disputes WHERE stripe_dispute_id = $1", [id]);
+  const d = rows[0];
+  if (!d) throw new Error("dispute not found");
+  return d.due ? { template, facts: { amount_cents: d.amount_cents, starts_at: d.due.toISOString() } } : { template: `${template}_no_date`, facts: { amount_cents: d.amount_cents } };
+}
