@@ -23,9 +23,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: semgrep scan --config p/default --config .semgrep/ --error --metrics off
+      - name: Our own rules still catch what they should
+        run: semgrep scan --test --metrics off --config .semgrep/maple.yml .semgrep/maple.ts
+      # Left out: the rule tests, the built widgets (their source in apps/widgets is scanned) and browser-test code.
+      - run: >-
+          semgrep scan --config p/default --config .semgrep/maple.yml --error --metrics off
+          --exclude .semgrep --exclude apps/mcp/static/widgets
+          --exclude packages/testing/e2e --exclude packages/testing/speed
 
   codeql: # SDL-003
+    # GitHub offers this only on public repositories or with a paid plan. It starts by itself if this one goes public;
+    # with the paid plan, remove the condition and add "actions: read" below.
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,7 +58,8 @@ jobs:
       - run: pnpm audit --prod --audit-level high
 
   dependency-review: # SDL-004 (PRs only)
-    if: github.event_name == 'pull_request'
+    # Same limit as codeql. Until then "dependencies" checks for known problems, but nothing checks licences.
+    if: github.event_name == 'pull_request' && github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

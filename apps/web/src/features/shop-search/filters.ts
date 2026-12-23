@@ -8,12 +8,12 @@ export interface Filters { readonly query: string; readonly mode: SearchMode; re
 
 export function parseFilters(params: URLSearchParams): Filters {
   const mode = params.get("mode");
-  const price = Number(params.get("price"));
+  const level = params.get("price") ?? ""; // $ to $$$, not an amount
   const diets = (params.get("diet") ?? "").toUpperCase().split(",");
   return {
     query: (params.get("q") ?? "").trim().slice(0, 80),
     mode: mode === "pickup" ? "PICKUP" : mode === "delivery" ? "DELIVERY" : "EITHER",
-    maxPrice: Number.isInteger(price) && price >= 1 && price <= 3 ? price : null,
+    maxPrice: /^[1-3]$/.test(level) ? Number(level) : null,
     diets: DIETS.filter((d) => diets.includes(d)),
   };
 }

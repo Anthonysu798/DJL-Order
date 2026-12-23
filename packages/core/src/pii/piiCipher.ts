@@ -18,7 +18,7 @@ export function encryptBytes(ring: Uint8Array, plain: Uint8Array): Buffer {
 }
 
 function open(key: Uint8Array, buf: Buffer): Buffer {
-  const decipher = createDecipheriv("aes-256-gcm", key, buf.subarray(1, 13));
+  const decipher = createDecipheriv("aes-256-gcm", key, buf.subarray(1, 13), { authTagLength: 16 });
   decipher.setAuthTag(buf.subarray(13, 29));
   return Buffer.concat([decipher.update(buf.subarray(29)), decipher.final()]);
 }

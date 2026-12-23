@@ -70,10 +70,10 @@ export async function freshStack(): Promise<void> {
   await onLocalDb(async (client) => {
     // An extra all-day window per weekday (the seeded 10:00–22:00 rows stay); idempotent across runs.
     await client.query(
-      `INSERT INTO store_hours (store_id, weekday, opens_at, closes_at) SELECT $1, d, '00:00', '23:59:59' FROM generate_series(1, 7) AS d
+      `INSERT INTO store_hours (store_id, weekday, opens_at, closes_at) SELECT $1, d, '00:00', '00:00' FROM generate_series(1, 7) AS d
        ON CONFLICT (store_id, weekday, opens_at, service) DO UPDATE SET closes_at = EXCLUDED.closes_at`, [E2E_STORE_ID]);
     await client.query(
-      `INSERT INTO store_hours (store_id, weekday, opens_at, closes_at) SELECT s.id, d, '00:00', '23:59:59' FROM generate_series(1, 7) AS d, stores s WHERE s.slug = $1
+      `INSERT INTO store_hours (store_id, weekday, opens_at, closes_at) SELECT s.id, d, '00:00', '00:00' FROM generate_series(1, 7) AS d, stores s WHERE s.slug = $1
        ON CONFLICT (store_id, weekday, opens_at, service) DO UPDATE SET closes_at = EXCLUDED.closes_at`, [OWN_DRIVER_SLUG]);
     await client.query("UPDATE stores SET status = 'LIVE', paused_until = NULL, version = version + 1 WHERE slug = $1 AND status = 'PAUSED'", [OWN_DRIVER_SLUG]);
     // Drivers earlier runs added: a store can have 50.
