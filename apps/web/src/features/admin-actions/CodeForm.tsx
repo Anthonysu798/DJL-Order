@@ -61,7 +61,7 @@ function PasskeyEntry({ onAccepted }: { readonly onAccepted: () => void }) {
   return (
     <div className="flex flex-col gap-3">
       <Button variant="primary" size="lg" icon={PasskeyIcon} busy={busy} onClick={() => void go()}>{t("passkeys.use")}</Button>
-      {problem ? <p role="alert" className="text-sm text-danger">{t(problem === "canceled" ? "passkeys.problem.canceled" : problem === "refused" ? "passkeys.problem.refused" : "passkeys.problem.failed")}</p> : null}
+      {problem ? <p role="alert" className="m-fault">{t(problem === "canceled" ? "passkeys.problem.canceled" : problem === "refused" ? "passkeys.problem.refused" : "passkeys.problem.failed")}</p> : null}
     </div>
   );
 }
@@ -88,7 +88,7 @@ export function CodeForm({ onAccepted, has }: { readonly onAccepted: () => void;
 export function SignInAgain() {
   const t = useT();
   return (
-    <Link href="/sign-in?next=/admin" className="inline-flex min-h-11 w-fit items-center rounded-sm border border-line bg-surface px-4 text-[15px] font-medium text-ink hover:border-line-strong">
+    <Link href="/sign-in?next=/admin" className="inline-flex min-h-11 w-fit items-center m-press rounded-full border border-line bg-surface px-4 text-[15px] font-medium text-ink hover:border-line-strong">
       {t("admin.verify.signIn")}
     </Link>
   );

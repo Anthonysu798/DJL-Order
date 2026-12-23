@@ -32,7 +32,7 @@ export function ConfirmSheet({ title, effect, confirm, danger = false, ask, max,
   const close = () => { action.dropCode(); action.clear(); onClose(); };
   const send = async () => { if (await action.run(() => onConfirm(value))) onClose(); };
   return (
-    <Sheet open side="center" onOpenChange={(o) => !o && close()} title={title} closeLabel={t("common.actions.close")}
+    <Sheet open side="center" tone={danger ? "danger" : "plain"} onOpenChange={(o) => !o && close()} title={title} closeLabel={t("common.actions.close")}
       footer={action.needsCode ? undefined : <>
         <Button variant="ghost" onClick={close}>{t("common.actions.cancel")}</Button>
         <Button variant={danger ? "danger" : "primary"} busy={action.busy} disabled={!ready || value.length < MIN} onClick={() => void send()}>{confirm}</Button>

@@ -18,7 +18,7 @@ export function AdminShell({ role, badges, children }: { readonly role: AdminMe[
   const nav = ADMIN_NAV.filter((n) => n.roles.includes(role)).map((n) => ({ href: n.href, label: t(n.key), icon: n.icon, primary: true, badge: badges[n.href] || undefined }));
   return (
     <Role.Provider value={role}>
-      <AppShell nav={nav} current={usePathname()} Link={NextLink} brand={<Brand />} banner={online ? null : <Banner tone="offline" className="rounded-none">{t("common.states.offline")}</Banner>}>
+      <AppShell nav={nav} current={usePathname()} Link={NextLink} brand={<Brand />} banner={online ? null : <Banner tone="offline">{t("common.states.offline")}</Banner>}>
         {children}
       </AppShell>
     </Role.Provider>

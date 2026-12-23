@@ -47,7 +47,7 @@ export function ChangeSwitch({ s, mayEnable, onClose, onChanged }: { readonly s:
       {mayEnable ? (
         <div role="radiogroup" aria-label={t(`admin.switches.key.${switchName(s.key)}`)} className="flex gap-2">
           {[false, true].map((on) => (
-            <label key={String(on)} className="flex min-h-11 flex-1 cursor-pointer items-center gap-2.5 rounded-sm border border-line px-3 text-[15px] text-ink has-checked:border-accent has-checked:font-medium">
+            <label key={String(on)} className="flex min-h-11 flex-1 cursor-pointer items-center gap-2.5 rounded-sm border border-line px-3 text-[15px] text-ink has-checked:border-ink has-checked:font-medium">
               <input type="radio" name="switch-to" className="size-4 accent-(--m-ink)" checked={enable === on} onChange={() => setEnable(on)} />{t(on ? "admin.switches.turnOn" : "admin.switches.turnOff")}
             </label>
           ))}
