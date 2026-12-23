@@ -141,7 +141,7 @@ Allergy notes come from the customer's free-text kitchen note only when it match
 ## 8. Finance (`/m/finance`, OWNER)
 
 - Today / 7 days / 30 days: orders, gross sales (food), customer-paid fees, delivery recoveries, refunds, net to you (from Stripe).
-- Stripe embedded components: `payments` (transactions, refunds), `payouts`, `disputes_list` (with our evidence-pack download button, 04 §8), `notification_banner`.
+- Stripe embedded components: `payments` (transactions, refunds), `payouts`, `disputes_list` (our own list links to the printable order record, 04 §8), `notification_banner`.
 - **Maple statement:** monthly CSV (P0) / PDF tax invoice (P1) — per order: date, short code, application fee components (service fee, delivery, tip pass-through, taxes), credits. Columns spec'd in `09-admin-ops.md` §7.
 - Refund action on an order: select lines/amount → reason → confirm modal "Refund $8.50 to the customer's card. This comes from your Stripe balance." → status chip.
 

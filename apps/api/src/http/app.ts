@@ -6,7 +6,7 @@ import { cors } from "hono/cors";
 import type { ApiConfig } from "../config.ts";
 import {
   accountRoutes, adminRoutes, authRoutes, cartRoutes, checkoutRoutes, driverRoutes, orderPushRoutes, orderTrackingRoutes, isPhotoUpload, passkeyRoutes, photoLimit, reportPhotoRoutes, waitlistRoutes, devMockPaymentRoutes, healthRoutes, isMenuUpload, menuUploadLimit, merchantMenuImportRoutes, merchantMenuRoutes, merchantPaymentRoutes, merchantStoreRoutes,
-  merchantTeamRoutes, merchantDeviceRoutes, merchantFigureRoutes, merchantOrderRoutes, onboardingRoutes, paymentWebhookRoutes, publicCatalogRoutes,
+  merchantTeamRoutes, merchantDeviceRoutes, merchantDisputeRoutes, merchantFigureRoutes, merchantOrderRoutes, onboardingRoutes, paymentWebhookRoutes, publicCatalogRoutes,
 } from "../routes/index.ts";
 import type { ApiServices } from "./services.ts";
 import { csrf, notFound, onError, requestContext, securityHeaders, sendError, sessionContext, type ApiVariables } from "./middleware/index.ts";
@@ -57,6 +57,7 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     merchantOrderRoutes(app, deps.services);
     merchantDeviceRoutes(app, deps.services);
     merchantFigureRoutes(app, deps.services);
+    merchantDisputeRoutes(app, deps.services);
     onboardingRoutes(app, deps.services);
     publicCatalogRoutes(app, deps.services, config.trustedIpHeader);
     merchantPaymentRoutes(app, deps.services);

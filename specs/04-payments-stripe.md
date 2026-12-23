@@ -166,7 +166,7 @@ Never: refund in cash/credit outside Stripe; refund a disputed payment; refund m
 
 ## 8. Disputes (chargebacks)
 
-The restaurant is liable (merchant of record). Platform responsibilities: alert merchant (email + dashboard banner) within 1 h, show the dispute on `/m/finance/disputes` (Stripe `disputes_list` component), and generate an **evidence pack** PDF: order timeline (order_events), quote breakdown, customer's acceptance on checkout (timestamp, IP country, device), pickup-code verification or delivery proof (photo/PIN, courier timeline), communication log. Platform never accepts/contests on the merchant's behalf without explicit merchant action in v1. Our own chargeback-rate monitor: if a store's dispute rate > 0.5% over 30 days → ops review.
+The restaurant is liable (merchant of record). Platform responsibilities: alert merchant (email + dashboard banner) within 1 h, show the dispute on `/m/finance` (our list, and Stripe's `disputes_list` component for answering it), and offer an **order record** to print or save as a PDF (`/m/finance/disputes/{order}`, managers and up): receipt with the price breakdown, name given for the order, order timeline (order_events) with whether the pickup or delivery code was given, and how many updates went to the customer. It leaves out the customer's phone, email and address, the codes, and the texts of the updates; IP country and device are not stored. Platform never accepts/contests on the merchant's behalf without explicit merchant action in v1. Our own chargeback-rate monitor: if a store's dispute rate > 0.5% over 30 days → ops review.
 
 ## 9. Saved payment methods & one-tap reorder (P1)
 
