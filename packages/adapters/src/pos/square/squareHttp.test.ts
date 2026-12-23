@@ -37,6 +37,15 @@ describe("createSquareHttp", () => {
     expect(url).toBe("https://connect.squareup.com/v2/catalog/list?types=ITEM%2CTAX&cursor=a+b");
   });
 
+  it("SEC-041: never sends the token to another host", async () => {
+    let calls = 0;
+    const http = createSquareHttp({ environment: "sandbox", fetch: async () => { calls += 1; return json(200, {}); } });
+    for (const path of ["https://evil.example/v2/orders", "//evil.example/v2/orders"]) {
+      expect((await caught(http.request(TOKEN, { method: "GET", path, mutating: false }))).kind).toBe("REJECTED");
+    }
+    expect(calls).toBe(0);
+  });
+
   it("5xx after a mutating send → UNAVAILABLE with outcomeUnknown; read-only 5xx is not unknown", async () => {
     const http = createSquareHttp({ environment: "sandbox", fetch: async () => json(503, { errors: [{ code: "SERVICE_UNAVAILABLE", detail: "Maria Lee" }] }) });
     const write = await caught(http.request(TOKEN, { method: "POST", path: "/v2/orders", mutating: true }));

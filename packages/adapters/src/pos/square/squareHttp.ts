@@ -60,6 +60,7 @@ function statusError(res: Response, text: string, req: SquareRequest): PosAdapte
 
 function buildUrl(base: string, req: SquareRequest): string {
   const url = new URL(req.path, base);
+  if (url.origin !== base) throw new PosAdapterError("REJECTED", "Square path points to another host"); // SEC-041: the token goes to Square only
   for (const [k, v] of Object.entries(req.query ?? {})) url.searchParams.set(k, v);
   return url.toString();
 }
