@@ -25,6 +25,12 @@ describe("PII key ring (SEC-022)", () => {
     expect(() => decryptPii(piiRing(NEW, OLD), altered)).toThrow();
   });
 
+  it("refuses a value cut off inside its authentication tag", () => {
+    const cut = encryptPii(piiRing(NEW), "").subarray(0, 17); // 4 of the 16 tag bytes
+    expect(isCurrent(piiRing(NEW), cut)).toBe(false);
+    expect(() => decryptPii(piiRing(NEW), cut)).toThrow();
+  });
+
   it("refuses a malformed key and the same key twice", () => {
     expect(() => piiRing("abc")).toThrow(/64 hex/);
     expect(() => piiRing(NEW, "abc")).toThrow(/64 hex/);
