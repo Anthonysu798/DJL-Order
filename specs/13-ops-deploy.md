@@ -87,9 +87,9 @@ Secrets live in Fly secrets (per app, per env) and Vercel encrypted env vars, so
 
 | App | Instances | Size | Health | Notes |
 |---|---|---|---|---|
-| `maple-api` | 2 (autoscale to 6 on concurrency > 50) | shared-cpu-2x, 1 GB | `GET /healthz` (process), `GET /readyz` (DB + Redis ping, migrations at expected version) | Graceful shutdown 30 s (drain SSE with `retry:` hint) |
+| `maple-api` | 2 (autoscale to 6 on concurrency > 50) | shared-cpu-2x, 1 GB | `GET /healthz` (process), `GET /readyz` (database answers and has the newest migration this build knows; Redis once it is used) | Graceful shutdown 30 s (drain SSE with `retry:` hint) |
 | `maple-mcp` | 2 (to 6) | shared-cpu-2x, 1 GB | same | Stateless; `createMcpHandler` per request; no sticky sessions |
-| `maple-worker` | 2 | shared-cpu-2x, 1 GB | `/healthz` + pg-boss heartbeat metric | pg-boss distributes jobs; cron-like jobs use `singletonKey` so exactly one instance runs them |
+| `maple-worker` | 2 | shared-cpu-2x, 1 GB | `/healthz` on `WORKER_HEALTH_PORT` (no public address) + pg-boss heartbeat metric | pg-boss distributes jobs; cron-like jobs use `singletonKey` so exactly one instance runs them |
 | Supabase | 1 primary | Small → Medium compute | — | PITR 7 d; connection limits: pooler 200, direct 60 |
 | Redis | 1 | 256 MB | — | Only hashed identifiers, rate-limit buckets, short caches; loss is tolerable (fail-open for caches, **fail-closed for rate limits on auth OTP**) |
 
@@ -112,10 +112,11 @@ Worker job catalogue (owner specs in parentheses): outbox dispatcher (every 1 s 
 Merge requires: all checks green, 1 human approval for `packages/domain`, `packages/core/payments*`, `packages/db/migrations`, `apps/mcp/tools*` (CODEOWNERS); agents may approve nothing.
 
 ### 5.2 Main → staging (`deploy-staging.yml`, automatic)
-1. Build OCI images for api/mcp/worker (`node:22-alpine` builder → `gcr.io/distroless/nodejs22` runtime), tag with git SHA, push to GHCR, **cosign sign**, attach CycloneDX SBOM.
+Until that workflow exists, the same steps by hand: `docs/runbooks/deploy.md`.
+1. Build OCI images for api/mcp/worker (`infra/Dockerfile`: `node:24-trixie-slim` builder → `gcr.io/distroless/nodejs24-debian13` runtime, both by digest), tag with git SHA, push to GHCR, **cosign sign**, attach CycloneDX SBOM.
 2. Run migrations (`app_migrator`, `DATABASE_URL_DIRECT`, `lock_timeout = '5s'`, `statement_timeout = '15min'`) as a one-off Fly machine.
 3. `fly deploy --image <sha>` rolling for mcp, api, then worker; Vercel promote web.
-4. Post-deploy smoke (`pnpm smoke:staging`): health endpoints, OAuth metadata, MCP `tools/list`, scripted order in `maple-test-kitchen` via MCP → checkout with Stripe test card → auto-accept → captured → refund; must pass within 5 min or the deploy is marked failed and the previous image restored automatically.
+4. Post-deploy smoke (`pnpm smoke`, reads only; the scripted order comes with the staging environment): health endpoints, OAuth metadata, MCP `tools/list`, scripted order in `maple-test-kitchen` via MCP → checkout with Stripe test card → auto-accept → captured → refund; must pass within 5 min or the deploy is marked failed and the previous image restored automatically.
 5. Nightly on staging: full Playwright, live sandbox contract suite, agent evals (`12` §5), chaos suite (weekly), ZAP baseline (weekly).
 
 ### 5.3 Production release (`release.yml`)

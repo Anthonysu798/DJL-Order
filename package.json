@@ -20,6 +20,7 @@
     "test:int": "pnpm --filter @maple/db --filter @maple/core --filter @maple/testing test:int",
     "test:e2e": "pnpm --filter @maple/testing test:e2e",
     "test:speed": "pnpm --filter @maple/testing test:speed",
+    "smoke": "pnpm --filter @maple/testing smoke",
     "eval:agents": "pnpm --filter @maple/testing eval:agents",
     "test:mcp": "pnpm --filter @maple/app-mcp test:mcp",
     "test:invariants": "pnpm --filter @maple/testing exec vitest run test/invariants.int.test.ts --testTimeout=30000 --hookTimeout=60000 && pnpm --filter @maple/app-worker invariants"

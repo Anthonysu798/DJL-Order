@@ -7,9 +7,10 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests --exclude 'test/**'",
-    "test:int": "vitest run test --testTimeout=30000 --hookTimeout=60000",
+    "test": "vitest run --passWithNoTests --exclude 'test/**' --exclude 'smoke/**'",
+    "test:int": "vitest run test --exclude 'smoke/**' --testTimeout=30000 --hookTimeout=60000",
     "eval:agents": "node evals/run.ts",
+    "smoke": "vitest run smoke --testTimeout=20000",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "test:speed": "pnpm --filter @maple/app-web build && node speed/prepare.ts && lhci autorun --config=speed/lighthouserc.mjs && playwright test -c speed/playwright.config.mjs"
   },
@@ -28,6 +29,7 @@
     "@anthropic-ai/sdk": "1.21.0",
     "@axe-core/playwright": "4.14.1",
     "@lhci/cli": "0.17.0",
+    "@modelcontextprotocol/client": "2.5.0",
     "@playwright/test": "1.58.2",
     "@types/node": "24.19.5",
     "@types/pg": "8.23.1",

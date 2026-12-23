@@ -1,7 +1,7 @@
 // HTTP surface of the MCP edge (specs/06 §3): POST /mcp, OAuth discovery documents, health probes.
 import { createMcpHonoApp } from "@modelcontextprotocol/hono";
 import { createMcpHandler, oauthMetadataResponse } from "@modelcontextprotocol/server";
-import type { Context, Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { timeout } from "hono/timeout";
 import { SCOPES } from "@maple/auth";
 import { callerFromAuthInfo, channelFromUserAgent, type BearerCheck, type RequestMeta } from "../auth/index.ts";
@@ -66,8 +66,6 @@ export function buildApp(deps: AppDeps): Hono {
   const endpoints = mcpEndpoints(config.publicUrl, deps.webOrigin);
   // Host/Origin validation (DNS rebinding) and a 64 KB JSON body cap, both from the SDK adapter.
   const app = createMcpHonoApp({ host: config.bindHost, allowedHosts: config.allowedHosts, maxRequestBodySize: MAX_BODY_BYTES });
-  app.get("/healthz", (c) => c.json({ ok: true, version: config.version }));
-  app.get("/readyz", async (c) => ((await deps.ready()) ? c.json({ ok: true }) : c.json({ ok: false }, 503)));
   app.all("/.well-known/*", (c) => {
     // The path names the resource; the general endpoint also answers the path-less authorization server document.
     for (const e of [...endpoints].reverse()) {
@@ -77,7 +75,12 @@ export function buildApp(deps: AppDeps): Hono {
     return c.json({ error: "not_found" }, 404);
   });
   for (const e of endpoints) mountEndpoint(app, deps, e);
-  app.notFound((c) => c.json({ error: "not_found" }, 404));
-  app.onError((_error, c) => c.json({ error: "internal_error" }, 500));
-  return app;
+  // The health answers come before the Host check: the platform asks by private address, and they say nothing private.
+  const outer = new Hono();
+  outer.get("/healthz", (c) => c.json({ ok: true, version: config.version }));
+  outer.get("/readyz", async (c) => ((await deps.ready()) ? c.json({ ok: true }) : c.json({ ok: false }, 503)));
+  outer.route("/", app);
+  outer.notFound((c) => c.json({ error: "not_found" }, 404));
+  outer.onError((_error, c) => c.json({ error: "internal_error" }, 500));
+  return outer;
 }

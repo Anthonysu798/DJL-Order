@@ -1,0 +1,34 @@
+# Background jobs: payments, notices, couriers, clean-up (specs/13 §4). No public address.
+app = "maple-worker"
+primary_region = "yyz"
+kill_signal = "SIGTERM"
+kill_timeout = 60 # a job in progress may be waiting for Stripe; it finishes before the machine stops
+
+[build.args]
+  APP = "worker"
+
+[env]
+  PAYMENTS_ADAPTER = "stripe"
+  WORKER_BIND_HOST = "0.0.0.0"
+  WORKER_HEALTH_PORT = "8080"
+
+[deploy]
+  strategy = "rolling"
+  max_unavailable = 1
+  wait_timeout = "5m"
+
+[checks]
+  [checks.jobs]
+    type = "http"
+    port = 8080
+    path = "/healthz"
+    grace_period = "15s"
+    interval = "30s"
+    timeout = "4s"
+
+[[restart]]
+  policy = "always"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "1gb"

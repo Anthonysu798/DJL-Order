@@ -2,7 +2,7 @@
 import { createPaymentsAdapter, googleGeocoder, MockDeliveryAdapter, mockGeocoder } from "@maple/adapters";
 import { destinationHash, normalizeEmail, remoteKeys } from "@maple/auth";
 import { countedPayments, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type SharedLimit } from "@maple/core";
-import { createPool } from "@maple/db";
+import { createPool, databaseReady } from "@maple/db";
 import { optionalBearer } from "./auth/index.ts";
 import { loadConfig, type McpConfig } from "./config.ts";
 import type { AppDeps } from "./http/index.ts";
@@ -44,13 +44,6 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     },
     widgets: loadWidgets(),
   };
-  const ready = async () => {
-    try {
-      await pool.query("SELECT 1");
-      return true;
-    } catch {
-      return false;
-    }
-  };
+  const ready = databaseReady(pool);
   return { config, bearer, webOrigin: pay.webOrigin, ready, services, close: () => pool.end() };
 }

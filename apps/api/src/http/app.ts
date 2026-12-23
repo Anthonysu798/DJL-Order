@@ -9,7 +9,7 @@ import {
   merchantTeamRoutes, merchantDeviceRoutes, merchantDisputeRoutes, merchantFigureRoutes, merchantOrderRoutes, onboardingRoutes, paymentWebhookRoutes, publicCatalogRoutes,
 } from "../routes/index.ts";
 import type { ApiServices } from "./services.ts";
-import { csrf, notFound, onError, requestContext, securityHeaders, sendError, sessionContext, type ApiVariables } from "./middleware/index.ts";
+import { csrf, notFound, onError, requestContext, securityHeaders, sendError, sessionContext, visitorAddress, type ApiVariables } from "./middleware/index.ts";
 
 export const MAX_BODY_BYTES = 256 * 1024;
 
@@ -36,6 +36,7 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     },
   });
   app.use("*", requestContext(deps.logger));
+  app.use("*", visitorAddress(config.edgeProxySecret));
   app.use("*", securityHeaders(config.production));
   app.use("/v1/*", cors({ origin: [...config.webOrigins], credentials: true, allowHeaders: ["Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Cart-Token", "X-Tracking-Token", "X-Driver-Token"], maxAge: 600 }));
   const usualLimit = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => sendError(c, "PAYLOAD_TOO_LARGE", "Request body is too large") });

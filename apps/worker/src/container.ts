@@ -5,14 +5,14 @@ import {
 import { countedPayments, systemClock } from "@maple/core";
 import { createPool } from "@maple/db";
 import { createLogger, type Logger } from "@maple/observability";
-import { loadConfig } from "./config.ts";
+import { loadConfig, type WorkerConfig } from "./config.ts";
 import { deliveryHandlers, deliveryJobs, invariantJob, mockCourierJob, orderHandlers, outboxDispatchJob, runInvariants, paymentHandlers, paymentSweepJobs, renderNotification, storeLocationJob } from "./jobs/index.ts";
 import { loadWorkerNotifyEnv } from "./notifyConfig.ts";
 import { loadWorkerPaymentsEnv } from "./paymentsConfig.ts";
 import type { Job } from "./schedule.ts";
 
 export function createContainer(env: Record<string, string | undefined>): {
-  jobs: Job[]; logger: Logger; checkInvariantsOnce: () => Promise<number>; close: () => Promise<void>;
+  config: WorkerConfig; jobs: Job[]; logger: Logger; checkInvariantsOnce: () => Promise<number>; close: () => Promise<void>;
 } {
   const config = loadConfig(env);
   const logger = createLogger({ service: "worker", level: config.logLevel, bindings: { version: config.version } });
@@ -51,5 +51,5 @@ export function createContainer(env: Record<string, string | undefined>): {
     const maps = googleGeocoder({ apiKey: config.mapsApiKey, onFailure: (reason) => logger.error("maps.lookup_failed", { reason }) });
     jobs.push(storeLocationJob({ ...deps, geocodeAddress: maps.geocodeAddress }));
   } else if (!note.devShortcuts) logger.error("stores.location.disabled", { reason: "GOOGLE_MAPS_API_KEY is not set" }); // positions would pass 30 days
-  return { jobs, logger, checkInvariantsOnce: () => runInvariants(deps), close: () => pool.end() };
+  return { config, jobs, logger, checkInvariantsOnce: () => runInvariants(deps), close: () => pool.end() };
 }

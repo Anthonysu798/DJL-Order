@@ -20,9 +20,11 @@ adapter or port tested against a mock. Nothing has run on staging.
 | May drop-off addresses and item notes stay after an account deletion? (`docs/runbooks/account-deletion.md`) | privacy counsel |
 | Tax model sign-off; Maple's GST/HST number for statements | accountant |
 | Native review of fr-CA and zh-Hant | translators |
-| Host submissions: org verification, demo video, Claude screenshots, agent evals on staging (`hosts/README.md`) | owner |
+| Host submissions: org verification, demo video, Claude screenshots (`hosts/README.md`) | owner |
+| Model keys for one real run of the ordering tests (`pnpm eval:agents`, costs money) | owner |
+| Fly.io and Vercel accounts; approval for a deploy workflow in `.github/` | owner |
 
-**New deploy settings:** `GOOGLE_MAPS_API_KEY` (api, mcp, worker; required outside local); `VAPID_PUBLIC_KEY` (api, worker), `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (worker); `ADMIN_HOST`, `ADMIN_ORIGIN`, `MAPLE_GST_HST_NUMBER`; `TRUSTED_IP_HEADER` (required outside local: limits per visitor need it); `PII_KEY_PREVIOUS_HEX` only during a key change. The worker's Stripe key also needs Payment method domains write.
+**New deploy settings:** `GOOGLE_MAPS_API_KEY` (api, mcp, worker; required outside local); `VAPID_PUBLIC_KEY` (api, worker), `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (worker); `ADMIN_HOST`, `ADMIN_ORIGIN`, `MAPLE_GST_HST_NUMBER`; `TRUSTED_IP_HEADER` and `EDGE_PROXY_SECRET` (required outside local: limits per visitor need them); `PII_KEY_PREVIOUS_HEX` only during a key change. The worker's Stripe key also needs Payment method domains write.
 
 **Needs an account first:** Square sync, Uber Direct and DoorDash, reviewer password sign-in, list of connected assistants
 (EC-203), support by email.
@@ -49,6 +51,15 @@ Still open:
 
 **Disputes (2026-12-23):** owners get an email with the bank's last day, Finance lists the disputed orders, and each has a record to
 print for the bank. A case closes itself when the bank sides with the restaurant.
+
+**New look (2026-12-23):** every page, the staff console and the chat widgets (`docs/DESIGN.md`). Sign-in is one light page beside a
+photo of a real kitchen (`docs/PHOTOS.md`), and the main button is one solid colour everywhere.
+
+**Ordering tests for the assistants (2026-12-23):** 47 conversations against the real MCP server (`packages/testing/evals`). The scoring is
+tested; no model has been run yet.
+
+**Deployment files (2026-12-23):** images, Fly and Vercel settings, readiness checks, `pnpm smoke` and `docs/runbooks/deploy.md`. Built and
+run here in containers. Nothing has been deployed.
 
 **Also open:**
 - Legal: Google's terms on kept positions and "inside the zone" answers (DECISIONS-LOG, Maps).

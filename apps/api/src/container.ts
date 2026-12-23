@@ -4,7 +4,7 @@ import {
   cleanPhoto, createPaymentsAdapter, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPaymentsAdapter, mockAddressGeocoder, mockGeocoder,
   postmarkNotifier, routingNotifier, twilioNotifier, type NotificationSender,
 } from "@maple/adapters";
-import { createPool } from "@maple/db";
+import { createPool, databaseReady } from "@maple/db";
 import { countedPayments, mapsLookupAllowed, systemClock, type FulfillmentDeps, type Geocoder } from "@maple/core";
 import { createLogger, type Logger } from "@maple/observability";
 import type { Pool } from "pg";
@@ -41,14 +41,7 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   const note = loadApiNotifyEnv(env, config.devShortcuts); // refuses to start without an email provider outside local/ci
   const pool = createPool(config.databaseUrl);
   const maps = mapsFor(config, pool, logger);
-  const ready = async () => {
-    try {
-      await pool.query("SELECT 1");
-      return true;
-    } catch {
-      return false;
-    }
-  };
+  const ready = databaseReady(pool);
   const pay = loadPaymentsEnv(env, config);
   const provider = createPaymentsAdapter(pay.adapter);
   const payments = countedPayments(provider, pool); // EC-074

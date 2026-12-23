@@ -1,15 +1,16 @@
-// Four jobs. 1) The staff console answers only on ADMIN_HOST (09 §1): elsewhere /admin and /v1/admin are an
+// Five jobs. 1) The staff console answers only on ADMIN_HOST (09 §1): elsewhere /admin and /v1/admin are an
 // ordinary 404. Only a development server may leave it empty.
 // 2) Locale URL prefixes (07 §8): /en, /fr, /zh, /zh-hant (any case) in front of any page. The prefix is stripped by an
 // internal rewrite (the address bar keeps it, so links shared by an agent stay in the chat's language) and remembered in
 // the locale cookie so later navigation stays in that language. The locale header is always rebuilt here, so a client
 // cannot inject it. Never redirects, so no user-controlled Location header (no open redirect).
 // 3) A nonce-based Content-Security-Policy for every page (SEC-072). 4) The page's area, so customer pages load only the
-// messages they use.
+// messages they use. 5) Calls to the api carry the visitor's address, with proof that it comes from us.
 import { localeFromPrefix } from "@maple/i18n/locale";
 import { NextResponse, type NextRequest } from "next/server";
 import { newNonce, pageCsp } from "./src/features/page-security/index.ts";
 import { AREA_HEADER, areaOf } from "./src/features/preferences/areas.ts";
+import { EDGE_HEADER, VISITOR_HEADER, visitorHeaders } from "./src/features/visitor-address/index.ts";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE_S, LOCALE_HEADER } from "./src/features/preferences/cookieNames.ts";
 
 /** Compared with the Host header, which the platform's router sets from the address the visitor used. */
@@ -50,7 +51,10 @@ function route(request: NextRequest, headers: Headers): NextResponse {
 export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   if (/^\/+v1\//i.test(request.nextUrl.pathname)) {
-    return consoleElsewhere(request, request.nextUrl.pathname) ? new NextResponse(null, { status: 404 }) : NextResponse.next();
+    if (consoleElsewhere(request, request.nextUrl.pathname)) return new NextResponse(null, { status: 404 });
+    for (const name of [VISITOR_HEADER, EDGE_HEADER]) headers.delete(name);
+    for (const [name, value] of Object.entries(visitorHeaders(request.headers))) headers.set(name, value);
+    return NextResponse.next({ request: { headers } });
   }
   headers.delete(LOCALE_HEADER);
   const csp = pageCsp(newNonce(), process.env.NODE_ENV === "development");
@@ -61,6 +65,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages, and the staff API for its host check. Not Next internals, the rest of the /v1 rewrite, or files with an extension.
-  matcher: ["/((?!_next/|v1/|.*\\.[A-Za-z0-9]+$).*)", "/v1/admin/:path*"],
+  // Pages and calls to the api. Not Next internals or files with an extension.
+  matcher: ["/((?!_next/|v1/|.*\\.[A-Za-z0-9]+$).*)", "/v1/:path*"],
 };

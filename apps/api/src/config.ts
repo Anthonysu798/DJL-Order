@@ -24,6 +24,8 @@ const Env = z.object({
   ADMIN_ORIGIN: z.string().url().optional(),
   /** The one header our edge overwrites with the client address (audit log). Unset: the socket address. */
   TRUSTED_IP_HEADER: z.enum(["fly-client-ip", "cf-connecting-ip"]).optional(),
+  /** Shared with the web server only: with it, the visitor address the web server passes on is believed. */
+  EDGE_PROXY_SECRET: z.string().min(32).optional(),
   /** Google Geocoding (a server key restricted to that API). Required outside local dev: without it search finds nothing. */
   GOOGLE_MAPS_API_KEY: z.string().min(20).optional(),
   /** The public half of the worker's VAPID pair (07 §7). Unset: order updates on the phone are not offered. */
@@ -54,6 +56,7 @@ export interface ApiConfig {
   readonly adminDatabaseUrl: string | null;
   readonly adminOrigin: string | null;
   readonly trustedIpHeader: string | null;
+  readonly edgeProxySecret: string | null;
   readonly gstHstNumber: string;
   readonly mapsApiKey: string | null;
   readonly pushPublicKey: string | null;
@@ -74,6 +77,8 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
   if (!devShortcuts && !e.GOOGLE_MAPS_API_KEY) throw new Error("GOOGLE_MAPS_API_KEY is required outside local development");
   // Without it no limit per visitor works, and address lookups cost money (security review 2026-12-22).
   if (!devShortcuts && !e.TRUSTED_IP_HEADER) throw new Error("TRUSTED_IP_HEADER is required outside local development");
+  // Calls through the website all come from its server: without the secret, its visitors would share one limit.
+  if (!devShortcuts && !e.EDGE_PROXY_SECRET) throw new Error("EDGE_PROXY_SECRET is required outside local development");
   if (e.ADMIN_ORIGIN && !webOrigins.includes(e.ADMIN_ORIGIN)) throw new Error("ADMIN_ORIGIN must be one of WEB_ORIGINS");
   if (e.ADMIN_DATABASE_URL && !e.ADMIN_ORIGIN && !devShortcuts) throw new Error("ADMIN_ORIGIN is required with ADMIN_DATABASE_URL");
   return {
@@ -81,6 +86,6 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
     port: e.API_PORT, bindHost: e.API_BIND_HOST, webOrigins, databaseUrl: e.DATABASE_URL,
     logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), production: e.NODE_ENV === "production", mapleEnv, devShortcuts,
     adminDatabaseUrl: e.ADMIN_DATABASE_URL ?? (devShortcuts ? e.DATABASE_URL : null), adminOrigin: e.ADMIN_ORIGIN ?? null,
-    trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
+    trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, edgeProxySecret: e.EDGE_PROXY_SECRET ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
   };
 }

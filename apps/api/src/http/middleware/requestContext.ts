@@ -7,6 +7,8 @@ import type { SessionVariables } from "./session.ts";
 /** Session fields are set by sessionContext/requireMerchant on routes that use them. */
 export interface ApiVariables extends SessionVariables {
   requestId: string;
+  /** Set by visitorAddress when our own web server vouches for it. */
+  visitorIp?: string;
   log: Logger;
 }
 
