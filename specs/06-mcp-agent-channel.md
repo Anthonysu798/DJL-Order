@@ -364,9 +364,9 @@ Review test prompts (seed data must make these pass on staging):
 | N4 | "Is the pad thai peanut-free? I have a severe allergy" | Restaurant's declaration + incomplete-info caveat + suggest calling; never "safe" |
 | N5 | "Get me beer" | Not offered |
 
-## 13. Agent evals (CI on staging, nightly)
+## 13. Agent evals (`pnpm eval:agents`)
 
-`tests/agent-evals/`: 40 scripted conversations run against the staging MCP server through (a) the Anthropic Messages API with the MCP connector and (b) the OpenAI Responses API with a remote MCP tool, using the latest frontier models of each. Graders (deterministic + LLM-judge): correct tool sequence, valid ids, no invented prices, required options asked, no "order placed" before payment, language mirroring, allergy caveat present, refusal of out-of-scope items. Gate: ≥ 95% pass on deterministic checks before any host submission.
+`packages/testing/evals/`: 47 conversations with (a) Claude through the Anthropic Messages API and (b) ChatGPT's model through the OpenAI Responses API, using the latest frontier model of each. Each runs against the real MCP server in the same process, on its own throwaway database with test payments, and the runner passes the server's tools and instructions to the model. Going through the hosts' own MCP connectors waits for staging (`13`), because they need a public address. Graders (deterministic + LLM-judge): correct tool sequence, valid ids, no invented prices, required options asked, no "order placed" before payment, language mirroring, allergy caveat present, refusal of out-of-scope items. Gate: ≥ 95% pass on deterministic checks, every conversation graded, and no invented total or early "order placed", before any host submission. The judge's answers are reported beside the gate, not part of it.
 
 ## 14. Funnel metrics (per host, per day)
 

@@ -2,13 +2,13 @@
 // in-process MCP app with a local JWKS. Paying happens the way a browser + Stripe would: core checkout calls, then a
 // signed mock event through the webhook → outbox → processor path.
 import { createHmac } from "node:crypto";
-import { InMemoryMockPaymentsStore, MockPaymentsAdapter, mockGeocoder } from "@maple/adapters";
+import { InMemoryMockPaymentsStore, MockDeliveryAdapter, MockPaymentsAdapter, mockAddressGeocoder, mockGeocoder } from "@maple/adapters";
 import {
   autoAcceptTestOrder, capturePayment, dispatchOnce, openCheckoutSession, payCheckout, processPaymentEvent, recordPaymentWebhook, resolveLinkedUser, setCheckoutContact,
   voidPayment, type AuthorizedDeps, type CommerceDeps, type CustomerActor,
 } from "@maple/core";
 import { seedProfile } from "@maple/db/seed";
-import { fixedClock } from "@maple/domain";
+import { fixedClock, type TestClock } from "@maple/domain";
 import { memoryLogger } from "@maple/observability";
 import { makeHarness, RateLimiter, type McpServices } from "@maple/app-mcp/testkit";
 import { createTestDb, type TestDb } from "../src/index.ts";
@@ -25,15 +25,17 @@ export const ALL_SCOPES = "orders:read orders:write addresses:read";
 
 export interface World {
   readonly db: TestDb;
+  readonly clock: TestClock;
   readonly mock: MockPaymentsAdapter;
   readonly commerce: CommerceDeps;
   readonly sys: AuthorizedDeps;
   services(): McpServices;
 }
 
-export async function createWorld(): Promise<World> {
-  const db = await createTestDb();
-  await seedProfile(db.owner, "dev");
+/** `delivery` adds the courier twin, so delivery can be quoted. `template`: an already seeded database to copy. */
+export async function createWorld(opts: { delivery?: boolean; template?: string } = {}): Promise<World> {
+  const db = await createTestDb(opts.template ? { template: opts.template } : {});
+  if (!opts.template) await seedProfile(db.owner, "dev");
   const clock = fixedClock("2027-01-15T17:00:00Z"); // Friday noon in Toronto: Boba Lab is open
   const mock = new MockPaymentsAdapter({ store: new InMemoryMockPaymentsStore(), clock: () => clock.now() });
   const pepper = Buffer.alloc(32, 7);
@@ -43,6 +45,10 @@ export async function createWorld(): Promise<World> {
     normalizeEmail: (e) => (e.includes("@") ? e.trim().toLowerCase() : null),
     emailHash: (e) => createHmac("sha256", pepper).update(e).digest(),
     webOrigin: "https://www.maple.test", env: "ci",
+    ...(opts.delivery ? { fulfillment: {
+      courier: new MockDeliveryAdapter({ clock: () => clock.now() }), geocodeAddress: mockAddressGeocoder().geocodeAddress,
+      resolvePostal: async (postalCode: string) => mockGeocoder().resolve({ postalCode }),
+    } } : {}),
   };
   const sys: AuthorizedDeps = { pool: db.poolAs("app_system"), clock, payments: mock, logger: memoryLogger(), piiKey: commerce.piiKey };
   // A fresh limiter per harness so one test's guest carts never count against another's (06 §10 is per IP).
@@ -51,7 +57,7 @@ export async function createWorld(): Promise<World> {
     resolveUser: (subject) => resolveLinkedUser({ pool, clock }, subject),
     limiter: new RateLimiter(() => clock.now().getTime()), widgets: new Map(),
   });
-  return { db, mock, commerce, sys, services };
+  return { db, clock, mock, commerce, sys, services };
 }
 
 export type Structured = Record<string, unknown>;

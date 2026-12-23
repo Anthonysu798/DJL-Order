@@ -1,2 +1,2 @@
 // Public surface of the db fixtures module.
-export { createTestDb, type TestDb } from "./testDb.ts";
+export { createTemplateDb, createTestDb, type TemplateDb, type TestDb } from "./testDb.ts";

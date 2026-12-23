@@ -13,15 +13,16 @@ export interface TestDb {
   dispose(): Promise<void>;
 }
 
-export async function createTestDb(): Promise<TestDb> {
+/** `template`: copy a finished database (see createTemplateDb) instead of running every migration. */
+export async function createTestDb(opts: { readonly template?: string } = {}): Promise<TestDb> {
   const name = `maple_t_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
   const admin = new pg.Client({ connectionString: ADMIN_URL });
   await admin.connect();
-  await admin.query(`CREATE DATABASE ${name}`);
+  await admin.query(`CREATE DATABASE ${name}${opts.template ? ` TEMPLATE ${opts.template}` : ""}`);
   const url = ADMIN_URL.replace(/\/[^/]*$/, `/${name}`);
   const owner = new pg.Client({ connectionString: url });
   await owner.connect();
-  await runMigrations(owner);
+  if (!opts.template) await runMigrations(owner);
   const pools: pg.Pool[] = [];
   return {
     owner,
@@ -41,6 +42,28 @@ export async function createTestDb(): Promise<TestDb> {
       await admin.end();
     },
   };
+}
+
+export interface TemplateDb { readonly name: string; dispose(): Promise<void> }
+
+/** Migrates and fills one database, then closes it so others can be copied from it in a moment. */
+export async function createTemplateDb(fill: (owner: pg.Client) => Promise<void>): Promise<TemplateDb> {
+  const name = `maple_t_${randomUUID().replace(/-/g, "").slice(0, 12)}`;
+  const run = async (sql: string): Promise<void> => {
+    const admin = new pg.Client({ connectionString: ADMIN_URL });
+    await admin.connect();
+    try { await admin.query(sql); } finally { await admin.end(); }
+  };
+  await run(`CREATE DATABASE ${name}`);
+  const owner = new pg.Client({ connectionString: ADMIN_URL.replace(/\/[^/]*$/, `/${name}`) });
+  await owner.connect();
+  try {
+    await runMigrations(owner);
+    await fill(owner);
+  } finally {
+    await owner.end();
+  }
+  return { name, dispose: () => run(`DROP DATABASE ${name}`) };
 }
 
 /** Runs `fn` inside a transaction as `role` with the given RLS context, then rolls back. */

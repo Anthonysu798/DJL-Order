@@ -39,7 +39,7 @@ pnpm test:int               # integration (real Postgres, mock adapters)
 pnpm test:e2e               # Playwright (web, merchant, checkout)
 pnpm test:mcp               # MCP contract tests + Inspector smoke
 pnpm test:speed             # page budgets with Lighthouse CI (needs the api and worker running, mock payments)
-pnpm eval:agents            # agent evals (needs ANTHROPIC/OPENAI test keys; staging only)
+pnpm eval:agents            # agent evals: prints the cost, sends nothing without --yes (needs ANTHROPIC/OPENAI test keys)
 stripe listen --forward-to localhost:4000/v1/webhooks/stripe
 ```
 If a script does not exist yet, create it as part of the foundation work package (W0 in `tasks/PLAN.md`).
