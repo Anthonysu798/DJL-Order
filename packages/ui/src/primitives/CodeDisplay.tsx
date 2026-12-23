@@ -13,5 +13,5 @@ export function CodeDisplay({ code, size = "md", className }: { readonly code: s
 }
 
 export function Kbd({ children }: { readonly children: string }) {
-  return <kbd className="rounded-[5px] border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px] font-medium text-ink-subtle shadow-[inset_0_-1px_0_var(--m-line)]">{children}</kbd>;
+  return <kbd className="rounded-[6px] border border-line bg-surface px-1.5 py-0.5 font-sans text-[11px] font-medium text-ink-subtle shadow-[inset_0_-1px_0_var(--m-line)]">{children}</kbd>;
 }

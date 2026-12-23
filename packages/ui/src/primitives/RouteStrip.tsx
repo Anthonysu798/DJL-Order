@@ -1,5 +1,5 @@
 // How far along an order is: one short bar per step, words underneath. Done and current steps are filled, the rest are
-// not; an order that ended early shows where it stopped.
+// hatched; an order that ended early shows where it stopped.
 import { cn } from "./cx.ts";
 
 export interface RouteStop { readonly key: string; readonly label: string }
@@ -23,7 +23,7 @@ export function RouteStrip({ stops, current, ended, label, className }: RouteStr
         const now = state === "here" || state === "ended";
         return (
           <li key={s.key} aria-current={state === "here" ? "step" : undefined} className="flex flex-col gap-2">
-            <span aria-hidden className={cn("h-1 rounded-full transition-colors duration-200", state === "ended" ? "bg-danger" : state === "ahead" ? "bg-[color-mix(in_srgb,var(--m-ink)_14%,transparent)]" : "bg-accent")} />
+            <span aria-hidden className={cn("h-2 rounded-full transition-colors duration-300", state === "ended" ? "m-red" : state === "ahead" ? "m-hatch bg-[color-mix(in_srgb,var(--m-ink)_6%,transparent)]" : "m-heat-x m-grow-x")} />
             <span className={cn("pr-1 text-xs leading-tight", now ? "font-medium text-ink" : "text-ink-subtle")}>{state === "ended" ? ended : s.label}</span>
           </li>
         );

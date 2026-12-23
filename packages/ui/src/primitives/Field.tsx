@@ -21,15 +21,20 @@ export function Field({ label, hint, error, className, inputClassName, ...input 
         aria-invalid={error ? true : undefined}
         aria-describedby={[errorId, hintId].filter(Boolean).join(" ") || undefined}
         className={cx(
-          "min-h-11 rounded-sm border bg-surface px-3 text-[15px] text-ink placeholder:text-ink-subtle",
-          "transition-[border-color,box-shadow] duration-100 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[color-mix(in_srgb,var(--m-accent)_22%,transparent)]",
-          error ? "border-danger" : "border-field hover:border-ink-subtle",
+          "min-h-12 rounded-sm border bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-subtle",
+          "transition-[border-color,box-shadow] duration-150 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[color-mix(in_srgb,#ff8136_32%,transparent)]",
+          error ? "" : "border-field hover:border-ink-subtle",
           inputClassName,
         )}
         {...input}
       />
-      {error ? <p id={errorId} className="text-sm text-danger">{error}</p> : null}
+      {error ? <FieldFault id={errorId}>{error}</FieldFault> : null}
       {hint ? <p id={hintId} className="text-sm text-ink-subtle">{hint}</p> : null}
     </div>
   );
+}
+
+/** What is wrong with a field, right under it. The field itself carries aria-invalid, which draws the red ring. */
+export function FieldFault({ id, children }: { readonly id?: string | undefined; readonly children: ReactNode }) {
+  return <p id={id} className="m-fault"><span className="min-w-0">{children}</span></p>;
 }

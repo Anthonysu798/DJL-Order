@@ -1,6 +1,7 @@
-// Single-series trend (e.g. net sales by day): 2px line + 10% wash, crosshair + tooltip, end value labelled.
+// Single-series trend (e.g. net sales by day): a bright line over a hatched fade, crosshair + tooltip, end value labelled.
 "use client";
 import { useLocale } from "@maple/i18n";
+import { useId } from "react";
 import { ChartTable } from "./ChartTable.tsx";
 import { ChartTooltip } from "./ChartTooltip.tsx";
 import { compactTick, linearScale } from "./scale.ts";
@@ -20,6 +21,7 @@ const PAD = { top: 16, right: 12, bottom: 24, left: 44 };
 
 export function AreaChart({ points, title, valueLabel, format = String, height = 200, tickEvery = 7 }: AreaChartProps) {
   const locale = useLocale();
+  const id = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
   const max = Math.max(1, ...points.map((p) => p.value));
   const y = linearScale(max, [height - PAD.bottom, PAD.top]);
@@ -41,11 +43,16 @@ export function AreaChart({ points, title, valueLabel, format = String, height =
               <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="m-tnum fill-ink-subtle text-[11px]">{compactTick(t, locale)}</text>
             </g>
           ))}
-          <path d={area} className="fill-series-1" opacity={0.1} />
-          <path d={line} fill="none" className="stroke-series-1" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <defs>
+            <linearGradient id={`${id}f`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--m-series-1)" stopOpacity={0.42} /><stop offset="1" stopColor="var(--m-series-1)" stopOpacity={0.02} /></linearGradient>
+            <pattern id={`${id}h`} width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={1.6} height={7} fill="var(--m-series-1)" opacity={0.28} /></pattern>
+          </defs>
+          <path d={area} fill={`url(#${id}f)`} />
+          <path d={area} fill={`url(#${id}h)`} />
+          <path d={line} fill="none" className="stroke-series-1" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" pathLength={1} strokeDasharray="1" style={{ animation: "m-draw 1.1s var(--ease-out) both" }} />
           {points.map((p, i) => i % tickEvery === 0 ? <text key={p.label} x={xOf(i)} y={height - 6} textAnchor="middle" className="fill-ink-subtle text-[11px]">{p.label}</text> : null)}
           {at !== null ? <line x1={xOf(at)} x2={xOf(at)} y1={PAD.top} y2={y(0)} className="stroke-line-strong" /> : null}
-          {last >= 0 ? <circle cx={xOf(at ?? last)} cy={y(points[at ?? last]?.value ?? 0)} r={4} className="fill-series-1 stroke-surface" strokeWidth={2} /> : null}
+          {last >= 0 ? <circle cx={xOf(at ?? last)} cy={y(points[at ?? last]?.value ?? 0)} r={6} className="fill-series-1 stroke-surface" strokeWidth={3} /> : null}
           <line x1={PAD.left} x2={width - PAD.right} y1={y(0)} y2={y(0)} className="stroke-axis" />
         </svg>
       ) : <div style={{ height }} />}

@@ -22,23 +22,23 @@ export function SegmentedBar({ segments, title, valueLabel }: { readonly segment
 
   return (
     <figure aria-label={title}>
-      <div className="flex h-7 w-full gap-0.5" role="list" aria-label={title}>
-        {total === 0 ? <div className="h-full w-full rounded-sm bg-sunken" /> : shown.map((s, i) => s.value > 0 ? (
+      <div className="flex h-16 w-full gap-1" role="list" aria-label={title}>
+        {total === 0 ? <div className="m-hatch h-full w-full rounded-sm bg-sunken" /> : shown.map((s, i) => s.value > 0 ? (
           <div
             key={s.key} role="listitem" tabIndex={0}
             aria-label={t("common.chartSegment", { label: s.label, value: s.display ?? s.value, unit: valueLabel, share: formatPercent(share(s.value), locale) })}
             onPointerEnter={() => setHover(s.key)} onPointerLeave={() => setHover(null)} onFocus={() => setHover(s.key)} onBlur={() => setHover(null)}
-            className="relative flex h-full min-w-1 items-center rounded-[4px] px-2 text-xs font-semibold transition-[filter] duration-100"
-            style={{ flexGrow: s.value, flexBasis: 0, background: SLOT[i], color: INK[i], filter: hover && hover !== s.key ? "saturate(0.5) opacity(0.6)" : undefined }}
+            className="m-grow-x relative flex h-full min-w-2 items-end rounded-sm px-3 pb-2 text-[17px] font-medium transition-[filter,flex-grow] duration-300 ease-[var(--ease-out)] focus-visible:rounded-sm"
+            style={{ flexGrow: hover === s.key ? s.value * 1.18 : s.value, flexBasis: 0, background: SLOT[i], color: INK[i], filter: hover && hover !== s.key ? "saturate(0.5) opacity(0.6)" : undefined }}
           >
-            {share(s.value) >= 0.12 ? <span className="m-tnum">{formatPercent(share(s.value), locale)}</span> : null}
+            {share(s.value) >= 0.12 ? <span className="m-tnum font-display">{formatPercent(share(s.value), locale)}</span> : null}
           </div>
         ) : null)}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
         {shown.map((s, i) => (
           <li key={s.key} className="flex items-center gap-2 text-ink-muted">
-            <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: SLOT[i] }} />
+            <span aria-hidden className="size-2.5 rounded-full" style={{ background: SLOT[i] }} />
             <span>{s.label}</span>
             <span className="m-tnum text-ink">{s.display ?? s.value}</span>
           </li>

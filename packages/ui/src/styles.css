@@ -1,93 +1,47 @@
-/* DJL Order design tokens: "Guest check" (docs/DESIGN.md). Import after "tailwindcss" in the app's global CSS.
-   The page is plain white and unboxed. The one tinted surface is the pale green paper of a restaurant's order pad,
-   and only an order or its price is ever written on it. */
-@import "@fontsource-variable/radio-canada";
-@import "@fontsource-variable/radio-canada-big";
+/* DJL Order design tokens: "Service light" (docs/DESIGN.md). Import after "tailwindcss" in the app's global CSS.
+   The page takes the light of the restaurant's day; work sits on it in rounded cards; one ember panel leads. */
+@import "@fontsource-variable/radio-canada/wdth.css";
+@import "./styles/tokens.css";
+@import "./styles/surfaces.css";
+@import "./styles/motion.css";
+@import "./styles/messages.css";
+@import "./styles/figures.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-:root {
-  color-scheme: light;
-  --m-bg: #ffffff; --m-rail: #f6f7f5; --m-surface: #ffffff; --m-sunken: #f4f5f3; --m-raised: #ffffff; --m-paper: #eaf2e8;
-  --m-ink: #171a17; --m-ink-muted: #474c47; --m-ink-subtle: #5f655f;
-  --m-line: #e5e7e4; --m-line-strong: #c3c8c2; --m-field: #8c938b;
-  --m-accent: #1b5a38; --m-accent-hover: #13442a; --m-accent-wash: #edf0ec; --m-on-accent: #ffffff;
-  --m-attention: #d99a00;
-  --m-success: #1b6b41; --m-success-wash: #eaf2e8; --m-warning: #7a5200; --m-warning-wash: #faf1da;
-  --m-danger: #ab2e1c; --m-danger-wash: #faece8; --m-info: #474c47; --m-info-wash: #f4f5f3;
-  --m-focus: #1b5a38;
-  /* Charts: one series leads in the accent, the rest step down the grey ramp. */
-  --m-series-1: #1b5a38; --m-series-2: #8b918a; --m-series-3: #cbd0ca;
-  --m-on-series-1: #ffffff; --m-on-series-2: #171a17; --m-on-series-3: #171a17;
-  --m-series-muted: #e5e7e4; --m-grid: #eceeeb; --m-axis: #c3c8c2;
-  --m-shadow-pop: 0 16px 40px -16px rgb(23 26 23 / 0.24), 0 1px 3px rgb(23 26 23 / 0.08);
-}
-
-/* Dark values appear twice on purpose: once for the system setting, once for the person's own choice. Screens only: on
-   paper, light ink would be all but invisible. */
-@media screen and (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
-    color-scheme: dark;
-    --m-bg: #131513; --m-rail: #181a18; --m-surface: #181a18; --m-sunken: #1e211e; --m-raised: #232623; --m-paper: #1b2a20;
-    --m-ink: #edf0ec; --m-ink-muted: #bcc2bb; --m-ink-subtle: #979e96;
-    --m-line: #2a2e2a; --m-line-strong: #474d46; --m-field: #6f776e;
-    --m-accent: #8dcfa6; --m-accent-hover: #a7dfbb; --m-accent-wash: #262a26; --m-on-accent: #0e1a12;
-    --m-attention: #e8b43a;
-    --m-success: #7cc798; --m-success-wash: #1b2a20; --m-warning: #ebc05c; --m-warning-wash: #2b2412;
-    --m-danger: #f0907f; --m-danger-wash: #331d18; --m-info: #bcc2bb; --m-info-wash: #1e211e;
-    --m-focus: #8dcfa6;
-    --m-series-1: #8dcfa6; --m-series-2: #7f867e; --m-series-3: #474d46;
-    --m-on-series-1: #0e1a12; --m-on-series-2: #0e1a12; --m-on-series-3: #edf0ec;
-    --m-series-muted: #2a2e2a; --m-grid: #242824; --m-axis: #474d46;
-    --m-shadow-pop: 0 20px 48px -16px rgb(0 0 0 / 0.7), 0 1px 3px rgb(0 0 0 / 0.5);
-  }
-}
-@media screen {
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --m-bg: #131513; --m-rail: #181a18; --m-surface: #181a18; --m-sunken: #1e211e; --m-raised: #232623; --m-paper: #1b2a20;
-    --m-ink: #edf0ec; --m-ink-muted: #bcc2bb; --m-ink-subtle: #979e96;
-    --m-line: #2a2e2a; --m-line-strong: #474d46; --m-field: #6f776e;
-    --m-accent: #8dcfa6; --m-accent-hover: #a7dfbb; --m-accent-wash: #262a26; --m-on-accent: #0e1a12;
-    --m-attention: #e8b43a;
-    --m-success: #7cc798; --m-success-wash: #1b2a20; --m-warning: #ebc05c; --m-warning-wash: #2b2412;
-    --m-danger: #f0907f; --m-danger-wash: #331d18; --m-info: #bcc2bb; --m-info-wash: #1e211e;
-    --m-focus: #8dcfa6;
-    --m-series-1: #8dcfa6; --m-series-2: #7f867e; --m-series-3: #474d46;
-    --m-on-series-1: #0e1a12; --m-on-series-2: #0e1a12; --m-on-series-3: #edf0ec;
-    --m-series-muted: #2a2e2a; --m-grid: #242824; --m-axis: #474d46;
-    --m-shadow-pop: 0 20px 48px -16px rgb(0 0 0 / 0.7), 0 1px 3px rgb(0 0 0 / 0.5);
-  }
-}
-
 @theme inline {
   --font-sans: "Radio Canada Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Radio Canada Big Variable", "Radio Canada Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
+  --font-display: "Radio Canada Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --color-bg: var(--m-bg); --color-rail: var(--m-rail); --color-surface: var(--m-surface); --color-sunken: var(--m-sunken); --color-raised: var(--m-raised); --color-paper: var(--m-paper);
   --color-ink: var(--m-ink); --color-ink-muted: var(--m-ink-muted); --color-ink-subtle: var(--m-ink-subtle);
   --color-line: var(--m-line); --color-line-strong: var(--m-line-strong); --color-field: var(--m-field);
   --color-accent: var(--m-accent); --color-accent-hover: var(--m-accent-hover); --color-accent-wash: var(--m-accent-wash); --color-on-accent: var(--m-on-accent);
-  --color-attention: var(--m-attention);
+  --color-attention: var(--m-attention); --color-on-ember: var(--m-on-ember);
   --color-success: var(--m-success); --color-success-wash: var(--m-success-wash);
   --color-warning: var(--m-warning); --color-warning-wash: var(--m-warning-wash);
   --color-danger: var(--m-danger); --color-danger-wash: var(--m-danger-wash);
   --color-info: var(--m-info); --color-info-wash: var(--m-info-wash); --color-focus: var(--m-focus);
   --color-series-1: var(--m-series-1); --color-series-2: var(--m-series-2); --color-series-3: var(--m-series-3);
   --color-series-muted: var(--m-series-muted); --color-grid: var(--m-grid); --color-axis: var(--m-axis);
-  --radius-sm: 8px; --radius-md: 10px; --radius-lg: 14px;
-  --shadow-pop: var(--m-shadow-pop);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-sm: 12px; --radius-md: 16px; --radius-lg: 26px;
+  --shadow-card: var(--m-shadow-card); --shadow-lift: var(--m-shadow-lift); --shadow-pop: var(--m-shadow-pop);
   --breakpoint-sm: 600px; --breakpoint-md: 1024px; --breakpoint-lg: 1280px;
+}
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* A spring that goes just past its mark once, then rests. */
+  --ease-spring: linear(0, 0.36 8%, 0.74 17%, 0.96 26%, 1.035 34%, 1.045 42%, 1.02 56%, 1.003 74%, 1);
 }
 
 @layer base {
   html { background: var(--m-bg); color: var(--m-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   body { min-height: 100dvh; }
   :focus-visible { outline: 2px solid var(--m-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
-  ::selection { background: color-mix(in srgb, var(--m-accent) 22%, transparent); color: var(--m-ink); }
+  ::selection { background: #ff8136; color: #1d0b02; }
   * { scrollbar-width: thin; scrollbar-color: var(--m-line-strong) transparent; }
-  input, textarea { caret-color: var(--m-ink); }
+  input, textarea { caret-color: var(--m-accent); }
   a { text-underline-offset: 3px; }
   /* Chinese: strict line breaking, no faux italics or tracking on Han text (unslop cjk.md). */
   :lang(zh) { line-break: strict; word-break: normal; overflow-wrap: anywhere; font-synthesis: none; letter-spacing: 0; }
@@ -99,27 +53,7 @@
 @layer components {
   .m-tnum { font-variant-numeric: tabular-nums; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  @keyframes m-arrive { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
-  @keyframes m-fade { from { opacity: 0; } }
-  @keyframes m-slide { from { transform: translateX(24px); opacity: 0; } }
-  @keyframes m-pop { from { transform: translate(-50%, calc(-50% + 8px)) scale(0.98); opacity: 0; } }
-  .m-arrive { animation: m-arrive 280ms var(--ease-out) both; }
-  /* A new order's ticket flushes twice, then stays still. */
-  @keyframes m-ring { from { background-color: color-mix(in srgb, var(--m-accent) 38%, var(--m-paper)); } to { background-color: var(--m-paper); } }
-  .m-urgent { animation: m-ring 1.2s var(--ease-out) 2; }
-  /* Order-pad paper, torn along the bottom edge. */
-  .m-paper { background: var(--m-paper); }
-  .m-torn { padding-bottom: 32px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%; }
-  @media print { .m-paper { background: none; } .m-torn { mask: none; } }
-  /* Loading blocks hold the shape of what's coming; no shimmer loop. */
-  .m-skeleton { background: var(--m-accent-wash); }
+  /* Titles, names and figures use the narrow cut of the same face; the biggest numbers the narrowest. */
+  .font-display { font-stretch: 84%; }
+  .m-figure { font-family: var(--font-display); font-stretch: 75%; font-weight: 500; letter-spacing: -0.03em; line-height: 0.95; font-variant-numeric: lining-nums tabular-nums; }
 }
-
-/* Printed-menu leader: the dots that carry the eye from a name to its amount. Goes on the name. */
-@utility m-leader {
-  display: flex; min-width: 0; flex: 1 1 0%; align-items: baseline; gap: 8px;
-  &::after { content: ""; min-width: 16px; flex: 1 1 16px; border-bottom: 2px dotted color-mix(in srgb, var(--m-ink) 26%, transparent); }
-}
-
-/* The display face gives its full stop a whole digit's width in tabular figures ("$15 . 26"), so it stays proportional. */
-.font-display, .font-display.m-tnum { font-variant-numeric: lining-nums proportional-nums; }

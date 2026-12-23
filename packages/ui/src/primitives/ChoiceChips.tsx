@@ -1,5 +1,5 @@
 // One-of-many chips (prep minutes, extra minutes, reject reasons) on Radix RadioGroup: arrow keys move, the group has
-// a visible label, every chip is a 56 px target for the counter tablet (specs/08 §1). Selected = the accent.
+// a visible label, every chip is a 56 px target for the counter tablet (specs/08 §1). Selected = filled with ink.
 "use client";
 import { RadioGroup } from "radix-ui";
 import { useId } from "react";
@@ -27,10 +27,10 @@ export function ChoiceChips<V extends string>({ label, choices, value, onChange,
         {choices.map((c) => (
           <RadioGroup.Item key={c.value} value={c.value}
             className={cn(
-              "m-tnum inline-flex min-h-14 items-center rounded-sm border px-4 text-base font-medium transition-colors duration-150 ease-[var(--ease-out)]",
-              layout === "row" ? "min-w-20 justify-center" : "w-full justify-start text-left",
-              "border-line-strong text-ink hover:border-ink-subtle disabled:opacity-50",
-              "data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-on-accent",
+              "m-tnum inline-flex min-h-14 items-center m-press rounded-full border bg-surface px-5 text-base font-medium focus-visible:rounded-full",
+              layout === "row" ? "min-w-20 justify-center" : "w-full justify-start rounded-md text-left whitespace-normal",
+              "border-line-strong text-ink hover:border-ink disabled:opacity-50",
+              "data-[state=checked]:border-ink data-[state=checked]:bg-ink data-[state=checked]:text-bg",
             )}>
             {c.label}
           </RadioGroup.Item>

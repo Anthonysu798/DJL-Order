@@ -29,7 +29,7 @@ export function StoreStatusPill({ status }: { readonly status: StoreStatus }) {
     }
   })();
   return (
-    <span aria-live="polite" className="inline-flex min-h-9 min-w-0 items-center gap-2 text-sm text-ink">
+    <span aria-live="polite" className="inline-flex min-h-9 min-w-0 items-center gap-2 rounded-full bg-[color-mix(in_srgb,var(--m-ink)_6%,transparent)] px-3 text-sm font-medium text-ink">
       <StatusDot tone={toneOf(status)} />
       <span className="truncate">{text}</span>
     </span>

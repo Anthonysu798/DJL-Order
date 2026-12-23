@@ -36,6 +36,7 @@ export const frCA = {
       emptyTitle: "Rien pour l'instant", saved: "Enregistré", comingIn: "Cette page arrive à l'étape {milestone}.", stale: "Données de {time}. Actualisation…",
     },
     money: { total: "Total", subtotal: "Sous-total", serviceFee: "Frais de service", delivery: "Livraison", tax: "Taxes", tip: "Pourboire", discount: "Rabais" },
+    messages: "Messages",
     charts: { viewTable: "Voir en tableau" },
     machineDrafted: "Cette langue a été traduite automatiquement et est en cours de révision.", notFound: { title: "Page introuvable", body: "Ce lien est peut-être périmé ou mal saisi. Rien n'a été modifié.", home: "Aller à DJL Order" }, chartSegment: "{label} : {value} {unit}, {share}",
     language: "Langue", languageChanged: "Langue : {language}",

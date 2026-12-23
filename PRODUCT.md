@@ -31,8 +31,8 @@ Menu prices equal in-store prices, 0% commission, one flat CAD $1 service fee pe
 
 ## Brand Commitments
 - Name: DJL Order (code name Maple). No logo asset yet.
-- The user released the previous look (cream, ember, Fraunces, ticket edge) on 2026-12-20: nothing of it is binding.
-- Must not feel like: a generic shadcn/Vercel template, flashy (glows, beams, sparkles), playful, or dark and heavy.
+- On 2026-12-23 the owner asked for a bolder look: mixed gradients, micro-interactions, page and scroll motion, rich charts, red and green messages that stack. This replaces the earlier wish for no effects. See "Service light" in docs/DESIGN.md.
+- Must not feel like: a generic shadcn/Vercel template, a toy, or decoration that hides the work.
 
 ## Evidence on Hand
 - No customers, testimonials or metrics yet. Seed data only (Boba Lab King St, Toronto). Never invent claims; "0% commission" and "$1 flat fee" are sourced from PRD.md §1.

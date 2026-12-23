@@ -6,7 +6,7 @@
 
 ## 1. Design direction
 
-> **Superseded 2026-12-20 (DECISIONS-LOG, Design):** the visual direction and tokens in §1–2 (cream/ember, Fraunces) were replaced, and on 2026-12-22 the design became "Guest check". `docs/DESIGN.md` and `packages/ui/src/styles.css` are authoritative for colour, type, radii, shadows and motion; the rest of this spec (IA, screens, budgets, i18n, a11y, copy) still applies.
+> **Superseded 2026-12-20 (DECISIONS-LOG, Design):** the visual direction and tokens in §1–2 (cream/ember, Fraunces) were replaced, and on 2026-12-23 the design became "Service light". `docs/DESIGN.md` and `packages/ui/src/styles/` are authoritative for colour, type, radii, shadows and motion; the rest of this spec (IA, screens, budgets, i18n, a11y, copy) still applies.
 
 **Maple feels like a neighbourhood counter, not a casino.** Warm, food-forward, calm, honest. Three words: *warm · clear · fair*.
 

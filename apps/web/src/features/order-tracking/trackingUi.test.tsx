@@ -63,7 +63,7 @@ describe("TrackingView", () => {
     const words = text(out);
     expect(words).toContain("Order canceled");
     expect(words).toContain("You weren't charged. Any hold on your card will disappear in a few days.");
-    expect(out).toContain("bg-danger");
+    expect(out).toContain("m-red");
     expect(words).not.toContain("Ready around");
   });
   it("shows the cancel outcome in plain words", () => {

@@ -1,0 +1,41 @@
+/* What the app says back: messages that stack, dialogs with a red or green head, and fields that show what is wrong. */
+@layer components {
+  /* Messages lie on top of each other, newest in front; pointing at or tabbing into the stack fans it out (Toaster sets
+     --i, --y and --h). */
+  .m-toasts { position: fixed; z-index: 70; right: 20px; bottom: 20px; width: min(400px, calc(100vw - 32px)); pointer-events: none; }
+  .m-toast {
+    position: absolute; right: 0; bottom: 0; width: 100%; pointer-events: auto; overflow: hidden; border-radius: 22px; box-shadow: var(--m-shadow-pop), inset 0 1px 0 rgb(255 255 255 / 0.22);
+    transform: translateY(calc(var(--i) * -12px)) scale(calc(1 - var(--i) * 0.055)); transform-origin: bottom;
+    transition: transform 420ms var(--ease-spring), opacity 220ms linear; z-index: calc(10 - var(--i));
+    @starting-style { transform: translateY(110%) scale(0.92); opacity: 0; }
+  }
+  .m-toasts[data-open="true"] .m-toast { transform: translateY(calc(var(--y) * -1px)); }
+  .m-toast[data-hidden="true"] { opacity: 0; pointer-events: none; }
+  .m-toast[data-leaving="true"] { transform: translateX(calc(100% + 32px)); opacity: 0; transition: transform 240ms ease-in, opacity 200ms linear; }
+  /* Time left, as a line that runs out; it waits while the stack is open. */
+  .m-toast-time { position: absolute; inset: auto 0 0; height: 3px; background: currentColor; opacity: 0.45; transform-origin: left; animation: m-run-out var(--t) linear forwards; }
+  .m-toasts[data-open="true"] .m-toast-time { animation-play-state: paused; }
+  @keyframes m-run-out { to { transform: scaleX(0); } }
+  @media (width < 600px) { .m-toasts { right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); } }
+
+  /* A dialog that opens over another: the one behind steps back. */
+  .m-sheet { transition: scale 320ms var(--ease-out), translate 320ms var(--ease-out), filter 320ms linear; }
+  .m-sheet:has(~ .m-sheet) { scale: 0.94; translate: 0 -14px; filter: brightness(0.86); }
+
+  /* The head of a dialog that reports a result: colour, a drawn sign, rings of light from the far corner, clear of the words. */
+  .m-verdict { position: relative; overflow: hidden; isolation: isolate; }
+  .m-verdict::before {
+    content: ""; position: absolute; z-index: -1; width: 520px; aspect-ratio: 1; right: -260px; bottom: -260px; border-radius: 50%;
+    background: repeating-radial-gradient(circle, rgb(255 255 255 / 0.16) 0 1px, transparent 1px 34px); mask: radial-gradient(circle, #000 20%, transparent 70%);
+  }
+  .m-sign :is(path, circle, line, polyline) { stroke-dasharray: 80; animation: m-sign 760ms 120ms var(--ease-out) both; }
+  @keyframes m-sign { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
+
+  /* Any field the app marks as wrong gets the red ring and one short shake, whichever page it is on. */
+  :is(input, textarea, select)[aria-invalid="true"] {
+    border-color: transparent; background: linear-gradient(var(--m-surface), var(--m-surface)) padding-box, var(--g-red) border-box;
+    box-shadow: 0 0 0 4px color-mix(in srgb, #e0244b 16%, transparent); animation: m-shake 320ms var(--ease-out);
+  }
+  .m-fault { display: flex; width: fit-content; max-width: 100%; align-items: flex-start; gap: 6px; border-radius: 12px; background: var(--m-danger-wash); color: var(--m-danger); padding: 6px 10px; font-size: 14px; line-height: 1.4; animation: m-menu 260ms var(--ease-spring) both; }
+  .m-fault::before { content: "!" / ""; display: grid; place-items: center; flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; background: var(--g-red); color: #ffffff; font-size: 11px; line-height: 1; font-weight: 700; }
+}

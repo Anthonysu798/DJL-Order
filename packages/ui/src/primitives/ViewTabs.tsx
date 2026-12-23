@@ -21,17 +21,17 @@ export function ViewTabs({ tabs, value, onValueChange, label, children, trailing
   const reduce = useReducedMotion();
   return (
     <Tabs.Root value={value} onValueChange={onValueChange}>
-      <div className="flex items-center justify-between gap-3 border-b border-line">
+      <div className="flex items-center justify-between gap-3">
         <LayoutGroup id={group}>
-          <Tabs.List aria-label={label} className="-mb-px flex -ml-1 gap-4 overflow-x-auto">
+          <Tabs.List aria-label={label} className="m-card flex max-w-full gap-1 overflow-x-auto rounded-full! p-1">
             {tabs.map((t) => (
               <Tabs.Trigger key={t.value} value={t.value}
-                className="relative inline-flex min-h-11 focus-visible:-outline-offset-2 items-center gap-2 px-1 text-[15px] whitespace-nowrap text-ink-subtle transition-colors hover:text-ink data-[state=active]:font-medium data-[state=active]:text-ink">
+                className="relative isolate inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-medium whitespace-nowrap text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:rounded-full focus-visible:-outline-offset-2 data-[state=active]:text-bg">
                 {t.label}
-                {t.count !== undefined ? <span className="m-tnum font-display text-[13px] text-ink-subtle">{t.count}</span> : null}
+                {t.count !== undefined ? <span className="m-tnum text-[13px] opacity-80">{t.count}</span> : null}
                 {t.value === value ? (
-                  <motion.span layoutId="tab-marker" aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-accent"
-                    transition={reduce ? { duration: 0 } : { type: "tween", duration: 0.24, ease: [0.22, 1, 0.36, 1] }} />
+                  <motion.span layoutId="tab-marker" aria-hidden className="absolute inset-0 -z-10 rounded-full bg-ink"
+                    transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }} />
                 ) : null}
               </Tabs.Trigger>
             ))}

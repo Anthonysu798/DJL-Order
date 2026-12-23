@@ -36,6 +36,7 @@ export const zhHans = {
       emptyTitle: "暂无内容", saved: "已保存", comingIn: "此页面将在 {milestone} 阶段完成。", stale: "显示的是 {time} 的数据，正在刷新…",
     },
     money: { total: "合计", subtotal: "小计", serviceFee: "服务费", delivery: "配送费", tax: "税", tip: "小费", discount: "折扣" },
+    messages: "消息",
     charts: { viewTable: "以表格查看" },
     machineDrafted: "此语言为机器翻译，正在审核中。", notFound: { title: "找不到页面", body: "链接可能已过期或输入有误。没有任何更改。", home: "前往 DJL Order" }, chartSegment: "{label}：{value} {unit}，{share}",
     language: "语言", languageChanged: "已切换为{language}",

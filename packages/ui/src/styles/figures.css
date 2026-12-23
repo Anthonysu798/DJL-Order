@@ -1,0 +1,12 @@
+/* Figures that roll (RollingNumber). Each digit is a strip of 0 to 9 moved to its place. */
+@layer components {
+  .m-roll { position: relative; display: inline-block; white-space: nowrap; }
+  .m-roll-row { display: inline-flex; height: 1em; line-height: 1; overflow: hidden; }
+  .m-roll-digit { display: inline-block; height: 1em; }
+  .m-roll-digit::before {
+    content: "0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9"; display: block; white-space: pre; line-height: 1; text-align: center;
+    transition: transform 900ms calc(var(--n) * 45ms) var(--ease-out);
+  }
+  .m-roll-row[data-settled] .m-roll-digit::before { transform: translateY(calc(var(--d) * -1em)); }
+  .m-roll-char::before { content: attr(data-char); white-space: pre; }
+}
