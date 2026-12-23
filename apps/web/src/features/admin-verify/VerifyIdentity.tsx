@@ -46,10 +46,10 @@ export function VerifyIdentity({ me }: { readonly me: Pick<AdminMe, "enrolled" |
     enter();
   });
   const showKey = () => run("code", async () => setSetup(await apiCall<TotpSetup>("POST", "/v1/admin/mfa/totp")));
-  if (problem === "stepUp") return <div className="flex flex-col gap-4"><p role="alert" className="text-[15px] text-danger">{t("admin.verify.again")}</p><SignInAgain /></div>;
+  if (problem === "stepUp") return <div className="flex flex-col gap-4"><p role="alert" className="m-fault">{t("admin.verify.again")}</p><SignInAgain /></div>;
   return (
     <div className="flex flex-col gap-4">
-      {problem ? <p role="alert" className="text-[15px] text-danger">{t(problem === "last" ? "passkeys.problem.failed" : `passkeys.problem.${problem}`)}</p> : null}
+      {problem ? <p role="alert" className="m-fault">{t(problem === "last" ? "passkeys.problem.failed" : `passkeys.problem.${problem}`)}</p> : null}
       <Button variant="primary" size="lg" icon={PasskeyIcon} busy={busy === "passkey"} disabled={busy !== null} onClick={makePasskey}>{t("passkeys.create")}</Button>
       <Button size="lg" busy={busy === "code"} disabled={busy !== null} onClick={showKey}>{t("admin.verify.start")}</Button>
     </div>
