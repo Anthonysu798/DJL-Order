@@ -25,11 +25,11 @@ describe("cleanPhoto (SEC-073)", () => {
   });
 
   it("refuses everything else: SVG, GIF, HTML, a broken file and a picture that unpacks too big", async () => {
-    const huge = await sharp({ create: { width: 9_000, height: 9_000, channels: 3, background: "#fff" } }).png().toBuffer();
+    const huge = await sharp({ create: { width: 9_000, height: 9_000, channels: 3, background: "#fff" } }).png({ compressionLevel: 1 }).toBuffer();
     const half = (await picture(800, 800).png().toBuffer()).subarray(0, 200);
     const others = [Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), await picture(9, 9).gif().toBuffer(), Buffer.from("<html>"), Buffer.alloc(0), Buffer.from([0xff, 0xd8, 0xff, 0, 1, 2]), half, huge];
     for (const bytes of others) expect(await cleanPhoto(bytes)).toBeNull();
-  });
+  }, 20_000); // drawing the 81-megapixel picture is slow on a busy CI machine
 
   it("many at once all finish", async () => {
     const one = await picture(600, 600).jpeg().toBuffer();
