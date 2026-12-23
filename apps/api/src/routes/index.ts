@@ -15,6 +15,7 @@ export { devMockPaymentRoutes, paymentWebhookRoutes } from "./paymentWebhooks.ts
 export { merchantPaymentRoutes } from "./merchantPayments.ts";
 export { merchantDeviceRoutes } from "./merchantDevices.ts";
 export { merchantFigureRoutes } from "./merchantFigures.ts";
+export { merchantDisputeRoutes } from "./merchantDisputes.ts";
 export { merchantOrderRoutes } from "./merchantOrders.ts";
 export { orderPushRoutes } from "./orderPush.ts";
 export { orderTrackingRoutes, TRACKING_HEADER } from "./orderTracking.ts";

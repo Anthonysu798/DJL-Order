@@ -37,6 +37,7 @@ export * from "./refunds/index.ts";
 export * from "./invariants/index.ts";
 export * from "./finance/index.ts";
 export * from "./figures/index.ts";
+export * from "./disputes/index.ts";
 export * from "./limits/index.ts";
 export * from "./delivery/index.ts";
 export * from "./drivers/index.ts";
