@@ -7,6 +7,7 @@ import { withActor } from "@maple/db";
 import { customerDbContext, type CommerceDeps, type CustomerActor } from "../cart/index.ts";
 import { similarOpenStores } from "../search/index.ts";
 import { hasNoCourier, itemsOf, itemsSummary, orderByCart, orderById, ordersOfUser, paidCardOf, type CustomerOrderRow } from "./customerOrderRows.ts";
+import { unpaidCheckout } from "./unpaidCheckout.ts";
 
 /** One word made of letters. Restaurants and courier companies write this field, so isPersonName reads it too (AGENTS §5). */
 const ONE_WORD = /^[\p{L}\p{M}][\p{L}\p{M}'’-]{0,29}\.?$/u;
@@ -80,7 +81,10 @@ async function statusIn(tx: Tx, deps: CommerceDeps, actor: CustomerActor, lookup
 }
 
 export async function getOrderStatus(deps: CommerceDeps, actor: CustomerActor, lookup: OrderLookup): Promise<OrderStatusOutput> {
-  return withActor(deps.pool, customerDbContext(actor), async (tx) => (await statusIn(tx, deps, actor, lookup)).status);
+  return withActor(deps.pool, customerDbContext(actor), async (tx) => {
+    const unpaid = "cartId" in lookup && !(await orderByCart(tx, lookup.cartId)) ? await unpaidCheckout(tx, lookup.cartId, deps.clock.now(), deps.webOrigin) : null; // EC-240
+    return unpaid ?? (await statusIn(tx, deps, actor, lookup)).status;
+  });
 }
 
 /** The website's version also names the card once it is charged. Assistants don't get it (10 §6.1: only when the user asks). */

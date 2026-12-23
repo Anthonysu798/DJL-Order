@@ -11,11 +11,12 @@ export const agent = {
     totalUpTo: "最高合計",
     provisional: "外送費約 {low}–{high}。顧客在結帳頁面填寫街道地址，付款前會看到確切總價。",
   },
-  pickup: { available: "可到{city}的{store}自取，約 {minutes} 分鐘後備妥。", closed: "{store}目前不接受自取訂單。" },
+  pickup: { available: "可到 {city} 的 {store} 自取，約 {minutes} 分鐘後做好（{time} 左右）。", closed: "{store}目前不接受自取訂單。" },
   delivery: {
     label: "外送員配送",
-    exact: "外送員送到已儲存的地址：{fee}，取餐後約 {min}–{max} 分鐘送達。",
-    estimate: "外送費約 {low}–{high}，視地址而定；確切費用會在結帳頁面顯示。",
+    ownDriver: "{store}自行外送",
+    option: "{label}：{fee}，約 {min}–{max} 分鐘送達。",
+    feeLater: "付款頁會依地址顯示準確的外送費。",
     unavailable: {
       OUT_OF_ZONE: "該地址不在這家餐廳的外送範圍內。", NO_COURIERS: "目前沒有可用的外送員。",
       STORE_PICKUP_ONLY: "這家餐廳只提供自取。", NEEDS_ADDRESS: "外送需要郵遞區號或已儲存的地址。",

@@ -58,6 +58,22 @@ function toResult(r: CandidateRow, o: StoreOffer, at: Date, items: SearchResult[
   };
 }
 
+const NEARBY_MAX = 3;
+const NEARBY_LOOKED_AT = 20;
+
+type Tx = Parameters<typeof findCandidates>[0];
+
+/** Nothing matched the words: the nearest places that can take an order now, nearest first. */
+async function nearbyOpen(tx: Tx, near: readonly CandidateRow[], f: SearchStoresRequest["fulfillment"], at: Date): Promise<SearchResult[]> {
+  const found: SearchResult[] = [];
+  for (const r of near.filter((n) => n.can_order).slice(0, NEARBY_LOOKED_AT)) {
+    const offer = storeOffer(r, await loadSchedule(tx, r.id, r.timezone), at);
+    if (wants(f, offer)) found.push(toResult(r, offer, at, undefined));
+    if (found.length === NEARBY_MAX) break;
+  }
+  return found;
+}
+
 export async function searchStores(deps: SearchDeps, req: SearchStoresRequest, opts: SearchOptions = {}): Promise<SearchStoresResponse> {
   const at = req.open_at ? new Date(req.open_at) : deps.clock.now();
   const offset = req.cursor ? decodeCursor(req.cursor, RANKING_VERSION) : 0;
@@ -82,6 +98,10 @@ export async function searchStores(deps: SearchDeps, req: SearchStoresRequest, o
       textMatch: r.text_rank === null ? null : 0.5 + 0.5 * Math.min(1, r.text_rank / 0.1),
       readyInMinutes: readyIn(req.fulfillment, offers.get(r.id) as StoreOffer),
     })));
+    if (req.sort === "NEAREST") {
+      const km = new Map(shown.map((r) => [r.id, r.distance_km]));
+      ranked.sort((a, b) => (km.get(a.storeId) ?? 0) - (km.get(b.storeId) ?? 0) || (a.storeId < b.storeId ? -1 : 1));
+    }
     const page = ranked.slice(offset, offset + req.page_size);
     const byId = new Map(ok.map((r) => [r.id, r]));
     const items = req.query ? await findMatchedItems(tx, page.map((p) => p.storeId), req.query) : [];
@@ -93,11 +113,12 @@ export async function searchStores(deps: SearchDeps, req: SearchStoresRequest, o
     const empty_reason = ranked.length > 0 ? undefined
       : nearby.length === 0 ? "NO_LIVE_STORES_NEARBY" as const
       : matched.length === 0 ? "NO_MATCH" as const : "ALL_CLOSED" as const;
+    const nearby_open = empty_reason === "NO_MATCH" ? await nearbyOpen(tx, nearby, req.fulfillment, at) : [];
     const more = offset + req.page_size < ranked.length;
     return {
       location_resolved, results, ranking_version: RANKING_VERSION,
       ...(more ? { next_cursor: encodeCursor(offset + req.page_size, RANKING_VERSION) } : {}),
-      ...(empty_reason ? { empty_reason } : {}),
+      ...(empty_reason ? { empty_reason } : {}), ...(nearby_open.length > 0 ? { nearby_open } : {}),
     };
   });
 }

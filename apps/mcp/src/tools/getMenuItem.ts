@@ -44,7 +44,8 @@ export const getMenuItem = defineTool({
     const groups = groupsOf(menu, item.group_keys);
     const data = {
       item_key: item.stable_key, name: item.name, ...translated(item, userLocale(ctx)), description: item.description, price_cents: item.price_cents, available: item.available,
-      max_quantity: item.max_qty_per_order, allergens: item.allergens, dietary_tags: item.dietary_tags, option_groups: groups,
+      max_quantity: item.max_qty_per_order, allergens: item.allergens, dietary_tags: item.dietary_tags,
+      ...(item.spice_level === null ? {} : { spice_level: item.spice_level }), ...(item.popular_rank ? { popular: true as const } : {}), option_groups: groups,
       allergen_note: getTranslator(userLocale(ctx))("agent.widget.allergenNote"),
     };
     const required = groups.filter((g) => g.min > 0 && !g.only_when_opened).map((g) => g.name);

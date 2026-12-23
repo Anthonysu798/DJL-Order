@@ -16,7 +16,7 @@ export interface ReadPublicMenuInput {
 
 interface CatalogRow {
   id: string; slug: string; name: string; city: string; province: string; timezone: string; status: "LIVE" | "PAUSED";
-  accepts_pickup: boolean; accepts_delivery: boolean; prep_time_minutes: number; busy: number; active_menu_version_id: string | null; review_only: boolean;
+  accepts_pickup: boolean; accepts_delivery: boolean; prep_time_minutes: number; busy: number; active_menu_version_id: string | null; review_only: boolean; address: string | null;
 }
 
 async function schedule(tx: ClientBase, storeId: string, timeZone: string): Promise<StoreSchedule> {
@@ -52,7 +52,8 @@ function opensAt(s: CatalogRow, schedule: StoreSchedule, now: Date): string | nu
 async function read(tx: ClientBase, input: ReadPublicMenuInput): Promise<PublicMenuResponse> {
   const { rows } = await tx.query<CatalogRow>(
     `SELECT id, slug, name, city, province, timezone, status, accepts_pickup, accepts_delivery, prep_time_minutes, active_menu_version_id, review_only,
-       (SELECT CASE WHEN s.busy_until IS NULL OR s.busy_until > $2 THEN s.busy_extra_minutes ELSE 0 END FROM stores s WHERE s.id = public_catalog.id) AS busy
+       (SELECT CASE WHEN s.busy_until IS NULL OR s.busy_until > $2 THEN s.busy_extra_minutes ELSE 0 END FROM stores s WHERE s.id = public_catalog.id) AS busy,
+       (SELECT concat_ws(', ', s.address_line1, s.city, s.province || ' ' || s.postal_code) FROM stores s WHERE s.id = public_catalog.id AND s.address_line1 IS NOT NULL) AS address
      FROM public_catalog WHERE slug = $1`, [input.slug, input.now]);
   const s = rows[0];
   // Same answer for "no such store", "not live", "review only" and "no menu yet": no existence oracle.
@@ -60,6 +61,7 @@ async function read(tx: ClientBase, input: ReadPublicMenuInput): Promise<PublicM
   const overlay = await tx.query<{ kind: "ITEM" | "OPTION"; stable_key: string }>(
     "SELECT kind, stable_key FROM item_availability WHERE store_id = $1 AND (unavailable_until IS NULL OR unavailable_until > $2)",
     [s.id, input.now]);
+  const popular = await tx.query<{ stable_key: string }>("SELECT stable_key FROM popular_dishes($1, $2)", [s.id, input.now]);
   const hours = await schedule(tx, s.id, s.timezone);
   const openBy = (service: "PICKUP" | "DELIVERY", accepts: boolean) => accepts && isOpenAt(hours, input.now, service);
   const openNow = s.status === "LIVE" && (openBy("PICKUP", s.accepts_pickup) || openBy("DELIVERY", s.accepts_delivery));
@@ -68,6 +70,7 @@ async function read(tx: ClientBase, input: ReadPublicMenuInput): Promise<PublicM
       slug: s.slug, name: s.name, city: s.city, province: s.province, timezone: s.timezone, status: s.status,
       open_now: openNow, ordering: orderingNow(s, hours, input.now, openNow), opens_at: openNow ? null : opensAt(s, hours, input.now),
       accepts_pickup: s.accepts_pickup, accepts_delivery: s.accepts_delivery, prep_time_minutes: s.prep_time_minutes,
+      ...(s.address ? { address: s.address.slice(0, 200) } : {}),
     },
     versionId: s.active_menu_version_id,
     content: await readMenuContent(tx, s.active_menu_version_id),
@@ -75,7 +78,7 @@ async function read(tx: ClientBase, input: ReadPublicMenuInput): Promise<PublicM
       items: new Set(overlay.rows.filter((r) => r.kind === "ITEM").map((r) => r.stable_key)),
       options: new Set(overlay.rows.filter((r) => r.kind === "OPTION").map((r) => r.stable_key)),
     },
-    now: input.now,
+    now: input.now, popular: popular.rows.map((r) => r.stable_key),
   });
   const nothing = menu.store.ordering === "OPEN" && menu.categories.length > 0 && !menu.categories.some((c) => c.items.some((i) => i.available));
   return nothing ? { ...menu, store: { ...menu.store, ordering: "NOTHING_AVAILABLE" } } : menu; // EC-010

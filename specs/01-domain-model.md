@@ -897,6 +897,8 @@ RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (
 | 0046 | `stores.located_at` | When Google last gave the position; looked up again before 30 days |
 | 0047 | `push_subscriptions`: unique per (order, endpoint), length limit, policy `order_customer` | Order updates in the browser: only the order's customer, never the restaurant |
 | 0048 | `erase_person` also deletes the browser sign-ups of the person's orders | PRIV-005 |
+| 0049 | `schema_has_migration(version)` | Readiness check (`13` §4) |
+| 0050 | `store_search_doc_refresh` reads the whole menu and its category names; `popular_dishes(store, now)`; index `order_items(order_id)` | EC-238, EC-239. The function returns dish keys, never a count |
 
 The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
 

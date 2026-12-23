@@ -4,6 +4,7 @@ import { QuoteOrderInput, QuoteOrderOutput } from "@maple/contracts";
 import { createQuote, getCart as coreGetCart } from "@maple/core";
 import { LIMITS } from "../limits/index.ts";
 import { cartCustomer } from "./actors.ts";
+import { getTranslator } from "@maple/i18n/server";
 import { mcpCart } from "./cartView.ts";
 import { defineTool } from "./defineTool.ts";
 import { enforce } from "./limits.ts";
@@ -35,11 +36,13 @@ export const quoteOrder = defineTool({
         ...(input.delivery_option_id ? { delivery_option_id: input.delivery_option_id } : {}),
       },
     });
-    const cart = mcpCart(await coreGetCart(deps, actor, input.cart_id));
+    const view = await coreGetCart(deps, actor, input.cart_id);
+    const cart = mcpCart(view);
     const locale = userLocale(ctx, input.locale);
-    const data = quoteOutput(q, locale);
+    const data = quoteOutput(q, locale, view.store.timezone);
+    const ready = data.ready_at_local ? ` ${getTranslator(locale)("agent.quote.ready", { time: data.ready_at_local })}.` : "";
     return {
-      ok: true, data, text: `${quoteSummary(q, locale, deps.clock.now())}\n${data.display_text}`,
+      ok: true, data, text: `${quoteSummary(q, locale, deps.clock.now())}${ready}\n${data.display_text}`,
       meta: { "maple/cart": cart, ...(input.cart_token ? { "maple/cart_token": input.cart_token } : {}) },
     };
   },

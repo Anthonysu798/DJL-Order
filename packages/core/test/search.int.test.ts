@@ -76,7 +76,7 @@ describe("searchStores", () => {
        SELECT gen_random_uuid(), s.id, 'Test Driver', '\\x01', '\\x01', 'ACTIVE', (SELECT id FROM users LIMIT 1), now() FROM stores s WHERE s.slug = 'pho-linh-spadina'`);
     const r = await searchStores(deps, { ...base, fulfillment: "DELIVERY" });
     const pho = r.results.find((x) => x.slug === "pho-linh-spadina");
-    expect(pho?.delivery).toEqual({ available: true, eta_min_range: [30, 40], fee_estimate_cents_range: [499, 499] });
+    expect(pho?.delivery).toEqual({ available: true, eta_min_range: [50, 60], fee_estimate_cents_range: [499, 499] });
     expect(r.results.every((x) => x.delivery.available)).toBe(true);
   });
 

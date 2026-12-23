@@ -105,6 +105,7 @@ input  = { query?: string(≤80)                        // "boba", "pho", "halal
          , dietary?: Array<'VEGAN'|'VEGETARIAN'|'HALAL'|'KOSHER'|'GLUTEN_FREE_INGREDIENTS'|'NUT_FREE_KITCHEN_CLAIM'>(≤5)
          , max_price_level?: 1|2|3|4
          , open_at?: ISO-8601 datetime                // default now
+         , sort?: 'BEST_MATCH'|'NEAREST' = 'BEST_MATCH'   // "the closest place"
          , cursor?: string, page_size?: int 1..10 = 5 }
 output = { location_resolved: { label: string, postal_prefix: string, approximate: boolean }
          , results: Array<{ store_id, name, cuisines: string[], distance_km: number
@@ -115,14 +116,16 @@ output = { location_resolved: { label: string, postal_prefix: string, approximat
                           , matched_items?: Array<{ item_id, name, price_cents }>   // ≤3 when query matched dishes
                           , badges: Array<'IN_STORE_PRICES'|'NEW'|'POPULAR'> }>
          , next_cursor?: string
-         , empty_reason?: 'NO_LIVE_STORES_NEARBY'|'ALL_CLOSED'|'NO_MATCH' , suggestions?: string[] }
+         , empty_reason?: 'NO_LIVE_STORES_NEARBY'|'ALL_CLOSED'|'NO_MATCH'
+         , nearby_open?: result[] /* ≤3, NO_MATCH only: the nearest places that can take an order now; the assistant says they are not a match */ }
 ```
 Ranking (v1, deterministic, logged with `ranking_version`): `0.45·text_match + 0.25·proximity + 0.20·fulfillment_fit (ETA/availability) + 0.10·quality (rating with Bayesian prior)`; **no paid placement**. Hard filters before ranking: store LIVE, not paused, open at `open_at` (+ prep time fits before close), within delivery zone if `DELIVERY`, dietary tags declared. Geocoding: postal code → FSA/LDU centroid; free text → Google Geocoding biased to Canada; return `approximate: true` if not rooftop.
 
 ### 5.2 `get_restaurant_menu`
 *Use this after the user picks a restaurant, to see what can be ordered. Prices are the restaurant's in-store prices. Items marked `has_required_options` need `get_menu_item` before adding to cart.*
 ```ts
-input  = { store_id: uuid, query?: string(≤60), category_id?: uuid, cursor?: string, page_size?: int 1..60 = 40 }
+input  = { store_id: uuid, query?: string(≤60), category_id?: uuid, cursor?: string, page_size?: int 1..60 = 40
+         , sort?: 'MENU'|'PRICE_LOW'|'PRICE_HIGH'|'POPULAR' = 'MENU' }  // anything but MENU: `ranked` instead of the lists
 output = { store: { store_id, name, open_now, accepts: ('PICKUP'|'DELIVERY')[], prep_min, notes?: string }
          , menu_version: string                       // opaque; carts pin it
          , categories: Array<{ category_id, name, item_count }>
@@ -130,6 +133,7 @@ output = { store: { store_id, name, open_now, accepts: ('PICKUP'|'DELIVERY')[], 
                         , available: boolean, unavailable_reason?: 'SOLD_OUT'|'NOT_SERVED_NOW'
                         , has_required_options: boolean, dietary_tags: string[]
                         , allergens: string[] | 'UNKNOWN', popular?: boolean }>
+         , ranked?: item[] /* ≤10 orderable dishes from the whole menu, with category, spice_level and dietary_tags; popular = in ≥5 accepted orders in 30 days */
          , next_cursor?: string
          , disclaimer: "Allergen info is provided by the restaurant and may be incomplete. Cross-contact is possible." }
 ```
@@ -186,10 +190,10 @@ Validation (server, never the model): option belongs to item's groups; `min ≤ 
 input  = { cart_id: uuid, cart_token?: string
          , address_id?: uuid                      // linked users: exact quote
          , postal_code?: string }                 // anyone: estimate only (FSA or full code)
-output = { pickup: { available: boolean, ready_at_estimate?: datetime, store_address_short: string }
+output = { pickup: { available: boolean, ready_at_estimate?: datetime, ready_at_local?: string /* store clock */, store_area: string, store_address?: string }
          , delivery: { available: boolean, precision: 'EXACT'|'ESTIMATE'
                      , reason_if_unavailable?: 'OUT_OF_ZONE'|'NO_COURIERS'|'STORE_PICKUP_ONLY'|'NEEDS_ADDRESS'
-                     , options?: Array<{ delivery_option_id?: uuid /* EXACT only */, label: string, customer_fee_cents?: int, customer_fee_range_cents?: [int,int], eta_min_range: [n,n], expires_at?: datetime }>
+                     , options?: Array<{ delivery_option_id?: uuid /* EXACT only */, label: string, delivered_by: 'RESTAURANT'|'COURIER', customer_fee_cents?: int, customer_fee_range_cents?: [int,int], eta_min_range: [n,n], expires_at?: datetime }>
                      , add_address_url?: string } }  // deep link to /account/addresses/new?return=chat
 ```
 EXACT: server loads the saved address, calls delivery adapters in parallel (2.5 s timeout each) and returns options with ids. ESTIMATE: server uses the postal-code centroid and returns a fee range and ETA range, no option id.
@@ -246,7 +250,7 @@ output = { order_id, short_code, stage: 'WAITING_FOR_RESTAURANT', charged: 'AUTH
 input  = { order_id?: uuid, checkout_id?: uuid, cart_token?: string }   // guests: checkout_id + cart_token
 output = { order_id?, short_code?, store_name
          , stage: 'AWAITING_PAYMENT'|'WAITING_FOR_RESTAURANT'|'PREPARING'|'READY_FOR_PICKUP'|'COURIER_ON_THE_WAY_TO_RESTAURANT'|'OUT_FOR_DELIVERY'|'DELIVERED'|'COMPLETED'|'CANCELED'|'REFUNDED'|'PAYMENT_ISSUE'
-         , stage_text: string, eta?: datetime | [datetime, datetime], pickup_code?: string /* only to the owner */, pickup_address?: string /* the restaurant's */, no_courier?: boolean /* customer chooses on the order page, 05 §6.1 */
+         , stage_text: string, eta?: datetime | [datetime, datetime], eta_local?: string /* store clock */, link_expired?: true /* AWAITING_PAYMENT only: get a new quote and link */, pickup_code?: string /* only to the owner */, pickup_address?: string /* the restaurant's */, no_courier?: boolean /* customer chooses on the order page, 05 §6.1 */
          , charged: 'NOT_CHARGED'|'AUTHORIZED_HOLD'|'CHARGED'|'PARTIALLY_REFUNDED'|'REFUNDED'
          , tracking_url?: string, courier?: { first_name, vehicle } , can_cancel: boolean, support_url: string }
 ```
@@ -308,9 +312,10 @@ Widget rules: skeleton states < 100 ms; no layout shift; 44 px touch targets; re
 6. Allergies: relay the restaurant's allergen info, state it may be incomplete, and suggest contacting the restaurant for severe allergies. Never call a dish "safe".
 7. Tips are optional and go 100% to the courier; never pressure.
 8. Budget: if a quote exceeds the user's stated budget, say so and propose changes before checkout.
-9. Mirror the user's language (English, French, Simplified Chinese supported; others → English with item names as listed).
+9. Mirror the user's language (English, French, Simplified and Traditional Chinese supported; others → English with item names as listed).
 10. Do not place orders for alcohol, cannabis or tobacco (not offered). Do not order for minors' age-restricted items.
 11. Group orders: collect each person's items and use `for_person` labels; one restaurant per cart.
+12. Recommending: rest on the menu (`sort`, spice level, diet tags) and on real orders. Never invent a rating, how it tastes or what it does for someone's health. Offer one or two and let the user choose.
 
 ## 10. Abuse, safety, prompt-injection defenses
 

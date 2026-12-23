@@ -97,7 +97,7 @@ export async function hasNoCourier(tx: ClientBase, orderId: string): Promise<boo
 }
 
 /** "2 × Brown Sugar Boba, Taro Milk Tea" — capped so it fits a one-line summary. */
-export function itemsSummary(items: readonly OrderItemRow[], max = 300): string {
+export function itemsSummary(items: readonly Pick<OrderItemRow, "name" | "quantity">[], max = 300): string {
   const text = items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${i.name}` : i.name)).join(", ");
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }

@@ -10,11 +10,12 @@ export const agent = {
     totalUpTo: "最高合计",
     provisional: "配送费约 {low}–{high}。顾客在结账页面填写街道地址，付款前会看到确切总价。",
   },
-  pickup: { available: "可到{city}的{store}自取，约 {minutes} 分钟后备好。", closed: "{store}目前不接受自取订单。" },
+  pickup: { available: "可到 {city} 的 {store} 自取，约 {minutes} 分钟后做好（{time} 左右）。", closed: "{store}目前不接受自取订单。" },
   delivery: {
     label: "骑手配送",
-    exact: "骑手配送到已保存地址：{fee}，取餐后约 {min}–{max} 分钟送达。",
-    estimate: "骑手配送费约 {low}–{high}，视地址而定；确切费用在结账页面显示。",
+    ownDriver: "{store}自己配送",
+    option: "{label}：{fee}，约 {min}–{max} 分钟送到。",
+    feeLater: "付款页会按地址显示准确的配送费。",
     unavailable: {
       OUT_OF_ZONE: "该地址不在这家餐厅的配送范围内。", NO_COURIERS: "目前没有可用的骑手。",
       STORE_PICKUP_ONLY: "这家餐厅只提供自取。", NEEDS_ADDRESS: "配送需要邮编或已保存的地址。",

@@ -339,3 +339,6 @@ Product-level decisions D1–D12 live in `PRD.md` §9; log build-time decisions 
 | 2026-12-23 | Ops | Check after a release | `pnpm smoke`: health, version, security headers, sign-in documents, the 15 tools, a search and a menu. Reads only | Safe on production; the scripted paid order needs the staging restaurant | Yes |
 | 2026-12-23 | Dependencies | `@modelcontextprotocol/client` 2.5.0, development only | Added to `@maple/testing` for `pnpm smoke` | The official client is what the hosts use | Yes |
 | 2026-12-23 | Ops | Automatic deploys (`13` §5.2, §5.3) | Not built. The steps are in `docs/runbooks/deploy.md` | A workflow in `.github/` needs a person's approval, and there is no Fly or Vercel account yet | Yes |
+| 2026-12-23 | MCP | What may "popular" mean? | A dish in at least 5 accepted orders at that restaurant in the last 30 days; at most 5 dishes, no counts | Counts would tell competitors how a restaurant is doing, and with fewer orders the word is an invention | Yes |
+| 2026-12-23 | MCP | Nothing matches the search | `nearby_open` (≤3 cards) instead of `suggestions: string[]` | The assistant can go straight to a menu, and must say it is not a match | Yes |
+| 2026-12-23 | Search | Delivery minutes in search | Kitchen time plus the road, as `get_fulfillment_options` gives | Search promised 30–40 min where the order page said 50–60 | Yes |

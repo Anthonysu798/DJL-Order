@@ -55,7 +55,7 @@ export const CartLineView = z.strictObject({
 
 export const CartView = z.strictObject({
   cart_id: Uuid,
-  store: z.strictObject({ slug: z.string(), name: z.string() }),
+  store: z.strictObject({ slug: z.string(), name: z.string(), /** IANA zone, for times shown to people. */ timezone: z.string().max(64).optional() }),
   status: CartStatusWire,
   revision: z.number().int().min(0),
   fulfillment: FulfillmentWire.nullable(),

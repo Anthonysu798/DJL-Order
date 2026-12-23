@@ -36,9 +36,10 @@ export function storeOffer(row: CandidateRow, schedule: StoreSchedule, at: Date)
   let etaRange: [number, number] | undefined;
   let feeRange: [number, number] | undefined;
   if (deliveryOk) {
+    // The minutes get_fulfillment_options gives for the same order (estimate.ts): the road comes after the kitchen.
     // Merchant drivers quote their own ETA and fee; platform courier fees come from the delivery quote (M6).
-    const eta = row.zone_mode === "MERCHANT_DRIVERS" && row.zone_eta_minutes ? Math.max(row.zone_eta_minutes, ready) : ready + 15;
-    etaRange = [eta, eta + (row.zone_mode === "MERCHANT_DRIVERS" ? 10 : 15)];
+    const own = row.zone_mode === "MERCHANT_DRIVERS" && row.zone_eta_minutes !== null ? ready + row.zone_eta_minutes : null;
+    etaRange = own === null ? [ready + 20, ready + 45] : [own, own + 10];
     if (row.zone_mode === "MERCHANT_DRIVERS" && row.zone_fee_cents !== null) feeRange = [Number(row.zone_fee_cents), Number(row.zone_fee_cents)];
   }
   return {

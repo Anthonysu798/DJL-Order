@@ -11,11 +11,12 @@ export const agent = {
     totalUpTo: "Total up to",
     provisional: "Delivery is about {low}–{high}. The customer adds the street address on the checkout page and sees the exact total before paying.",
   },
-  pickup: { available: "Pickup is available from {store} in {city}, ready in about {minutes} min.", closed: "{store} is not taking pickup orders right now." },
+  pickup: { available: "Pickup is available from {store} in {city}, ready in about {minutes} min (around {time}).", closed: "{store} is not taking pickup orders right now." },
   delivery: {
     label: "Courier delivery",
-    exact: "Courier delivery to the saved address: {fee}, arriving in about {min}–{max} min after pickup.",
-    estimate: "Courier delivery is about {low}–{high} depending on the address; the exact fee is shown on the checkout page.",
+    ownDriver: "Delivery by {store}",
+    option: "{label}: {fee}, arriving in about {min}–{max} min.",
+    feeLater: "The checkout page shows the exact fee for the address.",
     unavailable: {
       OUT_OF_ZONE: "That address is outside this restaurant's delivery area.", NO_COURIERS: "No couriers are available right now.",
       STORE_PICKUP_ONLY: "This restaurant offers pickup only.", NEEDS_ADDRESS: "Delivery needs a postal code or a saved address.",

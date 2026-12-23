@@ -33,7 +33,7 @@ export function cartView(cart: CartRecord, store: StoreFacts, menu: CartMenu, wa
   });
   return {
     cart_id: cart.id,
-    store: { slug: store.slug, name: store.name },
+    store: { slug: store.slug, name: store.name, timezone: store.timezone },
     status: cart.status,
     revision: cart.revision,
     fulfillment: cart.draft.fulfillment,

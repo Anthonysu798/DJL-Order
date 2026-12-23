@@ -39,6 +39,8 @@ export const PublicItem = z.strictObject({
   dietary_tags: z.array(DietaryTagWire).max(7),
   allergens: PublicAllergens,
   spice_level: z.number().int().min(0).max(3).nullable(),
+  /** 1 = in the most orders here lately. Absent for a dish without enough orders to say (EC-239). */
+  popular_rank: z.number().int().min(1).max(5).optional(),
   max_qty_per_order: z.number().int().min(1).max(99),
 });
 
@@ -64,6 +66,8 @@ export const PublicStoreBasics = z.strictObject({
   /** When a closed store opens next; null when open or unknown. */
   opens_at: IsoInstant.nullable(),
   accepts_pickup: z.boolean(), accepts_delivery: z.boolean(), prep_time_minutes: z.number().int().min(0).max(240),
+  /** The restaurant's own public address, where a pickup order is collected. */
+  address: z.string().max(200).optional(),
 });
 
 export const PublicMenuResponse = z.strictObject({

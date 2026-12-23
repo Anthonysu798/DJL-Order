@@ -21,6 +21,7 @@ export async function deliveryWays(tx: PoolClient, facts: DeliveryFacts, provide
 
 /** Food after discount, priced by the domain (never summed here): the base for the free-delivery threshold and order value. */
 export async function cartFoodCents(tx: PoolClient, cart: CartRecord, store: StoreFacts, now: Date): Promise<bigint> {
+  if (cart.draft.lines.length === 0) return 0n; // "do they deliver to me?" is asked before choosing a dish; a quote still needs one
   const { menu } = await loadCartMenu(tx, store, now);
   return mappingDomainErrors(async () => {
     const priced = priceCart({

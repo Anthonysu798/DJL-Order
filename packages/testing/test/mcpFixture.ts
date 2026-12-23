@@ -111,6 +111,13 @@ export async function pay(world: World, actor: CustomerActor, checkoutUrl: strin
   await drain(world);
 }
 
+/** Somebody confirmed to drive for this store: without one, its own delivery is not offered (05 §5). */
+export async function addDriver(world: World, slug: string): Promise<void> {
+  await world.db.owner.query(
+    `INSERT INTO store_drivers (id, store_id, display_name, phone_e164_enc, phone_hash, status, invited_by, verified_at)
+     SELECT gen_random_uuid(), s.id, 'Test Driver', '\\x01', '\\x01', 'ACTIVE', (SELECT id FROM users LIMIT 1), now() FROM stores s WHERE s.slug = $1`, [slug]);
+}
+
 export async function drain(world: World): Promise<void> {
   const handlers = {
     "webhook.process": (row: Parameters<typeof processPaymentEvent>[1]) => processPaymentEvent(world.sys, row),

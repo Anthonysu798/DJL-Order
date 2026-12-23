@@ -195,3 +195,7 @@
 | EC-235 | Someone registers an address that is not a browser's push service (internal host, other port, look-alike name) | Refused when saved and again before a send; the worker never calls it. |
 | EC-236 | A stranger, or the restaurant, tries to follow an order or see who does | 404 for the stranger; the restaurant's session sees no rows. |
 | EC-237 | The switch goes off while people follow an order | Nothing is offered, saved or sent; stopping still works. |
+| EC-238 | The food asked for is far down a long menu, is asked for in Chinese ("想吃热汤面"), or isn't there at all ("Chinese") | Search reads the whole menu and reads Chinese as part of a sentence. Nothing found: says so and lists the nearest open places, not as a match. |
+| EC-239 | "The cheapest", "the most expensive", "the most popular" on a menu too long to list | Sorted over the whole menu, only what can be ordered now, with its section. Popular needs five accepted orders in 30 days; with fewer the assistant says it can't tell. |
+| EC-240 | "Did my order go through?" asked before paying, or after the payment link ran out | `AWAITING_PAYMENT`, not charged, and whether the link ran out; never "order not found". |
+| EC-241 | "Do they deliver to me, and how much?" asked before choosing a dish | The delivery range is given for an empty cart; only a quote needs a dish. |

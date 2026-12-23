@@ -10,11 +10,12 @@ export const agent = {
     totalUpTo: "Total maximal",
     provisional: "La livraison coûte environ {low}–{high}. La personne ajoute l'adresse sur la page de paiement et voit le total exact avant de payer.",
   },
-  pickup: { available: "Le ramassage est offert chez {store} à {city}, prêt dans environ {minutes} min.", closed: "{store} ne prend pas de commandes à emporter en ce moment." },
+  pickup: { available: "Ramassage possible chez {store} à {city}, prêt dans environ {minutes} min (vers {time}).", closed: "{store} ne prend pas de commandes à emporter en ce moment." },
   delivery: {
     label: "Livraison par coursier",
-    exact: "Livraison par coursier à l'adresse enregistrée : {fee}, environ {min}–{max} min après la cueillette.",
-    estimate: "La livraison par coursier coûte environ {low}–{high} selon l'adresse; le montant exact s'affiche sur la page de paiement.",
+    ownDriver: "Livraison par {store}",
+    option: "{label} : {fee}, arrivée dans environ {min} à {max} min.",
+    feeLater: "La page de paiement affiche les frais exacts pour l’adresse.",
     unavailable: {
       OUT_OF_ZONE: "Cette adresse est hors de la zone de livraison du restaurant.", NO_COURIERS: "Aucun coursier n'est disponible pour le moment.",
       STORE_PICKUP_ONLY: "Ce restaurant offre seulement la cueillette.", NEEDS_ADDRESS: "La livraison demande un code postal ou une adresse enregistrée.",

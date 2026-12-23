@@ -16,6 +16,7 @@ import { quoteExactOptions } from "./exactOptions.ts";
 type DeliveryView = FulfillmentOptionsOutput["delivery"];
 /** 05 §3.3: a courier is not branded with the provider before dispatch; the restaurant's own drivers carry its name. */
 const label = (way: DeliveryWay, store: string) => (way === "MERCHANT_DRIVERS" ? `Delivery by ${store}`.slice(0, 80) : "Courier delivery");
+const by = (way: DeliveryWay) => (way === "MERCHANT_DRIVERS" ? "RESTAURANT" as const : "COURIER" as const);
 
 export interface DeliveryOptionsInput {
   readonly cartId: string;
@@ -63,7 +64,7 @@ export async function getDeliveryOptions(deps: CommerceDeps, actor: CustomerActo
       return {
         available: true, precision: "EXACT",
         options: r.options.map((o) => ({
-          delivery_option_id: o.row.id, label: label(o.way, store.name), customer_fee_cents: cents(o.customerFeeCents),
+          delivery_option_id: o.row.id, label: label(o.way, store.name), delivered_by: by(o.way), customer_fee_cents: cents(o.customerFeeCents),
           eta_min_range: [...o.etaMinRange] as [number, number], expires_at: o.row.expiresAt.toISOString(),
         })),
       };
@@ -79,7 +80,7 @@ export async function getDeliveryOptions(deps: CommerceDeps, actor: CustomerActo
     const est = await estimateDelivery(tx, facts, ways, await cartFoodCents(tx, cart, store, now), store.prepMinutes + store.busyExtraMinutes, point);
     if (!est.ok) return { available: false, precision: "ESTIMATE", reason_if_unavailable: est.reason };
     const options = est.estimates.map((e) => ({
-      label: label(e.way, store.name), customer_fee_range_cents: [cents(e.customerRange[0]), cents(e.customerRange[1])] as [number, number],
+      label: label(e.way, store.name), delivered_by: by(e.way), customer_fee_range_cents: [cents(e.customerRange[0]), cents(e.customerRange[1])] as [number, number],
       eta_min_range: [...e.etaMinRange] as [number, number],
     }));
     return { available: true, precision: "ESTIMATE", options, ...(point ? {} : { reason_if_unavailable: "NEEDS_ADDRESS" as const }) };

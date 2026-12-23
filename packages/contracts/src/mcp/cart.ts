@@ -68,7 +68,10 @@ export const FulfillmentOptionsInput = z.strictObject({
 });
 
 export const FulfillmentOptionsOutput = z.strictObject({
-  pickup: z.strictObject({ available: z.boolean(), ready_at_estimate: IsoInstant.optional(), store_area: z.string().max(120) }),
+  pickup: z.strictObject({ available: z.boolean(), ready_at_estimate: IsoInstant.optional(),
+    /** The same moment on the restaurant's clock, in the user's language: say this one. */
+    ready_at_local: z.string().max(20).optional(),
+    store_area: z.string().max(120), store_address: z.string().max(200).optional() }),
   delivery: z.strictObject({
     available: z.boolean(),
     precision: z.enum(["EXACT", "ESTIMATE"]),
@@ -76,7 +79,9 @@ export const FulfillmentOptionsOutput = z.strictObject({
     /** At most 2 (05 §3.3). EXACT options carry an id for quote_order; ESTIMATE options carry a fee range. */
     options: z.array(z.strictObject({
       delivery_option_id: Uuid.optional(),
-      label: z.string().max(60),
+      label: z.string().max(80),
+      /** RESTAURANT: its own driver. COURIER: a delivery company. */
+      delivered_by: z.enum(["RESTAURANT", "COURIER"]),
       customer_fee_cents: z.number().int().min(0).optional(),
       customer_fee_range_cents: IntRange.optional(),
       eta_min_range: IntRange,
@@ -120,6 +125,8 @@ export const QuoteOrderOutput = z.strictObject({
   total_cents: z.number().int(),
   currency: z.literal("CAD"),
   estimated_ready_at: IsoInstant.nullable(),
+  /** The same moment on the restaurant's clock, in the user's language. */
+  ready_at_local: z.string().max(20).optional(),
   price_promise: z.string().max(120),
   /** Pre-formatted breakdown in the requested locale: show it verbatim. */
   display_text: z.string().max(2_000),
