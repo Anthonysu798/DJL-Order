@@ -7,3 +7,7 @@ packages:
 minimumReleaseAge: 10080
 # No dependency may run install scripts unless listed here after review.
 onlyBuiltDependencies: []
+# Refuse a new version of a package that was published with weaker proof of who made it than the versions before it.
+trustPolicy: no-downgrade
+# Only our own package.json files may point at git or a web address; a dependency's dependency may not.
+blockExoticSubdeps: true
