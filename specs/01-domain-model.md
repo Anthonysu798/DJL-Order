@@ -24,7 +24,7 @@ users ─┬─ addresses
        │          ├─ deliveries ── delivery_events
        │          ├─ support_cases
        │          └─ reviews (P1)
-       └─ payment_methods_saved (P1, references only)
+       └─ payment_customers, payment_methods_saved (references only) ─< saved_payment_confirmations, saved_payment_attempts
 
 merchants ─┬─ merchant_members (users with roles)
            ├─ stripe_accounts
@@ -899,6 +899,7 @@ RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (
 | 0048 | `erase_person` also deletes the browser sign-ups of the person's orders | PRIV-005 |
 | 0049 | `schema_has_migration(version)` | Readiness check (`13` §4) |
 | 0050 | `store_search_doc_refresh` reads the whole menu and its category names; `popular_dishes(store, now)`; index `order_items(order_id)` | EC-238, EC-239. The function returns dish keys, never a count |
+| 0051 | `payment_customers`, `payment_methods_saved`, `saved_payment_confirmations` (hash of a one-time code), `saved_payment_attempts` (RLS `own`; app_rw can add a QUEUED attempt and never write its outcome) · `erase_person` forgets the cards and queues `card.forget_customer` | Paying from a chat with a saved card (`06` §5.9b, `04` §9) |
 
 The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
 

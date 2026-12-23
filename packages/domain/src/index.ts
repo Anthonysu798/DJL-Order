@@ -30,3 +30,4 @@ export * from "./search/index.ts";
 export * from "./cart/index.ts";
 export * from "./quote/index.ts";
 export * from "./lateness/index.ts";
+export * from "./savedPayment/index.ts";

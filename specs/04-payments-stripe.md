@@ -171,7 +171,13 @@ The restaurant is liable (merchant of record). Platform responsibilities: alert 
 ## 9. Saved payment methods & one-tap reorder (P1)
 
 - Phase 1 (P0): rely on **Link** and Apple Pay / Google Pay — already one-tap on every restaurant without us storing anything.
-- Phase 2 (P1): platform-level Customer + PaymentMethod saved with explicit consent ("Save this card for future Maple orders"), **cloned** to each restaurant's connected account at checkout time; still requires a tap on our page. Consent record: `{user, pm_fingerprint, consent_text_version, created_at}`; revocable in Account → Payment methods.
+- Phase 2 (built, OFF by default): one Customer per person on the platform account, cards saved with a SetupIntent (`usage: on_session`, cards only) and explicit consent, **copied** to the restaurant's connected account for each payment. The tap happens in the chat card (`06` §5.9b).
+  - Consent: `consent_records` purpose `SAVED_PAYMENT_IN_CHAT` with the version of the text shown; the box is separate from saving the card and unticked. Turned off or removed in Account → Payment methods, effective on the next request.
+  - Flow: tap → `saved_payment_attempts` row and outbox `payment.saved_charge` in one transaction → the worker copies the card (`paymentMethods.create({customer, payment_method}, {stripeAccount})`) and creates a PaymentIntent there with `confirm`, `capture_method: manual`, our `application_fee_amount`, `error_on_requires_action: true`, cards only. Both calls use keys made from the attempt, so a repeat can't charge twice.
+  - `error_on_requires_action`: there is no page to show a bank check on, so Stripe fails the attempt and the customer pays on our page. `off_session` stays unset: the customer is there, and has just tapped.
+  - The order is still made only by the authorization handler in §5, from a re-read PaymentIntent whose id is on the attempt.
+  - Limits: `06` §5.9b. "Checked in the last 30 days" means the whole card was typed on our page again; Stripe can check a code only together with a payment.
+  - Docs: https://docs.stripe.com/connect/direct-charges-multiple-accounts · https://docs.stripe.com/payments/save-and-reuse · https://docs.stripe.com/payments/mobile/save-card-without-authentication
 - Phase 3 (P2): in-chat native checkout via host-approved commerce protocols (delegated/shared payment tokens). Requires partner approval; same `Checkout` aggregate.
 
 ## 10. Fraud & limits

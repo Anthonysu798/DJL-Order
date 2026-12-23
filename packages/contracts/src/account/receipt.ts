@@ -2,11 +2,10 @@
 import { z } from "zod";
 import { IsoInstant, Uuid } from "../auth/index.ts";
 import { CartView, FulfillmentWire } from "../cart/index.ts";
-import { ChargedState, OrderStatusOutput, ReorderChange } from "../mcp/index.ts";
+import { CardBrand, ChargedState, OrderStatusOutput, ReorderChange } from "../mcp/index.ts";
 
 const Cents = z.number().int().min(0);
 
-export const CardBrand = z.enum(["visa", "mastercard", "amex", "discover", "diners", "jcb", "unionpay", "other"]);
 /** The card a customer paid with, shown to them only: "Visa ••4242" (07 UX-007). */
 export const PaidCard = z.strictObject({ brand: CardBrand, last4: z.string().regex(/^\d{4}$/) });
 export type PaidCard = z.infer<typeof PaidCard>;

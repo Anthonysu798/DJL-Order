@@ -16,6 +16,9 @@ export const OrderStage = z.enum([
 ]);
 export type OrderStage = z.infer<typeof OrderStage>;
 
+export const CardBrand = z.enum(["visa", "mastercard", "amex", "discover", "diners", "jcb", "unionpay", "other"]);
+export type CardBrand = z.infer<typeof CardBrand>;
+
 export const ChargedState = z.enum(["NOT_CHARGED", "AUTHORIZED_HOLD", "CHARGED", "PARTIALLY_REFUNDED", "REFUNDED"]);
 export type ChargedState = z.infer<typeof ChargedState>;
 

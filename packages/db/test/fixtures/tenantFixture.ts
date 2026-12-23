@@ -38,6 +38,13 @@ INSERT INTO passkeys (id, user_id, scope, credential_id, public_key, label, crea
   VALUES (${n(21)}, '${x.customer}', 'SIGN_IN', 'credential-customer-${t}', '\\x09', 'Phone', now()),
          (${n(22)}, '${x.merchantUser}', 'SIGN_IN', 'credential-merchant-${t}', '\\x09', 'Laptop', now()),
          (${n(23)}, '${x.merchantUser}', 'STAFF', 'credential-staffkey-${t}', '\\x09', 'Console', now());
+INSERT INTO payment_customers (user_id, provider, livemode, provider_customer_id, created_at) VALUES ('${x.customer}', 'mock', false, 'cus_${t}', now());
+INSERT INTO payment_methods_saved (id, user_id, provider, livemode, provider_customer_id, provider_method_id, brand, last4, exp_month, exp_year, created_at, checked_at)
+  VALUES (${n(24)}, '${x.customer}', 'mock', false, 'cus_${t}', 'pm_${t}', 'visa', '4242', 12, 2030, now(), now());
+INSERT INTO saved_payment_confirmations (id, code_hash, user_id, channel, cart_id, quote_id, saved_method_id, amount_cents, created_at, expires_at)
+  VALUES (${n(25)}, sha256('code-${t}'), '${x.customer}', 'CLAUDE', '${x.cart}', '${x.quote}', ${n(24)}, 1808, now(), now() + interval '10 minutes');
+INSERT INTO saved_payment_attempts (id, checkout_id, payment_attempt, user_id, saved_method_id, confirmation_id, amount_cents, created_at, updated_at)
+  VALUES (${n(26)}, '${x.checkout}', 0, '${x.customer}', ${n(24)}, ${n(25)}, 1808, now(), now());
 `;
 }
 

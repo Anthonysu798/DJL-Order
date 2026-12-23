@@ -151,6 +151,28 @@ describe("RT-021 cross-tenant isolation", () => {
     });
   });
 
+  it("06 §5.9b: a person can't pay with someone else's card, or write how a payment ended", async () => {
+    const cardOf = (t: "a" | "b") => `${t}0000000-0000-4000-8000-000000000124`;
+    const attempt = (card: string, checkout: string, status = "QUEUED") => ({
+      text: `INSERT INTO saved_payment_attempts (id, checkout_id, payment_attempt, user_id, saved_method_id, confirmation_id, amount_cents, status, created_at, updated_at)
+             VALUES (gen_random_uuid(), $1, 1, $2, $3, gen_random_uuid(), 1808, $4, now(), now())`,
+      values: [checkout, A.customer, card, status],
+    });
+    await asActor(db, customerA, async (c) => {
+      const refused = async (query: { text: string; values: unknown[] }, why: RegExp) => {
+        await c.query("SAVEPOINT s");
+        await expect(c.query(query)).rejects.toThrow(why);
+        await c.query("ROLLBACK TO SAVEPOINT s");
+      };
+      await refused(attempt(cardOf("b"), A.checkout), /row-level security/);
+      await refused(attempt(cardOf("a"), B.checkout), /row-level security/);
+      await refused(attempt(cardOf("a"), A.checkout, "DECLINED"), /row-level security/);
+      await refused({ text: "UPDATE saved_payment_attempts SET status = 'DECLINED'", values: [] }, /permission denied/);
+      await refused({ text: "UPDATE payment_methods_saved SET provider_method_id = 'pm_x'", values: [] }, /permission denied/);
+      expect((await c.query(attempt(cardOf("a"), A.checkout))).rowCount).toBe(1);
+    });
+  });
+
   it("app_rw has no access to platform-only tables", async () => {
     await asActor(db, merchantA, async (c) => {
       for (const t of ["platform_roles", "ledger_lines", "security_incidents", "schema_migrations", "passkey_challenges_used", "waitlist_entries", "support_photos"]) {

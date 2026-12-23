@@ -230,20 +230,22 @@ output = { checkout_id, checkout_url: string /* https://www.<domain>/c/<checkout
 ```
 Rules: quote must be unexpired and its hash must match (prevents the model from presenting a stale/altered quote). Same quote → same checkout (idempotent). A newer quote for the same cart supersedes an unpaid checkout. The one-time key is in the URL **fragment** (never sent in server logs/referrers); the page exchanges it once for a 30-min httpOnly session bound to the checkout. Widget button uses the host's open-link API; text hosts print the URL.
 
-### 5.9b `pay_with_saved_method` (P1 — behind capability `mcp.saved_method_pay`, per host)
-*Use this only for a signed-in user who has a saved payment method with Maple and who has just confirmed the exact total shown by `quote_order`. It authorizes payment and sends the order to the restaurant.*
+### 5.9b `pay_with_saved_method` (built, OFF by default)
+Pays with a card the customer saved on our website, after they tap "Pay $16.93 with Visa ••4242" on the order card. No link. The tool is for our card, not for the model: `_meta.ui.visibility: ["app"]`.
 
-Allowed by OpenAI's monetization rules (in-chat use of **already-saved** methods; no new card collection in chat) and by Anthropic's directory policy only with a human-in-the-loop step. Safeguards (all required):
-1. Linked account with `orders:write` + `payments:use_saved` scope (separate consent: "Let Maple charge your saved card when you confirm in chat").
-2. Quote is `FINAL`, unexpired, hash-matching; delivery uses a saved `address_id`.
-3. `confirmation` object comes from the **cart widget** after the user taps "Pay $16.93 with Visa ••4242" — the widget passes a single-use `confirm_nonce` (issued in `quote_order._meta`, never in `structuredContent`, so the model cannot fabricate it) — or, on text-only hosts, the tool is unavailable.
-4. Tool annotations `destructiveHint: true, openWorldHint: true` so hosts show their own approval prompt.
-5. Limits: ≤ $150 per order, ≤ 3 per day, card's CVC re-check every 30 days, 3DS if the issuer asks (then fall back to the checkout link).
+**Switches:** `mcp.saved_method_pay` and the app's own `saved_pay.claude` or `saved_pay.chatgpt` must both be on. Any other app always gets the link. ChatGPT stays off until OpenAI confirms it in writing: its monetization page describes paying with a saved method, its submission guideline 5.3 asks for external checkout.
+
+Safeguards (all required):
+1. Linked account with `orders:write` + `payments:use_saved`, and "Allow payment from chat" ticked for that card.
+2. The quote is `FINAL`, unexpired and hash-matching; a delivery uses a saved `address_id`. Everything the payment page checks is checked again.
+3. A one-time code: 256 random bits, stored hashed, valid 10 minutes at most and never longer than the quote, tied to person, app, cart, quote, card and amount. It travels in `quote_order._meta["maple/saved_pay"]`, never in `structuredContent` or text. Without it: `CONFIRMATION_REQUIRED` (AT-102). Text-only apps never get one.
+4. `destructiveHint: true, openWorldHint: true`, so apps may also ask for their own approval.
+5. ≤ $150 per order, ≤ 3 payments and < 3 declines in 24 hours, card typed on our page within 30 days, not expired. Otherwise `REQUIRES_CHECKOUT_PAGE` and the link.
 ```ts
-input  = { quote_id: uuid, quote_hash: string, payment_method_ref: string /* from list in quote _meta */, confirm_nonce: string, idempotency_key?: string }
-output = { order_id, short_code, stage: 'WAITING_FOR_RESTAURANT', charged: 'AUTHORIZED_HOLD', message }
-       | error REQUIRES_CHECKOUT_PAGE { checkout_url }   // 3DS, expired card, limit hit
+input  = { cart_id, quote_id, quote_hash, payment_method_ref, confirm_nonce? }
+output = { state: 'SENDING'|'PLACED'|'PAY_ON_PAGE', charged, total_cents, order?: { order_id, short_code }, reason?: 'DECLINED'|'BANK_CHECK'|'NOT_SENT', message }
 ```
+Calling again with the same code reads how that payment is going and never pays twice. `PAY_ON_PAGE` means nothing is held: the card offers `create_checkout_link`.
 
 ### 5.10 `get_order_status`
 *Use this when the user asks about an order. Report only what this returns; never say an order is placed, ready or delivered unless the status says so.*

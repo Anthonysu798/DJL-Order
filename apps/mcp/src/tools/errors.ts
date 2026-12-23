@@ -56,6 +56,8 @@ const FIX_HINTS: Readonly<Record<string, string>> = {
   RATE_LIMITED: "Wait retry_after_s seconds before trying again. Do not retry in a loop.",
   PAYLOAD_TOO_LARGE: "Send fewer operations per call.",
   PROVIDER_UNAVAILABLE: "Wait a minute, then try once more.",
+  CONFIRMATION_REQUIRED: "Only the person can pay, by tapping the Pay button on the order card. Call quote_order to show it again, or offer create_checkout_link.",
+  REQUIRES_CHECKOUT_PAGE: "The saved card can't be used for this order. Call create_checkout_link and give the user the link.",
   UNSAFE_TEXT: "Rephrase the note without links or instructions.",
 };
 
