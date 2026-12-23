@@ -12,7 +12,7 @@ export default async function Page() {
   return (
     <main id="main" className="mx-auto flex w-full max-w-[560px] flex-1 flex-col gap-6 px-4 py-8 pb-32 sm:px-6 sm:py-12">
       <div>
-        <h1 className="font-display text-[28px] leading-tight font-medium text-ink sm:text-[32px]">{t("waitlist.leave.title")}</h1>
+        <h1 className="font-display text-[40px] leading-[1.03] font-medium tracking-[-0.025em] text-balance text-ink sm:text-[52px]">{t("waitlist.leave.title")}</h1>
         <p className="mt-2 text-[15px] text-ink-muted">{t("waitlist.leave.lead")}</p>
       </div>
       <Panel><LeaveWaitlistForm /></Panel>

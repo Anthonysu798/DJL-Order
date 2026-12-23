@@ -18,7 +18,7 @@ const NO_FILTERS: Filters = { query: "", mode: "EITHER", maxPrice: null, diets: 
 function Loading() {
   const t = useT();
   return (
-    <div aria-busy className="flex flex-col gap-3"><p role="status" className="sr-only">{t("shop.search.loading")}</p>{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 rounded-md" />)}</div>
+    <div aria-busy className="grid gap-3 lg:grid-cols-2"><p role="status" className="sr-only">{t("shop.search.loading")}</p>{[0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-lg" />)}</div>
   );
 }
 
@@ -42,7 +42,7 @@ function Results({ state, onRetry, onMore, loadingMore, onClear }: ResultsProps)
   }
   return (
     <div className="flex flex-col gap-4">
-      <ul className="divide-y divide-line border-t border-line">{state.results.map((s) => <StoreRow key={s.store_id} store={s} />)}</ul>
+      <ul className="grid gap-3 lg:grid-cols-2">{state.results.map((s) => <StoreRow key={s.store_id} store={s} />)}</ul>
       {state.cursor ? <Button className="self-center" busy={loadingMore} onClick={onMore}>{t("shop.search.more")}</Button> : null}
     </div>
   );
@@ -68,7 +68,7 @@ export function SearchView() {
     <main id="main" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-4 py-6 pb-32 sm:px-6 sm:py-12 sm:pb-32 lg:px-8">
       {!online ? <Banner tone="offline">{t("shop.errors.offline")}</Banner> : null}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <div className="flex flex-wrap items-baseline gap-x-3 font-display text-[32px] leading-[1.1] font-medium tracking-[-0.02em] sm:text-[44px]">
+        <div className="flex flex-wrap items-baseline gap-x-3 font-display text-[40px] leading-[1.05] font-medium tracking-[-0.025em] sm:text-[60px]">
           <h1 className="text-ink">{t("shop.search.title")}</h1>
           {place ? <p className="text-ink-subtle">{where ? t("shop.search.near", { place: where }) : t("shop.place.current")}</p> : null}
         </div>

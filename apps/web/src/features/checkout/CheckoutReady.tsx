@@ -2,7 +2,7 @@
 "use client";
 import type { CheckoutReview } from "@maple/contracts";
 import { formatCents, useLocale, useT } from "@maple/i18n";
-import { Skeleton } from "@maple/ui";
+import { Skeleton, toast } from "@maple/ui";
 import { useRouter } from "next/navigation";
 import { lazy, Suspense, useCallback } from "react";
 import { forgetOrderedCart } from "../cart-memory/index.ts";
@@ -41,8 +41,9 @@ export function CheckoutReady({ review, keys, resume, setReview, onProblem }: Pr
   const goToOrder = useCallback((r: CheckoutReview & { order_id: string }) => {
     rememberOrder(r.order_id, r);
     forgetOrderedCart(r.checkout_id);
+    toast({ tone: "success", title: t("checkout.placed.title", { store: r.store.name }), body: t("checkout.placed.body", { total: formatCents(r.quote.total_cents, locale) }) });
     router.replace(orderHref(r.order_id, r.tracking_token));
-  }, [router]);
+  }, [router, t, locale]);
   const polling = flow.stage.kind !== "confirming" ? "off" : flow.stage.sure ? "authorized" : "uncertain";
   const phase = useOrderPoll(review.checkout_id, polling, { onOrder: goToOrder, onPaid: flow.authorized, onUnpaid: flow.unpaid });
 
@@ -53,7 +54,7 @@ export function CheckoutReady({ review, keys, resume, setReview, onProblem }: Pr
   const payLabel = t("checkout.pay.action", { total: formatCents(stage.kind === "card" ? stage.pay.total_cents : review.quote.total_cents, locale) });
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5">
       <StoreHeader review={review} />
       {/* Drawn by the server, but nothing in it can be used before React runs (features/page-start). */}
       <div className="contents" inert={!hydrated}>
@@ -72,7 +73,7 @@ export function CheckoutReady({ review, keys, resume, setReview, onProblem }: Pr
               stage.pay.provider === "mock"
                 ? <MockPayment pay={stage.pay} keys={keys} onAuthorized={flow.authorized} onDeclined={flow.declined} />
                 : (
-                  <Suspense fallback={<Skeleton className="h-56 rounded-md" />}>
+                  <Suspense fallback={<Skeleton className="h-56 rounded-lg" />}>
                     <StripePayment pay={stage.pay} payLabel={payLabel} onAuthorized={flow.authorized} onDeclined={flow.declined} onUncertain={flow.uncertain} />
                   </Suspense>
                 )

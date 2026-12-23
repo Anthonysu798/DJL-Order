@@ -22,7 +22,7 @@ function ReadyCart({ flow, state }: { readonly flow: Cart; readonly state: Extra
   const text = problem ? t(problem.key, problem.minCents !== null ? { amount: formatCents(problem.minCents, locale) } : {}) : null;
   const edit = (op: Parameters<Cart["edit"]>[0]) => void flow.edit(op);
   return (
-    <div className="grid items-start gap-10 md:gap-16 md:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_400px] md:gap-8">
       <div className="flex flex-col gap-6">
         {locked ? <Banner tone="warning" action={<Button size="sm" className="min-h-11" onClick={flow.startOver}>{t("shop.cart.startNew")}</Button>}>{t("shop.cart.inCheckout")}</Banner> : null}
         <Panel><CartLines lines={cart.lines} busy={busy !== null || locked} onEdit={edit} /></Panel>
@@ -51,7 +51,7 @@ export function CartPage() {
   const flow = useCart();
   const { state } = flow;
   let body: ReactNode;
-  if (state.kind === "loading") body = <div aria-busy className="flex flex-col gap-4"><p role="status" className="sr-only">{t("shop.cart.loading")}</p><Skeleton className="h-40 rounded-md" /><Skeleton className="h-48 rounded-md" /></div>;
+  if (state.kind === "loading") body = <div aria-busy className="flex flex-col gap-4"><p role="status" className="sr-only">{t("shop.cart.loading")}</p><Skeleton className="h-40 rounded-lg" /><Skeleton className="h-48 rounded-lg" /></div>;
   else if (state.kind === "empty") body = <Panel><EmptyState icon={PickupIcon} title={t("shop.cart.emptyTitle")} body={t("shop.cart.emptyBody")} action={<Link href="/search" className={buttonVariants({ variant: "primary" })}>{t("shop.cart.browse")}</Link>} /></Panel>;
   else if (state.kind === "error") body = <Panel><EmptyState icon={AlertIcon} title={t("shop.cart.errorTitle")} body={t("shop.cart.errorBody")} action={<Button onClick={() => void flow.reload()}>{t("common.actions.retry")}</Button>} /></Panel>;
   else body = <ReadyCart flow={flow} state={state} />;
@@ -59,7 +59,7 @@ export function CartPage() {
     <main id="main" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-4 py-6 pb-16 sm:px-6 sm:py-12 lg:px-8">
       {!online ? <Banner tone="offline">{t("shop.errors.offline")}</Banner> : null}
       <div>
-        <h1 className="font-display text-[32px] leading-[1.1] font-medium tracking-[-0.02em] text-ink sm:text-[44px]">{t("shop.cart.title")}</h1>
+        <h1 className="font-display text-[40px] leading-[1.05] font-medium tracking-[-0.025em] text-ink sm:text-[60px]">{t("shop.cart.title")}</h1>
         {state.kind === "ready" ? <p className="mt-1 text-lg text-ink-subtle">{t("shop.cart.from", { store: state.cart.store.name })}</p> : null}
       </div>
       {body}

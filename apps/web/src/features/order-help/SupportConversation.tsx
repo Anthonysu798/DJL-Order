@@ -42,7 +42,7 @@ function Answer({ c, orderId, token, thread }: Props & { readonly c: Case }) {
       <textarea ref={box} id={id} rows={3} maxLength={1000} value={text} disabled={busy} aria-invalid={missing || undefined} aria-describedby={missing ? `${id}-error` : undefined}
         onChange={(e) => { setText(e.target.value); setMissing(false); setSent(false); key.current = crypto.randomUUID(); }}
         className="rounded-sm border border-field bg-surface px-3 py-2.5 text-base text-ink hover:border-line-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none aria-invalid:border-danger" />
-      {missing ? <p id={`${id}-error`} role="alert" className="text-sm text-danger">{t("track.support.missing")}</p> : null}
+      {missing ? <p id={`${id}-error`} role="alert" className="m-fault">{t("track.support.missing")}</p> : null}
       {problem ? <div role="alert"><Banner tone={problem === "limited" ? "warning" : "danger"}>{t(`track.issue.${problem}`)}</Banner></div> : null}
       <Button type="submit" busy={busy} className="mt-1 w-fit">{t("track.support.send")}</Button>
       <p role="status" className="text-sm text-ink-muted">{sent ? t("track.support.sent") : ""}</p>

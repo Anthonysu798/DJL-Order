@@ -20,7 +20,7 @@ function Line({ line, busy, onEdit }: { readonly line: CartLineView; readonly bu
         <div className="pr-10">
           {options ? <p className="mt-0.5 text-sm break-words text-ink-subtle">{options}</p> : null}
           {line.special_instructions ? <p className="mt-0.5 text-sm break-words text-ink-muted">{t("shop.cart.note")}: {line.special_instructions}</p> : null}
-          {!line.available ? <p className="mt-1 text-sm text-danger">{t("shop.cart.soldOut")}</p> : null}
+          {!line.available ? <p className="mt-1 m-fault">{t("shop.cart.soldOut")}</p> : null}
         </div>
       </div>
       <div className="flex items-center gap-2">

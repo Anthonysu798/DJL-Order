@@ -12,8 +12,8 @@ export interface ThemeTokens {
 }
 
 const FALLBACK: ThemeTokens = {
-  bg: "#ffffff", surface: "#ffffff", ink: "#171a17", inkMuted: "#474c47", inkSubtle: "#5f655f",
-  line: "#e5e7e4", lineStrong: "#c3c8c2", accent: "#1b5a38", onAccent: "#ffffff", danger: "#ab2e1c", dark: false,
+  bg: "#eff0f3", surface: "#ffffff", ink: "#15161b", inkMuted: "#42454f", inkSubtle: "#595d68",
+  line: "#e2e4e9", lineStrong: "#c3c7cf", accent: "#b83805", onAccent: "#ffffff", danger: "#b5122f", dark: false,
 };
 
 const FONT = "\"Radio Canada Variable\", system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Noto Sans SC\", sans-serif";
@@ -26,7 +26,7 @@ export function readThemeTokens(read: (name: string) => string = cssVar): ThemeT
     bg: v("--m-bg", FALLBACK.bg), surface: v("--m-surface", FALLBACK.surface), ink, inkMuted: v("--m-ink-muted", FALLBACK.inkMuted),
     inkSubtle: v("--m-ink-subtle", FALLBACK.inkSubtle), line: v("--m-line", FALLBACK.line), lineStrong: v("--m-line-strong", FALLBACK.lineStrong),
     accent: v("--m-accent", FALLBACK.accent), onAccent: v("--m-on-accent", FALLBACK.onAccent), danger: v("--m-danger", FALLBACK.danger),
-    dark: ink.toLowerCase() !== FALLBACK.ink,
+    dark: parseInt(ink.slice(1, 3), 16) > 0x7f, // light text means a dark page, whatever the exact ink
   };
 }
 
@@ -42,7 +42,7 @@ export function elementsAppearance(t: ThemeTokens): Appearance {
     labels: "above",
     variables: {
       colorPrimary: t.accent, colorBackground: t.surface, colorText: t.ink, colorDanger: t.danger,
-      fontFamily: FONT, fontSizeBase: "15px", borderRadius: "8px", spacingUnit: "4px",
+      fontFamily: FONT, fontSizeBase: "15px", borderRadius: "12px", spacingUnit: "4px",
     },
   };
 }
@@ -52,7 +52,7 @@ export function connectAppearance(t: ThemeTokens): AppearanceOptions {
   return {
     overlays: "dialog",
     variables: {
-      fontFamily: FONT, fontSizeBase: "15px", borderRadius: "8px",
+      fontFamily: FONT, fontSizeBase: "15px", borderRadius: "12px",
       colorPrimary: t.accent, colorBackground: t.surface, colorText: t.ink, colorSecondaryText: t.inkSubtle,
       colorBorder: t.lineStrong, colorDanger: t.danger, formHighlightColorBorder: t.accent, actionPrimaryColorText: t.ink,
       buttonPrimaryColorBackground: t.accent, buttonPrimaryColorBorder: t.accent, buttonPrimaryColorText: t.onAccent,

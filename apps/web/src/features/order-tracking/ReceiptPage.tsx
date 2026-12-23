@@ -36,7 +36,7 @@ export function ReceiptPage({ orderId }: { readonly orderId: string }) {
   const t = useT();
   const { state, reload } = useReceipt(orderId);
   return (
-    <div className="min-h-dvh bg-bg print:bg-white">
+    <div className="m-sky min-h-dvh print:bg-white">
       <div className="print:hidden"><TrackingHeader /></div>
       <main id="main" className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 pt-6 pb-16 sm:px-6 print:max-w-none print:p-0">
         {state.kind === "loading" ? <TrackingSkeleton /> : state.kind === "invalid" ? <LinkInvalid /> : state.kind === "error" ? <LoadError onRetry={reload} /> : null}

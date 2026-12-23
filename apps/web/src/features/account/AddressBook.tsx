@@ -56,7 +56,7 @@ export function AddressBook({ first }: { readonly first: readonly AccountAddress
                   <p>{a.city}, {a.province} {a.postal_code}</p>
                   {a.notes ? <p className="text-sm text-ink-subtle">{a.notes}</p> : null}
                 </div>
-                <div className="-ml-3 mt-1 flex flex-wrap">
+                <div className="-ml-4 mt-1 flex flex-wrap">
                   <Link href={`/account/addresses/${a.address_id}`} aria-label={t("account.addresses.editOne", { address: name })}
                     className={`${buttonVariants({ variant: "ghost" })} min-h-11`}>{t("account.addresses.edit")}</Link>
                   {a.is_default ? null : (

@@ -42,7 +42,7 @@ export function PlaceForm({ onPlace, initial = "", notFound = false }: Props) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <Field className="min-w-0 flex-1" inputClassName="min-h-14 text-base" label={t("shop.place.label")} hint={t("shop.place.hint")} error={error}
+        <Field className="min-w-0 flex-1" inputClassName="min-h-14 rounded-full px-6 text-base" label={t("shop.place.label")} hint={t("shop.place.hint")} error={error}
           value={typed} onChange={(e) => { setTyped(e.target.value); setProblem(null); }} autoComplete="postal-code" autoCapitalize="characters" spellCheck={false} maxLength={120} enterKeyHint="search" />
         <Button type="submit" variant="primary" size="lg" className="sm:mt-[26px]">{t("shop.place.find")}</Button>
       </div>

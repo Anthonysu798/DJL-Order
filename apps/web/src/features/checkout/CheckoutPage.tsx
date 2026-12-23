@@ -57,7 +57,7 @@ export function CheckoutPage({ checkoutId, first, paidReturn }: Props) {
   }
 
   return (
-    <div className="min-h-dvh bg-bg">
+    <div className="m-sky min-h-dvh">
       {review && !review.livemode ? <TestModeBanner /> : null}
       <CheckoutHeader />
       {/* scroll-mt: a focused field is never hidden under the sticky test banner (WCAG 2.4.11). */}

@@ -61,7 +61,7 @@ function ContactForm({ phoneRequired, locked, busy, onSave }: { readonly phoneRe
   return (
     <Panel title={t("checkout.contact.title")} description={t("checkout.contact.lead")}>
       <form ref={formRef} method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {hasErrors ? <p role="alert" className="text-sm font-medium text-danger">{t("checkout.contact.errors.summary")}</p> : null}
+        {hasErrors ? <p role="alert" className="m-fault">{t("checkout.contact.errors.summary")}</p> : null}
         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
           <Field name="firstName" label={t("checkout.contact.firstName")} autoComplete="given-name" required maxLength={40} disabled={locked}
             value={draft.firstName} onChange={(e) => set({ firstName: e.target.value })} error={err("firstName")} />

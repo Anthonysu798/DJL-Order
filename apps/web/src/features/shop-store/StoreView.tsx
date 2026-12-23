@@ -2,7 +2,7 @@
 "use client";
 import type { PublicItem, PublicMenuResponse } from "@maple/contracts";
 import { formatCents, useLocale, useT } from "@maple/i18n";
-import { Button, EmptyState, Icon, SearchIcon } from "@maple/ui";
+import { Button, cx, EmptyState, Icon, SearchIcon } from "@maple/ui";
 import { useId, useMemo, useState } from "react";
 import { readSavedCart, writeSavedCart, type Mode } from "../cart-memory/index.ts";
 import { useAddToCart, type AddLine } from "../shop-cart/index.ts";
@@ -48,12 +48,12 @@ export function StoreView({ menu }: { readonly menu: PublicMenuResponse }) {
       <p role="status" className="sr-only">{added}</p>
       {empty ? <EmptyState title={t("shop.store.emptyMenu")} /> : (
         <>
-          <div className="sticky top-0 z-20 -mx-4 flex flex-col border-b border-line bg-bg px-4 pt-3 sm:mx-0 sm:px-0 md:flex-row-reverse md:items-center md:justify-between md:gap-6">
-            <div className="relative mb-3 shrink-0 md:w-64">
+          <div className="m-glass sticky top-2 z-20 -mx-2 flex flex-col gap-1 rounded-[28px] border border-line p-1.5 shadow-card sm:mx-0 md:flex-row-reverse md:items-center md:justify-between md:gap-4 md:rounded-full">
+            <div className={cx("relative shrink-0", menu.categories.length > 1 ? "md:w-64" : "md:flex-1")}>
               <label htmlFor={searchId} className="sr-only">{t("shop.store.searchLabel")}</label>
-              <Icon icon={SearchIcon} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-subtle" />
+              <Icon icon={SearchIcon} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-subtle" />
               <input id={searchId} type="search" value={query} maxLength={60} placeholder={t("shop.store.searchLabel")} onChange={(e) => setQuery(e.target.value)}
-                className="min-h-11 w-full rounded-sm border border-field bg-surface pr-3 pl-10 text-[15px] text-ink placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-accent" />
+                className="min-h-11 w-full rounded-full border border-field bg-surface pr-4 pl-11 text-[15px] text-ink placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-ink" />
             </div>
             <div className="min-w-0"><CategoryNav categories={shown} /></div>
           </div>

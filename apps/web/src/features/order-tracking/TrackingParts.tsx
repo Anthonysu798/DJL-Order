@@ -2,7 +2,7 @@
 // ordered with the all-in total. Money is the server's `total_cents`, only formatted here (AGENTS §5).
 "use client";
 import { formatCents, formatClock, useLocale, useT } from "@maple/i18n";
-import { AmountRow, buttonVariants, CodeDisplay, Icon, LocationIcon, Panel, RouteStrip } from "@maple/ui";
+import { AmountRow, buttonVariants, cn, CodeDisplay, Icon, LocationIcon, Panel, RouteStrip } from "@maple/ui";
 import Link from "next/link";
 import { directionsLink } from "../map-link/index.ts";
 import { paymentLine } from "./paymentLine.ts";
@@ -29,20 +29,20 @@ export function StatusBlock({ order, view, code, timeZone }: {
   const eta = order.eta && !order.no_courier && order.stage !== "READY_FOR_PICKUP" ? t(view.line === "pickup" ? "track.eta.pickup" : "track.eta.delivery", { time: formatClock(order.eta, locale, timeZone) }) : null;
   const words = statusWords(t, order, view);
   return (
-    <section aria-labelledby="track-status" className="flex flex-col gap-3 pt-8">
+    <section aria-labelledby="track-status" className={cn("m-card mt-4 flex flex-col gap-4 p-6 sm:p-8", view.ended ? "m-night" : "m-ember")}>
       <p className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 text-[15px] text-ink-muted">
         <span className="max-w-[28ch] truncate font-medium text-ink" title={store}>{store}</span>
         <span className="text-ink-muted">· {t(`orders.fulfillment.${view.line}`)}</span>
         {code ? <span className="m-tnum">· {t("track.orderCode", { code })}</span> : null}
       </p>
-      <h1 id="track-status" className="font-display text-[36px] leading-[1.05] font-medium tracking-[-0.02em] text-balance break-words text-ink sm:text-[44px]">
+      <h1 id="track-status" className="font-display text-[40px] leading-[1.02] font-medium tracking-[-0.025em] text-balance break-words text-ink sm:text-[52px]">
         {words.title}
       </h1>
       <p className="text-[15px] text-ink-muted">{words.detail}</p>
       {eta ? (
-        <p className="m-tnum text-lg font-medium text-ink">{eta}</p>
+        <p className="m-tnum mt-4 font-display text-[26px] leading-tight font-medium text-ink">{eta}</p>
       ) : null}
-      <RouteStrip stops={stops} current={view.current} label={t("orders.route.label")} className="mt-4"
+      <RouteStrip stops={stops} current={view.current} label={t("orders.route.label")} className="mt-6"
         ended={view.ended ? t(`track.ended.${view.ended}`) : undefined} />
     </section>
   );
@@ -52,12 +52,12 @@ export function StatusBlock({ order, view, code, timeZone }: {
 export function HandoverCodePanel({ code, at }: { readonly code: string; readonly at: "counter" | "door" }) {
   const t = useT();
   return (
-    <section aria-labelledby="track-handover-code" className="flex items-center justify-between gap-4 border-t border-line pt-4">
+    <section aria-labelledby="track-handover-code" className="m-card m-night m-arrive flex items-center justify-between gap-4 p-6">
       <div className="min-w-0">
         <h2 id="track-handover-code" className="font-display text-lg leading-6 font-medium text-ink">{t(at === "counter" ? "track.pickupCode.title" : "track.driver.codeTitle")}</h2>
         <p className="mt-0.5 text-sm text-ink-subtle">{t(at === "counter" ? "track.pickupCode.hint" : "track.driver.codeHint")}</p>
       </div>
-      <CodeDisplay code={code} size="lg" className="shrink-0" />
+      <CodeDisplay code={code} size="lg" className="shrink-0 text-[44px]" />
     </section>
   );
 }
@@ -66,7 +66,7 @@ export function HandoverCodePanel({ code, at }: { readonly code: string; readonl
 export function PickupPlace({ address }: { readonly address: string }) {
   const t = useT();
   return (
-    <section aria-labelledby="track-pickup-place" className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
+    <section aria-labelledby="track-pickup-place" className="m-card m-reveal flex flex-wrap items-center justify-between gap-4 p-6">
       <div className="min-w-0">
         <h2 id="track-pickup-place" className="font-display text-lg leading-6 font-medium text-ink">{t("track.pickupPlace.title")}</h2>
         <p className="mt-0.5 text-[15px] break-words text-ink-muted">{address}</p>

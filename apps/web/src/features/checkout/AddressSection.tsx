@@ -71,7 +71,7 @@ function AddressForm({ locked, busy, current, onCancel, onSave }: FormProps) {
             <div className="mt-2 flex flex-wrap gap-2">
               {saved.map((a) => (
                 <Button key={a.address_id} type="button" variant="secondary" aria-pressed={draft.line1 === a.line1 && draft.postal === a.postal_code}
-                  className="aria-pressed:border-accent" onClick={() => set({ ...draftFrom(a), leaveAtDoor: draft.leaveAtDoor })}>
+                  className="aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-bg" onClick={() => set({ ...draftFrom(a), leaveAtDoor: draft.leaveAtDoor })}>
                   {a.label ?? a.line1}
                 </Button>
               ))}

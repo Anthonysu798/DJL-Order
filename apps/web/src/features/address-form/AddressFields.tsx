@@ -13,7 +13,7 @@ export function AddressFields({ form, disabled = false }: { readonly form: Addre
   const err = (f: AddressField) => (errors[f] ? t(`checkout.address.errors.${errors[f]}`) : undefined);
   return (
     <>
-      {Object.keys(errors).length > 0 ? <p role="alert" className="text-sm font-medium text-danger">{t("checkout.address.errors.summary")}</p> : null}
+      {Object.keys(errors).length > 0 ? <p role="alert" className="m-fault">{t("checkout.address.errors.summary")}</p> : null}
       <Field name="line1" label={t("checkout.address.line1")} autoComplete="address-line1" required maxLength={120} disabled={disabled}
         value={draft.line1} onChange={(e) => set({ line1: e.target.value })} error={err("line1")} hint={t("checkout.address.line1Hint")} />
       <Field name="line2" label={t("checkout.address.line2")} autoComplete="address-line2" maxLength={40} disabled={disabled}

@@ -14,13 +14,13 @@ export function PickupStep({ delivery: d, page, blocked }: StepProps) {
   const locale = useLocale();
   const when = d.order_ready ? t("driver.page.pickup.ready") : d.ready_at ? t("driver.page.pickup.readyAt", { time: formatClock(d.ready_at, locale, d.store_timezone) }) : null;
   return (
-    <section aria-labelledby="step" className="flex flex-col gap-5">
+    <section aria-labelledby="step" className="m-card m-arrive flex flex-col gap-6 p-6">
       <div>
-        <h1 id="step" className="font-display text-[28px] leading-tight font-medium break-words text-ink">{t(d.order_ready ? "driver.page.pickup.titleReady" : "driver.page.pickup.title", { store: d.store_name })}</h1>
+        <h1 id="step" className="font-display text-[36px] leading-[1.05] font-medium break-words text-ink">{t(d.order_ready ? "driver.page.pickup.titleReady" : "driver.page.pickup.title", { store: d.store_name })}</h1>
         <p className="mt-1 text-base break-words text-ink-muted">{d.store_address}</p>
         {when ? <p role="status" className="m-tnum mt-2 text-base font-medium text-ink">{when}</p> : null}
       </div>
-      <dl className="flex flex-col gap-3 border-y border-line py-4 text-base">
+      <dl className="flex flex-col gap-3 rounded-[20px] bg-sunken p-5 text-base">
         <div className="text-ink"><dt className="sr-only">{t("driver.page.order", { code: d.short_code })}</dt><dd>{t("driver.page.pickup.items", { count: d.item_count, name: d.customer_label })}</dd></div>
         <div><dt className="text-sm text-ink-subtle">{t("driver.page.pickup.area")}</dt><dd className="font-medium text-ink">{d.area}</dd></div>
       </dl>

@@ -16,8 +16,8 @@ export function CheckoutSkeleton() {
       <p role="status" className="sr-only">{t("checkout.loading")}</p>
       <Skeleton className="h-9 w-2/3" />
       <Skeleton className="h-5 w-1/3" />
-      <Skeleton className="h-40 rounded-md" />
-      <Skeleton className="h-48 rounded-md" />
+      <Skeleton className="h-40 rounded-lg" />
+      <Skeleton className="h-48 rounded-lg" />
       <Skeleton className="h-14" />
     </div>
   );
