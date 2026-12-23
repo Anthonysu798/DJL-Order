@@ -75,9 +75,13 @@ export const GetMenuItemOutput = z.strictObject({
   allergens: z.union([z.array(z.string().max(30)).max(12), z.literal("UNKNOWN")]), dietary_tags: z.array(z.string().max(30)).max(7),
   option_groups: z.array(z.strictObject({
     group_key: StableKey, name: z.string().max(120), min: z.number().int(), max: z.number().int(), max_per_option: z.number().int(),
+    /** This group counts only once an option that opens it is chosen (its opens_group_key): "combo" opens "drink". */
+    only_when_opened: z.literal(true).optional(),
     options: z.array(z.strictObject({
       option_key: StableKey, name: z.string().max(120), price_delta_cents: z.number().int(), default: z.boolean(), available: z.boolean(),
+      opens_group_key: StableKey.optional(),
     })).max(50),
   })).max(20),
   allergen_note: z.string().max(200),
 });
+export type GetMenuItemOutput = z.infer<typeof GetMenuItemOutput>;

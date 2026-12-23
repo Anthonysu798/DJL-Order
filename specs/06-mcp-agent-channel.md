@@ -141,8 +141,11 @@ output = { store: { store_id, name, open_now, accepts: ('PICKUP'|'DELIVERY')[], 
 input  = { store_id: uuid, item_id: uuid }
 output = { item_id, name, price_cents, max_quantity
          , option_groups: Array<{ group_id, name, min: int, max: int, max_per_option: int
-                                , options: Array<{ option_id, name, price_delta_cents, default: boolean, available: boolean }> }> }
+                                , only_when_opened?: true      // counts only once an option that opens it is chosen
+                                , options: Array<{ option_id, name, price_delta_cents, default: boolean, available: boolean
+                                                 , opens_group_key?: string }> }> }
 ```
+A choice inside a choice (`02` §2) is a group of its own, listed after the item's groups: "Make it a combo" → `opens_group_key: "drink"`.
 
 ### 5.4 `create_cart`
 *Use this to start an order at one restaurant. A cart holds items from exactly one restaurant. If the user already has an open cart at the same restaurant, it is returned instead of creating a new one.*
