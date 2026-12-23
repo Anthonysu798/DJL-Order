@@ -36,17 +36,18 @@ function sortExports(text) {
   return { head: text.slice(0, start), blocks: `${blocks.join("\n\n")}\n` };
 }
 
-const sortNames = (head, from) => head.replace(new RegExp(`import \\{ ([^}]+) \\} from "${from}`), (_, names) => `import { ${names.split(", ").sort().join(", ")} } from "${from}`);
+const NAMES = /import \{ ([^}]+) \} from "(drizzle-orm\/pg-core|\.\/schema(?:\.ts)?)"/;
+const sortNames = (head) => head.replace(NAMES, (_, names, from) => `import { ${names.split(", ").sort().join(", ")} } from "${from}"`);
 
 /** Tables, and each table's list of indexes, unique keys and checks. Columns keep their order in the database. */
 export function sortSchema(text) {
   const { head, blocks } = sortExports(sortBetween(text, /^\}, \(table\) => \[$/, /^\]\);$/));
-  return sortNames(head, "drizzle-orm/pg-core") + blocks;
+  return sortNames(head) + blocks;
 }
 
 /** Tables, and the relations of each. */
 export function sortRelations(text) {
   const inner = sortBetween(text, /^export const \w+Relations = relations\(.*\(\{$/, /^\}\)\);$/);
   const { head, blocks } = sortExports(inner);
-  return sortNames(head, "./schema") + blocks;
+  return sortNames(head) + blocks;
 }

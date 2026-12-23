@@ -26,7 +26,7 @@ export const MAX_CELL_LENGTH = 5_000;
 
 /** "12.50", "$12.5", "12,50 $" → whole cents. */
 export function readAmount(text: string): number {
-  const bare = text.replace("$", "").trim();
+  const bare = text.replace("$", "").trim(); // nosemgrep: javascript.lang.security.audit.incomplete-sanitization.incomplete-sanitization -- one sign is allowed; AMOUNT refuses the rest
   const m = AMOUNT.exec(bare);
   if (!m) return refuse("BAD_PRICE");
   return Number.parseInt(m[1] ?? "", 10) * 100 + Number.parseInt((m[2] ?? "").padEnd(2, "0"), 10);

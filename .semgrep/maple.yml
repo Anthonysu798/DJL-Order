@@ -1,5 +1,6 @@
 # Maple-specific SAST rules (specs/14 SDL-003). Each rule cites the AGENTS.md §5 rule it protects.
 rules:
+  # Tests for these rules: .semgrep/maple.ts (semgrep scan --test --config .semgrep/maple.yml .semgrep/maple.ts).
   - id: maple-no-float-money
     languages: [typescript]
     severity: ERROR
@@ -8,17 +9,52 @@ rules:
       - pattern-either:
           - pattern: parseFloat($X)
           - pattern: Number.parseFloat($X)
-          - pattern: Number($X)
           - pattern: $X.toFixed(...)
       - metavariable-regex:
           metavariable: $X
           regex: (?i).*(cent|amount|price|total|fee|tip|tax|subtotal).*
 
+  # Number() on money is allowed for one thing only: handing whole cents (a bigint, or a bigint column read as text) to
+  # JSON. So either the value or the field it goes into must be named "cents". Anything else may be a "12.50" string.
+  - id: maple-number-on-money
+    languages: [typescript]
+    severity: ERROR
+    message: Number() on money only turns whole cents into a JSON field; name the value or the field …cents (AGENTS.md §5 Money).
+    patterns:
+      - pattern: Number($X)
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?is).*(cent|amount|price|total|fee|tip|tax|subtotal).*
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?s)^(?!.*[cC]ents(\s*\?\?\s*0n?)?$).*
+      - pattern-not-regex: '[cC]ents\s*:\s*Number(\((?:[^()]++|(?1))*\))'
+
+  - id: maple-no-money-math-on-number
+    languages: [typescript]
+    severity: ERROR
+    message: Money is calculated in bigint cents by packages/domain, never on a Number (AGENTS.md §5 Money).
+    patterns:
+      - pattern-either:
+          - pattern: Number($X) * $Y
+          - pattern: $Y * Number($X)
+          - pattern: Number($X) / $Y
+          - pattern: Number($X) % $Y
+          - pattern: Number($X) + $Y
+          - pattern: $Y + Number($X)
+          - pattern: Number($X) - $Y
+          - pattern: $Y - Number($X)
+      - metavariable-regex:
+          metavariable: $X
+          regex: (?is).*(cent|amount|price|total|fee|tip|tax|subtotal).*
+
   - id: maple-checkout-key-in-query
     languages: [typescript]
     severity: ERROR
     message: Checkout one-time keys go in the URL fragment (#k=), never the query string (AGENTS.md §5 Privacy).
-    pattern-regex: '[?&]k=\$?\{?'
+    patterns:
+      - pattern-regex: '[?&]k=\$?\{?'
+      - pattern-not-regex: '#[^\s"''`]*&k=\$?\{?' # already in the fragment
 
   - id: maple-pii-in-logs
     languages: [typescript]
@@ -35,6 +71,10 @@ rules:
           metavariable: $KEY
           regex: (?i)^(email|phone|phone_e164|phoneE164|address|addressLine1|address_line1|street|firstName|lastName|first_name|last_name|fullName|cardNumber|token|accessToken|secret)$
 
+    paths:
+      exclude:
+        - "packages/observability/src/logger/logger.test.ts" # logs PII on purpose, to prove it is redacted
+
   - id: maple-ssrf-dynamic-fetch
     languages: [typescript]
     severity: ERROR
@@ -44,8 +84,12 @@ rules:
       - pattern-not: fetch("...", ...)
     paths:
       exclude:
-        - "packages/adapters/src/http/**"
         - "**/*.test.ts"
+        # The only files that may call fetch with a variable address. Each one can reach a single host:
+        - "packages/adapters/src/pos/square/squareHttp.ts" # Square's two addresses; refuses any other host
+        - "apps/web/src/features/server-api/serverGet.ts" # our API, path typed /v1/…
+        - "apps/web/src/features/api/clientApi.ts" # browser, our own site, path typed /v1/…
+        - "apps/web/src/features/api/files.ts" # browser, our own site, path typed /v1/…
 
   - id: maple-domain-no-ambient-time
     languages: [typescript]

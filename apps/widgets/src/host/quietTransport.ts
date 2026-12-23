@@ -27,7 +27,7 @@ export class QuietPostMessageTransport implements Transport {
 
   async send(message: JSONRPCMessage): Promise<void> {
     // The sandboxed host origin is not known to the view; the spec uses "*" and the host checks the source frame.
-    this.#target.postMessage(message, "*");
+    this.#target.postMessage(message, "*"); // nosemgrep: javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration
   }
 
   async close(): Promise<void> {
