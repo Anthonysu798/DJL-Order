@@ -4,23 +4,11 @@
 import type { FiguresPeriod, PeriodFigures, StatementMonths } from "@maple/contracts";
 import { formatCents, useLocale, useT } from "@maple/i18n";
 import { AmountRow, Banner, Button, cn, Panel, ViewPanel, ViewTabs } from "@maple/ui";
-import { useCallback, useEffect, useState } from "react";
-import { apiCall, apiFile, saveFile } from "../api/index.ts";
+import { useState } from "react";
+import { apiFile, saveFile } from "../api/index.ts";
+import { useRead } from "./useRead.ts";
 
 const PERIODS: ReadonlyArray<{ value: FiguresPeriod; key: "today" | "last7" | "last30" }> = [{ value: "TODAY", key: "today" }, { value: "7D", key: "last7" }, { value: "30D", key: "last30" }];
-type Loaded<T> = { readonly kind: "loading" } | { readonly kind: "error" } | { readonly kind: "ready"; readonly data: T };
-
-function useRead<T>(path: `/v1/${string}`): { readonly state: Loaded<T>; readonly retry: () => void } {
-  const [state, setState] = useState<Loaded<T>>({ kind: "loading" });
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    apiCall<T>("GET", path).then((data) => { if (live) setState({ kind: "ready", data }); }, () => { if (live) setState({ kind: "error" }); });
-    return () => { live = false; };
-  }, [path, attempt]);
-  const retry = useCallback(() => { setState({ kind: "loading" }); setAttempt((a) => a + 1); }, []);
-  return { state, retry };
-}
 
 export function FinanceFigures({ storeId }: { readonly storeId: string }) {
   const t = useT();

@@ -1,4 +1,4 @@
-// /m/finance (04 §2, 08 §8): the period figures and statements (managers may look), then for the owner Stripe's notification banner on top, then payments and disputes as embedded components; payouts
+// /m/finance (04 §2, 08 §8): the period figures, statements and disputed orders (managers may look), then for the owner Stripe's notification banner on top, then payments and disputes as embedded components; payouts
 // (bank account, schedule) mount separately because they need a recent sign-in (AGENTS §5). Not connected, or Stripe still needs details → "Get paid" right here (onboarding is for stores that aren't open yet). Mock provider → a labelled test panel.
 "use client";
 import { useT } from "@maple/i18n";
@@ -7,6 +7,7 @@ import { ConnectDisputesList, ConnectNotificationBanner, ConnectPayments, Connec
 import type { ReactNode } from "react";
 import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
 import { ConnectEmbed } from "./ConnectEmbed.tsx";
+import { DisputeList } from "./DisputeList.tsx";
 import { FeeNotice } from "./FeeNotice.tsx";
 import { FinanceFigures, Statements } from "./FinanceFigures.tsx";
 import type { Component } from "./paymentsApi.ts";
@@ -28,6 +29,7 @@ export function FinanceView({ theme }: { readonly theme: "light" | "dark" | "sys
           <div key={store.id} className="flex flex-col gap-6">
             <FeeNotice />
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]"><FinanceFigures storeId={store.id} /><Statements storeId={store.id} /></div>
+            <DisputeList storeId={store.id} />
             {role === "OWNER" ? <FinanceBody storeId={store.id} /> : null}
           </div>
         )}

@@ -4,4 +4,5 @@ export { trackingApi } from "./trackingApi.ts";
 export { LinkInvalid, LoadError, TrackingSkeleton } from "./TrackingStates.tsx";
 export { useTracking } from "./useTracking.ts";
 export { ReceiptPage } from "./ReceiptPage.tsx";
+export { ReceiptSheet } from "./ReceiptSheet.tsx";
 export { TrackingPage } from "./TrackingPage.tsx";
