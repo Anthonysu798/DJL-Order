@@ -1,6 +1,7 @@
 /* DJL Order design tokens: "Service light" (docs/DESIGN.md). Import after "tailwindcss" in the app's global CSS.
    The page takes the light of the restaurant's day; work sits on it in rounded cards; one ember panel leads. */
 @import "@fontsource-variable/radio-canada/wdth.css";
+@import "./styles/fonts.css";
 @import "./styles/tokens.css";
 @import "./styles/surfaces.css";
 @import "./styles/motion.css";
@@ -11,8 +12,8 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  --font-sans: "Radio Canada Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Radio Canada Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
+  --font-sans: "Radio Canada Variable", "Stand-in A", "Stand-in R", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Radio Canada Variable", "Stand-in A", "Stand-in R", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --color-bg: var(--m-bg); --color-rail: var(--m-rail); --color-surface: var(--m-surface); --color-sunken: var(--m-sunken); --color-raised: var(--m-raised); --color-paper: var(--m-paper);
   --color-ink: var(--m-ink); --color-ink-muted: var(--m-ink-muted); --color-ink-subtle: var(--m-ink-subtle);
