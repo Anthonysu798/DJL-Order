@@ -29,14 +29,24 @@ function sortBetween(text, opens, closes) {
   return out.join("\n");
 }
 
-/** Each table's list of indexes, unique keys and checks. Tables and columns keep the order drizzle-kit gives them. */
-export const sortSchema = (text) => sortBetween(text, /^\}, \(table\) => \[$/, /^\]\);$/);
+/** Splits a file into what comes before its first export and its exports, sorted. Nothing in them needs another one first. */
+function sortExports(text) {
+  const start = text.indexOf("export const ");
+  const blocks = text.slice(start).trimEnd().split(/\n+(?=export const )/).map((block) => block.trimEnd()).sort();
+  return { head: text.slice(0, start), blocks: `${blocks.join("\n\n")}\n` };
+}
 
-/** The import list, the relations of each table, and the tables themselves. */
+const sortNames = (head, from) => head.replace(new RegExp(`import \\{ ([^}]+) \\} from "${from}`), (_, names) => `import { ${names.split(", ").sort().join(", ")} } from "${from}`);
+
+/** Tables, and each table's list of indexes, unique keys and checks. Columns keep their order in the database. */
+export function sortSchema(text) {
+  const { head, blocks } = sortExports(sortBetween(text, /^\}, \(table\) => \[$/, /^\]\);$/));
+  return sortNames(head, "drizzle-orm/pg-core") + blocks;
+}
+
+/** Tables, and the relations of each. */
 export function sortRelations(text) {
   const inner = sortBetween(text, /^export const \w+Relations = relations\(.*\(\{$/, /^\}\)\);$/);
-  const start = inner.indexOf("export const ");
-  const head = inner.slice(0, start).replace(/import \{ ([^}]+) \} from "\.\/schema/, (_, names) => `import { ${names.split(", ").sort().join(", ")} } from "./schema`);
-  const blocks = inner.slice(start).trimEnd().split(/\n\n(?=export const )/).sort();
-  return `${head}${blocks.join("\n\n")}\n`;
+  const { head, blocks } = sortExports(inner);
+  return sortNames(head, "./schema") + blocks;
 }
