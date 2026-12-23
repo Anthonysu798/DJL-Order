@@ -55,6 +55,13 @@ export const courierNow = (orderId: string, status: "ASSIGNED" | "AT_PICKUP", na
   if (rowCount !== 1) throw new Error("no courier was requested yet");
 });
 
+/** What the bank's dispute leaves behind once it is recorded (disputes.int.test.ts covers the way there). */
+export const disputeOrder = (orderId: string) => onLocalDb(async (client) => {
+  await client.query(
+    `INSERT INTO disputes (id, payment_id, order_id, stripe_dispute_id, reason, amount_cents, status, evidence_due_by)
+     SELECT gen_random_uuid(), id, order_id, 'dp_e2e_' || order_id, 'fraudulent', amount_captured_cents, 'needs_response', now() + interval '9 days' FROM payments WHERE order_id = $1`, [orderId]);
+});
+
 /** What the reset button does, for a person no other test signs in: they set up their second step again. */
 export const forgetStaffSignIn = (email: string) => onLocalDb(async (client) => {
   await client.query("DELETE FROM passkeys WHERE scope = 'STAFF' AND user_id = (SELECT id FROM users WHERE email = $1)", [email]);

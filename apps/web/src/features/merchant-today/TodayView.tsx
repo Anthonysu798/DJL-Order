@@ -6,7 +6,7 @@ import { useLocale, useT } from "@maple/i18n";
 import { Banner, PageBody } from "@maple/ui";
 import { useOnline } from "../connectivity/index.ts";
 import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
-import { FeeNotice } from "../merchant-payments/index.ts";
+import { DisputeNotice, FeeNotice } from "../merchant-payments/index.ts";
 import { BoardBanners, BoardSheets, defaultPrep, useLiveOrders, useTitleAlert } from "../order-board/index.ts";
 import { weekdayName } from "./delta.ts";
 import { KpiRow } from "./KpiRow.tsx";
@@ -41,6 +41,7 @@ export function TodayView({ serverNowMs, theme, facts, board, figures: initial }
         <div aria-live="assertive" className="sr-only">{live.alert.announced.map((code) => t("board.notices.newOrder", { code })).join("\n")}</div>
         <BoardBanners connection={live.feed.connection} online={online} updatedAtMs={live.feed.updatedAtMs} timeZone={store.timeZone}
           soundPrompt={false} onEnableSound={live.alert.arm} notice={live.actions.notice} onDismiss={live.actions.dismiss} />
+        <DisputeNotice />
         <FeeNotice />
         <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
           <div className="flex min-w-0 flex-col gap-10">

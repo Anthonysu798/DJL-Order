@@ -34,15 +34,17 @@ export function formatDay(at: Date | string, locale: Locale, timeZone: string): 
   return format(at, locale, timeZone, "day", { weekday: "short", month: "short", day: "numeric" });
 }
 
-/** Scheduled times shown to someone who may be elsewhere: day, time and the zone, e.g. "Fri, Dec 26, 6:30 p.m. EST" (07 §8). */
-export function formatScheduled(at: Date | string, locale: Locale, timeZone: string): string {
-  const time: Intl.DateTimeFormatOptions = { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
+/** Scheduled times shown to someone who may be elsewhere: day, time and the zone, e.g. "Fri, Dec 26, 6:30 p.m. EST" (07 §8).
+ *  A document that is read later also needs the year. */
+export function formatScheduled(at: Date | string, locale: Locale, timeZone: string, year = false): string {
+  const style = year ? "dated" : "scheduled";
+  const time: Intl.DateTimeFormatOptions = { ...(year ? { year: "numeric" } : {}), weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
   const options: Intl.DateTimeFormatOptions = { ...time, timeZoneName: "short" };
   const d = toDate(at);
-  if (!d || !locale.startsWith("zh")) return format(at, locale, timeZone, "scheduled", options);
+  if (!d || !locale.startsWith("zh")) return format(at, locale, timeZone, style, options);
   // Chinese formats put the zone inside ("12月21日周一 GMT-5 16:53", "下午4:53 [GMT-5]"); it reads better at the end.
-  const zone = dateFormat(locale, timeZone, "scheduled", options).formatToParts(d).find((p) => p.type === "timeZoneName")?.value ?? "";
-  return `${dateFormat(locale, timeZone, "scheduled-time", time).format(d)} ${zone}`.trim();
+  const zone = dateFormat(locale, timeZone, style, options).formatToParts(d).find((p) => p.type === "timeZoneName")?.value ?? "";
+  return `${dateFormat(locale, timeZone, `${style}-time`, time).format(d)} ${zone}`.trim();
 }
 
 /** m:ss under an hour, h:mm:ss above. For order age timers and accept-time figures (digits read the same in every locale). */

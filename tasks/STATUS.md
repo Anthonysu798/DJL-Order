@@ -1,4 +1,4 @@
-# Status — 2026-12-22
+# Status — 2026-12-23
 
 **Done:** M1–M10 and every P0 piece that needs no outside account, tested on this machine with mock providers.
 - Customers order on the website or through ChatGPT/Claude, in four languages, for pickup or delivery.
@@ -42,9 +42,13 @@ browser (off until the switch `notify.web_push` is on and the VAPID keys are set
 
 **Stripe sandbox trial (2026-12-22):** `scripts/demo.sh start` uses the "DJL Order" sandbox when `.env.stripe` holds its test keys.
 Pho Linh Spadina is connected; the other sample restaurants are not, so only its checkout works in that mode. Tried by hand: pay,
-decline, bank verification passed and failed, accept, reject, partial and full refund. Not tried: disputes, wallets, Klarna, payouts.
+decline, bank verification passed and failed, accept, reject, partial and full refund, and (2026-12-23) a disputed charge, won and still open.
+Not tried: wallets (they need a public HTTPS address), Klarna, payouts (the test balance is still pending).
 Still open:
 - Owner: give the worker's key **Charges and Refunds: Read ("In your account")**; the daily fee check is refused without it.
+
+**Disputes (2026-12-23):** owners get an email with the bank's last day, Finance lists the disputed orders, and each has a record to
+print for the bank. A case closes itself when the bank sides with the restaurant.
 
 **Also open:**
 - Legal: Google's terms on kept positions and "inside the zone" answers (DECISIONS-LOG, Maps).
