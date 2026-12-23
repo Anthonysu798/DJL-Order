@@ -45,7 +45,7 @@ describe("notification templates (08 §6)", () => {
   it("staff messages, fee changes, food safety and account deletion have a full text in every language", () => {
     const facts = { ...vars, place: "Ottawa", url: "https://www.maple.test/search", message: "Two teas are on us.", help_url: "https://www.maple.test/help/orders/x#t=y", dashboard_url: "https://www.maple.test/en/m", starts_at: "2027-02-01T05:00:00.000Z", key: "req-1", scope: "2027-02-01" };
     for (const locale of ["en-CA", "zh-Hans", "zh-Hant", "fr-CA"] as const) {
-      for (const [who, t] of [["CUSTOMER", "support.reply"], ["CUSTOMER", "account.farewell"], ["MERCHANT", "account.passkey_added"], ["MERCHANT", "admin.mfa_reset"], ["CUSTOMER", "waitlist.open"], ["MERCHANT", "waitlist.sign_up"], ["MERCHANT", "support.message"], ["MERCHANT", "fee.change_customer"], ["MERCHANT", "fee.change_merchant"],
+      for (const [who, t] of [["CUSTOMER", "support.reply"], ["CUSTOMER", "account.farewell"], ["MERCHANT", "account.passkey_added"], ["MERCHANT", "admin.mfa_reset"], ["CUSTOMER", "waitlist.open"], ["MERCHANT", "waitlist.sign_up"], ["MERCHANT", "support.message"], ["MERCHANT", "payment.disputed"], ["MERCHANT", "payment.disputed_no_date"], ["MERCHANT", "fee.change_customer"], ["MERCHANT", "fee.change_merchant"],
         ["MERCHANT", "fee.change_off"], ["MERCHANT", "store.suspended_food_safety"], ["MERCHANT", "admin.deletion_blocked"]] as const) {
         const m = renderNotification(who, t, locale, "EMAIL", facts);
         expect(m?.subject, `${t} ${locale}`).toBeTruthy();

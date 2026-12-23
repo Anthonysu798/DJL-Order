@@ -11,3 +11,6 @@ onlyBuiltDependencies: []
 trustPolicy: no-downgrade
 # Only our own package.json files may point at git or a web address; a dependency's dependency may not.
 blockExoticSubdeps: true
+# drizzle-kit (a development tool) still pulls in an esbuild with GHSA-67mh-4wv8-2f99. Remove when drizzle-kit drops @esbuild-kit.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": 0.25.12
