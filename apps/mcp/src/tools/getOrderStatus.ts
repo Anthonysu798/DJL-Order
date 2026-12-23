@@ -20,7 +20,7 @@ export const getOrderStatus = defineTool({
     const { actor, lookup } = await orderCustomer(ctx, input, "orders:read");
     const data = await coreOrderStatus(ctx.services.commerce, actor, lookup);
     const t = getTranslator("en-CA");
-    const text = `${data.store_name}: ${t(`agent.stage.${data.stage}`)} ${t(`agent.charged.${data.charged}`)}` +
+    const text = `${data.store_name}: ${t(`agent.stage.${data.stage}`)}. ${t(`agent.charged.${data.charged}`)}.` +
       `${data.pickup_code ? ` Pickup code ${data.pickup_code}.` : ""}${data.test_order ? " (test order)" : ""}` +
       `${data.alternatives ? ` Similar places open now: ${data.alternatives.map((a) => a.name).join(", ")}. Offer them; do not order without asking.` : ""}`;
     return { ok: true, data, text, meta: { "maple/order_ref": orderRef(input) } };
