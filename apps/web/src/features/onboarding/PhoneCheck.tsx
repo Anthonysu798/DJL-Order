@@ -58,7 +58,7 @@ export function PhoneCheck({ storeId, verified, onStatus }: { readonly storeId: 
       ) : (
         <div className="flex flex-col gap-2">
           <Button className="self-start" busy={busy} onClick={() => void send()}>{t("onboarding.phone.send")}</Button>
-          {error ? <p role="alert" className="text-sm text-danger">{error}</p> : null}
+          {error ? <p role="alert" className="m-fault">{error}</p> : null}
         </div>
       )}
     </section>

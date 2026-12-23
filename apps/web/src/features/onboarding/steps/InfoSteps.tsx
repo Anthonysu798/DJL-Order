@@ -19,15 +19,15 @@ export function MenuStep({ status, busy, error, notices, next, onBack }: StepPro
     <StepFrame title={t("onboarding.step.menu")} intro={t("onboarding.menu.hint")} busy={busy} error={error} notices={notices} onBack={onBack} onSubmit={next} canContinue={done}>
       <div className="grid gap-3 sm:grid-cols-3">
         <Link href="/m/menu" onClick={() => rememberStore(status.store_id)}
-          className="flex flex-col gap-2 rounded-md border-2 border-accent bg-accent-wash p-4 text-ink hover:brightness-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
-          <Icon icon={MenuIcon} className="text-accent" /><span className="font-semibold">{t("onboarding.menu.build")}</span>
+          className="flex flex-col gap-2 m-card m-ember m-lift p-6 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          <Icon icon={MenuIcon} size={28} className="mb-6" /><span className="font-semibold">{t("onboarding.menu.build")}</span>
           <span className="text-sm text-ink-muted">{t("onboarding.menu.buildHint")}</span>
         </Link>
         <Link href="/m/menu?import=csv" onClick={() => rememberStore(status.store_id)}
-          className="flex flex-col gap-2 rounded-md border border-line bg-surface p-4 text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          className="flex flex-col gap-2 m-card m-lift m-glow p-6 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
           <span className="font-semibold">{t("onboarding.menu.csv")}</span><span className="text-sm text-ink-muted">{t("onboarding.menu.csvHint")}</span>
         </Link>
-        <div aria-disabled className="flex flex-col gap-2 rounded-md bg-sunken p-4 text-ink-subtle">
+        <div aria-disabled className="flex flex-col gap-2 m-hatch rounded-[26px] border border-dashed border-line-strong p-6 text-ink-muted">
           <span className="font-semibold text-ink-muted">{t("onboarding.menu.square")}</span><span className="text-sm">{t("onboarding.menu.squareHint")}</span>
         </div>
       </div>

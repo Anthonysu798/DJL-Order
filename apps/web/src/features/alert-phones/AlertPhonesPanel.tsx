@@ -2,7 +2,7 @@
 "use client";
 import type { AlertPhones } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Banner, Button, Panel, Skeleton } from "@maple/ui";
+import { Banner, Button, Panel, Skeleton, toast } from "@maple/ui";
 import { useCallback, useEffect, useState } from "react";
 import { apiCall } from "../api/index.ts";
 import { AddAlertPhone } from "./AddAlertPhone.tsx";
@@ -15,7 +15,6 @@ export function AlertPhonesPanel({ storeId }: { readonly storeId: string }) {
   const base = `/v1/merchant/stores/${storeId}/alert-phones` as const;
   const [state, setState] = useState<State>({ kind: "loading" });
   const [busy, setBusy] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ tone: "info" | "danger"; text: string } | null>(null);
   const load = useCallback(async () => {
     try { setState({ kind: "ready", phones: (await apiCall<AlertPhones>("GET", base)).phones }); } catch { setState({ kind: "error" }); }
   }, [base]);
@@ -23,12 +22,11 @@ export function AlertPhonesPanel({ storeId }: { readonly storeId: string }) {
 
   const remove = async (id: string, last4: string) => {
     setBusy(id);
-    setNotice(null);
     try {
       setState({ kind: "ready", phones: (await apiCall<AlertPhones>("DELETE", `${base}/${id}`)).phones });
-      setNotice({ tone: "info", text: t("settings.alerts.removed", { last4 }) });
+      toast({ tone: "success", title: t("settings.alerts.removed", { last4 }) });
     } catch {
-      setNotice({ tone: "danger", text: t("shell.errors.actionFailed") });
+      toast({ tone: "danger", title: t("shell.errors.actionFailed") });
     } finally {
       setBusy(null);
     }
@@ -36,7 +34,6 @@ export function AlertPhonesPanel({ storeId }: { readonly storeId: string }) {
   return (
     <Panel title={t("settings.alerts.title")} description={t("settings.alerts.body")}>
       <div className="flex flex-col gap-4">
-        {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
         {state.kind === "loading" ? <Skeleton className="h-14 w-full" /> : null}
         {state.kind === "error" ? <Banner tone="danger" action={<Button size="sm" onClick={() => void load()}>{t("common.actions.retry")}</Button>}>{t("settings.alerts.loadFailed")}</Banner> : null}
         {state.kind === "ready" && state.phones.length === 0 ? <p className="text-[15px] text-ink-muted">{t("settings.alerts.none")}</p> : null}
@@ -52,7 +49,7 @@ export function AlertPhonesPanel({ storeId }: { readonly storeId: string }) {
           </ul>
         ) : null}
         {state.kind === "ready" && state.phones.length < MAX ? (
-          <AddAlertPhone base={base} onAdded={(phones, last4) => { setState({ kind: "ready", phones }); setNotice({ tone: "info", text: t("settings.alerts.added", { last4 }) }); }} />
+          <AddAlertPhone base={base} onAdded={(phones, last4) => { setState({ kind: "ready", phones }); toast({ tone: "success", title: t("settings.alerts.added", { last4 }) }); }} />
         ) : null}
       </div>
     </Panel>

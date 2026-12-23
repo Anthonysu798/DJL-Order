@@ -15,9 +15,9 @@ export function Countdown({ deadline, nowMs, code }: CountdownProps) {
   const t = useT();
   const c = acceptCountdown(deadline, nowMs);
   return (
-    <div className="flex flex-col gap-1" data-urgent={c.urgent || undefined}>
-      <span className={cn("text-[13px]", c.urgent ? "font-medium text-danger" : "text-ink-muted")}>{t(c.expired ? "board.card.timeUp" : "board.card.timeLeft")}</span>
-      <span role="timer" aria-live="off" className={cn("m-tnum text-[32px] leading-none font-medium tracking-[-0.02em]", c.urgent ? "text-danger" : "text-ink")}>
+    <div className="flex items-end justify-between gap-3" data-urgent={c.urgent || undefined}>
+      <span className={cn("pb-1 text-sm", c.urgent ? "font-medium text-danger" : "text-ink-muted")}>{t(c.expired ? "board.card.timeUp" : "board.card.timeLeft")}</span>
+      <span role="timer" aria-live="off" className={cn("m-figure text-[44px] tabular-nums", c.urgent ? "text-danger" : "text-ink")}>
         {formatElapsed(c.leftMs)}
       </span>
       {c.urgent && !c.expired ? <span className="sr-only" role="status">{t("board.card.urgent", { code })}</span> : null}

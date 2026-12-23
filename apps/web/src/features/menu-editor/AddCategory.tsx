@@ -14,7 +14,7 @@ export function AddCategory({ onAdd, pending, prominent }: {
   const [open, setOpen] = useState(prominent);
   const [name, setName] = useState("");
   if (!open) {
-    return <Button variant="ghost" flush="start" size="sm" className="justify-start" onClick={() => setOpen(true)}>{t("menu.categories.add")}</Button>;
+    return <Button variant="ghost" size="sm" className="justify-start" onClick={() => setOpen(true)}>{t("menu.categories.add")}</Button>;
   }
   const submit = async () => {
     const clean = name.trim();
@@ -22,7 +22,7 @@ export function AddCategory({ onAdd, pending, prominent }: {
     if (await onAdd(clean)) { setName(""); setOpen(false); }
   };
   return (
-    <form className="flex flex-col gap-2 rounded-sm bg-sunken p-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+    <form className="flex flex-col gap-2 rounded-md bg-sunken p-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       {prominent ? <p className="text-sm text-ink-muted">{t("menu.categories.firstHint")}</p> : null}
       <label htmlFor="new-category" className="text-sm font-medium text-ink">{t("menu.categories.name")}</label>
       <input id="new-category" value={name} maxLength={80} autoFocus={!prominent} onChange={(e) => setName(e.target.value)}

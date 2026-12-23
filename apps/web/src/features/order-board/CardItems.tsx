@@ -9,12 +9,12 @@ import { AlertIcon, Icon } from "@maple/ui";
 export function AllergyBanner({ note }: { readonly note: string | null }) {
   const t = useT();
   return (
-    <div className="flex gap-2 rounded-sm bg-danger-wash p-3">
-      <Icon icon={AlertIcon} className="mt-0.5 shrink-0 text-danger" />
+    <div className="m-red flex gap-2 rounded-md p-3.5">
+      <Icon icon={AlertIcon} className="mt-0.5 shrink-0" />
       <div className="min-w-0">
-        <p className="text-[15px] font-medium text-danger">{t("board.card.allergy")}</p>
-        {note ? <p className="text-[15px] break-words whitespace-pre-line text-ink">{note}</p> : null}
-        <p className="mt-0.5 text-[13px] text-ink-muted">{t("board.card.allergyHint")}</p>
+        <p className="text-[15px] font-semibold">{t("board.card.allergy")}</p>
+        {note ? <p className="text-[15px] break-words whitespace-pre-line">{note}</p> : null}
+        <p className="mt-0.5 text-[13px]">{t("board.card.allergyHint")}</p>
       </div>
     </div>
   );
@@ -23,7 +23,7 @@ export function AllergyBanner({ note }: { readonly note: string | null }) {
 function KitchenNote({ note }: { readonly note: string }) {
   const t = useT();
   return (
-    <div className="rounded-sm bg-warning-wash p-3">
+    <div className="rounded-md bg-warning-wash p-3.5">
       <p className="text-[13px] font-medium text-warning">{t("board.card.note")}</p>
       <p className="text-[15px] break-words whitespace-pre-line text-ink">{note}</p>
     </div>

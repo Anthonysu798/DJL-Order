@@ -15,7 +15,7 @@ export interface CancelSheetProps {
 export function CancelSheet({ order, busy, onClose, onConfirm }: CancelSheetProps) {
   const t = useT();
   return (
-    <Sheet open side="center" onOpenChange={(o) => !o && onClose()} title={t("board.cancel.title", { code: order.short_code })}
+    <Sheet open side="center" tone="danger" onOpenChange={(o) => !o && onClose()} title={t("board.cancel.title", { code: order.short_code })}
       description={t("board.cancel.body")} closeLabel={t("common.actions.close")}
       footer={<>
         <Button variant="ghost" onClick={onClose}>{t("board.actions.keepOrder")}</Button>

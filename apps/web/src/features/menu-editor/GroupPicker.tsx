@@ -19,7 +19,7 @@ export function GroupPicker({ menu, keys, onChange }: { readonly menu: MenuWire;
           <div className="flex items-center justify-between gap-1">
             <span className="min-w-0"><span className="block truncate text-[15px] text-ink">{g.name}</span><span className="block text-sm text-ink-subtle">{groupRule(t, g)}</span></span>
             <button type="button" aria-label={t("menu.library.detach", { name: g.name })} onClick={() => onChange(keys.filter((k) => k !== g.id))}
-              className="grid size-11 shrink-0 place-items-center rounded-sm text-ink-muted hover:bg-sunken hover:text-danger"><Icon icon={CloseIcon} size={15} /></button>
+              className="m-press grid size-11 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-sunken hover:text-danger"><Icon icon={CloseIcon} size={15} /></button>
           </div>
         )} />
       )}

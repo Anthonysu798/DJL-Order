@@ -3,7 +3,7 @@
 "use client";
 import type { StoreView } from "@maple/contracts";
 import { formatClock, useLocale, useT } from "@maple/i18n";
-import { BusyIcon, Button, ChevronDownIcon, Icon, PauseIcon, PlayIcon } from "@maple/ui";
+import { BusyIcon, Button, ChevronDownIcon, Icon, PauseIcon, PlayIcon, toast } from "@maple/ui";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
@@ -18,15 +18,15 @@ export type BusyMinutes = 0 | (typeof BUSY_CHOICES)[number];
 export type PauseFor = (typeof PAUSE_CHOICES)[number] | "day" | "resume";
 
 export function useStoreActions() {
-  const { store, status, apply, setFailure } = useStore();
+  const { store, status, apply } = useStore();
+  const t = useT();
   const [pending, setPending] = useState<"busy" | "pause" | null>(null);
   const run = async (which: "busy" | "pause", path: `/v1/${string}`, body?: unknown) => {
     setPending(which);
-    setFailure(null);
     try {
       apply(await apiCall<StoreView>("PUT", path, body));
     } catch (e) {
-      setFailure(e instanceof ApiFailure ? e.code : "INTERNAL");
+      toast({ tone: "danger", title: t(e instanceof ApiFailure && e.code === "ROLE_NOT_ALLOWED" ? "shell.errors.roleNotAllowed" : "shell.errors.actionFailed") });
     } finally {
       setPending(null);
     }
@@ -40,8 +40,8 @@ export function useStoreActions() {
   };
 }
 
-const item = "flex min-h-11 cursor-pointer items-center rounded-sm px-3 text-[15px] text-ink outline-none data-[highlighted]:bg-sunken";
-const menu = "z-50 min-w-60 rounded-md border border-line bg-raised p-1.5 shadow-pop";
+const item = "flex min-h-12 cursor-pointer items-center rounded-sm px-3 text-[15px] text-ink outline-none data-[highlighted]:bg-sunken";
+const menu = "m-menu z-50 min-w-64 rounded-[20px] border border-line bg-raised p-1.5 shadow-pop";
 const heading = "px-3 pt-1.5 pb-1 text-[13px] text-ink-subtle";
 
 function BusyMenu({ actions, disabled }: { readonly actions: ReturnType<typeof useStoreActions>; readonly disabled: boolean }) {
@@ -115,7 +115,7 @@ export function BusyPrompt({ nowMs, onLetEnd }: { readonly nowMs: number; readon
   if (actions.status.kind !== "busy" || !view.busy.until || Date.parse(view.busy.until) - nowMs > BUSY_PROMPT_MS) return null;
   const minutes = BUSY_CHOICES.find((m) => m === view.busy.extra_minutes) ?? BUSY_MINUTES;
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-warning-wash px-4 py-2 text-[15px] text-ink sm:px-6">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md bg-warning-wash px-4 py-2 text-[15px] text-ink shadow-card">
       <p>{t("shell.busy.ending", { time: formatClock(new Date(view.busy.until), locale, view.timezone) })}</p>
       <div className="flex gap-2">
         <Button size="sm" busy={actions.pending === "busy"} onClick={() => void actions.busy(minutes)}>{t("shell.busy.renew")}</Button>

@@ -38,17 +38,17 @@ export function ItemList(p: Props) {
     <section aria-label={t("menu.items.label")} className="flex min-w-0 flex-col gap-4">
       <div className="flex items-center gap-2">
         <label className="relative flex min-w-0 flex-1 items-center">
-          <Icon icon={SearchIcon} size={17} className="pointer-events-none absolute left-3 text-ink-subtle" />
+          <Icon icon={SearchIcon} size={17} className="pointer-events-none absolute left-4 text-ink-subtle" />
           <span className="sr-only">{t("menu.items.search")}</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("menu.items.search")}
-            className="min-h-11 w-full rounded-sm border border-field bg-surface pr-3 pl-9 text-[15px] text-ink placeholder:text-ink-subtle focus-visible:border-accent focus-visible:outline-none" />
+            className="min-h-12 w-full rounded-full border border-field bg-surface pr-4 pl-11 text-[15px] text-ink placeholder:text-ink-subtle focus-visible:border-ink focus-visible:outline-none" />
         </label>
         {p.canEdit ? <Button variant="secondary" icon={AddIcon} onClick={p.onAdd}>{t("menu.actions.addItem")}</Button> : null}
       </div>
       {items.length === 0 ? (
-        <div className="rounded-md bg-sunken px-5"><EmptyState compact icon={MenuIcon} title={query ? t("menu.items.noMatch", { query }) : t("menu.items.empty")} /></div>
+        <div className="m-card px-5"><EmptyState compact icon={MenuIcon} title={query ? t("menu.items.noMatch", { query }) : t("menu.items.empty")} /></div>
       ) : (
-        <ul className="divide-y divide-line border-t border-line">
+        <ul className="m-card flex flex-col gap-1 p-2">
           {items.map((i) => <Row key={i.stable_key} item={i} p={p} needsFix={p.blocked.has(i.stable_key)} price={i.price_cents === null ? "—" : formatCents(i.price_cents, locale)} />)}
         </ul>
       )}
@@ -62,9 +62,9 @@ function Row({ item, p, needsFix, price }: { readonly item: MenuItemWire; readon
   const active = p.selected === item.stable_key;
   const entry = p.soldOut.find((e) => e.kind === "ITEM" && e.stable_key === item.stable_key);
   return (
-    <li className={cx("relative -mx-3 flex min-h-16 items-center gap-4 rounded-sm px-3 py-2 transition-colors duration-150", active ? "bg-accent-wash" : "hover:bg-sunken")}>
+    <li className={cx("relative flex min-h-16 items-center gap-4 rounded-[18px] px-4 py-2 transition-[background-color,transform] duration-200 ease-[var(--ease-out)] has-[button:active]:scale-[0.99]", active ? "bg-accent-wash" : "hover:bg-sunken")}>
       <button type="button" onClick={() => p.onSelect(item.stable_key)} aria-current={active ? "true" : undefined}
-        className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-sm text-left after:absolute after:inset-0 after:rounded-sm">
+        className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-sm text-left after:absolute after:inset-0 after:rounded-[18px]">
         <span className="flex w-full items-baseline gap-2">
           <span className={cx("m-leader text-base font-medium break-words", entry ? "text-ink-subtle line-through decoration-danger decoration-2" : "text-ink")}>{item.name}</span>
           <span className={cx("m-tnum shrink-0", entry ? "text-ink-subtle" : "text-ink")}>{price}</span>

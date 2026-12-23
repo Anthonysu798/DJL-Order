@@ -28,7 +28,7 @@ export function FinanceView({ theme }: { readonly theme: "light" | "dark" | "sys
         {role === "STAFF" ? <Banner tone="info">{t("shell.errors.roleNotAllowed")}</Banner> : (
           <div key={store.id} className="flex flex-col gap-6">
             <FeeNotice />
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]"><FinanceFigures storeId={store.id} /><Statements storeId={store.id} /></div>
+            <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_360px]"><FinanceFigures storeId={store.id} /><Statements storeId={store.id} /></div>
             <DisputeList storeId={store.id} />
             {role === "OWNER" ? <FinanceBody storeId={store.id} /> : null}
           </div>

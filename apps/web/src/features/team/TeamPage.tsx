@@ -2,7 +2,7 @@
 "use client";
 import type { PendingInvite, TeamResponse } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Banner, Button, EmptyState, PageBody, Panel, Sheet, TeamIcon } from "@maple/ui";
+import { Banner, Button, EmptyState, PageBody, Panel, Sheet, TeamIcon, toast } from "@maple/ui";
 import { useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
 import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
@@ -18,7 +18,6 @@ export function TeamPage({ theme, initial, meId }: { readonly theme: "light" | "
   const [team, setTeam] = useState(initial);
   const [target, setTarget] = useState<Target | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<{ tone: "info" | "danger"; text: string } | null>(null);
   const base = `/v1/merchant/stores/${view.id}` as const;
   const owners = team.members.filter((m) => m.role === "OWNER").length;
   const canRemove = (m: Member) => role === "OWNER" && !(m.role === "OWNER" && owners <= 1);
@@ -34,7 +33,7 @@ export function TeamPage({ theme, initial, meId }: { readonly theme: "light" | "
       setTarget(null);
     } catch (e) {
       const code = e instanceof ApiFailure ? (e.details["reason"] === "LAST_OWNER" ? "LAST_OWNER" : e.code) : "INTERNAL";
-      setNotice({ tone: "danger", text: code === "LAST_OWNER" ? t("team.remove.lastOwner") : code === "ROLE_NOT_ALLOWED" ? t("team.errors.roleNotAllowed") : t("shell.errors.actionFailed") });
+      toast({ tone: "danger", title: code === "LAST_OWNER" ? t("team.remove.lastOwner") : code === "ROLE_NOT_ALLOWED" ? t("team.errors.roleNotAllowed") : t("shell.errors.actionFailed") });
       setTarget(null);
     } finally {
       setBusy(false);
@@ -45,7 +44,6 @@ export function TeamPage({ theme, initial, meId }: { readonly theme: "light" | "
     <>
       <MerchantHeader title={t("team.title")} theme={theme} />
       <PageBody>
-        {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
           <Panel title={t("team.members")} description={t("team.membersHint")} bodyClassName="p-0">
             <TeamList team={team} meId={meId} timeZone={view.timezone} canRemove={canRemove} canRevoke={role !== "STAFF"}
@@ -56,19 +54,18 @@ export function TeamPage({ theme, initial, meId }: { readonly theme: "light" | "
             <Panel title={t("team.invite.title")} className="xl:sticky xl:top-20">
               <InviteForm storeId={view.id} myRole={role} onInvited={(r, email) => {
                 setTeam((tm) => ({ ...tm, invites: [...tm.invites.filter((i) => i.id !== r.invite.id), r.invite] }));
-                setNotice({ tone: "info", text: t("team.invite.sent", { email }) });
+                toast({ tone: "success", title: t("team.invite.sent", { email }) });
               }} />
             </Panel>
           ) : <Banner tone="info">{t("shell.errors.roleNotAllowed")}</Banner>}
         </div>
       </PageBody>
-      <Sheet open={target !== null} onOpenChange={(o) => !o && setTarget(null)} side="center" closeLabel={t("common.actions.close")}
+      <Sheet open={target !== null} onOpenChange={(o) => !o && setTarget(null)} side="center" tone="danger" closeLabel={t("common.actions.close")}
         title={target ? t("team.remove.confirm", { name: name(target) }) : ""} description={t("team.remove.body")}
         footer={<>
           <Button variant="ghost" onClick={() => setTarget(null)}>{t("common.actions.cancel")}</Button>
           <Button variant="danger" busy={busy} onClick={() => void confirmRemove()}>{target ? t("team.remove.confirm", { name: name(target) }) : ""}</Button>
         </>}>
-        <span />
       </Sheet>
     </>
   );

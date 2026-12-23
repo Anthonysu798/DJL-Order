@@ -1,7 +1,7 @@
-// The headline figures, each with its comparison (numbers only; the evidence sits beside them). Money needs MANAGER.
+// The headline figures after the order count (TodayHero), each with its comparison (numbers only; the evidence sits beside them). Money needs MANAGER.
 "use client";
 import type { TodayFigures } from "@maple/contracts";
-import { formatCents, formatElapsed, formatPercent, useLocale, useT } from "@maple/i18n";
+import { formatCents, formatElapsed, useLocale, useT } from "@maple/i18n";
 import { StatRow, StatTile } from "@maple/ui";
 import { percentDelta } from "./delta.ts";
 
@@ -18,13 +18,11 @@ export function KpiRow({ figures, lastWeekDay }: { readonly figures: TodayFigure
   );
   return (
     <StatRow>
-      <StatTile compact label={t("today.kpi.orders")} value={String(now.orders)} {...against(now.orders, before.orders)} />
       <StatTile compact label={t("today.kpi.acceptTime")} value={now.accept_seconds === null ? "—" : formatElapsed(now.accept_seconds * 1000)}
         {...against(now.accept_seconds, before.accept_seconds, false)} />
-      {now.food_cents === null ? (
-        <StatTile compact label={t("today.kpi.acceptance")} value={now.decided ? formatPercent(now.accepted / now.decided, locale) : "—"} />
-      ) : money(t("today.kpi.sales"), now.food_cents, before.food_cents)}
-      {now.net_cents === null ? <StatTile compact label={t("today.kpi.refunds")} value={String(now.refunds)} /> : money(t("today.kpi.net"), now.net_cents, before.net_cents, t("today.kpi.netHint"))}
+      {money(t("today.kpi.sales"), now.food_cents, before.food_cents)}
+      {money(t("today.kpi.net"), now.net_cents, before.net_cents, t("today.kpi.netHint"))}
+      <StatTile compact label={t("today.kpi.refunds")} value={String(now.refunds)} {...(now.refunds_cents === null ? {} : { footnote: formatCents(now.refunds_cents, locale) })} />
     </StatRow>
   );
 }

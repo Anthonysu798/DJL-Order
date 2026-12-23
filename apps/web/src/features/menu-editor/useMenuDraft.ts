@@ -4,15 +4,16 @@
 import type { AvailabilityEntry, AvailabilityRequest, DraftOperation, DraftResponse, MenuCsvImportResponse, PublishResponse } from "@maple/contracts";
 import { useCallback, useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
-import type { MessageKey } from "@maple/i18n";
+import { useT } from "@maple/i18n";
+import { toast } from "@maple/ui";
 
 export type SoldOutUntil = AvailabilityRequest["until"];
 
 export function useMenuDraft(storeId: string, initial: DraftResponse, initialSoldOut: readonly AvailabilityEntry[]) {
+  const t = useT();
   const [draft, setDraft] = useState(initial);
   const [soldOut, setSoldOut] = useState(initialSoldOut);
   const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState<{ tone: "danger" | "info"; key: MessageKey } | null>(null);
   const base = `/v1/merchant/stores/${storeId}` as const;
 
   const reload = useCallback(async () => {
@@ -21,20 +22,19 @@ export function useMenuDraft(storeId: string, initial: DraftResponse, initialSol
 
   const run = useCallback(async <T,>(fn: () => Promise<T>): Promise<T | ApiFailure> => {
     setPending(true);
-    setNotice(null);
     try {
       return await fn();
     } catch (e) {
       const failure = e instanceof ApiFailure ? e : new ApiFailure(0, "INTERNAL", "failed");
       if (failure.code === "REVISION_CONFLICT") {
         await reload().catch(() => undefined);
-        setNotice({ tone: "info", key: "menu.errors.conflict" });
+        toast({ tone: "info", title: t("menu.errors.conflict") });
       }
       return failure;
     } finally {
       setPending(false);
     }
-  }, [reload]);
+  }, [reload, t]);
 
   const edit = useCallback((operations: DraftOperation[]) => run(async () => {
     const next = await apiCall<DraftResponse>("PATCH", `${base}/menu/draft`, { expected_hash: draft.content_hash, operations });
@@ -65,5 +65,5 @@ export function useMenuDraft(storeId: string, initial: DraftResponse, initialSol
     setSoldOut((list) => [...list.filter((e) => !(e.kind === kind && e.stable_key === stableKey)), ...(r.entry ? [r.entry] : [])]);
   }), [base, run]);
 
-  return { draft, soldOut, pending, notice, setNotice, edit, importCsv, publish, discard, markSoldOut };
+  return { draft, soldOut, pending, edit, importCsv, publish, discard, markSoldOut };
 }

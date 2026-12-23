@@ -21,9 +21,6 @@ interface StoreState {
   readonly status: StoreStatus;
   readonly selectStore: (id: string) => void;
   readonly apply: (view: StoreView) => void;
-  /** Error code of the last failed store command, shown as a banner until the next attempt. */
-  readonly failure: string | null;
-  readonly setFailure: (code: string | null) => void;
 }
 
 const Ctx = createContext<StoreState | null>(null);
@@ -43,7 +40,6 @@ export function StoreProvider({ me, initial, children }: { readonly me: MeRespon
   const locale = useLocale();
   const router = useRouter();
   const [view, setView] = useState(initial);
-  const [failure, setFailure] = useState<string | null>(null);
   const value = useMemo<StoreState>(() => ({
     userId: me.user.id,
     stores: me.stores,
@@ -56,8 +52,7 @@ export function StoreProvider({ me, initial, children }: { readonly me: MeRespon
       router.refresh();
     },
     apply: setView,
-    failure, setFailure,
-  }), [me.user.id, me.stores, view, locale, router, failure]);
+  }), [me.user.id, me.stores, view, locale, router]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

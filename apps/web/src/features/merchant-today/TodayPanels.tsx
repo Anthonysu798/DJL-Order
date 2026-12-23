@@ -1,44 +1,68 @@
-// The evidence under the figures: acceptance against target, how fast each order was accepted, what sold,
-// and what was missed or refunded.
+// The evidence under the figures: acceptance against target, how fast each order was accepted, what sold, where orders
+// came from, and what was missed or refunded.
 "use client";
 import type { TodayFigures } from "@maple/contracts";
 import { formatCents, formatClock, formatElapsed, formatPercent, useLocale, useT } from "@maple/i18n";
-import { CodeDisplay, DotStrip, EmptyState, Meter, Panel } from "@maple/ui";
+import { CodeDisplay, DotStrip, EmptyState, Gauge, Panel, SegmentedBar } from "@maple/ui";
 import { countDelta } from "./delta.ts";
 import { TopItems } from "./TopItems.tsx";
 
 interface Props { readonly figures: TodayFigures; readonly timeZone: string; readonly lastWeekDay: string }
 
+/** How many were accepted, against the 95 % a restaurant should keep (specs/08 §4), and how fast each one was. */
+function Acceptance({ figures }: { readonly figures: TodayFigures }) {
+  const t = useT();
+  const locale = useLocale();
+  const { now } = figures;
+  const ratio = now.accepted / now.decided;
+  const slowest = Math.max(180, ...figures.accept_times.map((a) => a.seconds));
+  return (
+    <Panel className="lg:col-span-7" title={t("today.charts.acceptTimes")} description={t("today.charts.acceptTimesHint")}>
+      <div className="grid items-end gap-8 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Gauge label={t("today.kpi.acceptance")} percent={ratio * 100} display={formatPercent(ratio, locale)} note={`${t("today.kpi.acceptance")} ${now.accepted} / ${now.decided}`}
+          tone={ratio >= 0.95 ? "good" : ratio >= 0.9 ? "warning" : "danger"} target={{ percent: 95, label: t("today.charts.target", { value: formatPercent(0.95, locale) }) }} />
+        {figures.accept_times.length > 0 ? (
+          <DotStrip title={t("today.charts.acceptTimes")} valueLabel={t("today.kpi.acceptTime")} max={slowest} format={(s) => formatElapsed(s * 1000)}
+            dots={figures.accept_times.map((a, i) => ({ key: `${a.code}-${i}`, label: a.code, value: a.seconds }))} target={{ value: 120, label: t("today.charts.target", { value: "2:00" }) }} />
+        ) : null}
+      </div>
+    </Panel>
+  );
+}
+
+function Channels({ figures }: { readonly figures: TodayFigures }) {
+  const t = useT();
+  const { channels } = figures;
+  return (
+    <Panel className="lg:col-span-5" title={t("today.charts.channels")} description={t("today.charts.channelsHint")}>
+      <SegmentedBar title={t("today.charts.channels")} valueLabel={t("today.charts.ordersUnit")} segments={[
+        { key: "chatgpt", label: t("orders.channel.chatgpt"), value: channels.chatgpt },
+        { key: "claude", label: t("orders.channel.claude"), value: channels.claude },
+        { key: "web", label: t("orders.channel.web"), value: channels.web },
+        ...(channels.other > 0 ? [{ key: "other", label: t("orders.channel.other"), value: channels.other }] : []),
+      ]} />
+    </Panel>
+  );
+}
+
 export function TodayPanels({ figures, timeZone, lastWeekDay }: Props) {
   const t = useT();
   const locale = useLocale();
   const { now, last_week: before } = figures;
-  const ratio = now.decided ? now.accepted / now.decided : 0;
-  const slowest = Math.max(180, ...figures.accept_times.map((a) => a.seconds));
   const refunds = now.refunds_cents === null ? undefined
     : t("today.kpi.refundsLine", { amount: formatCents(now.refunds_cents, locale), delta: countDelta(now.refunds, before.refunds, locale).text, day: lastWeekDay });
   return (
-    <div className="grid gap-8 md:grid-cols-2">
-      {now.decided > 0 ? (
-        <Panel className="md:col-span-2" title={t("today.charts.acceptTimes")} description={t("today.charts.acceptTimesHint")}>
-          <div className="mb-5 max-w-md">
-            <Meter label={t("today.kpi.acceptance")} value={Math.round(ratio * 100)} max={100} display={`${formatPercent(ratio, locale)} · ${now.accepted} / ${now.decided}`}
-              tone={ratio >= 0.95 ? "good" : ratio >= 0.9 ? "warning" : "danger"} target={{ value: 95, label: t("today.charts.target", { value: formatPercent(0.95, locale) }) }} />
-          </div>
-          {figures.accept_times.length > 0 ? (
-            <DotStrip title={t("today.charts.acceptTimes")} valueLabel={t("today.kpi.acceptTime")} max={slowest} format={(s) => formatElapsed(s * 1000)}
-              dots={figures.accept_times.map((a, i) => ({ key: `${a.code}-${i}`, label: a.code, value: a.seconds }))} target={{ value: 120, label: t("today.charts.target", { value: "2:00" }) }} />
-          ) : null}
-        </Panel>
-      ) : null}
+    <div className="grid items-stretch gap-4 lg:grid-cols-12">
+      {now.decided > 0 ? <Acceptance figures={figures} /> : null}
+      {now.orders > 0 ? <Channels figures={figures} /> : null}
       {figures.top_items.length > 0 ? (
-        <Panel title={t("today.charts.topItems")} description={t("today.charts.topItemsHint")}><TopItems items={figures.top_items} /></Panel>
+        <Panel className="lg:col-span-7" title={t("today.charts.topItems")} description={t("today.charts.topItemsHint")}><TopItems items={figures.top_items} /></Panel>
       ) : null}
-      <Panel title={t("today.charts.missed")} {...(refunds ? { description: refunds } : {})}>
+      <Panel className="lg:col-span-5" title={t("today.charts.missed")} {...(refunds ? { description: refunds } : {})}>
         {figures.missed.length === 0 ? <EmptyState compact title={t("today.charts.missedNone")} /> : (
-          <ul className="-my-1 divide-y divide-line text-sm">
+          <ul className="flex flex-col gap-1.5 text-sm">
             {figures.missed.slice(0, 6).map((m) => (
-              <li key={`${m.code}-${m.at}`} className="flex min-h-11 items-center gap-3 py-1">
+              <li key={`${m.code}-${m.at}`} className="flex min-h-12 items-center gap-3 rounded-md bg-sunken px-4 py-1">
                 <CodeDisplay code={m.code} size="sm" className="flex-1" />
                 <span className="text-ink-muted">{t(`today.charts.reason.${m.reason}`)}</span>
                 <span className="m-tnum text-ink-subtle">{formatClock(new Date(m.at), locale, timeZone)}</span>

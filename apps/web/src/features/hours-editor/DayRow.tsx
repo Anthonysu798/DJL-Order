@@ -29,13 +29,13 @@ export function DayRow({ weekday, windows, invalid, disabled, onChange, onCopy }
   };
 
   return (
-    <li className={cx("grid gap-x-6 gap-y-3 py-4 md:grid-cols-[10.5rem_minmax(0,1fr)] xl:grid-cols-[10.5rem_minmax(0,1fr)_minmax(6rem,11rem)] md:items-center", invalid && "bg-danger-wash/50")}>
+    <li className={cx("grid gap-x-6 gap-y-3 rounded-[18px] px-3 py-3 transition-colors duration-300 md:grid-cols-[10.5rem_minmax(0,1fr)] xl:grid-cols-[11rem_minmax(0,1fr)_minmax(10rem,22rem)] md:items-center", invalid ? "bg-danger-wash" : "hover:bg-sunken")}>
       <div className="flex items-center justify-between gap-3 md:justify-start">
         <span className="shrink-0 whitespace-nowrap font-medium text-ink">{name}</span>
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink-muted">
           <input type="checkbox" role="switch" checked={open} disabled={disabled} className="peer sr-only" aria-label={t("hours.openOn", { day: name })}
             onChange={(e) => onChange(e.target.checked ? [{ weekday, opens_at: "11:00", closes_at: "21:00", service: "ALL" }] : [])} />
-          <span aria-hidden className="relative h-6 w-10 rounded-full bg-line-strong transition-colors peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-focus after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-surface after:shadow-sm after:transition-transform peer-checked:after:translate-x-4 motion-reduce:after:transition-none" />
+          <span aria-hidden className="relative h-6 w-10 rounded-full bg-line-strong transition-colors peer-checked:bg-success peer-focus-visible:ring-2 peer-focus-visible:ring-focus after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-surface after:shadow-sm after:transition-transform after:duration-300 after:ease-[var(--ease-spring)] peer-checked:after:translate-x-4 motion-reduce:after:transition-none" />
           <span aria-hidden className="w-14">{open ? t("hours.open") : t("hours.closed")}</span>
         </label>
       </div>
@@ -50,7 +50,7 @@ export function DayRow({ weekday, windows, invalid, disabled, onChange, onCopy }
             {isOvernight(w) ? <span className="text-sm text-ink-subtle">{t("hours.nextDayNote")}</span> : null}
             <button type="button" disabled={disabled} onClick={() => onChange(windows.filter((_, j) => j !== i))}
               aria-label={t("hours.removeShift", { from: w.opens_at, to: w.closes_at })}
-              className="grid size-11 place-items-center rounded-sm text-ink-subtle hover:bg-sunken hover:text-ink disabled:opacity-50">
+              className="grid size-11 place-items-center rounded-full text-ink-subtle hover:bg-sunken hover:text-ink disabled:opacity-50">
               <Icon icon={CloseIcon} size={18} />
             </button>
           </div>
@@ -59,11 +59,11 @@ export function DayRow({ weekday, windows, invalid, disabled, onChange, onCopy }
           <div className="flex flex-wrap gap-1">
             <Button variant="ghost" flush="start" size="sm" disabled={disabled || windows.length >= 4} onClick={add}>{t("hours.addShift")}</Button>
             <DropdownMenu.Root>
-              <DropdownMenu.Trigger disabled={disabled} className="min-h-9 pointer-coarse:min-h-11 rounded-sm px-3 text-sm text-ink-muted hover:bg-sunken hover:text-ink disabled:opacity-50">
+              <DropdownMenu.Trigger disabled={disabled} className="m-press min-h-9 pointer-coarse:min-h-11 rounded-full px-3 text-sm text-ink-muted hover:bg-sunken hover:text-ink disabled:opacity-50">
                 {t("hours.copyToAll")}…
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
-                <DropdownMenu.Content align="start" sideOffset={6} className="z-50 min-w-52 rounded-md border border-line bg-raised p-1.5 shadow-pop">
+                <DropdownMenu.Content align="start" sideOffset={6} className="m-menu z-50 min-w-52 rounded-[20px] border border-line bg-raised p-2 shadow-pop">
                   <DropdownMenu.Item className={menuItem} onSelect={() => onCopy("weekdays")}>{t("hours.copyToWeekdays")}</DropdownMenu.Item>
                   <DropdownMenu.Item className={menuItem} onSelect={() => onCopy("all")}>{t("hours.copyToAll")}</DropdownMenu.Item>
                 </DropdownMenu.Content>

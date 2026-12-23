@@ -22,7 +22,7 @@ export function DeliveryTermsFields({ value: f, set, feeError, disabled = false 
         <legend className="mb-1 text-sm font-medium text-ink">{t("onboarding.fulfillment.delivery")}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {DeliveryChoice.options.map((m) => (
-            <label key={m} className={cx("flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border px-3 text-[15px]", f.mode === m ? "border-accent bg-accent-wash text-ink" : "border-line text-ink-muted hover:border-line-strong")}>
+            <label key={m} className={cx("flex min-h-12 cursor-pointer items-center gap-3 rounded-sm border px-3 text-[15px]", f.mode === m ? "border-ink bg-accent-wash text-ink" : "border-line text-ink-muted hover:border-line-strong")}>
               <input type="radio" name="delivery" checked={f.mode === m} onChange={() => set({ mode: m })} className="size-4 accent-[var(--m-accent)]" />{t(`onboarding.fulfillment.deliveryOption.${m}`)}
             </label>
           ))}

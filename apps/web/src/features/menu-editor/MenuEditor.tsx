@@ -2,7 +2,7 @@
 "use client";
 import type { AvailabilityEntry, DraftOperation, DraftResponse, MenuWire } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Banner, Button, PageBody, Panel, Sheet } from "@maple/ui";
+import { Banner, Button, PageBody, Panel, Sheet, toast } from "@maple/ui";
 import { useMemo, useState, type ComponentProps } from "react";
 import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
 import { CategoryRail } from "./CategoryRail.tsx";
@@ -46,7 +46,7 @@ export function MenuEditor(props: MenuEditorProps) {
   const save = async (ops: DraftOperation[]) => {
     const r = await state.edit(ops);
     if (r instanceof Error) {
-      if (r.code !== "REVISION_CONFLICT") state.setNotice({ tone: "danger", key: r.code === "UNSAFE_TEXT" ? "menu.issue.UNSAFE_TEXT" : "shell.errors.actionFailed" });
+      if (r.code !== "REVISION_CONFLICT") toast({ tone: "danger", title: t(r.code === "UNSAFE_TEXT" ? "menu.issue.UNSAFE_TEXT" : "shell.errors.actionFailed") });
       return false;
     }
     if (target?.kind === "existing") {
@@ -57,9 +57,9 @@ export function MenuEditor(props: MenuEditorProps) {
   };
   const publish = async (jumps: string[], key: string) => {
     const r = await state.publish(jumps, key);
-    if (r instanceof Error) return state.setNotice({ tone: "danger", key: r.code === "PRICE_JUMP_UNCONFIRMED" ? "menu.publish.priceJumps" : "shell.errors.actionFailed" });
+    if (r instanceof Error) { toast({ tone: "danger", title: t(r.code === "PRICE_JUMP_UNCONFIRMED" ? "menu.publish.priceJumps" : "shell.errors.actionFailed") }); return; }
     setPublishOpen(false);
-    state.setNotice({ tone: "info", key: r.status === "IN_REVIEW" ? "menu.publish.review" : r.published ? "menu.publish.done" : "menu.publish.noop" });
+    toast({ tone: r.published ? "success" : "info", title: t(r.status === "IN_REVIEW" ? "menu.publish.review" : r.published ? "menu.publish.done" : "menu.publish.noop") });
   };
   const firstCategory = category ?? [...menu.categories].sort((a, b) => a.sort - b.sort)[0]?.key ?? null;
   const editorTitle = target?.kind === "existing" ? target.item.name : t("menu.editor.newItem");
@@ -73,11 +73,10 @@ export function MenuEditor(props: MenuEditorProps) {
       <PageBody>
         {canEdit ? <DraftBar draft={state.draft} pending={state.pending} onPublish={() => setPublishOpen(true)} onDiscard={() => void state.discard()} />
           : <Banner tone="info">{t("menu.errors.managersOnly")}</Banner>}
-        {state.notice ? <Banner tone={state.notice.tone}>{t(state.notice.key)}</Banner> : null}
         <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)] 2xl:grid-cols-[220px_minmax(0,1fr)_minmax(400px,460px)]">
           <CategoryRail menu={menu} selected={category} onSelect={setCategory} pending={state.pending}
             onAddCategory={canEdit ? (name) => save([{ op: "upsert_category", category: { temp_key: `tmp:cat-${Date.now().toString(36)}`, name, available_windows: null } }]) : undefined}>
-            <MenuTools menu={menu} category={category} canEdit={canEdit} pending={state.pending} notice={state.notice} liveKeys={liveKeys} soldOut={state.soldOut}
+            <MenuTools menu={menu} category={category} canEdit={canEdit} pending={state.pending} liveKeys={liveKeys} soldOut={state.soldOut}
               timeZone={store.timeZone} onSave={save} onSoldOut={(k, until) => void state.markSoldOut("OPTION", k, until)} onImport={() => setImporting(true)} />
           </CategoryRail>
           <ItemList menu={menu} blocked={blocked} category={category} selected={selectedKey} soldOut={state.soldOut} liveKeys={liveKeys}

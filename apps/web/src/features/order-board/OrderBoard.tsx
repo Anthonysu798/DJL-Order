@@ -51,7 +51,7 @@ export function OrderBoard({ theme, initial, serverNowMs, allStores = false }: O
       <PageBody>
         <div aria-live="assertive" className="sr-only">{alert.announced.map((code) => t("board.notices.newOrder", { code })).join("\n")}</div>
         <BoardBanners connection={feed.connection} online={online} updatedAtMs={feed.updatedAtMs} timeZone={store.timezone}
-          soundPrompt={shift.on && !alert.armed && !alert.muted} onEnableSound={alert.arm} notice={actions.notice} onDismiss={actions.dismiss} />
+          soundPrompt={shift.on && !alert.armed && !alert.muted} onEnableSound={alert.arm} />
         <ShiftBanner on={shift.on} onStart={() => { alert.arm(); shift.start(); }} />
         {lost.missed > 0 ? (
           <Banner tone="danger" action={<Button size="sm" onClick={() => { lost.dismiss(); setTab("missed"); }}>{t("board.notices.seeMissed")}</Button>}>

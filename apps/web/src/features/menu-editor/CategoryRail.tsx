@@ -25,7 +25,7 @@ export function CategoryRail({ menu, selected, onSelect, onAddCategory, pending 
     ...[...menu.categories].sort((a, b) => a.sort - b.sort).map((c) => ({ key: c.key, name: c.name, ...(c.available_windows ? { times: formatServiceTimes(c.available_windows, locale) } : {}) })),
   ];
   return (
-    <nav aria-label={t("menu.categories.label")} className="flex min-w-0 flex-col gap-2">
+    <nav aria-label={t("menu.categories.label")} className="flex min-w-0 flex-col gap-2 m-card self-start p-3">
       <ul className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
         {entries.map((c) => {
           const active = c.key === selected;
@@ -33,12 +33,12 @@ export function CategoryRail({ menu, selected, onSelect, onAddCategory, pending 
             <li key={c.key ?? "all"} className="shrink-0">
               <button type="button" onClick={() => onSelect(c.key)} aria-current={active ? "true" : undefined}
                 className={cx(
-                  "flex min-h-11 w-full items-center justify-between gap-3 rounded-sm px-3 py-1.5 text-left text-[15px] whitespace-nowrap",
-                  "border transition-colors duration-150",
-                  active ? "border-line bg-surface font-medium text-ink" : "border-line bg-surface text-ink-muted hover:text-ink lg:border-transparent lg:bg-transparent lg:hover:bg-[color-mix(in_srgb,var(--m-ink)_5%,transparent)]",
+                  "flex min-h-11 w-full items-center justify-between gap-3 rounded-full lg:rounded-md px-4 py-1.5 text-left text-[15px] whitespace-nowrap",
+                  "m-press border",
+                  active ? "border-ink bg-ink font-medium text-bg" : "border-line bg-surface text-ink-muted hover:text-ink lg:border-transparent lg:bg-transparent lg:hover:bg-[color-mix(in_srgb,var(--m-ink)_5%,transparent)]",
                 )}>
-                <span className="min-w-0"><span className="block truncate">{c.name}</span>{c.times ? <span className="m-tnum hidden text-[13px] leading-snug font-normal whitespace-normal text-ink-subtle lg:block">{c.times}</span> : null}</span>
-                <span className="m-tnum text-sm text-ink-subtle">{count(c.key)}</span>
+                <span className="min-w-0"><span className="block truncate">{c.name}</span>{c.times ? <span className="m-tnum hidden text-[13px] leading-snug font-normal whitespace-normal opacity-80 lg:block">{c.times}</span> : null}</span>
+                <span className="m-tnum text-sm opacity-80">{count(c.key)}</span>
               </button>
             </li>
           );

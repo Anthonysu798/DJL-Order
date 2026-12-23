@@ -1,7 +1,7 @@
 // Merchant dashboard frame: navigation, offline banner, ⌘K palette, store context for every /m page.
 "use client";
 import { useT } from "@maple/i18n";
-import { AppShell, Banner, Brand, CommandPalette, type Command } from "@maple/ui";
+import { AppShell, Banner, Brand, CommandPalette, daypartOf, type Command, type Daypart } from "@maple/ui";
 import { usePathname, useRouter } from "next/navigation";
 import type { MeResponse, StoreView } from "@maple/contracts";
 import { useMemo, useState, type ReactNode } from "react";
@@ -13,20 +13,20 @@ import { useOnline } from "./useOnline.ts";
 import { useStoreClock } from "./useStoreClock.ts";
 import { PaletteContext } from "./PaletteContext.ts";
 
-export interface MerchantShellProps { readonly children: ReactNode; readonly newOrders: number; readonly me: MeResponse; readonly store: StoreView }
+export interface MerchantShellProps { readonly children: ReactNode; readonly newOrders: number; readonly me: MeResponse; readonly store: StoreView; readonly daypart: Daypart }
 
-export function MerchantShell({ children, newOrders, me, store }: MerchantShellProps) {
+export function MerchantShell({ children, newOrders, me, store, daypart }: MerchantShellProps) {
   // key: a different store (or a refreshed server read) starts from the server's view, not stale local state.
-  return <StoreProvider key={`${store.id}:${store.version}:${store.status}`} me={me} initial={store}><ShellFrame newOrders={newOrders}>{children}</ShellFrame></StoreProvider>;
+  return <StoreProvider key={`${store.id}:${store.version}:${store.status}`} me={me} initial={store}><ShellFrame newOrders={newOrders} daypart={daypart}>{children}</ShellFrame></StoreProvider>;
 }
 
-function ShellFrame({ children, newOrders }: { readonly children: ReactNode; readonly newOrders: number }) {
+function ShellFrame({ children, newOrders, daypart }: { readonly children: ReactNode; readonly newOrders: number; readonly daypart: Daypart }) {
   const t = useT();
   const pathname = usePathname();
   const router = useRouter();
   const online = useOnline();
   const actions = useStoreActions();
-  const { failure, setFailure } = useStore();
+  const { view } = useStore();
   const ending = useStoreClock();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const nav = MERCHANT_NAV.map((n) => ({ href: n.href, label: t(n.key), icon: n.icon, primary: n.primary, badge: n.href === "/m/orders" ? newOrders : undefined }));
@@ -42,9 +42,8 @@ function ShellFrame({ children, newOrders }: { readonly children: ReactNode; rea
   return (
     <PaletteContext.Provider value={() => setPaletteOpen(true)}>
       <AppShell nav={nav} secondaryNav={secondary} current={pathname} Link={NextLink} brand={brand}
-        banner={!online ? <Banner tone="offline" className="rounded-none">{t("common.states.offline")}</Banner>
-          : failure ? <Banner tone="danger" className="rounded-none" action={<button type="button" className="min-h-11 px-2 font-medium underline" onClick={() => setFailure(null)}>{t("common.actions.close")}</button>}>
-            {t(failure === "ROLE_NOT_ALLOWED" ? "shell.errors.roleNotAllowed" : "shell.errors.actionFailed")}</Banner>
+        daypart={ending.nowMs > 0 ? daypartOf(ending.nowMs, view.timezone) : daypart}
+        banner={!online ? <Banner tone="offline">{t("common.states.offline")}</Banner>
           : ending.show ? <BusyPrompt nowMs={ending.nowMs} onLetEnd={ending.dismiss} /> : null}>
         {children}
       </AppShell>

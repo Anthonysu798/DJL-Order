@@ -59,7 +59,7 @@ export function OptionGroupEditor({ group, pending, onSave, onDone }: Props) {
               <input className={`${input} max-sm:col-span-2`} aria-label={t("menu.library.optionName")} placeholder={t("menu.library.optionName")} maxLength={120} value={o.typed} onChange={(e) => setRow(o.id, { name: e.target.value })} />
               <input className={`${input} m-tnum`} aria-label={t("menu.library.extraFor", { name: o.name })} placeholder="+0.00" inputMode="decimal" value={o.price} onChange={(e) => setRow(o.id, { price: e.target.value })} />
               <button type="button" aria-label={t("menu.library.removeOption", { name: o.name })} onClick={() => set({ options: form.options.filter((x) => x.id !== o.id) })}
-                className="grid size-11 place-items-center rounded-sm text-ink-muted hover:bg-sunken hover:text-danger"><Icon icon={CloseIcon} size={15} /></button>
+                className="m-press grid size-11 place-items-center rounded-full text-ink-muted hover:bg-sunken hover:text-danger"><Icon icon={CloseIcon} size={15} /></button>
             </div>
           )} />
         <p className="text-sm text-ink-subtle">{t("menu.library.extraHint")}</p>

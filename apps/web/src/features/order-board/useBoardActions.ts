@@ -5,6 +5,7 @@
 "use client";
 import type { BoardOrder } from "@maple/contracts";
 import { useT } from "@maple/i18n";
+import { toast } from "@maple/ui";
 import { useCallback, useRef, useState } from "react";
 import { useStore } from "../merchant-shell/index.ts";
 import { outcomeOf, type ActionOutcome } from "./actionOutcome.ts";
@@ -14,7 +15,7 @@ import { decidedOn, sameToStaff, type BoardScope } from "./boardModel.ts";
 import type { BoardFeed } from "./useBoardFeed.ts";
 import { sendAction, usePendingActions } from "./usePendingActions.ts";
 
-export interface BoardNotice { readonly tone: "info" | "danger"; readonly text: string }
+interface BoardNotice { readonly tone: "info" | "success" | "danger"; readonly text: string }
 
 export type ActionResult = { readonly ok: true; readonly order: BoardOrder } | { readonly ok: false; readonly outcome: ActionOutcome };
 
@@ -23,20 +24,30 @@ export interface BoardActions {
   readonly busyId: string | null;
   /** Taps made offline, by order id; the card shows them as not sent yet. */
   readonly pending: ReadonlyMap<string, PendingAction>;
-  readonly notice: BoardNotice | null;
-  readonly dismiss: () => void;
-  readonly setNotice: (notice: BoardNotice | null) => void;
   readonly run: (order: BoardOrder, action: BoardAction) => Promise<ActionResult>;
 }
+
+function doneKey(action: BoardAction) {
+  switch (action.kind) {
+    case "accept": case "accept-with-changes": return "board.done.accepted";
+    case "reject": return "board.done.rejected";
+    case "ready": return "board.done.ready";
+    case "handover-override": return "board.done.handedOver";
+    case "cancel-request": return action.approve ? "board.done.canceled" : "board.done.updated";
+    default: return "board.done.updated";
+  }
+}
+
+/** What happened is said in the corner of the screen, over whatever sheet is open (docs/DESIGN.md, Messages). */
+const say = (n: BoardNotice | null) => { if (n) toast({ tone: n.tone, title: n.text }); };
 
 export function useBoardActions(scope: BoardScope, feed: BoardFeed): BoardActions {
   const t = useT();
   const { userId } = useStore();
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<BoardNotice | null>(null);
   const keys = useRef(new Map<string, string>());
   const onLate = useCallback((kind: "expired" | "moved", code: string) =>
-    setNotice({ tone: kind === "expired" ? "danger" : "info", text: t(kind === "expired" ? "board.notices.lateExpired" : "board.notices.changed", { code }) }), [t]);
+    say({ tone: kind === "expired" ? "danger" : "info", text: t(kind === "expired" ? "board.notices.lateExpired" : "board.notices.changed", { code }) }), [t]);
   const { pending, add } = usePendingActions(scope, userId, feed, onLate);
 
   const noticeFor = useCallback((o: ActionOutcome, code: string): BoardNotice | null => {
@@ -57,30 +68,30 @@ export function useBoardActions(scope: BoardScope, feed: BoardFeed): BoardAction
     const key = keys.current.get(intent) ?? crypto.randomUUID();
     keys.current.set(intent, key);
     setBusyId(order.order_id);
-    setNotice(null);
     try {
       const next = await sendAction(order, (now) => sameToStaff(now, order), action, key);
       keys.current.delete(intent);
       feed.replace(next);
       feed.refresh();
+      say({ tone: "success", text: t(doneKey(action), { code: order.short_code }) });
       return { ok: true, order: next };
     } catch (e) {
       const outcome = outcomeOf(e);
       if (outcome.kind === "offline" && queueableKind(action.kind)) {
         add({ orderId: order.order_id, by: userId, storeId: order.store_id, code: order.short_code, version: order.version, seen: decidedOn(order), action, key, at: Date.now() });
-        setNotice({ tone: "info", text: t("board.notices.queued") });
+        say({ tone: "info", text: t("board.notices.queued") });
         return { ok: true, order };
       }
       if (outcome.kind === "changed") feed.replace(outcome.order);
       if (outcome.kind !== "offline" && outcome.kind !== "failed") keys.current.delete(intent); // settled: a new tap is a new intent
       if (outcome.kind === "gone" || outcome.kind === "invalid" || outcome.kind === "changed") feed.refresh();
       // EC-082: naming the colleague only helps someone who was still looking at a new order.
-      setNotice(noticeFor(outcome.kind === "changed" && order.status !== "PLACED" ? { ...outcome, acceptedBy: null } : outcome, order.short_code));
+      say(noticeFor(outcome.kind === "changed" && order.status !== "PLACED" ? { ...outcome, acceptedBy: null } : outcome, order.short_code));
       return { ok: false, outcome };
     } finally {
       setBusyId(null);
     }
   }, [feed, noticeFor, add, t, userId]);
 
-  return { busyId, pending, notice, dismiss: () => setNotice(null), setNotice, run };
+  return { busyId, pending, run };
 }

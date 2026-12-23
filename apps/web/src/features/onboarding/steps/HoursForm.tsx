@@ -30,7 +30,7 @@ export function HoursForm({ status, busy, error, notices, post, onBack }: StepPr
         ))}
       </ul>
       {issues.map((i) => (
-        <p key={JSON.stringify(i)} className="text-sm text-danger" role="alert">
+        <p key={JSON.stringify(i)} className="m-fault" role="alert">
           {i.code === "needOne" ? t("hours.errors.needOne") : "weekday" in i ? t(`hours.errors.${i.code}`, { day: t(weekdayKey(i.weekday)) }) : null}
         </p>
       ))}

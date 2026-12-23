@@ -49,11 +49,11 @@ export function HistoryList({ view, state, showStore, onRetry, onRefund }: Histo
     <div className="flex flex-col gap-3">
       {view === "missed" && orders.length > 0 ? <Banner tone="info">{t("board.summary.missedNote")}</Banner> : null}
       {orders.length === 0 ? (
-        <div className="border-t border-line">
+        <div className="m-card px-5">
           <EmptyState compact icon={CheckCircleIcon} title={t(view === "missed" ? "board.history.missedEmpty" : "board.history.todayEmpty")} />
         </div>
       ) : (
-        <ul className="divide-y divide-line border-t border-line">
+        <ul className="m-card divide-y divide-line px-5 py-1 sm:px-6">
           {orders.map((o) => <Row key={o.order_id} order={o} at={stores.get(o.store_id)} showStore={showStore} onRefund={onRefund} />)}
         </ul>
       )}

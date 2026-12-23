@@ -23,9 +23,9 @@ function Message({ state, nowMs, timeZone, code }: Omit<KeypadProps, "onEvent">)
   if (state.phase === "verified") return <p role="status" className="text-[15px] font-medium text-success">{t("board.pickup.verified", { code })}</p>;
   if (state.phase === "locked") {
     const time = state.lockedUntil ? formatClock(new Date(state.lockedUntil), locale, timeZone) : "—";
-    return <p role="alert" className="text-[15px] text-danger" data-locked={lockExpired(state, nowMs) ? "expired" : "active"}>{t("board.pickup.locked", { time })}</p>;
+    return <p role="alert" className="m-fault" data-locked={lockExpired(state, nowMs) ? "expired" : "active"}>{t("board.pickup.locked", { time })}</p>;
   }
-  if (state.phase === "wrong") return <p role="alert" className="text-[15px] text-danger">{t("board.pickup.wrong", { count: state.attemptsLeft ?? 0 })}</p>;
+  if (state.phase === "wrong") return <p role="alert" className="m-fault">{t("board.pickup.wrong", { count: state.attemptsLeft ?? 0 })}</p>;
   if (state.phase === "checking") return <p role="status" className="text-[15px] text-ink-muted">{t("board.pickup.checking")}</p>;
   return <p className="text-[15px] text-ink-subtle">{t("board.pickup.hint")}</p>;
 }
@@ -43,7 +43,7 @@ export function Keypad({ state, nowMs, timeZone, code, onEvent }: KeypadProps) {
       <div className="flex justify-center gap-3" role="group" aria-label={t("board.pickup.entered", { count: state.digits.length })}>
         {Array.from({ length: CODE_LENGTH }, (_, i) => (
           <span key={i} aria-hidden className={cn("m-tnum grid size-14 place-items-center rounded-sm border-2 font-display text-3xl font-semibold text-ink",
-            i < state.digits.length ? "border-accent" : "border-line-strong", state.phase === "wrong" && "border-danger")}>
+            i < state.digits.length ? "border-ink" : "border-line-strong", state.phase === "wrong" && "border-danger")}>
             {state.digits[i] ?? ""}
           </span>
         ))}

@@ -24,9 +24,9 @@ export function StepFrame({ title, intro, notices = [], error, busy = false, can
   const t = useT();
   const submit = (e: FormEvent) => { e.preventDefault(); onSubmit(); };
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col max-w-[720px] gap-8">
+    <form onSubmit={submit} noValidate className="m-card flex flex-col gap-8 p-5 sm:p-10">
       <header className="flex flex-col gap-2">
-        <h2 className="font-display text-2xl font-medium text-ink sm:text-[28px]">{title}</h2>
+        <h2 className="font-display text-[32px] leading-[1.05] font-medium tracking-[-0.02em] text-balance text-ink sm:text-[48px]">{title}</h2>
         {intro ? <p className="max-w-prose text-[15px] text-ink-muted">{intro}</p> : null}
       </header>
       {notices.map((n) => <Banner key={n} tone="warning">{t(`onboarding.notice.${n}`)}</Banner>)}
