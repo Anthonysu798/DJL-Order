@@ -1,4 +1,4 @@
-// Merchant sign-in. Left: the form. Right (≥1024px): two order tickets, as they arrive in the kitchen.
+// Merchant sign-in. Left: the form. Right (≥768px): two order tickets, as they arrive in the kitchen.
 import type { Metadata } from "next";
 import { getTranslator } from "@maple/i18n/server";
 import { Brand, CodeDisplay, RouteStrip } from "@maple/ui";
@@ -34,11 +34,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   }
   const dev = process.env.NODE_ENV !== "production";
   return (
-    <main className="m-sky grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="flex flex-col px-6 py-8 sm:px-12">
+    <main className="m-sky grid min-h-dvh min-[768px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="flex flex-col px-6 py-8 sm:px-12 min-[768px]:px-8 lg:px-12">
         <div className="flex items-center justify-between gap-3"><Brand /><LanguagePicker /></div>
         <div className="my-auto w-full max-w-[400px] py-12">
-          <h1 className="font-display text-[44px] leading-[1.02] font-medium tracking-[-0.025em] text-balance text-ink sm:text-[60px]">{signUp ? t("auth.signUp.title") : t("auth.title")}</h1>
+          <h1 className="font-display text-[44px] leading-[1.02] font-medium tracking-[-0.025em] text-balance text-ink sm:text-[60px] min-[768px]:text-[48px] lg:text-[60px]">{signUp ? t("auth.signUp.title") : t("auth.title")}</h1>
           <p className="mt-3 mb-8 text-[15px] text-ink-muted">{signUp ? t("auth.signUp.lead") : t("auth.lead")}</p>
           {signUp ? <SignUpForm showDevMailbox={dev} /> : <><SignInForm next={next} showDevMailbox={dev} /><PasskeySignIn next={next} /></>}
           <p className="mt-8 text-sm text-ink-muted">
@@ -49,7 +49,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           </p>
         </div>
       </div>
-      <aside aria-hidden className="m-card m-ember m-3 hidden overflow-hidden px-10 lg:block"><SampleTickets t={t} /></aside>
+      <aside aria-hidden className="m-card m-ember m-3 hidden overflow-hidden px-5 min-[768px]:block lg:px-10"><SampleTickets t={t} /></aside>
     </main>
   );
 }
@@ -63,7 +63,7 @@ function SampleTickets({ t }: { readonly t: ReturnType<typeof getTranslator> }) 
   return (
     <div className="mx-auto flex h-full w-full max-w-[460px] flex-col justify-center gap-6">
       {samples.map((s) => (
-        <div key={s.code} className="m-arrive rounded-[26px] bg-[#fff4e8] px-7 pt-6 pb-7 shadow-pop odd:-rotate-3 even:ml-10 even:rotate-2">
+        <div key={s.code} className="m-arrive rounded-[26px] bg-[#fff4e8] px-5 pt-6 pb-7 shadow-pop odd:-rotate-3 even:rotate-2 lg:px-7 lg:even:ml-10">
           <p className="m-tnum flex justify-between text-sm text-ink-muted"><span>{t(`orders.fulfillment.${s.way}`)}</span><span>{s.time}</span></p>
           <CodeDisplay code={s.code} size="lg" className="mt-4 mb-8 block" />
           <RouteStrip current={s.current} label={t("orders.route.label")} stops={s.stops.map((k) => ({ key: k, label: t(`orders.route.${k}`) }))} />

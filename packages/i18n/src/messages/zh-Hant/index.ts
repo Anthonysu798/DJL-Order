@@ -79,7 +79,7 @@ export const zhHant = {
     service: { title: "目前出餐", waiting: "等待接單", preparing: "製作中", ready: "待取餐", outForDelivery: "外送中", missed: "今日錯過" },
     figures: "今日數據", loadFailed: "無法載入今日數據。恢復連線後會自動顯示。",
     needsYou: { more: "看板上還有 {count} 張", title: "需要您處理", none: "目前沒有待處理的訂單。新訂單會伴隨提示音出現在這裡和訂單看板上。", openBoard: "開啟訂單看板", waiting: "{count, plural, one {# 張訂單等待接單} other {# 張訂單等待接單}}" },
-    kpi: { orders: "訂單", sales: "餐點銷售額", acceptTime: "平均接單時間", acceptance: "接單率", refunds: "退款", net: "實收金額", vsLastWeek: "對比上{day}", refundsLine: "退款 {amount} · 對比上{day} {delta}", netHint: "未扣除刷卡手續費" },
+    kpi: { orders: "訂單", quiet: "今天還沒有訂單。有訂單後，這裡會按小時顯示。", sales: "餐點銷售額", acceptTime: "平均接單時間", acceptance: "接單率", refunds: "退款", net: "實收金額", vsLastWeek: "對比上{day}", refundsLine: "退款 {amount} · 對比上{day} {delta}", netHint: "未扣除刷卡手續費" },
     charts: {
       perHour: "每小時訂單", perHourHint: "今天，門市時間", ordersUnit: "張", lastWeek: "上{day}：{count}",
       channels: "訂單來源", channelsHint: "今日訂單占比",

@@ -13,7 +13,7 @@ export const today = {
     waiting: "{count, plural, one {# order waiting} other {# orders waiting}}",
   },
   kpi: {
-    orders: "Orders", sales: "Food sales", acceptTime: "Avg. time to accept", acceptance: "Accepted",
+    orders: "Orders", quiet: "No orders yet today. Each hour fills in here as they arrive.", sales: "Food sales", acceptTime: "Avg. time to accept", acceptance: "Accepted",
     refunds: "Refunds", net: "Net to you", vsLastWeek: "vs last {day}", refundsLine: "Refunds {amount} · {delta} vs last {day}", netHint: "Before card processing fees",
   },
   charts: {
