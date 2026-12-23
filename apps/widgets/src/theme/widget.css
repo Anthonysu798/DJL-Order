@@ -94,7 +94,7 @@ fieldset { border: 0; min-width: 0; }
 .w-chip { flex: none; min-height: 44px; padding: 0 16px; border-radius: 9999px; border: 1px solid var(--m-line-strong); background: transparent; cursor: pointer; font-size: 14px; }
 .w-chip[aria-pressed="true"] { background: var(--m-ink); color: var(--m-bg); border-color: var(--m-ink); }
 .w-input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--m-field); border-radius: var(--radius-sm); background: var(--m-surface); }
-.w-input:focus-visible { outline: none; border-color: var(--m-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-accent) 22%, transparent); }
+.w-input:focus-visible { outline-width: 1px; outline-offset: -1px; }
 .w-list > li { border-bottom: 1px solid var(--m-line); }
 .w-list > li:last-child { border-bottom: 0; }
 .w-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 0; background: none; border: 0; text-align: left; cursor: pointer; }

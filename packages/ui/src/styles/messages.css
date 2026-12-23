@@ -31,10 +31,9 @@
   .m-sign :is(path, circle, line, polyline) { stroke-dasharray: 80; animation: m-sign 760ms 120ms var(--ease-out) both; }
   @keyframes m-sign { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
 
-  /* Any field the app marks as wrong gets the red ring and one short shake, whichever page it is on. */
+  /* Any field the app marks as wrong gets a red line and one short shake, whichever page it is on. */
   :is(input, textarea, select)[aria-invalid="true"] {
-    border-color: transparent; background: linear-gradient(var(--m-surface), var(--m-surface)) padding-box, var(--g-red) border-box;
-    box-shadow: 0 0 0 4px color-mix(in srgb, #e0244b 16%, transparent); animation: m-shake 320ms var(--ease-out);
+    border-color: transparent; background: linear-gradient(var(--m-surface), var(--m-surface)) padding-box, var(--g-red) border-box; animation: m-shake 320ms var(--ease-out);
   }
   .m-fault { display: flex; width: fit-content; max-width: 100%; align-items: flex-start; gap: 6px; border-radius: 12px; background: var(--m-danger-wash); color: var(--m-danger); padding: 6px 10px; font-size: 14px; line-height: 1.4; animation: m-menu 260ms var(--ease-spring) both; }
   .m-fault::before { content: "!" / ""; display: grid; place-items: center; flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; background: var(--g-red); color: #ffffff; font-size: 11px; line-height: 1; font-weight: 700; }

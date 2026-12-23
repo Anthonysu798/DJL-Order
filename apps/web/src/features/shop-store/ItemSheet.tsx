@@ -30,7 +30,7 @@ function NoteField({ value, onChange }: { readonly value: string; readonly onCha
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-ink">{t("shop.item.instructions")}</label>
       <textarea id={id} rows={2} maxLength={NOTE_MAX} value={value} aria-describedby={`${id}-hint`} onChange={(e) => onChange(e.target.value)}
-        className="rounded-md border border-field bg-surface px-3 py-2.5 text-[15px] text-ink hover:border-line-strong focus-visible:border-ink" />
+        className="rounded-md border border-field bg-surface px-3 py-2.5 text-[15px] text-ink hover:border-line-strong" />
       <p id={`${id}-hint`} className="text-sm text-ink-subtle">{t("shop.item.instructionsHint")}{value.length > NOTE_MAX - 40 ? ` ${t("shop.item.left", { count: NOTE_MAX - value.length })}` : ""}</p>
     </div>
   );

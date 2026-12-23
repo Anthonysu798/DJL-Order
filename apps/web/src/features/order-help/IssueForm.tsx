@@ -62,7 +62,7 @@ export function IssueForm({ orderId, token, onSent, onGone }: Props) {
         <label htmlFor="issue-details" className="text-sm font-medium text-ink">{t("track.issue.details")}</label>
         <textarea ref={box} id="issue-details" rows={4} maxLength={MAX} value={text} disabled={busy} aria-invalid={missing || undefined}
           aria-describedby={missing ? "issue-error issue-hint" : "issue-hint"} onChange={(e) => { setText(e.target.value); if (e.target.value.trim()) setMissing(false); }}
-          className="rounded-sm border border-field bg-surface px-3 py-2.5 text-base text-ink hover:border-line-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none aria-invalid:border-danger" />
+          className="rounded-sm border border-field bg-surface px-3 py-2.5 text-base text-ink hover:border-line-strong aria-invalid:border-danger" />
         {missing ? <p id="issue-error" role="alert" className="m-fault">{t("track.issue.detailsMissing")}</p> : null}
         <p id="issue-hint" className="text-sm text-ink-subtle">{t("track.issue.detailsHint")}</p>
       </div>

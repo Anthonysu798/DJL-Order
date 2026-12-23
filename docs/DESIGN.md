@@ -138,6 +138,6 @@ Plain words, short sentences, no exclamation marks, no dashes as pauses, no full
 
 ## Always
 
-- 44px targets, a visible focus outline (2px, 2px away), 4.5:1 text, keyboard use of everything.
+- 44px targets, a visible focus outline (2px, 2px away; text fields: 1px on their own border, no glow), 4.5:1 text, keyboard use of everything.
 - Sample figures say "Sample".
 - No emoji, sparkles, gradient text, decorative illustration or rows of identical cards.

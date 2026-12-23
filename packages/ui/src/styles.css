@@ -39,6 +39,9 @@
   html { background: var(--m-bg); color: var(--m-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   body { min-height: 100dvh; }
   :focus-visible { outline: 2px solid var(--m-focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+  /* Text fields: one 1px line on the field's own border, no glow. */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):focus-visible { outline-width: 1px; outline-offset: -1px; }
+  :is(input, select, textarea)[aria-invalid="true"]:focus-visible { outline-color: var(--m-danger); }
   ::selection { background: #ff8136; color: #1d0b02; }
   * { scrollbar-width: thin; scrollbar-color: var(--m-line-strong) transparent; }
   input, textarea { caret-color: var(--m-accent); }

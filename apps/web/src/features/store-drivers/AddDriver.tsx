@@ -43,7 +43,7 @@ function DriverForm({ storeId, onSent }: { readonly storeId: string; readonly on
       <Field label={t("driver.list.number")} hint={t("driver.list.numberHint")} error={error} type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">{t("driver.list.language")}
         <select value={locale} onChange={(e) => { if (isLocale(e.target.value)) setLocale(e.target.value); }}
-          className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] font-normal text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] font-normal text-ink hover:border-line-strong">
           {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
         </select>
       </label>

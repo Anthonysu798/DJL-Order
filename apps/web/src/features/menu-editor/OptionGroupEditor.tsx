@@ -17,7 +17,7 @@ interface Props {
 
 const MAX_OPTIONS = 50;
 const GROUP = "group";
-const input = "min-h-11 w-full rounded-sm border border-line bg-surface px-2.5 text-[15px] text-ink placeholder:text-ink-subtle hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+const input = "min-h-11 w-full rounded-sm border border-line bg-surface px-2.5 text-[15px] text-ink placeholder:text-ink-subtle hover:border-line-strong";
 const whole = (v: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.parseInt(v || String(lo), 10)));
 
 export function OptionGroupEditor({ group, pending, onSave, onDone }: Props) {

@@ -6,7 +6,7 @@ import { DropdownMenu } from "radix-ui";
 import { DayTrack } from "./DayTrack.tsx";
 import { addMinutes, isOvernight, weekdayKey, type Weekly } from "./hoursModel.ts";
 
-const timeCls = "m-tnum min-h-11 w-full min-w-0 sm:w-[9rem] rounded-sm border border-line bg-surface px-2 sm:px-2.5 max-sm:[&::-webkit-calendar-picker-indicator]:hidden text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+const timeCls = "m-tnum min-h-11 w-full min-w-0 sm:w-[9rem] rounded-sm border border-line bg-surface px-2 sm:px-2.5 max-sm:[&::-webkit-calendar-picker-indicator]:hidden text-[15px] text-ink hover:border-line-strong";
 const menuItem = "flex min-h-11 cursor-pointer items-center rounded-sm px-3 text-sm text-ink outline-none data-[highlighted]:bg-sunken";
 
 interface Props {

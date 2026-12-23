@@ -25,7 +25,7 @@ export function GroupPicker({ menu, keys, onChange }: { readonly menu: MenuWire;
       )}
       {free.length > 0 && keys.length < MAX_GROUPS ? (
         <select aria-label={t("menu.library.attach")} value="" onChange={(e) => e.target.value && onChange([...keys, e.target.value])}
-          className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong">
           <option value="">{t("menu.library.attach")}</option>
           {free.map((g) => <option key={g.stable_key} value={g.stable_key}>{g.name}</option>)}
         </select>

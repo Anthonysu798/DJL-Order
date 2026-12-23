@@ -22,7 +22,7 @@ export function Field({ label, hint, error, className, inputClassName, ...input 
         aria-describedby={[errorId, hintId].filter(Boolean).join(" ") || undefined}
         className={cx(
           "min-h-12 rounded-sm border bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-subtle",
-          "transition-[border-color,box-shadow] duration-150 focus-visible:border-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[color-mix(in_srgb,#ff8136_32%,transparent)]",
+          "transition-[border-color] duration-150",
           error ? "" : "border-field hover:border-ink-subtle",
           inputClassName,
         )}
@@ -34,7 +34,7 @@ export function Field({ label, hint, error, className, inputClassName, ...input 
   );
 }
 
-/** What is wrong with a field, right under it. The field itself carries aria-invalid, which draws the red ring. */
+/** What is wrong with a field, right under it. The field itself carries aria-invalid, which draws the red line. */
 export function FieldFault({ id, children }: { readonly id?: string | undefined; readonly children: ReactNode }) {
   return <p id={id} className="m-fault"><span className="min-w-0">{children}</span></p>;
 }

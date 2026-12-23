@@ -20,7 +20,7 @@ export function GroupTranslations({ entries, onChange }: Props) {
       <div className="flex flex-col gap-1.5">
         <label htmlFor={id} className="text-sm font-medium text-ink">{t("common.language")}</label>
         <select id={id} value={language} onChange={(e) => setLanguage(LOCALES.find((l) => l === e.target.value) ?? language)}
-          className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong">
           {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
         </select>
       </div>

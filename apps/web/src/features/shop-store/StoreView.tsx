@@ -53,7 +53,7 @@ export function StoreView({ menu }: { readonly menu: PublicMenuResponse }) {
               <label htmlFor={searchId} className="sr-only">{t("shop.store.searchLabel")}</label>
               <Icon icon={SearchIcon} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-subtle" />
               <input id={searchId} type="search" value={query} maxLength={60} placeholder={t("shop.store.searchLabel")} onChange={(e) => setQuery(e.target.value)}
-                className="min-h-11 w-full rounded-full border border-field bg-surface pr-4 pl-11 text-[15px] text-ink placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-ink" />
+                className="min-h-11 w-full rounded-full border border-field bg-surface pr-4 pl-11 text-[15px] text-ink placeholder:text-ink-subtle hover:border-line-strong" />
             </div>
             <div className="min-w-0"><CategoryNav categories={shown} /></div>
           </div>

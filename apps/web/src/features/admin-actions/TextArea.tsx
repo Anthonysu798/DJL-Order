@@ -8,7 +8,7 @@ export function TextArea({ label, hint, value, max, onChange }: { readonly label
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-ink">{label}</label>
       <textarea id={id} rows={3} maxLength={max} value={value} aria-describedby={`${id}-hint`} onChange={(e) => onChange(e.target.value)}
-        className="rounded-sm border border-field bg-surface px-3 py-2.5 text-[15px] text-ink hover:border-line-strong focus-visible:border-ink focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-[color-mix(in_srgb,var(--m-ink)_12%,transparent)]" />
+        className="rounded-sm border border-field bg-surface px-3 py-2.5 text-[15px] text-ink hover:border-line-strong" />
       <p id={`${id}-hint`} className="text-sm text-ink-subtle">{hint}</p>
     </div>
   );

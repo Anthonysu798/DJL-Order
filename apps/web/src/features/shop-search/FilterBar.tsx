@@ -28,7 +28,7 @@ export function FilterBar({ filters, onChange }: { readonly filters: Filters; re
           <label htmlFor={id} className="sr-only">{t("shop.search.query")}</label>
           <Icon icon={SearchIcon} className="pointer-events-none absolute top-1/2 left-5 -translate-y-1/2 text-ink-subtle" />
           <input id={id} type="search" value={query} maxLength={80} placeholder={t("shop.search.query")} enterKeyHint="search" onChange={(e) => setQuery(e.target.value)}
-            className="min-h-13 w-full rounded-full border border-field bg-surface pr-4 pl-12 text-[15px] text-ink placeholder:text-ink-subtle hover:border-ink-subtle focus-visible:border-ink" />
+            className="min-h-13 w-full rounded-full border border-field bg-surface pr-4 pl-12 text-[15px] text-ink placeholder:text-ink-subtle hover:border-ink-subtle" />
         </div>
         <Button type="submit" size="lg">{t("shop.search.submit")}</Button>
       </form>

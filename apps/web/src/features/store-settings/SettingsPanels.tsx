@@ -7,7 +7,7 @@ import { CuisinePicker } from "./CuisinePicker.tsx";
 import type { SettingsForm } from "./settingsForm.ts";
 
 const ACCEPT_STEPS = [60, 120, 180, 240, 300, 420, 600] as const;
-const selectCls = "min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60";
+const selectCls = "min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong disabled:opacity-60";
 
 interface EditableProps {
   readonly form: SettingsForm;
@@ -28,7 +28,7 @@ export function EditablePanels({ form, set, disabled, errorField, isOwner }: Edi
             <label htmlFor="store-description" className="text-sm font-medium text-ink">{t("settings.profile.description")}</label>
             <textarea id="store-description" rows={3} maxLength={300} value={form.description} disabled={disabled} aria-describedby="store-description-hint"
               onChange={(e) => set("description", e.target.value)}
-              className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60" />
+              className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong disabled:opacity-60" />
             <p id="store-description-hint" className="flex justify-between gap-3 text-sm text-ink-subtle"><span>{t("settings.profile.descriptionHint")}</span><span className="m-tnum">{form.description.length}/300</span></p>
           </div>
           <Field label={t("settings.profile.pickup")} hint={t("settings.profile.pickupHint")} maxLength={200} value={form.pickup_instructions} disabled={disabled}

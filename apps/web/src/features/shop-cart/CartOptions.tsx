@@ -40,7 +40,7 @@ export function KitchenNote({ cart, busy, onEdit }: { readonly cart: CartView; r
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-ink">{t("shop.cart.kitchenNote")}</label>
       <textarea id={id} rows={2} maxLength={NOTE_MAX} value={note} aria-describedby={`${id}-hint`} onChange={(e) => setNote(e.target.value)}
-        className="rounded-sm border border-field bg-surface px-3 py-2.5 text-[15px] text-ink hover:border-line-strong focus-visible:border-ink" />
+        className="rounded-sm border border-field bg-surface px-3 py-2.5 text-[15px] text-ink hover:border-line-strong" />
       <div className="flex min-h-11 items-center justify-between gap-3">
         <p id={`${id}-hint`} className="text-sm text-ink-subtle">{t("shop.cart.kitchenNoteHint")}</p>
         {next !== saved ? <Button size="sm" className="min-h-11 shrink-0" disabled={busy} onClick={() => onEdit({ op: "set_kitchen_note", note: next || null })}>{t("shop.cart.saveNote")}</Button> : null}

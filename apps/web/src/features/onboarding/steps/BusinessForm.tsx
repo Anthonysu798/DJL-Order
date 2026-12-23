@@ -10,7 +10,7 @@ import { StepFrame } from "../StepFrame.tsx";
 import type { StepProps } from "./stepProps.ts";
 
 const TYPES = ["CORPORATION", "SOLE_PROPRIETORSHIP", "PARTNERSHIP"] as const;
-const selectCls = "min-h-11 rounded-sm border border-line bg-surface px-3 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+const selectCls = "min-h-11 rounded-sm border border-line bg-surface px-3 text-[15px] text-ink hover:border-line-strong";
 
 export function BusinessForm({ status, busy, error, notices, post, onBack }: StepProps) {
   const t = useT();

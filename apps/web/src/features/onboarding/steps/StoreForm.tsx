@@ -11,7 +11,7 @@ import { StepFrame } from "../StepFrame.tsx";
 import { useStepDraft } from "../useStepDraft.ts";
 import type { StepProps } from "./stepProps.ts";
 
-const selectCls = "min-h-11 rounded-sm border border-line bg-surface px-3 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+const selectCls = "min-h-11 rounded-sm border border-line bg-surface px-3 text-[15px] text-ink hover:border-line-strong";
 type Province = (typeof ProvinceWire.options)[number];
 
 export function StoreForm({ status, busy, error, notices, post, onBack }: StepProps) {
@@ -64,7 +64,7 @@ export function StoreForm({ status, busy, error, notices, post, onBack }: StepPr
       <div className="flex flex-col gap-1.5">
         <label htmlFor="store-desc" className="text-sm font-medium text-ink">{t("onboarding.store.description")}</label>
         <textarea id="store-desc" rows={3} maxLength={300} value={f.description} onChange={(e) => set({ description: e.target.value })} aria-describedby="store-desc-hint"
-          className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" />
+          className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong" />
         <p id="store-desc-hint" className="text-sm text-ink-subtle">{t("settings.profile.descriptionHint")}</p>
       </div>
       <CuisinePicker value={f.cuisine} disabled={busy} onChange={(cuisine) => set({ cuisine })} />

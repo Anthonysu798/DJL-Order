@@ -40,7 +40,7 @@ export function LanguagePicker({ signedIn = false, className = "" }: { readonly 
     <div className={`flex items-center gap-2 ${className}`}>
       <label htmlFor={id} className="sr-only">{t("common.language")}</label>
       <select id={id} value={locale} disabled={pending} aria-busy={pending || undefined} onChange={(e) => choose(e.target.value)}
-        className="min-h-11 rounded-sm bg-transparent px-2 text-sm text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60">
+        className="min-h-11 rounded-sm bg-transparent px-2 text-sm text-ink-muted hover:text-ink disabled:opacity-60">
         {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
       </select>
       <span role="status" aria-live="polite" className="sr-only">{announce}</span>

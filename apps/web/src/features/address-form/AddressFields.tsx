@@ -5,7 +5,7 @@ import { Field } from "@maple/ui";
 import { PROVINCES, type AddressField, type AddressProvince } from "./addressForm.ts";
 import type { AddressFormState } from "./useAddressForm.ts";
 
-const control = "rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60";
+const control = "rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong disabled:opacity-60";
 
 export function AddressFields({ form, disabled = false }: { readonly form: AddressFormState; readonly disabled?: boolean }) {
   const t = useT();

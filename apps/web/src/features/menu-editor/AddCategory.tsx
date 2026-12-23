@@ -26,7 +26,7 @@ export function AddCategory({ onAdd, pending, prominent }: {
       {prominent ? <p className="text-sm text-ink-muted">{t("menu.categories.firstHint")}</p> : null}
       <label htmlFor="new-category" className="text-sm font-medium text-ink">{t("menu.categories.name")}</label>
       <input id="new-category" value={name} maxLength={80} autoFocus={!prominent} onChange={(e) => setName(e.target.value)}
-        className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" />
+        className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong" />
       <div className="flex gap-2">
         <Button type="submit" variant="secondary" size="sm" busy={pending} disabled={!name.trim()}>{t("menu.categories.create")}</Button>
         {prominent ? null : <Button variant="ghost" size="sm" onClick={() => { setName(""); setOpen(false); }}>{t("common.actions.cancel")}</Button>}
