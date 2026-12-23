@@ -63,7 +63,7 @@ export function IssueForm({ orderId, token, onSent, onGone }: Props) {
         <textarea ref={box} id="issue-details" rows={4} maxLength={MAX} value={text} disabled={busy} aria-invalid={missing || undefined}
           aria-describedby={missing ? "issue-error issue-hint" : "issue-hint"} onChange={(e) => { setText(e.target.value); if (e.target.value.trim()) setMissing(false); }}
           className="rounded-sm border border-field bg-surface px-3 py-2.5 text-base text-ink hover:border-line-strong focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none aria-invalid:border-danger" />
-        {missing ? <p id="issue-error" role="alert" className="text-sm text-danger">{t("track.issue.detailsMissing")}</p> : null}
+        {missing ? <p id="issue-error" role="alert" className="m-fault">{t("track.issue.detailsMissing")}</p> : null}
         <p id="issue-hint" className="text-sm text-ink-subtle">{t("track.issue.detailsHint")}</p>
       </div>
       <PhotoPicker photos={photos} disabled={busy} onChange={setPhotos} />

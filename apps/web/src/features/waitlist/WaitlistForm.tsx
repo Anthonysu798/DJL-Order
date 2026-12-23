@@ -65,7 +65,7 @@ export function WaitlistForm({ kind, city: first }: { readonly kind: WaitlistKin
             <option value="">–</option>
             {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
-          {problem === "province" ? <p id="waitlist-province-error" className="text-sm font-medium text-danger">{t("waitlist.problem.province")}</p> : null}
+          {problem === "province" ? <p id="waitlist-province-error" className="m-fault">{t("waitlist.problem.province")}</p> : null}
         </div>
       </div>
       <Field label={t("waitlist.email")} type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}

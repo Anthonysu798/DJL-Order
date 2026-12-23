@@ -56,7 +56,7 @@ export function NoCourierPanel({ orderId, token, storeName, onDone, onGone }: No
             <Button variant="primary" busy={busy} onClick={() => void send()}>{t(`track.noCourier.confirm.${choice}.yes`)}</Button>
           </>
         )}>
-        {failure ? <p role="alert" className="text-sm text-danger">{t(`track.noCourier.${failure}`)}</p> : null}
+        {failure ? <p role="alert" className="m-fault">{t(`track.noCourier.${failure}`)}</p> : null}
       </Sheet>
     </Panel>
   );

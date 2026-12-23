@@ -11,12 +11,12 @@ export default async function NotFound() {
   const { locale } = await readPreferences();
   const t = getTranslator(locale);
   return (
-    <main id="main" className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col gap-6 px-6 py-10">
+    <main id="main" className="m-sky mx-auto flex min-h-dvh w-full max-w-[560px] flex-col gap-6 px-6 py-10">
       <Brand />
       <div className="my-auto flex flex-col gap-3">
-        <h1 className="font-display text-[28px] leading-tight font-medium text-ink">{t("common.notFound.title")}</h1>
+        <h1 className="font-display text-[40px] leading-[1.03] font-medium tracking-[-0.025em] text-balance text-ink sm:text-[60px]">{t("common.notFound.title")}</h1>
         <p className="text-[15px] text-ink-muted">{t("common.notFound.body")}</p>
-        <Link href="/" className="mt-2 inline-flex min-h-11 w-fit items-center rounded-sm border border-line bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-line-strong">
+        <Link href="/" className="mt-2 inline-flex min-h-11 w-fit items-center m-press rounded-full border border-line-strong bg-surface px-5 text-[15px] font-medium text-ink hover:border-ink">
           {t("common.notFound.home")}
         </Link>
       </div>

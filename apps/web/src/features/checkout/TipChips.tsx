@@ -15,8 +15,8 @@ export function TipChips({ selected, disabled, onChoose }: { readonly selected: 
           const on = selected === p;
           return (
             <button key={p} type="button" aria-pressed={on} disabled={disabled} onClick={() => { if (!on) onChoose(p); }}
-              className={cx("m-tnum min-h-11 min-w-16 rounded-sm border px-4 text-[15px] font-medium transition-colors duration-150 disabled:opacity-50",
-                on ? "border-accent bg-accent text-on-accent" : "border-line-strong text-ink hover:border-ink-subtle")}>
+              className={cx("m-tnum min-h-11 min-w-16 m-press rounded-full border px-4 text-[15px] font-medium disabled:opacity-50",
+                on ? "border-ink bg-ink text-bg" : "border-line-strong text-ink hover:border-ink-subtle")}>
               {p === 0 ? t("checkout.tip.none") : t("checkout.tip.percent", { percent: p })}
             </button>
           );

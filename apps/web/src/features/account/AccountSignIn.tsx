@@ -8,10 +8,10 @@ export function AccountSignIn({ next, showDevMailbox }: { readonly next: string;
   const t = useT();
   return (
     <main id="main" className="mx-auto flex w-full max-w-[440px] flex-1 flex-col px-4 py-10 pb-16 sm:px-6 sm:py-16">
-      <h1 className="font-display text-[30px] leading-tight font-medium text-ink sm:text-[36px]">{t("account.signIn.title")}</h1>
+      <h1 className="font-display text-[40px] leading-[1.03] font-medium tracking-[-0.025em] text-balance text-ink sm:text-[52px]">{t("account.signIn.title")}</h1>
       <p className="mt-3 mb-8 text-base text-ink-muted">{t("account.signIn.lead")}</p>
       <SignInForm customer next={next} showDevMailbox={showDevMailbox} />
-      <p className="mt-8 border-t border-line pt-5 text-[15px] text-ink-muted">{t("account.signIn.firstTime")}</p>
+      <p className="mt-8 text-[15px] text-ink-muted">{t("account.signIn.firstTime")}</p>
     </main>
   );
 }

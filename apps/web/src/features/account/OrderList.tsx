@@ -70,7 +70,7 @@ export function OrderList({ first, timeZone }: { readonly first: AccountOrders; 
     <Panel title={t("account.orders.title")}>
       <ul className="-my-4 divide-y divide-line">{orders.map((o) => <OrderRow key={o.order_id} order={o} timeZone={timeZone} />)}</ul>
       {cursor ? <Button className="mt-4 self-start" busy={busy} onClick={() => void more()}>{t("account.orders.more")}</Button> : null}
-      {failed ? <p role="alert" className="mt-2 text-sm text-danger">{t("account.orders.failed")}</p> : null}
+      {failed ? <p role="alert" className="mt-2 m-fault">{t("account.orders.failed")}</p> : null}
     </Panel>
   );
 }

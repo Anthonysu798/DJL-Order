@@ -44,7 +44,7 @@ export function TrackingPage({ orderId, first }: { readonly orderId: string; rea
   }
 
   return (
-    <div className="min-h-dvh bg-bg">
+    <div className="m-sky min-h-dvh">
       {state.kind === "ready" && state.order.test_order ? <TestOrderNotice /> : null}
       <TrackingHeader />
       <main id="main" className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 pb-16 sm:px-6">

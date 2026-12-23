@@ -54,7 +54,7 @@ export function AddressEditor({ fromChat = false, address }: { readonly fromChat
           <form ref={form.formRef} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
             <Field name="label" label={t("account.addresses.label")} hint={t("account.addresses.labelHint")} maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} />
             <AddressFields form={form} disabled={busy} />
-            {problem ? <p role="alert" className="text-sm text-danger">{t(problem)}</p> : null}
+            {problem ? <p role="alert" className="m-fault">{t(problem)}</p> : null}
             <Button type="submit" variant="primary" size="lg" busy={busy} className="w-fit">{t("account.addresses.save")}</Button>
           </form>
         </Panel>

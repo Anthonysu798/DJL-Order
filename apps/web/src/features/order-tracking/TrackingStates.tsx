@@ -9,9 +9,9 @@ import { LanguagePicker, MachineDraftedNotice } from "../language-picker/index.t
 
 export function TrackingHeader() {
   return (
-    <header>
-      <div className="mx-auto flex w-full max-w-[560px] items-center justify-between gap-3 px-4 py-3 sm:px-6"><Brand /><LanguagePicker /></div>
-      <MachineDraftedNotice className="mx-auto w-full max-w-[560px] px-4 pb-2 sm:px-6" />
+    <header className="px-3 pt-3">
+      <div className="m-glass mx-auto flex w-full max-w-[512px] items-center justify-between gap-3 rounded-full border border-line py-1.5 pr-2 pl-5 shadow-card sm:pl-6"><Brand /><LanguagePicker /></div>
+      <MachineDraftedNotice className="mx-auto w-full max-w-[560px] px-4 pt-2 sm:px-6" />
     </header>
   );
 }
@@ -35,8 +35,8 @@ export function TrackingSkeleton() {
       <Skeleton className="h-9 w-4/5" />
       <Skeleton className="h-5 w-2/3" />
       <Skeleton className="mt-3 h-10" />
-      <Skeleton className="h-24 rounded-md" />
-      <Skeleton className="h-40 rounded-md" />
+      <Skeleton className="h-24 rounded-lg" />
+      <Skeleton className="h-40 rounded-lg" />
     </div>
   );
 }
@@ -44,7 +44,7 @@ export function TrackingSkeleton() {
 function FocusedBox({ children, role }: { readonly children: ReactNode; readonly role: "alert" | "status" }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
-  return <div ref={ref} tabIndex={-1} role={role} className="mt-4 outline-none">{children}</div>;
+  return <div ref={ref} tabIndex={-1} role={role} className="m-card mt-4 px-6 outline-none">{children}</div>;
 }
 
 export function LinkInvalid() {

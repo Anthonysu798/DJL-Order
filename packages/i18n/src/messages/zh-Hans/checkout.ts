@@ -92,6 +92,7 @@ export const checkout = {
     failed: "付款未完成。您没有被扣款。",
     loadFailed: "付款表单未能加载。请检查网络后重试。",
   },
+  placed: { title: "订单已发送给{store}", body: "我们暂时冻结您卡上的 {total}，餐厅接单后才会扣款。" },
   mock: {
     title: "测试卡",
     body: "此订单使用 DJL Order 内置的测试付款处理器。请选择测试银行的处理结果。",

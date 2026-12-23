@@ -18,10 +18,10 @@ export function DriverPage() {
   const page = useDriverDelivery();
   const { state, notice } = page;
   return (
-    <div className="min-h-dvh bg-bg">
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex w-full max-w-[480px] items-center justify-between gap-3 px-4 py-3"><Brand /><LanguagePicker /></div>
-        <MachineDraftedNotice className="mx-auto w-full max-w-[480px] px-4 pb-2" />
+    <div className="m-sky min-h-dvh">
+      <header className="px-3 pt-3">
+        <div className="m-glass mx-auto flex w-full max-w-[456px] items-center justify-between gap-3 rounded-full border border-line py-1.5 pr-2 pl-5 shadow-card sm:pl-6"><Brand /><LanguagePicker /></div>
+        <MachineDraftedNotice className="mx-auto w-full max-w-[480px] px-4 pt-2" />
       </header>
       <main id="main" className="mx-auto flex w-full max-w-[480px] flex-col gap-5 px-4 pt-5 pb-16">
         {!online ? <Banner tone="offline">{t("driver.page.offline")}</Banner> : null}
@@ -43,7 +43,7 @@ function Delivery({ delivery: d, page, online }: { readonly delivery: DriverDeli
   const blocked = page.busy || !online;
   return (
     <>
-      {d.test_order ? <p role="note" className="rounded-sm bg-warning-wash px-3 py-2 text-sm font-semibold text-ink">{t("driver.page.testOrder")}</p> : null}
+      {d.test_order ? <p role="note" className="rounded-md bg-warning-wash px-4 py-2 text-sm font-semibold text-ink">{t("driver.page.testOrder")}</p> : null}
       <p className="flex items-center justify-between gap-3 text-[15px] text-ink-muted">
         <span className="sr-only">{t("driver.page.order", { code: d.short_code })}</span>
         <CodeDisplay code={d.short_code} />
@@ -60,8 +60,8 @@ function Ended({ delivery: d }: { readonly delivery: DriverDelivery }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
   return (
-    <section className="flex flex-col gap-3">
-      <h1 ref={ref} tabIndex={-1} className="font-display text-[28px] leading-tight font-medium text-ink outline-none">{t(`driver.page.ended.${key}`)}</h1>
+    <section className="m-card m-arrive flex flex-col gap-3 p-6">
+      <h1 ref={ref} tabIndex={-1} className="font-display text-[36px] leading-[1.05] font-medium text-ink outline-none">{t(`driver.page.ended.${key}`)}</h1>
       <p className="text-base text-ink-muted">{t(key === "DELIVERED" ? "driver.page.ended.body" : "driver.page.ended.callBody")}</p>
       {key === "DELIVERED" ? null : <a href={`tel:${d.store_phone_e164}`} className="w-fit py-2 text-base font-medium text-ink underline underline-offset-4">{t("driver.page.drop.callStore")}</a>}
     </section>
@@ -79,5 +79,5 @@ function Loading() {
 }
 
 function Box({ role, children }: { readonly role: "alert" | "status"; readonly children: ReactNode }) {
-  return <div role={role} className="mt-4">{children}</div>;
+  return <div role={role} className="m-card mt-4 px-6">{children}</div>;
 }

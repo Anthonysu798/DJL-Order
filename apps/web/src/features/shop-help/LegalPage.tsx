@@ -17,11 +17,11 @@ export function LegalPage({ t, page, email }: { readonly t: T; readonly page: Le
   return (
     <main id="main" className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-8 px-4 py-10 sm:px-6 lg:py-14">
       <div>
-        <h1 className="font-display text-[34px] leading-tight font-medium text-balance text-ink sm:text-[44px]">{t(`legal.${page}.title`)}</h1>
+        <h1 className="font-display text-[40px] leading-[1.03] font-medium tracking-[-0.025em] text-balance text-ink sm:text-[60px]">{t(`legal.${page}.title`)}</h1>
         <p className="mt-2 text-lg text-ink-muted">{t(`legal.${page}.lead`)}</p>
       </div>
       <Banner tone="warning">{t("legal.draft")}</Banner>
-      <div className="flex flex-col gap-7">
+      <div className="m-card flex flex-col gap-8 p-6 sm:p-10">
         {LEGAL_PAGES[page].map((s) => (
           <section key={s} aria-labelledby={`legal-${s}`}>
             <h2 id={`legal-${s}`} className="font-display text-[21px] font-medium text-ink">{t(`legal.${page}.${s}.title` as MessageKey)}</h2>

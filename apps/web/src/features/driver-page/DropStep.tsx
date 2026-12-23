@@ -19,13 +19,13 @@ export function DropStep({ delivery: d, page, blocked }: StepProps) {
   const finish = (body: DriverDeliverBody) => page.step((token) => driverApi.delivered(token, body), (r) => r.delivery);
   const atDoor = to?.leave_at_door ?? false;
   return (
-    <section aria-labelledby="step" className="flex flex-col gap-5">
+    <section aria-labelledby="step" className="m-card m-arrive flex flex-col gap-6 p-6">
       <div>
-        <h1 id="step" className="font-display text-[28px] leading-tight font-medium break-words text-ink">{t("driver.page.drop.title", { name: d.customer_label })}</h1>
+        <h1 id="step" className="font-display text-[36px] leading-[1.05] font-medium break-words text-ink">{t("driver.page.drop.title", { name: d.customer_label })}</h1>
         {d.dropoff_by ? <p className="m-tnum mt-1 text-base text-ink-muted">{t("driver.page.drop.by", { time: formatClock(d.dropoff_by, locale, d.store_timezone) })}</p> : null}
       </div>
       {to ? (
-        <div className="flex flex-col gap-4 border-y border-line py-4">
+        <div className="flex flex-col gap-4 rounded-[20px] bg-sunken p-5">
           <address className="text-xl leading-snug break-words text-ink not-italic">
             {to.line2 ? <span className="block font-medium">{to.line2}</span> : null}
             <span className="block font-medium">{to.line1}</span>

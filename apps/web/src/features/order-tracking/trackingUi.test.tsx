@@ -45,7 +45,7 @@ describe("TrackingView", () => {
     const words = text(out);
     expect(words).toContain("Your order is ready");
     expect(words).toContain("Pickup code Show this code at the counter. 4821");
-    expect(out).toContain("text-4xl");
+    expect(out).toContain("text-[44px]");
     expect(words).toContain("Your card was charged.");
     expect(words).not.toContain("Ready around");
     expect(words).not.toContain("Cancel order");

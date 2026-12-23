@@ -79,7 +79,7 @@ export function DataPanel({ deletion: first }: { readonly deletion: AccountView[
         {deletion ? <p role="status" className="text-[15px] text-ink">{t("account.privacy.requested", { date: formatDay(deletion.due_at, locale, FALLBACK_TIME_ZONE) })}</p>
           : <Button variant="danger" className="w-fit" onClick={() => setAsking(true)}>{t("account.privacy.delete")}</Button>}
       </div>
-      <Sheet open={asking} onOpenChange={(o) => { if (!busy) setAsking(o); }} side="center" title={t("account.privacy.deleteTitle")} closeLabel={t("common.actions.close")}
+      <Sheet open={asking} onOpenChange={(o) => { if (!busy) setAsking(o); }} side="center" tone="danger" title={t("account.privacy.deleteTitle")} closeLabel={t("common.actions.close")}
         footer={<>
           <Button disabled={busy !== null} onClick={() => setAsking(false)}>{t("account.privacy.keep")}</Button>
           <Button variant="danger" busy={busy === "delete"} onClick={() => void run("delete", async () => setDeletion(await accountApi.requestDeletion()))}>{t("account.privacy.deleteConfirm")}</Button>

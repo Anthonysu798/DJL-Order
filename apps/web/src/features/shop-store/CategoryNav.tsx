@@ -36,13 +36,13 @@ export function CategoryNav({ categories }: { readonly categories: readonly Publ
   if (categories.length < 2) return null;
   return (
     <nav aria-label={t("shop.store.categories")}>
-      <ul ref={list} className="relative flex gap-6 overflow-x-auto">
+      <ul ref={list} className="relative flex gap-1 overflow-x-auto rounded-full [scrollbar-width:none]">
         {categories.map((c) => {
           const here = c.category_id === current;
           return (
             <li key={c.category_id} className="shrink-0">
               <a href={`#${sectionId(c.category_id)}`} aria-current={here ? "location" : undefined}
-                className={cx("inline-flex min-h-11 items-center border-b-2 text-[15px] whitespace-nowrap transition-colors", here ? "border-accent font-medium text-ink" : "border-transparent text-ink-subtle hover:text-ink")}>{shownName(c, locale).name}</a>
+                className={cx("m-press inline-flex min-h-11 items-center rounded-full px-4 text-[15px] whitespace-nowrap focus-visible:-outline-offset-2", here ? "bg-ink font-medium text-bg" : "text-ink-muted hover:text-ink")}>{shownName(c, locale).name}</a>
             </li>
           );
         })}

@@ -21,7 +21,7 @@ export function ProblemPart({ delivery: d, page, blocked }: StepProps) {
     await page.step((token) => driverApi.problem(token, k), (r) => r);
   };
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-4">
+    <section className="flex flex-col gap-3 px-1">
       {d.problems.length > 0 ? (
         <div role="status" className="flex flex-col gap-1 text-[15px]">
           <p className="flex items-start gap-2 text-ink"><Icon icon={AlertIcon} size={18} className="mt-0.5 shrink-0 text-warning" />

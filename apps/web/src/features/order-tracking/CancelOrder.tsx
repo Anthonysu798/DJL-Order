@@ -47,12 +47,12 @@ export function CancelOrder({ orderId, token, storeName, onResult, onGone }: Can
   return (
     <>
       <Button variant="danger" onClick={show}>{t("track.actions.cancel")}</Button>
-      <Sheet open={open} onOpenChange={(next) => { if (!busy) setOpen(next); }} side="center" closeLabel={t("track.cancel.close")}
+      <Sheet open={open} onOpenChange={(next) => { if (!busy) setOpen(next); }} side="center" tone="danger" closeLabel={t("track.cancel.close")}
         title={t("track.cancel.title")} description={t("track.cancel.body", { store: storeName })}
         footer={(
           <>
             <Button onClick={() => setOpen(false)} disabled={busy}>{t("track.cancel.keep")}</Button>
-            <Button variant="primary" busy={busy} onClick={() => void submit()}>{t("track.cancel.confirm")}</Button>
+            <Button variant="danger" busy={busy} onClick={() => void submit()}>{t("track.cancel.confirm")}</Button>
           </>
         )}>
         <fieldset className="flex flex-col gap-1">
@@ -65,7 +65,7 @@ export function CancelOrder({ orderId, token, storeName, onResult, onGone }: Can
             </label>
           ))}
         </fieldset>
-        {failure ? <p role="alert" className="mt-3 text-sm text-danger">{t(failure === "offline" ? "track.cancel.offline" : "track.cancel.failed")}</p> : null}
+        {failure ? <p role="alert" className="mt-3 m-fault">{t(failure === "offline" ? "track.cancel.offline" : "track.cancel.failed")}</p> : null}
       </Sheet>
     </>
   );
