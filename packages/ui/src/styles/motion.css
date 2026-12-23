@@ -1,0 +1,61 @@
+/* Movement. Presses answer at once, cards settle in as the page scrolls, pages hand over to each other. All of it is CSS,
+   and all of it stops when the person asked for less motion (styles.css, base layer). */
+@property --beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
+@layer components {
+  @keyframes m-arrive { from { transform: translateY(-14px) scale(0.98); opacity: 0; } }
+  @keyframes m-fade { from { opacity: 0; } }
+  @keyframes m-slide { from { transform: translateX(48px) scale(0.98); opacity: 0; } }
+  @keyframes m-pop { from { transform: translateY(20px) scale(0.94); opacity: 0; } }
+  @keyframes m-menu { from { transform: translateY(-6px) scale(0.97); opacity: 0; } }
+  @keyframes m-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+  @keyframes m-beam { to { --beam: 360deg; } }
+  @keyframes m-shake { 20% { transform: translateX(-5px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+  @keyframes m-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes m-grow-x { from { transform: scaleX(0); } }
+  @keyframes m-grow-y { from { transform: scaleY(0); } }
+  @keyframes m-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--m-series-1) 60%, transparent); } to { box-shadow: 0 0 0 18px transparent; } }
+  @keyframes m-rise { from { transform: translateY(26px) scale(0.985); } }
+  @keyframes m-slip { from { transform: translateY(70%); } }
+  @keyframes m-page-in { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes m-page-out { to { opacity: 0; transform: translateY(-8px); } }
+
+  .m-arrive { animation: m-arrive 420ms var(--ease-spring) both; }
+  /* A receipt that is being printed: it comes up out of the edge below it. */
+  .m-slip { animation: m-slip 1100ms 160ms var(--ease-out) both; }
+  .m-menu { transform-origin: var(--radix-dropdown-menu-content-transform-origin, top right); animation: m-menu 200ms var(--ease-out); }
+  .m-shake { animation: m-shake 320ms var(--ease-out); }
+  .m-grow-x { transform-origin: left; animation: m-grow-x 700ms var(--ease-out) both; }
+  .m-grow-y { transform-box: fill-box; transform-origin: bottom; animation: m-grow-y 620ms var(--ease-out) both; }
+  /* A new order's ticket rings twice, then stays still. */
+  .m-urgent { animation: m-ring 1.2s var(--ease-out) 2; }
+  /* An order waiting for an answer: light runs round its edge until someone answers. */
+  .m-beam::after {
+    content: ""; position: absolute; inset: -2px; padding: 2px; border-radius: inherit; pointer-events: none;
+    background: conic-gradient(from var(--beam), transparent 0 62%, #ffc373 78%, #ff6030 90%, transparent);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: m-beam 3.2s linear infinite;
+  }
+
+  /* The press: the button gives, and light spreads from its middle. */
+  .m-press { position: relative; overflow: hidden; transition: transform 260ms var(--ease-spring), background-color 160ms linear, border-color 160ms linear, color 160ms linear, box-shadow 200ms linear, filter 160ms linear; }
+  .m-press:active { transform: scale(0.96); transition-duration: 70ms; }
+  .m-press::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, currentColor 12%, transparent 13%) 50% / 1000% 1000%; transition: background-size 520ms var(--ease-out), opacity 620ms linear;
+  }
+  .m-press:active::after { background-size: 100% 100%; opacity: 0.2; transition-duration: 0s; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Cards settle into place as they scroll in. Position only: text is never dimmed. */
+    @supports (animation-timeline: view()) {
+      .m-reveal { animation: m-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    }
+    ::view-transition-old(.m-page) { animation: m-page-out 130ms ease-in both; }
+    ::view-transition-new(.m-page) { animation: m-page-in 320ms var(--ease-out) both; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .m-beam::after { background: #ff8136; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+}

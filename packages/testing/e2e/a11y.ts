@@ -7,8 +7,8 @@ import { expect, type Page, type TestInfo } from "@playwright/test";
 export async function expectAccessible(page: Page, within?: string): Promise<void> {
   // From the top: a button half scrolled under the page header would count as too small.
   await page.evaluate(() => { window.scrollTo({ top: 0, behavior: "instant" }); });
-  // A sheet that is still fading in has a lower contrast than the one people read.
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));
+  // A sheet that is still fading in has a lower contrast than the one people read. Scroll-driven ones never finish.
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.timeline === document.timeline && a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));
   const axe = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]);
   const result = await (within ? axe.include(within) : axe).analyze();
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(", ")}`)).toEqual([]);

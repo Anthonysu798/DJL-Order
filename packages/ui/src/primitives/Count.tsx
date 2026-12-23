@@ -3,7 +3,7 @@ import { cn } from "./cx.ts";
 
 export type CountTone = "accent" | "plain" | "danger";
 
-const TONE: Record<CountTone, string> = { accent: "bg-accent text-on-accent", plain: "bg-accent-wash text-ink-muted", danger: "bg-danger-wash text-danger" };
+const TONE: Record<CountTone, string> = { accent: "bg-[#ff8136] text-on-ember", plain: "bg-sunken text-ink-muted", danger: "m-red" };
 
 export function Count({ value, tone = "plain", className }: { readonly value: number | string; readonly tone?: CountTone; readonly className?: string }) {
   return (

@@ -1,7 +1,10 @@
-// Columns over discrete slots (orders per hour). One hue; the current slot is emphasised, the rest muted
-// (dataviz "emphasis" form). Optional dashed reference line (e.g. same day last week average).
+// Columns over discrete slots (orders per hour). One hue; the current slot stands out, the rest step back. Behind every
+// column runs a hatched track to the top of the scale, so an empty hour still reads as an hour. Optional dashed line for
+// a comparison (e.g. the same day last week).
 "use client";
 import { useLocale } from "@maple/i18n";
+import { useId } from "react";
+import { cn } from "../primitives/index.ts";
 import { ChartTable } from "./ChartTable.tsx";
 import { ChartTooltip } from "./ChartTooltip.tsx";
 import { compactTick, linearScale } from "./scale.ts";
@@ -20,39 +23,47 @@ export interface ColumnChartProps {
   readonly tickEvery?: number;
 }
 
-const PAD = { top: 12, right: 8, bottom: 24, left: 34 };
+const PAD = { top: 22, right: 4, bottom: 26, left: 30 };
 
-export function ColumnChart({ data, title, valueLabel, highlightIndex, reference, height = 200, tickEvery = 3 }: ColumnChartProps) {
+export function ColumnChart({ data, title, valueLabel, highlightIndex, reference, height = 220, tickEvery = 3 }: ColumnChartProps) {
   const locale = useLocale();
+  const hatch = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
   const max = Math.max(1, reference?.value ?? 0, ...data.map((d) => d.value ?? 0));
-  const y = linearScale(max, [height - PAD.bottom, PAD.top]);
+  const y = linearScale(max, [height - PAD.bottom, PAD.top], 3);
   const band = (Math.max(width, 1) - PAD.left - PAD.right) / Math.max(data.length, 1);
-  const bar = Math.min(24, Math.max(3, band - 2));
+  const bar = Math.min(48, Math.max(4, band - Math.min(8, band * 0.25)));
+  const round = Math.min(12, bar / 2);
   const xOf = (i: number) => PAD.left + band * i + band / 2;
   const cursor = useChartCursor(data.length, xOf, width);
   const active = cursor.index === null ? null : data[cursor.index];
+  const floor = y(0);
+  const top = y(y.ticks.at(-1) ?? 1);
 
   return (
     <figure ref={ref} className="relative" aria-label={title}>
       {width > 0 ? (
         <svg width={width} height={height} role="img" aria-label={title} className="block cursor-crosshair touch-pan-y" {...cursor.bind}>
-          {y.ticks.map((t) => (
-            <g key={t}>
-              <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} className="stroke-grid" strokeWidth={1} />
-              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="m-tnum fill-ink-subtle text-[11px]">{compactTick(t, locale)}</text>
-            </g>
-          ))}
+          <defs>
+            <pattern id={hatch} width={7} height={7} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width={2} height={7} fill="var(--m-hatch)" /></pattern>
+          </defs>
+          {y.ticks.map((t) => <text key={t} x={PAD.left - 10} y={y(t)} dy="0.32em" textAnchor="end" className="m-tnum fill-ink-subtle text-[12px]">{compactTick(t, locale)}</text>)}
           {data.map((d, i) => {
-            if (d.value === null) return null;
-            const top = y(d.value);
-            const h = Math.max(0, y(0) - top);
-            const emph = highlightIndex === undefined || i === highlightIndex || i === cursor.index;
-            return <path key={d.label} d={roundTop(xOf(i) - bar / 2, top, bar, h, Math.min(4, h))} className={emph ? "fill-series-1" : "fill-series-1 opacity-35"} />;
+            const at = d.value === null ? floor : y(d.value);
+            const strong = highlightIndex === undefined || i === highlightIndex || i === cursor.index;
+            return (
+              <g key={d.label}>
+                <rect x={xOf(i) - bar / 2} y={top} width={bar} height={floor - top} rx={round} fill={`url(#${hatch})`} />
+                {d.value ? (
+                  <rect x={xOf(i) - bar / 2} y={at} width={bar} height={floor - at} rx={Math.min(round, (floor - at) / 2)}
+                    className={cn("m-grow-y fill-series-1 transition-opacity duration-200", strong ? "" : "opacity-45")} style={{ animationDelay: `${i * 28}ms` }} />
+                ) : null}
+                {i === highlightIndex && d.value ? <text x={xOf(i)} y={at - 7} textAnchor="middle" className="m-tnum fill-ink font-display text-[15px] font-medium">{d.value}</text> : null}
+              </g>
+            );
           })}
           {reference ? <ReferenceLine y={y(reference.value)} x1={PAD.left} x2={width - PAD.right} label={reference.label} /> : null}
-          {data.map((d, i) => i % tickEvery === 0 ? <text key={d.label} x={xOf(i)} y={height - 6} textAnchor="middle" className="m-tnum fill-ink-subtle text-[11px]">{d.label}</text> : null)}
-          <line x1={PAD.left} x2={width - PAD.right} y1={y(0)} y2={y(0)} className="stroke-axis" strokeWidth={1} />
+          {data.map((d, i) => i % tickEvery === 0 ? <text key={d.label} x={xOf(i)} y={height - 6} textAnchor="middle" className="m-tnum fill-ink-subtle text-[12px]">{d.label}</text> : null)}
         </svg>
       ) : <div style={{ height }} />}
       {active && cursor.index !== null && width > 0 ? (
@@ -64,17 +75,11 @@ export function ColumnChart({ data, title, valueLabel, highlightIndex, reference
   );
 }
 
-/** A column with 4px rounded data-end, square at the baseline (dataviz marks spec). */
-function roundTop(x: number, y: number, w: number, h: number, r: number): string {
-  if (h <= 0) return "";
-  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
-}
-
 export function ReferenceLine({ y, x1, x2, label }: { readonly y: number; readonly x1: number; readonly x2: number; readonly label: string }) {
   return (
     <g>
-      <line x1={x1} x2={x2} y1={y} y2={y} className="stroke-ink-subtle" strokeWidth={1.5} strokeDasharray="6 4" />
-      <text x={x2} y={y - 5} textAnchor="end" className="fill-ink-subtle text-[11px]">{label}</text>
+      <line x1={x1} x2={x2} y1={y} y2={y} className="stroke-ink" strokeWidth={1.5} strokeDasharray="2 5" strokeLinecap="round" />
+      <text x={x2} y={y - 7} textAnchor="end" className="fill-ink-muted text-[12px]">{label}</text>
     </g>
   );
 }

@@ -1,4 +1,4 @@
-// Tooltip for the chart cursor: value first (strong), label second. Positioned in % of the plot so it scales.
+// Tooltip for the chart cursor: a dark tag that glides along with it, value first (strong), label second. Positioned in % of the plot so it scales.
 import type { ReactNode } from "react";
 import { cx } from "../primitives/index.ts";
 
@@ -15,7 +15,7 @@ export function ChartTooltip({ xPct, title, rows }: { readonly xPct: number; rea
     <div
       role="status"
       className={cx(
-        "pointer-events-none absolute top-1 z-10 min-w-32 rounded-sm border border-line bg-raised px-3 py-2 text-sm shadow-pop",
+        "m-night pointer-events-none absolute top-1 z-10 min-w-32 rounded-sm border px-3.5 py-2.5 text-sm shadow-pop transition-[left,translate] duration-200 ease-[var(--ease-out)]",
         flip ? "-translate-x-[calc(100%+12px)]" : "translate-x-3",
       )}
       style={{ left: `${xPct}%` }}
@@ -23,7 +23,7 @@ export function ChartTooltip({ xPct, title, rows }: { readonly xPct: number; rea
       <p className="mb-1 text-xs text-ink-subtle">{title}</p>
       {rows.map((r) => (
         <p key={r.key} className="flex items-center gap-2">
-          {r.swatch ? <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ background: r.swatch }} /> : null}
+          {r.swatch ? <span aria-hidden className="size-2 rounded-full" style={{ background: r.swatch }} /> : null}
           <span className="m-tnum font-semibold text-ink">{r.value}</span>
           <span className="text-ink-subtle">{r.label}</span>
         </p>

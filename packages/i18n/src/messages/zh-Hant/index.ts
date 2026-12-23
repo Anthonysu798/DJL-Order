@@ -37,6 +37,7 @@ export const zhHant = {
       emptyTitle: "目前沒有內容", saved: "已儲存", comingIn: "此頁面將在 {milestone} 階段完成。", stale: "顯示的是 {time} 的資料，正在重新整理…",
     },
     money: { total: "合計", subtotal: "小計", serviceFee: "服務費", delivery: "外送費", tax: "稅", tip: "小費", discount: "折扣" },
+    messages: "訊息",
     charts: { viewTable: "以表格檢視" },
     machineDrafted: "此語言為機器翻譯，正在審核中。", notFound: { title: "找不到頁面", body: "連結可能已過期或輸入有誤。沒有任何變更。", home: "前往 DJL Order" }, chartSegment: "{label}：{value} {unit}，{share}",
     language: "語言", languageChanged: "已切換為{language}",

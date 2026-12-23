@@ -1,6 +1,6 @@
 // The four states every view has besides "loaded": skeleton, empty, error, offline banner.
 import type { ReactNode } from "react";
-import { AlertIcon, Icon, InfoIcon, OfflineIcon, type IconGlyph } from "../icons/index.ts";
+import { AlertIcon, CheckCircleIcon, Icon, InfoIcon, OfflineIcon, type IconGlyph } from "../icons/index.ts";
 import { cn as cx } from "./cx.ts";
 
 export function Skeleton({ className }: { readonly className?: string }) {
@@ -17,21 +17,24 @@ export interface EmptyStateProps {
 
 export function EmptyState({ icon, title, body, action, compact }: EmptyStateProps) {
   return (
-    <div className={cx("flex flex-col items-start", compact ? "gap-1.5 py-4" : "gap-2 py-8")}>
-      {icon ? <Icon icon={icon} size={24} className="mb-2 text-ink-subtle" /> : null}
+    <div className={cx("flex items-start", compact ? "flex-row items-center gap-4 py-4" : "flex-col gap-2 py-8")}>
+      {icon ? <span className={cx(compact ? "size-11" : "mb-3 size-14", "m-hatch grid shrink-0 place-items-center rounded-md border border-line bg-surface text-ink")}><Icon icon={icon} size={compact ? 20 : 24} /></span> : null}
+      <div className="min-w-0">
       <p className={cx("font-display font-medium text-balance text-ink", compact ? "text-[17px]" : "text-[22px] leading-tight")}>{title}</p>
-      {body ? <p className="max-w-[52ch] text-[15px] text-ink-muted">{body}</p> : null}
-      {action ? <div className="mt-3">{action}</div> : null}
+      {body ? <p className={cx("max-w-[52ch] text-[15px] text-ink-muted", compact ? "mt-0.5" : "mt-2")}>{body}</p> : null}
+      {action ? <div className="mt-5">{action}</div> : null}
+      </div>
     </div>
   );
 }
 
-type BannerTone = "info" | "warning" | "danger" | "offline";
+type BannerTone = "info" | "success" | "warning" | "danger" | "offline";
 const BANNER: Record<BannerTone, { cls: string; icon: IconGlyph }> = {
-  info: { cls: "bg-sunken text-ink-muted", icon: InfoIcon },
+  info: { cls: "border border-line bg-surface text-ink-muted", icon: InfoIcon },
+  success: { cls: "m-green", icon: CheckCircleIcon },
   warning: { cls: "bg-warning-wash text-ink", icon: AlertIcon },
-  danger: { cls: "bg-danger-wash text-danger", icon: AlertIcon },
-  offline: { cls: "bg-ink text-bg", icon: OfflineIcon },
+  danger: { cls: "m-red", icon: AlertIcon },
+  offline: { cls: "m-night", icon: OfflineIcon },
 };
 
 export interface BannerProps {
@@ -45,9 +48,9 @@ export interface BannerProps {
 export function Banner({ tone = "info", children, action, className }: BannerProps) {
   const t = BANNER[tone];
   return (
-    <div role="status" className={cx("flex items-center gap-3 rounded-md px-4 py-3 text-sm", t.cls, className)}>
+    <div role="status" className={cx("m-arrive flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md px-4 py-3 sm:flex-nowrap text-[15px] shadow-card", t.cls, className)}>
       <Icon icon={t.icon} className="shrink-0" />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1 basis-[calc(100%-32px)] sm:basis-0">{children}</div>
       {action}
     </div>
   );

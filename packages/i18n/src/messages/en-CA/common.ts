@@ -19,6 +19,7 @@ export const common = {
     stale: "Showing data from {time}. Refreshing…",
   },
   money: { total: "Total", subtotal: "Subtotal", serviceFee: "Service fee", delivery: "Delivery", tax: "Tax", tip: "Tip", discount: "Discount" },
+  messages: "Messages",
   charts: { viewTable: "View as table" },
   machineDrafted: "This language was machine-translated and is being reviewed.", notFound: { title: "Page not found", body: "This link may be old or mistyped. Nothing was changed.", home: "Go to DJL Order" }, chartSegment: "{label}: {value} {unit}, {share}",
   language: "Language", languageChanged: "Language changed to {language}",

@@ -16,7 +16,7 @@ export interface DotStripProps {
 }
 
 const PAD = { left: 8, right: 8 };
-const H = 64;
+const H = 76;
 
 export function DotStrip({ dots, max, title, valueLabel, format, target }: DotStripProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
@@ -29,11 +29,11 @@ export function DotStrip({ dots, max, title, valueLabel, format, target }: DotSt
     <figure ref={ref} className="relative" aria-label={title}>
       {width > 0 ? (
         <svg width={width} height={H} role="img" aria-label={title} className="block touch-pan-y" {...cursor.bind}>
-          <line x1={PAD.left} x2={width - PAD.right} y1={H / 2 + 10} y2={H / 2 + 10} className="stroke-axis" />
+          <line x1={PAD.left} x2={width - PAD.right} y1={H / 2 + 10} y2={H / 2 + 10} className="stroke-axis" strokeWidth={6} strokeLinecap="round" strokeDasharray="0.1 10" />
           {target ? <line x1={xv(target.value)} x2={xv(target.value)} y1={14} y2={H - 12} className="stroke-ink-subtle" strokeWidth={1.5} strokeDasharray="6 4" /> : null}
           {dots.map((d, i) => (
-            <circle key={d.key} cx={xv(d.value)} cy={H / 2 + 10 - 8 - (i % 3) * 3} r={4.5}
-              className={i === at ? "fill-series-1 stroke-surface" : "fill-series-1 stroke-surface opacity-70"} strokeWidth={2} />
+            <circle key={d.key} cx={xv(d.value)} cy={H / 2 + 10 - 8 - (i % 3) * 3} r={i === at ? 8 : 6}
+              className={i === at ? "fill-series-1 stroke-surface" : "fill-series-1 stroke-surface opacity-80"} strokeWidth={2} style={{ transition: "r 200ms var(--ease-out)" }} />
           ))}
           <text x={PAD.left} y={H - 1} className="fill-ink-subtle text-[11px]">{format(0)}</text>
           <text x={width - PAD.right} y={H - 1} textAnchor="end" className="fill-ink-subtle text-[11px]">{format(max)}+</text>

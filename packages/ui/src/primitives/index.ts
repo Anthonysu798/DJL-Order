@@ -3,7 +3,7 @@ export { Button, buttonVariants, type ButtonProps } from "./Button.tsx";
 export { ChoiceChips, type Choice, type ChoiceChipsProps } from "./ChoiceChips.tsx";
 export { CodeDisplay, Kbd } from "./CodeDisplay.tsx";
 export { cn, cx } from "./cx.ts";
-export { Field, type FieldProps } from "./Field.tsx";
+export { Field, FieldFault, type FieldProps } from "./Field.tsx";
 export { AmountRow, type AmountRowProps } from "./AmountRow.tsx";
 export { Count, type CountTone } from "./Count.tsx";
 export { Panel, type PanelProps } from "./Panel.tsx";

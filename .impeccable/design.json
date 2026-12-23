@@ -1,162 +1,177 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T00:00:00Z",
-  "title": "Design system: Maple",
+  "generatedAt": "2026-12-23T00:00:00Z",
+  "title": "Design system: DJL Order",
   "extensions": {
     "colorMeta": {
       "bg": {
-        "light": "#ffffff",
-        "dark": "#131513"
+        "light": "#eff0f3",
+        "dark": "#0b0c0f"
       },
       "rail": {
-        "light": "#f6f7f5",
-        "dark": "#181a18"
+        "light": "#ffffff",
+        "dark": "#14161a"
       },
       "surface": {
         "light": "#ffffff",
-        "dark": "#181a18"
+        "dark": "#14161a"
       },
       "sunken": {
-        "light": "#f4f5f3",
-        "dark": "#1e211e"
+        "light": "#f3f4f6",
+        "dark": "#1c1f25"
       },
       "raised": {
         "light": "#ffffff",
-        "dark": "#232623"
+        "dark": "#1f2229"
       },
       "paper": {
-        "light": "#eaf2e8",
-        "dark": "#1b2a20"
+        "light": "#fff4e8",
+        "dark": "#221a14"
       },
       "ink": {
-        "light": "#171a17",
-        "dark": "#edf0ec"
+        "light": "#15161b",
+        "dark": "#f3f4f6"
       },
       "ink-muted": {
-        "light": "#474c47",
-        "dark": "#bcc2bb"
+        "light": "#42454f",
+        "dark": "#c2c5cd"
       },
       "ink-subtle": {
-        "light": "#5f655f",
-        "dark": "#979e96"
+        "light": "#595d68",
+        "dark": "#9b9fab"
       },
       "line": {
-        "light": "#e5e7e4",
-        "dark": "#2a2e2a"
+        "light": "#e2e4e9",
+        "dark": "#262930"
       },
       "line-strong": {
-        "light": "#c3c8c2",
-        "dark": "#474d46"
+        "light": "#c3c7cf",
+        "dark": "#434751"
       },
       "field": {
-        "light": "#8c938b",
-        "dark": "#6f776e"
+        "light": "#858a95",
+        "dark": "#737884"
       },
       "accent": {
-        "light": "#1b5a38",
-        "dark": "#8dcfa6"
+        "light": "#b83805",
+        "dark": "#ff9059"
       },
       "accent-hover": {
-        "light": "#13442a",
-        "dark": "#a7dfbb"
+        "light": "#962c02",
+        "dark": "#ffa97e"
       },
       "accent-wash": {
-        "light": "#edf0ec",
-        "dark": "#262a26"
+        "light": "#f0f1f4",
+        "dark": "#23262d"
       },
       "on-accent": {
         "light": "#ffffff",
-        "dark": "#0e1a12"
+        "dark": "#1d0b02"
       },
       "attention": {
-        "light": "#d99a00",
-        "dark": "#e8b43a"
+        "light": "#e39a12",
+        "dark": "#f5b53a"
       },
       "success": {
-        "light": "#1b6b41",
-        "dark": "#7cc798"
+        "light": "#0c6e40",
+        "dark": "#5fd495"
       },
       "success-wash": {
-        "light": "#eaf2e8",
-        "dark": "#1b2a20"
+        "light": "#dff5e8",
+        "dark": "#10291d"
       },
       "warning": {
-        "light": "#7a5200",
-        "dark": "#ebc05c"
+        "light": "#7a4a00",
+        "dark": "#f3c159"
       },
       "warning-wash": {
-        "light": "#faf1da",
-        "dark": "#2b2412"
+        "light": "#ffefcc",
+        "dark": "#2d2310"
       },
       "danger": {
-        "light": "#ab2e1c",
-        "dark": "#f0907f"
+        "light": "#b5122f",
+        "dark": "#ff8a9b"
       },
       "danger-wash": {
-        "light": "#faece8",
-        "dark": "#331d18"
+        "light": "#ffe6ea",
+        "dark": "#37141c"
       },
       "info": {
-        "light": "#474c47",
-        "dark": "#bcc2bb"
+        "light": "#42454f",
+        "dark": "#c2c5cd"
       },
       "info-wash": {
-        "light": "#f4f5f3",
-        "dark": "#1e211e"
+        "light": "#f3f4f6",
+        "dark": "#1c1f25"
       },
       "focus": {
-        "light": "#1b5a38",
-        "dark": "#8dcfa6"
+        "light": "#15161b",
+        "dark": "#ffffff"
       },
       "series-1": {
-        "light": "#1b5a38",
-        "dark": "#8dcfa6"
+        "light": "#e8500f",
+        "dark": "#f56a2c"
       },
       "series-2": {
-        "light": "#8b918a",
-        "dark": "#7f867e"
+        "light": "#1668c9",
+        "dark": "#3d8fe0"
       },
       "series-3": {
-        "light": "#cbd0ca",
-        "dark": "#474d46"
+        "light": "#e0a21a",
+        "dark": "#c9921f"
       },
       "on-series-1": {
-        "light": "#ffffff",
-        "dark": "#0e1a12"
+        "light": "#1d0b02",
+        "dark": "#1d0b02"
       },
       "on-series-2": {
-        "light": "#171a17",
-        "dark": "#0e1a12"
+        "light": "#ffffff",
+        "dark": "#061423"
       },
       "on-series-3": {
-        "light": "#171a17",
-        "dark": "#edf0ec"
+        "light": "#1d0b02",
+        "dark": "#1d0b02"
       },
       "series-muted": {
-        "light": "#e5e7e4",
-        "dark": "#2a2e2a"
+        "light": "#d9dce2",
+        "dark": "#343841"
       },
       "grid": {
-        "light": "#eceeeb",
-        "dark": "#242824"
+        "light": "#eceef1",
+        "dark": "#20232a"
       },
       "axis": {
-        "light": "#c3c8c2",
-        "dark": "#474d46"
+        "light": "#c3c7cf",
+        "dark": "#434751"
       }
     },
     "shadows": [
       {
+        "name": "card",
+        "value": "0 1px 2px rgb(21 22 27 / 0.05), 0 12px 32px -20px rgb(21 22 27 / 0.22)",
+        "purpose": "Every card"
+      },
+      {
+        "name": "lift",
+        "value": "0 2px 4px rgb(21 22 27 / 0.06), 0 24px 48px -20px rgb(21 22 27 / 0.3)",
+        "purpose": "A card under the pointer that opens something"
+      },
+      {
         "name": "pop",
-        "value": "0 16px 40px -16px rgb(23 26 23 / 0.24), 0 1px 3px rgb(23 26 23 / 0.08)",
-        "purpose": "Sheets, menus and dialogs only"
+        "value": "0 24px 64px -20px rgb(21 22 27 / 0.42), 0 2px 6px rgb(21 22 27 / 0.1)",
+        "purpose": "Sheets, menus, dialogs and messages"
       }
     ],
     "motion": [
       {
         "name": "ease-out",
         "value": "cubic-bezier(0.22, 1, 0.36, 1)",
-        "purpose": "Every transition"
+        "purpose": "Hover, scroll and page changes"
+      },
+      {
+        "name": "ease-spring",
+        "value": "see styles.css",
+        "purpose": "Presses, messages and dialogs"
       },
       {
         "name": "ticket",
@@ -181,7 +196,7 @@
   },
   "components": [],
   "narrative": {
-    "northStar": "Guest check",
-    "overview": "A printed takeout menu on plain white; the only surface is the pale green pad an order is written on. See docs/DESIGN.md."
+    "northStar": "Service light",
+    "overview": "The sky behind the page follows the restaurant's day, the work sits on white cards, and one ember panel holds what matters most. See docs/DESIGN.md."
   }
 }
