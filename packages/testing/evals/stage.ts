@@ -5,7 +5,7 @@ import {
 } from "@maple/core";
 import { seedProfile } from "@maple/db/seed";
 import { createTemplateDb, type TemplateDb } from "../src/index.ts";
-import { ALICE, BOB, BOBA, call, connected, createWorld, drain, MILK_TEA, pay, type World } from "../test/mcpFixture.ts";
+import { addDriver, ALICE, BOB, BOBA, call, connected, createWorld, drain, MILK_TEA, pay, type World } from "../test/mcpFixture.ts";
 import type { Account, Data } from "./types.ts";
 
 export { BOBA, MILK_TEA };
@@ -96,6 +96,8 @@ export class Stage {
     await rejectOrder(this.board, staff, { orderId: o.orderId, expectedVersion: await this.version(o.orderId), reason });
     await drain(this.world);
   }
+
+  driverFor(slug: string): Promise<void> { return addDriver(this.world, slug); }
 
   /** The seeded addresses have no street line; delivery needs one that opens. */
   async saveHome(who: Linked): Promise<void> {

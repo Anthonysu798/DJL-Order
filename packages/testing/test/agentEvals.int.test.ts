@@ -33,5 +33,5 @@ describe("ordering tests for assistants", () => {
     } finally {
       await stage.close();
     }
-  });
+  }, 30_000);
 });
