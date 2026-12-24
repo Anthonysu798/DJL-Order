@@ -10,5 +10,5 @@ export {
   Key02Icon as PasskeyIcon, MailAdd01Icon as WaitlistIcon, Notification01Icon as BellIcon, PackageIcon, PauseIcon, PlayIcon, PrinterIcon, PlusSignIcon as AddIcon, Search01Icon as SearchIcon, Settings01Icon as SettingsIcon,
   Shield01Icon as ShieldIcon, ShieldUserIcon as PrivacyIcon, ShoppingBag01Icon as PickupIcon, SidebarLeftIcon, Store01Icon as StoreIcon, Sun03Icon as SunIcon,
   Tick02Icon as TickIcon, ToggleOnIcon as SwitchIcon, UserCircleIcon as AccountIcon, UserGroupIcon as TeamIcon, VolumeHighIcon as SoundOnIcon, VolumeOffIcon as SoundOffIcon, Wifi01Icon as OnlineIcon,
-  WifiDisconnected01Icon as OfflineIcon,
+  WifiDisconnected01Icon as OfflineIcon, CreditCardIcon as CardIcon, SquareLock02Icon as LockIcon, ArrowLeft01Icon as BackIcon,
 } from "@hugeicons/core-free-icons";

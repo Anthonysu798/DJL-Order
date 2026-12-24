@@ -31,6 +31,8 @@ export const buttonVariants = cva(
       { variant: ["primary", "secondary", "danger"], size: "md", class: "px-5" },
       { variant: ["primary", "secondary", "danger"], size: "lg", class: "px-7" },
       { variant: "ghost", size: ["md", "lg"], class: "px-4" },
+      { shape: "key", size: "lg", class: "min-h-12 px-6" },
+      { shape: "key", variant: "ghost", class: "shadow-none" }, // no plate, so nothing to cast one
     ],
     defaultVariants: { variant: "secondary", size: "md", shape: "pill" },
   },

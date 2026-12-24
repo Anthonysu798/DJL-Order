@@ -8,6 +8,7 @@
 @import "./styles/messages.css";
 @import "./styles/figures.css";
 @import "./styles/select.css";
+@import "./styles/plain.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -26,12 +27,13 @@
   --color-info: var(--m-info); --color-info-wash: var(--m-info-wash); --color-focus: var(--m-focus);
   --color-series-1: var(--m-series-1); --color-series-2: var(--m-series-2); --color-series-3: var(--m-series-3);
   --color-series-muted: var(--m-series-muted); --color-grid: var(--m-grid); --color-axis: var(--m-axis);
-  --radius-sm: 12px; --radius-md: 16px; --radius-lg: 26px;
+  --radius-sm: var(--m-radius-sm); --radius-md: var(--m-radius-md); --radius-lg: var(--m-radius-lg);
   --shadow-card: var(--m-shadow-card); --shadow-lift: var(--m-shadow-lift); --shadow-pop: var(--m-shadow-pop);
   --breakpoint-sm: 600px; --breakpoint-md: 1024px; --breakpoint-lg: 1280px;
 }
 
 :root {
+  --m-radius-sm: 12px; --m-radius-md: 16px; --m-radius-lg: 26px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* A spring that goes just past its mark once, then rests. */
   --ease-spring: linear(0, 0.36 8%, 0.74 17%, 0.96 26%, 1.035 34%, 1.045 42%, 1.02 56%, 1.003 74%, 1);
