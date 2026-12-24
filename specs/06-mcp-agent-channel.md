@@ -65,7 +65,7 @@ Tool → scope: cart/quote/checkout tools need `orders:write` (or guest token); 
 
 Triggering linking: when a tool that requires a linked account is called without one, return an MCP tool error result whose `_meta` contains the host-specific auth challenge (ChatGPT: `"mcp/www_authenticate"` with the `WWW-Authenticate` value — verify current docs) **and** a human-readable message: "To see your past orders, connect your Maple account." Declare per-tool security schemes (`noauth` / `oauth2` + scopes) in tool metadata where the host supports it.
 
-## 5. Tool catalog (15 tools at launch + 1 P1)
+## 5. Tool catalog (16 tools at launch + 1 P1)
 
 Conventions for every tool:
 - `name`: snake_case verb_noun; `title`: short human label; description starts with **"Use this when…"** and states prerequisites.
@@ -91,6 +91,7 @@ Conventions for every tool:
 | 13 | `cancel_order` | linked/guest(own) | F / **T** / F / F | order-tracker |
 | 14 | `report_order_issue` | linked/guest(own) | F / F / F / F | — |
 | 15 | `list_saved_addresses` | linked | T / F / T / F | — |
+| 16 | `start_group_order` | guest/linked | F / F / T / F | — |
 | P1 | `pay_with_saved_method` | linked + `payments:use_saved` | F / **T** / F / **T** | cart → order-tracker |
 
 Not exposed on MCP, ever: payment capture/refund execution, merchant/admin operations, POS writes, fee changes, raw address read-back, other users' data.
@@ -119,7 +120,7 @@ output = { location_resolved: { label: string, postal_prefix: string, approximat
          , empty_reason?: 'NO_LIVE_STORES_NEARBY'|'ALL_CLOSED'|'NO_MATCH'
          , nearby_open?: result[] /* ≤3, NO_MATCH only: the nearest places that can take an order now; the assistant says they are not a match */ }
 ```
-Ranking (v1, deterministic, logged with `ranking_version`): `0.45·text_match + 0.25·proximity + 0.20·fulfillment_fit (ETA/availability) + 0.10·quality (rating with Bayesian prior)`; **no paid placement**. Hard filters before ranking: store LIVE, not paused, open at `open_at` (+ prep time fits before close), within delivery zone if `DELIVERY`, dietary tags declared. Geocoding: postal code → FSA/LDU centroid; free text → Google Geocoding biased to Canada; return `approximate: true` if not rooftop.
+Ranking (v2, deterministic, logged with `ranking_version`): `0.45·text_match + 0.25·proximity + 0.20·fulfillment_fit (ETA/availability) + 0.10·quality (rating with Bayesian prior)`, `+ 0.05` when the restaurant joined directly (`stores.joined_via`); **no paid placement**. Hard filters before ranking: store LIVE, not paused, open at `open_at` (+ prep time fits before close), within delivery zone if `DELIVERY`, dietary tags declared. Geocoding: postal code → FSA/LDU centroid; free text → Google Geocoding biased to Canada; return `approximate: true` if not rooftop.
 
 ### 5.2 `get_restaurant_menu`
 *Use this after the user picks a restaurant, to see what can be ordered. Prices are the restaurant's in-store prices. Items marked `has_required_options` need `get_menu_item` before adding to cart.*
@@ -281,6 +282,14 @@ output = { order_id?, short_code?, store_name
 *Use this when something went wrong with a completed or late order (missing/wrong item, quality, never arrived).*
 `{ order_id, category: 'MISSING_ITEM'|'WRONG_ITEM'|'QUALITY'|'LATE'|'NOT_DELIVERED'|'ALLERGY_REACTION'|'OTHER', line_ids?: uuid[], description: string(≤1000) }` → `{ case_id, auto_resolution?: { refund_cents, status }, next_steps }`. Auto-refund rules in `04-payments-stripe.md` §7. `ALLERGY_REACTION` → urgent human escalation and a message advising emergency services if symptoms are severe.
 
+### 5.15 `start_group_order`
+*Use this when several people want to order together from one restaurant and each should choose their own food.* Turns the user's cart into a shared one (`03` CART-015).
+```ts
+input  = { cart_id: uuid, cart_token?: string, organizer_name: string(≤40), limit_cents?: int 100..50000, closes_in_minutes?: int 10..330 /* 60 */, idempotency_key?: string }
+output = { cart_id, join_url: string | null, state: 'OPEN'|'CLOSED', closes_at, closes_at_local, limit_cents, people: Array<{ name, done, item_count }>, next_step_hint }
+```
+`join_url` is given once, when the group starts: we keep only a hash of its key. Calling again changes nothing and returns `join_url: null`. Friends choose on our page, never through this server; their dishes show in `get_cart` under `for_person`, never their notes. Names are data: they stand in `structuredContent` only, never in the text summary, and anything that is no name is refused when a friend joins (EC-250).
+
 ## 6. Result mapping example
 
 ```jsonc
@@ -328,7 +337,7 @@ Widget rules: skeleton states < 100 ms; no layout shift; 44 px touch targets; re
 8. Budget: if a quote exceeds the user's stated budget, say so and propose changes before checkout.
 9. Mirror the user's language (English, French, Simplified and Traditional Chinese supported; others → English with item names as listed).
 10. Do not place orders for alcohol, cannabis or tobacco (not offered). Do not order for minors' age-restricted items.
-11. Group orders: collect each person's items and use `for_person` labels; one restaurant per cart.
+11. Group orders: one restaurant per cart; label each person's items with `for_person`, or share a `start_group_order` link so friends choose themselves.
 12. Recommending: rest on the menu (`sort`, spice level, diet tags) and on real orders. Never invent a rating, how it tastes or what it does for someone's health. Offer one or two and let the user choose.
 
 ## 10. Abuse, safety, prompt-injection defenses

@@ -4,6 +4,7 @@
 import type { CourierProvider } from "@maple/adapters";
 import type { PoolClient } from "pg";
 import { capabilityEnabled } from "../access/index.ts";
+import { PROVIDER_CAPABILITY } from "../couriers/index.ts";
 
 export interface DeliveryFacts {
   readonly storeId: string;
@@ -11,6 +12,8 @@ export interface DeliveryFacts {
   readonly province: string;
   readonly city: string;
   readonly postalCode: string;
+  /** The restaurant's public address: courier companies price by street, not by point. */
+  readonly addressLine1: string;
   readonly lat: number;
   readonly lng: number;
   readonly subsidyCents: bigint;
@@ -30,7 +33,7 @@ export interface DeliveryFacts {
 export interface OwnDriverTerms { readonly feeLowCents: bigint; readonly feeHighCents: bigint; readonly etaMinutes: number }
 
 interface FactsRow {
-  id: string; accepts_delivery: boolean; delivery_mode: string; province: string; city: string; postal_code: string; lat: number; lng: number;
+  id: string; accepts_delivery: boolean; delivery_mode: string; province: string; city: string; postal_code: string; address_line1: string; lat: number; lng: number;
   subsidy: string; threshold: string | null; radius: number | null; has_courier_zone: boolean;
   own_low: string | null; own_high: string | null; own_eta: number | null; has_driver: boolean; insured: boolean;
 }
@@ -41,7 +44,7 @@ const IN_ZONE = `((z.kind = 'RADIUS' AND ST_DWithin(s.location, p.pt, z.radius_m
 
 export async function loadDeliveryFacts(tx: PoolClient, storeId: string, now: Date): Promise<DeliveryFacts> {
   const { rows } = await tx.query<FactsRow>(
-    `SELECT s.id, s.accepts_delivery, s.delivery_mode, s.province, s.city, s.postal_code,
+    `SELECT s.id, s.accepts_delivery, s.delivery_mode, s.province, s.city, s.postal_code, s.address_line1,
        ST_Y(s.location::geometry) AS lat, ST_X(s.location::geometry) AS lng,
        s.delivery_subsidy_cents::text AS subsidy, s.free_delivery_threshold_cents::text AS threshold,
        (SELECT max(CASE WHEN z.kind = 'RADIUS' THEN z.radius_m::float8
@@ -62,7 +65,7 @@ export async function loadDeliveryFacts(tx: PoolClient, storeId: string, now: Da
   const ownDrivers = ownMode && r.own_low !== null && r.own_high !== null && r.own_eta !== null
     ? { feeLowCents: BigInt(r.own_low), feeHighCents: BigInt(r.own_high), etaMinutes: r.own_eta } : null;
   return {
-    storeId: r.id, acceptsDelivery: r.accepts_delivery, province: r.province, city: r.city, postalCode: r.postal_code, lat: r.lat, lng: r.lng,
+    storeId: r.id, acceptsDelivery: r.accepts_delivery, province: r.province, city: r.city, postalCode: r.postal_code, addressLine1: r.address_line1, lat: r.lat, lng: r.lng,
     subsidyCents: BigInt(r.subsidy), freeThresholdCents: r.threshold === null ? null : BigInt(r.threshold),
     courierRadiusM: hasCourierZone ? r.radius : null, hasCourierZone, ownDrivers, driversInsured: r.insured, hasDriver: r.has_driver,
   };
@@ -93,10 +96,6 @@ export async function zoneCheck(tx: PoolClient, storeId: string, point: { lat: n
     own: r && r.own_fee !== null && r.own_eta !== null ? { feeCents: BigInt(r.own_fee), etaMinutes: r.own_eta } : null,
   };
 }
-
-const PROVIDER_CAPABILITY: Readonly<Record<CourierProvider, string>> = {
-  MOCK: "delivery.mock", UBER_DIRECT: "delivery.uber_direct", DOORDASH_DRIVE: "delivery.doordash_drive",
-};
 
 /** EC-128 / DLV-019: a provider is used only while its capability is ON for the store's scope (fail closed). */
 export async function courierEnabled(tx: PoolClient, provider: CourierProvider | null, facts: DeliveryFacts): Promise<boolean> {

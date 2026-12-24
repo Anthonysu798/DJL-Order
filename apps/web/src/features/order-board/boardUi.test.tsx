@@ -166,4 +166,11 @@ describe("Who delivers (05 §5)", () => {
     expect(card({ status: "READY", delivery: { ...own, by: "COURIER", can_assign: false } })).not.toContain("Assign driver");
     expect(card({ status: "READY", delivery: { ...own, by: "COURIER" } })).toMatch(/No courier took this order.*Assign driver/);
   });
+  it("M11 §4.6: a courier that costs more is a manager's question, with the amount; staff read who can answer", () => {
+    const order = testOrder({ fulfillment_type: "DELIVERY", status: "READY", delivery: { ...own, by: "COURIER", price_rise_cents: 250 } });
+    const seenBy = (mayRefund: boolean) => text(html(<BoardCard order={order} nowMs={deadlineMs} timeZone={TZ} busy={false} pulse={false} onOpen={noop} onRun={noop} mayRefund={mayRefund} />));
+    expect(seenBy(true)).toMatch(/\$2\.50 more than the order paid.*Assign driver.*Book anyway, \+\$2\.50/);
+    expect(seenBy(false)).toContain("A manager can book it.");
+    expect(seenBy(false)).not.toContain("Book anyway");
+  });
 });

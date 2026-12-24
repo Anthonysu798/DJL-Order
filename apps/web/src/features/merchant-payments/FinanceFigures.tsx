@@ -65,9 +65,9 @@ function Kept({ figures: f }: { readonly figures: PeriodFigures }) {
 function Sum({ figures: f }: { readonly figures: PeriodFigures }) {
   const t = useT();
   const locale = useLocale();
-  const rows: ReadonlyArray<{ key: "food" | "delivery" | "service" | "tip" | "tax" | "paid" | "refunded" | "fee" | "feeReturned"; cents: number; optional?: boolean }> = [
+  const rows: ReadonlyArray<{ key: "food" | "delivery" | "service" | "tip" | "tax" | "paid" | "refunded" | "fee" | "feeReturned" | "credit"; cents: number; optional?: boolean }> = [
     { key: "food", cents: f.food_cents }, { key: "service", cents: f.service_fee_cents, optional: true }, { key: "delivery", cents: f.delivery_fee_cents, optional: true },
-    { key: "tip", cents: f.tip_cents, optional: true }, { key: "tax", cents: f.tax_cents },
+    { key: "tip", cents: f.tip_cents, optional: true }, { key: "tax", cents: f.tax_cents }, { key: "credit", cents: -(f.credit_cents ?? 0), optional: true },
     { key: "paid", cents: f.captured_cents }, { key: "refunded", cents: -f.refunded_cents, optional: true }, { key: "fee", cents: -f.platform_fee_cents },
     { key: "feeReturned", cents: f.platform_fee_returned_cents, optional: true },
   ];

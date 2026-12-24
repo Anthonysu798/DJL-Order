@@ -1,6 +1,6 @@
 // Public surface of the quote module (specs/03 §4, 04 §4).
 export {
-  aggregateTax, buildQuoteBody, quoteKind, type QuoteBody, type QuoteBodyDelivery, type QuoteDeliveryInput, type QuoteBodyInput, type QuoteBodyLine, type QuoteTaxRow, type ServiceFeePayer,
+  aggregateTax, buildQuoteBody, courierBilledTo, quoteKind, type QuoteBody, type QuoteBodyDelivery, type QuoteDeliveryInput, type QuoteBodyInput, type QuoteBodyLine, type QuoteTaxRow, type ServiceFeePayer,
 } from "./quoteBody.ts";
 export {
   QUOTE_TTL_MS, chargeLines, diffQuotes, quoteExpiry,

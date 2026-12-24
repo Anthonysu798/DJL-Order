@@ -13,7 +13,7 @@ import { apiCall } from "../api/index.ts";
 type Step = "requery_payment" | "mark_pos_confirmed" | "redispatch" | "requery_delivery" | "resolve";
 type Code = Extract<ExceptionAction, { action: "resolve" }>["code"];
 const CODES = ["PROVIDER_CONFIRMED", "CUSTOMER_CONTACTED", "MERCHANT_CONTACTED", "NO_ACTION_NEEDED", "DUPLICATE", "OTHER"] as const satisfies readonly Code[];
-const PAYMENT = new Set<ExceptionRow["type"]>(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "WEBHOOK_CONFLICT"]);
+const PAYMENT = new Set<ExceptionRow["type"]>(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "WEBHOOK_CONFLICT", "DELIVERY_PRICE", "CREDIT_MISMATCH", "CREDIT_REPEAT"]);
 const REPORTS = new Set<ExceptionRow["type"]>(["ALLERGY_REPORT", "CUSTOMER_REPORT"]);
 /** The one step that fits this kind of item, besides closing it. */
 const OWN_STEP: Partial<Record<ExceptionRow["type"], Step>> = {

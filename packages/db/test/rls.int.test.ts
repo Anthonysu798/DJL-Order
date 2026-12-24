@@ -65,6 +65,32 @@ describe("RT-021 cross-tenant isolation", () => {
     expect(await leakedTables(null, "0000000-0000-4000")).toEqual([]);
   });
 
+  it("0057: the organizer manages their own group and never reads a friend's key; a restaurant and strangers see nothing", async () => {
+    for (const ctx of [customerA, guestA]) await asActor(db, ctx, async (c) => {
+      expect((await c.query("SELECT organizer_name FROM group_carts")).rows).toEqual([{ organizer_name: "Alex a" }]);
+      expect((await c.query("SELECT name FROM group_members")).rows).toEqual([{ name: "Mei a" }]);
+      expect((await c.query("UPDATE group_members SET removed_at = now() WHERE cart_id = $1", [B.cart])).rowCount).toBe(0);
+      expect((await c.query("UPDATE group_carts SET closed_at = now() WHERE cart_id = $1", [B.cart])).rowCount).toBe(0);
+      await expect(c.query("SELECT token_hash FROM group_members")).rejects.toThrow(/permission denied/);
+    });
+    await asActor(db, merchantA, async (c) => { expect((await c.query("SELECT 1 FROM group_carts")).rowCount).toBe(0); });
+  });
+
+  it("0062: a restaurant reads only what it is owed; a customer can only ask about, and set aside credit for, their own checkout", async () => {
+    await asActor(db, merchantA, async (c) => {
+      expect((await c.query("SELECT owed_cents::int AS owed FROM store_credit_accounts")).rows).toEqual([{ owed: 387 }]);
+      expect((await c.query("SELECT kind FROM store_credit_entries")).rows).toEqual([{ kind: "OWED" }]);
+    });
+    await asActor(db, merchantA, async (c) => { await expect(c.query("SELECT created_by FROM store_credit_entries")).rejects.toThrow(/permission denied/); });
+    await asActor(db, merchantA, async (c) => { await expect(c.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, effect_key, created_at) VALUES ($1, 'OWED', 500, $2, 'x', now())", [A.store, A.order])).rejects.toThrow(/permission denied/); });
+    for (const ctx of [customerA, guestA]) await asActor(db, ctx, async (c) => {
+      expect((await c.query("SELECT 1 FROM store_credit_accounts")).rowCount).toBe(0);
+      expect((await c.query("SELECT cart_credit_available($1) AS mine, cart_credit_available($2) AS other", [A.cart, B.cart])).rows).toEqual([{ mine: 500, other: 0 }]);
+      expect((await c.query("SELECT reserve_checkout_credit($1, now()) AS ok", [B.checkout])).rows).toEqual([{ ok: false }]);
+    });
+    await asActor(db, customerA, async (c) => { await expect(c.query("INSERT INTO credit_entries (user_id, kind, available_delta_cents, reserved_delta_cents, source, source_id, effect_key, created_at) VALUES ($1, 'EARN', 500, 0, 'STAFF', $1, 'y', now())", [A.customer])).rejects.toThrow(/permission denied/); });
+  });
+
   it("0054: only the holder of the cart learns who sells on a checkout", async () => {
     const seller = (ctx: DbActorContext | null, id: string) => asActor(db, ctx, async (c) => (await c.query("SELECT legal_name FROM checkout_seller($1)", [id])).rows);
     expect(await seller(customerA, A.checkout)).toEqual([{ legal_name: "Tenant a Ltd" }]);
@@ -200,7 +226,7 @@ describe("RT-021 cross-tenant isolation", () => {
   it("app_rw has no access to platform-only tables", async () => {
     await asActor(db, merchantA, async (c) => {
       for (const t of ["platform_roles", "ledger_lines", "security_incidents", "schema_migrations", "passkey_challenges_used", "waitlist_entries", "support_photos", "service_areas", "city_aliases", "safety_incidents", "safety_order_reviews",
-        "group_carts", "group_members", "credit_accounts", "credit_entries", "order_credits", "store_credit_accounts", "store_credit_entries", "growth_terms", "growth_budget_months",
+        "credit_accounts", "credit_entries", "order_credits", "growth_terms", "growth_budget_months",
         "referral_codes", "referrals", "growth_identities", "reward_stamps", "rewards", "provider_credentials", "courier_accounts", "provider_connect_states"]) {
         await c.query("SAVEPOINT s");
         await expect(c.query(`SELECT 1 FROM ${q(t)} LIMIT 1`), t).rejects.toThrow(/permission denied/);

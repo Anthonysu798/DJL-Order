@@ -38,15 +38,21 @@ export const admin = {
   exceptions: {
     title: "异常", tabs: { OPEN: "未处理", RESOLVED: "已处理", ALL: "全部" }, empty: "没有未处理的问题", emptyBody: "需要人工处理的订单会显示在这里。",
     type: {
+      DELIVERY_PRICE: "配送费高于约定",
+      CREDIT_MISMATCH: "抵用金对不上",
+      CREDIT_REPEAT: "同一笔抵用金退了两次",
       SAFETY_STOP: "停业厨房的食物", WEBHOOK_CONFLICT: "同一支付事件，内容不同",
       PAYMENT_UNKNOWN: "付款结果未知", PAYMENT_MISMATCH: "付款与报价不符", CAPTURE_FAILED: "扣款失败", POS_UNKNOWN: "POS 未确认订单", POS_FAILED: "POS 拒绝了订单", POS_PRICE_MISMATCH: "POS 价格不一致", DELIVERY_NO_COURIER: "找不到骑手",
       DELIVERY_FAILED: "配送失败", DELIVERY_UNKNOWN: "配送状态未知", REFUND_FAILED: "退款失败", REFUND_UNKNOWN: "退款结果未知", DISPUTE_OPENED: "顾客对扣款提出争议", LATE_ORDER: "订单延误", ALLERGY_REPORT: "顾客报告过敏反应", CUSTOMER_REPORT: "顾客反馈问题",
     },
     runbook: {
+      DELIVERY_PRICE: "配送公司向餐厅收取的费用高于之前显示的价格。配送已预订，会继续进行。请把金额和配送编号告诉餐厅，由餐厅联系配送公司。顾客不用多付。",
+      CREDIT_MISMATCH: "每日核对发现抵用金记录与余额不符，已暂停发放新的抵用金。不要手动修改：把详情发给开发人员，再把该账户的记录与订单逐一核对。",
+      CREDIT_REPEAT: "用退回的抵用金支付的订单又被全额退款，这笔抵用金因此已结束。请先查看两个订单和该顾客的退款记录，再决定是否补回。",
       SAFETY_STOP: "不要派骑手或司机，也不要让顾客自取。请致电餐厅：食物不能出店。取消订单并退款；或者等停业解除后，再请求新的骑手。",
       WEBHOOK_CONFLICT: "第二个事件没有做任何处理。请在 Stripe 里比较两个对象，再核对付款和订单是否一致，并告诉开发人员。",
       PAYMENT_UNKNOWN: "再次查询 Stripe，绝不要重复扣款。", PAYMENT_MISMATCH: "预授权已释放，请告诉顾客没有被扣款。", CAPTURE_FAILED: "立即致电门店：他们可能正在制作未付款的订单。",
-      POS_UNKNOWN: "致电门店，询问小票是否已打印，然后记录答复。", POS_FAILED: "确认门店在平板上看到了订单。", POS_PRICE_MISMATCH: "确认门店在平板上看到了订单。",
+      POS_UNKNOWN: "致电门店，询问小票是否已打印，然后记录答复。", POS_FAILED: "确认门店在平板上看到了订单。如果原因是 NOT_CANCELED_AT_TILL，表示订单已取消：请致电门店，请他们在收银系统里也取消。", POS_PRICE_MISMATCH: "确认门店在平板上看到了订单。",
       DELIVERY_NO_COURIER: "请门店自行配送，或让顾客选择自取或退款。", DELIVERY_FAILED: "查明责任方，再按退款规则退款。", DELIVERY_UNKNOWN: "用配送编号联系配送公司。",
       REFUND_FAILED: "询问顾客希望如何收款，然后重新退款或与餐厅协商。钱没有退到顾客的卡上。", REFUND_UNKNOWN: "在 Stripe 中查找退款，绝不要重新发送。", DISPUTE_OPENED: "通知餐厅，并在截止日期前收集证据。", LATE_ORDER: "告诉顾客新的时间。",
       ALLERGY_REPORT: "立即致电顾客。如有紧急情况，请顾客拨打 911，然后致电门店。", CUSTOMER_REPORT: "在订单页查看反馈。先联系顾客，再联系门店。退款只能走退款流程。",

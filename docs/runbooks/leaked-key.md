@@ -10,8 +10,9 @@ Replace first, investigate second. Never paste the value anywhere, not even to c
 | `AUTH_PEPPER_HEX` | New random value, same in every service that reads it | Everyone is signed out; open carts, checkout links and tracking links stop working |
 | `EDGE_PROXY_SECRET` | New random value in the api and in Vercel, then deploy both | Between the two deploys all website visitors share one limit |
 | `PII_KEY_HEX` | **Don't just swap it:** stored phones and addresses can't be read without the old key. Follow the steps below | Nothing, while both keys are set |
+| `CREDENTIALS_KEY_HEX` (restaurants' courier and POS keys) | New value in api and worker, the old one as `CREDENTIALS_KEY_PREVIOUS_HEX`. The keys it sealed count as leaked too: ask every connected restaurant to make new ones at the company and enter them in Settings; that seals them with the new key. Then remove the old one | Nothing, while both keys are set |
 | `DATABASE_URL`, `ADMIN_DATABASE_URL`, `MIGRATION_DATABASE_URL` | New password for that login role, then end its old connections | Seconds during the deploy |
-| Twilio, Postmark, Square, Uber, DoorDash, Google, WorkOS | Their dashboard: new key, deploy, delete the old one | That channel only |
+| Twilio, Postmark, Square, Deliverect, Uber, DoorDash, Google, WorkOS | Their dashboard: new key, deploy, delete the old one | That channel only |
 
 ## Steps
 1. Note the time and where it was seen. Open an incident (specs/10 section 5); two people from here on.

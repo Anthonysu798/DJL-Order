@@ -5,6 +5,7 @@ import { FALLBACK_TIME_ZONE, useT } from "@maple/i18n";
 import { Button } from "@maple/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CreditsPanel } from "../credits/index.ts";
 import { PAGE_TITLE, PART, PLAIN_WIDTH } from "../plain-page/index.ts";
 import { accountApi } from "./accountApi.ts";
 import { AddressBook } from "./AddressBook.tsx";
@@ -33,6 +34,7 @@ export function AccountPage({ me, orders, addresses }: Props) {
         <div className="min-w-0 md:[&>:first-child]:border-t-0">
           <div className={PART}><AddressBook first={addresses} /></div>
           <div className={PART}><CardsPanel /></div>
+          <div className={PART}><CreditsPanel /></div>
           <div className={PART}><OffersPanel on={me.marketing_email} /></div>
           <div className={PART}><DataPanel deletion={me.deletion} /></div>
         </div>

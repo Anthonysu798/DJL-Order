@@ -121,7 +121,7 @@ export const authChallenges = pgTable("auth_challenges", {
 }, (table) => [
 	check("auth_challenges_attempts_check", sql`(attempts >= 0) AND (attempts <= 5)`),
 	check("auth_challenges_channel_check", sql`channel = ANY (ARRAY['EMAIL'::text, 'SMS'::text])`),
-	check("auth_challenges_purpose_check", sql`purpose = ANY (ARRAY['SIGN_IN'::text, 'STEP_UP'::text, 'SIGN_UP'::text, 'STORE_PHONE'::text, 'DRIVER_PHONE'::text, 'ALERT_PHONE'::text])`),
+	check("auth_challenges_purpose_check", sql`purpose = ANY (ARRAY['SIGN_IN'::text, 'STEP_UP'::text, 'SIGN_UP'::text, 'STORE_PHONE'::text, 'DRIVER_PHONE'::text, 'ALERT_PHONE'::text, 'FRIEND_PHONE'::text])`),
 	index("auth_challenges_destination").using("btree", table.destinationHash.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
 ]);
 
@@ -390,15 +390,20 @@ export const deliveries = pgTable("deliveries", {
 	courierAccountId: uuid("courier_account_id"),
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	restaurantExtraCents: bigint("restaurant_extra_cents", { mode: "bigint" }).default(0n).notNull(),
+	requestedAt: timestamp("requested_at", { withTimezone: true, mode: 'string' }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	priceRiseCents: bigint("price_rise_cents", { mode: "bigint" }),
 }, (table) => [
 	check("deliveries_billed_to_check", sql`billed_to = ANY (ARRAY['PLATFORM'::text, 'RESTAURANT'::text])`),
 	check("deliveries_cancel_reason_check", sql`cancel_reason = ANY (ARRAY['COURIER_CANCELED'::text, 'NO_COURIER'::text, 'PROVIDER_ERROR'::text, 'ORDER_CANCELED'::text, 'SWITCH_PROVIDER'::text, 'SWITCH_TO_MERCHANT'::text, 'OTHER'::text])`),
 	check("deliveries_driver_ck", sql`(driver_id IS NULL) OR (provider = 'MERCHANT'::text)`),
 	check("deliveries_driver_token_ck", sql`(driver_token_hash IS NULL) = (driver_token_expires_at IS NULL)`),
 	check("deliveries_platform_absorbed_cents_check", sql`platform_absorbed_cents >= 0`),
+	check("deliveries_price_rise_cents_check", sql`price_rise_cents > 0`),
 	check("deliveries_provider_check", sql`provider = ANY (ARRAY['UBER_DIRECT'::text, 'DOORDASH_DRIVE'::text, 'MERCHANT'::text, 'MOCK'::text])`),
 	check("deliveries_restaurant_extra_cents_check", sql`restaurant_extra_cents >= 0`),
 	check("deliveries_status_check", sql`status = ANY (ARRAY['REQUESTED'::text, 'ASSIGNED'::text, 'AT_PICKUP'::text, 'PICKED_UP'::text, 'AT_DROPOFF'::text, 'DELIVERED'::text, 'CANCELED'::text, 'FAILED'::text, 'RETURNED'::text, 'UNKNOWN'::text])`),
+	index("deliveries_courier_account").using("btree", table.courierAccountId.asc().nullsLast().op("uuid_ops")).where(sql`(status <> ALL (ARRAY['DELIVERED'::text, 'CANCELED'::text, 'FAILED'::text, 'RETURNED'::text]))`),
 	unique("deliveries_order_id_attempt_key").on(table.orderId, table.attempt),
 	uniqueIndex("deliveries_driver_token").using("btree", table.driverTokenHash.asc().nullsLast().op("bytea_ops")).where(sql`(driver_token_hash IS NOT NULL)`),
 	uniqueIndex("deliveries_one_active").using("btree", table.orderId.asc().nullsLast().op("uuid_ops")).where(sql`(status <> ALL (ARRAY['DELIVERED'::text, 'CANCELED'::text, 'FAILED'::text, 'RETURNED'::text]))`),
@@ -991,7 +996,7 @@ export const orderExceptions = pgTable("order_exceptions", {
 }, (table) => [
 	check("order_exceptions_severity_check", sql`severity = ANY (ARRAY['P0'::text, 'P1'::text, 'P2'::text, 'P3'::text])`),
 	check("order_exceptions_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'IN_PROGRESS'::text, 'RESOLVED'::text])`),
-	check("order_exceptions_type_check", sql`type = ANY (ARRAY['PAYMENT_UNKNOWN'::text, 'PAYMENT_MISMATCH'::text, 'CAPTURE_FAILED'::text, 'POS_UNKNOWN'::text, 'POS_FAILED'::text, 'POS_PRICE_MISMATCH'::text, 'DELIVERY_NO_COURIER'::text, 'DELIVERY_FAILED'::text, 'DELIVERY_UNKNOWN'::text, 'REFUND_UNKNOWN'::text, 'REFUND_FAILED'::text, 'DISPUTE_OPENED'::text, 'LATE_ORDER'::text, 'ALLERGY_REPORT'::text, 'CUSTOMER_REPORT'::text, 'WEBHOOK_CONFLICT'::text, 'SAFETY_STOP'::text])`),
+	check("order_exceptions_type_check", sql`type = ANY (ARRAY['PAYMENT_UNKNOWN'::text, 'PAYMENT_MISMATCH'::text, 'CAPTURE_FAILED'::text, 'POS_UNKNOWN'::text, 'POS_FAILED'::text, 'POS_PRICE_MISMATCH'::text, 'DELIVERY_NO_COURIER'::text, 'DELIVERY_FAILED'::text, 'DELIVERY_UNKNOWN'::text, 'DELIVERY_PRICE'::text, 'REFUND_UNKNOWN'::text, 'REFUND_FAILED'::text, 'DISPUTE_OPENED'::text, 'LATE_ORDER'::text, 'ALLERGY_REPORT'::text, 'CUSTOMER_REPORT'::text, 'WEBHOOK_CONFLICT'::text, 'SAFETY_STOP'::text, 'CREDIT_MISMATCH'::text, 'CREDIT_REPEAT'::text])`),
 	index("order_exceptions_open").using("btree", table.severity.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status <> 'RESOLVED'::text)`),
 	uniqueIndex("order_exceptions_one_open").using("btree", table.orderId.asc().nullsLast().op("uuid_ops"), table.type.asc().nullsLast().op("text_ops")).where(sql`(status <> 'RESOLVED'::text)`),
 ]);
@@ -1090,8 +1095,10 @@ export const orders = pgTable("orders", {
 	taxBreakdown: jsonb("tax_breakdown"),
 	cutlery: boolean().default(false).notNull(),
 	termsVersion: text("terms_version"),
+	creditCents: integer("credit_cents").default(0).notNull(),
 }, (table) => [
 	check("orders_cancel_reason_check", sql`cancel_reason = ANY (ARRAY['CUSTOMER_REQUEST'::text, 'MERCHANT_REJECTED'::text, 'ACCEPT_TIMEOUT'::text, 'ITEM_UNAVAILABLE'::text, 'STORE_CLOSED'::text, 'DELIVERY_UNAVAILABLE'::text, 'PAYMENT_FAILED'::text, 'FRAUD_SUSPECTED'::text, 'SUPPORT'::text, 'OTHER'::text])`),
+	check("orders_credit_cents_check", sql`(credit_cents >= 0) AND (credit_cents <= 500)`),
 	check("orders_delivery_mode_check", sql`delivery_mode = ANY (ARRAY['PLATFORM_COURIER_API'::text, 'MERCHANT_DRIVERS'::text])`),
 	check("orders_dropoff_code_check", sql`dropoff_code ~ '^[0-9]{4}$'::text`),
 	check("orders_exception_status_check", sql`exception_status = ANY (ARRAY['CLEAR'::text, 'OPEN'::text])`),
@@ -1393,10 +1400,12 @@ export const quotes = pgTable("quotes", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	applicationFeeCents: bigint("application_fee_cents", { mode: "bigint" }).default(0n).notNull(),
 	serviceFeePayer: text("service_fee_payer").default('CUSTOMER').notNull(),
+	creditCents: integer("credit_cents").default(0).notNull(),
 }, (table) => [
 	check("quotes_application_fee_cents_check", sql`application_fee_cents >= 0`),
-	check("quotes_check", sql`total_cents = (((((subtotal_cents - discount_cents) + service_fee_cents) + delivery_fee_cents) + tax_cents) + tip_cents)`),
 	check("quotes_check1", sql`(fulfillment_type = 'DELIVERY'::text) = (delivery_quote_id IS NOT NULL)`),
+	check("quotes_credit_cents_check", sql`(credit_cents >= 0) AND (credit_cents <= 500)`),
+	check("quotes_credit_leaves_a_dollar", sql`(credit_cents = 0) OR (total_cents >= 100)`),
 	check("quotes_currency_check", sql`currency = 'CAD'::text`),
 	check("quotes_delivery_fee_cents_check", sql`delivery_fee_cents >= 0`),
 	check("quotes_discount_cents_check", sql`discount_cents >= 0`),
@@ -1407,6 +1416,7 @@ export const quotes = pgTable("quotes", {
 	check("quotes_tax_cents_check", sql`tax_cents >= 0`),
 	check("quotes_tip_cents_check", sql`(tip_cents >= 0) AND (tip_cents <= 20000)`),
 	check("quotes_total_cents_check", sql`total_cents > 0`),
+	check("quotes_total_ck", sql`total_cents = ((((((subtotal_cents - discount_cents) + service_fee_cents) + delivery_fee_cents) + tax_cents) + tip_cents) - credit_cents)`),
 	index("quotes_cart_revision").using("btree", table.cartId.asc().nullsLast().op("int4_ops"), table.cartRevision.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("uuid_ops")),
 	unique("quotes_cart_id_cart_revision_id_key").on(table.id, table.cartId, table.cartRevision),
 ]);

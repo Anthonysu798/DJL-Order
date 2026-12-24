@@ -15,13 +15,22 @@ workflow in `.github/`, which needs a person's approval (AGENTS.md §5).
    | Where | Needed |
    |---|---|
    | api, mcp, worker | `MAPLE_ENV` (`staging` or `production`), `AUTH_PEPPER_HEX`, `PII_KEY_HEX`, `GOOGLE_MAPS_API_KEY`, `STRIPE_PUBLISHABLE_KEY`, `WEB_PUBLIC_ORIGIN`. The pepper and the PII key are the same in all three |
+   | api, worker | `CREDENTIALS_KEY_HEX`: the same in both, never in mcp. Without it no restaurant can connect a courier or POS account |
    | api, mcp | `DATABASE_URL` (the `app_rw` login), `STRIPE_RK_API` |
-   | api | `EDGE_PROXY_SECRET`, `WEB_ORIGINS`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_V2_WEBHOOK_SECRET`; `ADMIN_DATABASE_URL` (an `app_system` login) and `ADMIN_ORIGIN`, for the staff console and for a restaurant's own food-safety stop, which fails without them; `VAPID_PUBLIC_KEY` |
+   | api | `EDGE_PROXY_SECRET`, `WEB_ORIGINS`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_V2_WEBHOOK_SECRET`; `ADMIN_DATABASE_URL` (an `app_system` login) and `ADMIN_ORIGIN`, for the staff console and for a restaurant's own food-safety stop, which fails without them, and for restaurants' own courier accounts; `VAPID_PUBLIC_KEY` |
    | mcp | `MCP_PUBLIC_URL`, `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, `OAUTH_AUTHORIZATION_ENDPOINT`, `OAUTH_TOKEN_ENDPOINT`; for saved cards in chats `SAVED_PAY_CLAUDE_CLIENT_IDS`, `SAVED_PAY_CHATGPT_CLIENT_IDS` (`saved-card-payments.md`, also the Stripe permissions) |
    | worker | `WORKER_DATABASE_URL` (the `app_system` login), `STRIPE_RK_WORKER`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM`; Twilio, `VAPID_*` |
+   | api, for Deliverect | `DELIVERECT_ENVIRONMENT`, `DELIVERECT_WEBHOOK_BASE_URL`, `DELIVERECT_WEBHOOK_SECRET` (below) |
+   | worker, for Deliverect | `DELIVERECT_ENVIRONMENT`, `DELIVERECT_CHANNEL_NAME`, `DELIVERECT_CLIENT_ID`, `DELIVERECT_CLIENT_SECRET` |
    | Vercel | `MAPLE_API_ORIGIN`, `EDGE_PROXY_SECRET` (the same value as the api), `ADMIN_HOST`, `SUPPORT_EMAIL`, `PRIVACY_EMAIL` |
 
 4. **Vercel project:** root directory `apps/web`. Previews point at the staging api, never at production.
+
+## Deliverect
+- **Production** needs `DELIVERECT_WEBHOOK_SECRET`, made in our Deliverect partner account after certification; the api doesn't start without it.
+- **Staging has no secret at Deliverect:** it signs with an id that is in the message, so anybody could write one. Without the
+  secret the api listens only to restaurants marked `review_only`. Never mark a real restaurant that way to get it working.
+- Keep `pos.deliverect` off at `/admin/switches` until the owner has decided about messages that carry no time (DECISIONS-LOG 2026-12-24).
 
 ## The visitor's address
 Limits on searches, sign-ups and codes count per visitor. Calls through the website reach the api from Vercel, so the website

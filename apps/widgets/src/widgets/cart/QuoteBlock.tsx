@@ -45,6 +45,7 @@ export function QuoteBlock({ quote, stale, delivery }: { readonly quote: Quote; 
           : quote.delivery_fee_cents !== 0 && <Row label={t("agent.quote.delivery")} value={money(quote.delivery_fee_cents)} />}
         <Row label={quote.tax_label} value={money(quote.tax_cents)} />
         {quote.tip_cents !== 0 && <Row label={t("agent.quote.tip")} value={money(quote.tip_cents)} />}
+        {quote.credit_cents ? <Row label={t("agent.quote.credit")} value={formatCents(-quote.credit_cents, locale, { signed: true })} /> : null}
         <Row label={t(quote.quote_kind === "PROVISIONAL" ? "agent.quote.totalUpTo" : "agent.quote.total")} value={money(quote.total_cents)} total />
       </dl>
       <p className="w-small">{range && `${t("agent.widget.feeLater")} `}{t("agent.quote.pricePromise")}</p>

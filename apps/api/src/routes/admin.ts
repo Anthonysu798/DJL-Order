@@ -9,6 +9,7 @@ import { adminActorOf } from "../http/adminActor.ts";
 import type { ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
 import { adminAreaRoutes } from "./adminAreas.ts";
+import { adminGrowthRoutes } from "./adminGrowth.ts";
 import { adminControlRoutes } from "./adminControl.ts";
 import { adminMfaRoutes } from "./adminMfa.ts";
 import { adminWaitlistRoutes } from "./waitlist.ts";
@@ -69,6 +70,7 @@ export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, ed
   adminSafetyRoutes(app, deps, actorOf);
   adminCapabilityRoutes(app, deps, actorOf);
   adminAreaRoutes(app, deps, actorOf);
+  adminGrowthRoutes(app, deps, actorOf);
   adminSupportRoutes(app, { ...deps, env: services.commerce.env }, actorOf);
   adminControlRoutes(app, { ...deps, piiKey }, actorOf);
 }

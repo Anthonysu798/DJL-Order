@@ -39,9 +39,17 @@ export const payments = {
         paid: "顧客實付",
         refunded: "已退款",
         fee: "DJL Order 費用",
+        credit: "由 DJL 折抵金支付",
         feeReturned: "退還給您的 DJL Order 費用",
         net: "您的所得",
       },
+    },
+    payout: {
+      title: "轉到您銀行的款項", hint: "Stripe 已轉到您銀行帳戶的錢，以及接下來的一筆。", failed: "無法載入撥款記錄。請重試。",
+      none: "還沒有撥款。第一筆付款訂單之後會顯示在這裡。", first: "第一筆撥款通常在首個訂單後 7 至 14 天入帳。之後 Stripe 會按固定時間付款給您。",
+      next: "下一筆撥款", arrives: "預計 {date} 入帳", created: "{date} 轉出", taken: "從您的銀行收取",
+      status: { pending: "轉帳中", in_transit: "轉帳中", paid: "已入帳", failed: "失敗", canceled: "已取消" },
+      failedHelp: "您的銀行拒絕了一筆撥款。這筆錢仍安全地留在您的 Stripe 餘額裡。請在 Stripe 核對銀行帳戶。", stripe: "開啟 Stripe",
     },
     statements: {
       title: "月結單",

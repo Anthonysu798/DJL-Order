@@ -3,7 +3,7 @@ import type { MessageKey } from "@maple/i18n";
 import { ChevronDownIcon, Icon } from "@maple/ui";
 import { TitlePage } from "../plain-page/index.ts";
 
-const QUESTIONS = ["fees", "charged", "cancel", "wrong", "allergy", "chat"] as const;
+const QUESTIONS = ["fees", "charged", "cancel", "wrong", "allergy", "chat", "ranking"] as const;
 type T = (key: MessageKey, vars?: Record<string, string>) => string;
 
 export function HelpPage({ t, email }: { readonly t: T; readonly email: string }) {

@@ -3,7 +3,7 @@
 import { AppError } from "@maple/contracts";
 import { quoteKind, quoteLines } from "@maple/domain";
 import type { PoolClient } from "pg";
-import { loadCart, loadCartMenu, loadSellingStore, mappingDomainErrors, type CommerceDeps } from "../cart/index.ts";
+import { loadCart, loadCartMenu, loadSellingStore, mappingDomainErrors, type CommerceDeps, type StoreFacts } from "../cart/index.ts";
 import { assertDeliveryStillOffered } from "../fulfillment/index.ts";
 import { assertCheckoutsOpen, assertOrderable, loadQuote, quoteHash, type PaymentsAccountRow, type QuoteRecord } from "../quote/index.ts";
 import { needsContact, type CheckoutRecord } from "./checkoutRows.ts";
@@ -23,7 +23,7 @@ function assertPayable(c: CheckoutRecord, now: Date): void {
 /** Everything QUOTE-004 checks, plus: quote unexpired, stored hash still matches the stored body, cart unchanged. */
 export async function assertStillPayable(
   deps: CommerceDeps, tx: PoolClient, checkout: CheckoutRecord, now: Date,
-): Promise<{ readonly quote: QuoteRecord; readonly account: PaymentsAccountRow }> {
+): Promise<{ readonly quote: QuoteRecord; readonly account: PaymentsAccountRow; readonly store: StoreFacts }> {
   assertPayable(checkout, now);
   const quote = await loadQuote(tx, checkout.quoteId);
   if (!quoteHash(quote.body).equals(quote.hash)) throw new AppError("QUOTE_MISMATCH", "This price could not be verified; refresh it");
@@ -48,5 +48,5 @@ export async function assertStillPayable(
   if (account.provider !== deps.payments.provider) throw new AppError("MERCHANT_PAYMENTS_UNAVAILABLE", "Payments are not set up for this restaurant");
   const { menu } = await loadCartMenu(tx, store, now);
   await mappingDomainErrors(async () => quoteLines(menu, cart.draft.lines)); // CHK-005: sold out since the quote → refuse
-  return { quote, account };
+  return { quote, account, store };
 }

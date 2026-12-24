@@ -18,6 +18,16 @@ describe("refundFeeShare (04 §7.1)", () => {
     expect(refundFeeShare({ ...base, responsibility })).toEqual({ feeRefundCents: 100n, platformCreditCents: 750n });
     expect(refundFeeShare({ ...base, responsibility, amountCents: 60n })).toEqual({ feeRefundCents: 60n, platformCreditCents: 0n });
   });
+  it("EC-260 family: courier fault on the restaurant's own account: at most our own fee, never the order (04 §7.1)", () => {
+    const own = { responsibility: "COURIER", courierBilledTo: "RESTAURANT", amountCents: 5723n, applicationFeeCents: 113n, feeReturnedCents: 0n } as const;
+    expect(refundFeeShare(own)).toEqual({ feeRefundCents: 113n, platformCreditCents: 0n });
+    expect(refundFeeShare({ ...own, feeReturnedCents: 100n })).toEqual({ feeRefundCents: 13n, platformCreditCents: 0n });
+    expect(refundFeeShare({ ...own, amountCents: 50n })).toEqual({ feeRefundCents: 50n, platformCreditCents: 0n });
+    expect(refundFeeShare({ ...own, courierBilledTo: "PLATFORM", applicationFeeCents: 1203n })).toEqual({ feeRefundCents: 1203n, platformCreditCents: 4520n });
+    // Our own mistake is still ours, and a canceled order still returns the fee.
+    expect(refundFeeShare({ ...own, responsibility: "PLATFORM" })).toEqual({ feeRefundCents: 113n, platformCreditCents: 5610n });
+    expect(refundFeeShare({ ...own, responsibility: "CANCELED" })).toEqual({ feeRefundCents: 113n, platformCreditCents: 0n });
+  });
   it("never returns more than the fee over several refunds", () => {
     expect(refundFeeShare({ ...base, responsibility: "PLATFORM", feeReturnedCents: 100n }).feeRefundCents).toBe(0n);
   });

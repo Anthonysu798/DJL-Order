@@ -13,9 +13,9 @@ const NOW = new Date("2026-12-21T18:00:00Z");
 const EFFECT_KEY = "pos:0194f0c2-7d3e-7a10-9c11-0a1b2c3d4e5f:1";
 const order: PosOrderDTO = {
   shortCode: "K7P-2QX",
-  lines: [{ externalVariationId: "SYNTH_VAR_BS_LARGE", quantity: 2, modifiers: [{ externalModifierId: "SYNTH_MOD_PEARLS", quantity: 1 }] }],
+  lines: [{ externalVariationId: "SYNTH_VAR_BS_LARGE", quantity: 2, name: "Brown sugar milk", priceCents: 657, modifiers: [{ externalModifierId: "SYNTH_MOD_PEARLS", quantity: 1, name: "Pearls", priceCents: 75 }] }],
   fulfillment: { type: "PICKUP", recipientFirstName: "Maria Lee", readyAt: null, prepTimeMinutes: 15 },
-  foodSubtotalCents: 1465,
+  foodSubtotalCents: 1465, foodTaxCents: 190, placedAt: NOW, cutlery: false, hasNotes: false,
 };
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
@@ -124,11 +124,42 @@ describe("SquareAdapter.lookupOrder", () => {
 });
 
 describe("SquareAdapter other operations", () => {
-  it("cancelOrder reads the version, then sets order and fulfillments CANCELED", async () => {
-    const { adapter, calls } = setup((call) => (call.method === "GET" ? ok({ order: { ...createdOrder, version: 3 } }) : ok({ order: {} })));
-    await adapter.cancelOrder(conn, "SQ_ORDER_1", "Merchant rejected");
-    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /v2/orders/SQ_ORDER_1", "PUT /v2/orders/SQ_ORDER_1"]);
-    expect(calls[1]?.body).toMatchObject({ order: { version: 3, state: "CANCELED", fulfillments: [{ uid: "F1", state: "CANCELED", pickup_details: { cancel_reason: "Merchant rejected" } }] } });
+  describe("taking a ticket back", () => {
+    const ask = { externalOrderId: "SQ_ORDER_1", shortCode: "K7P-2QX" };
+    const ticket = (o: Record<string, unknown> = {}) => ({ id: "SQ_ORDER_1", version: 3, state: "OPEN", tenders: [{ id: "T1" }], fulfillments: [{ uid: "F1", type: "PICKUP", state: "PROPOSED" }], ...o });
+    const canceled = [{ uid: "F1", type: "PICKUP", state: "CANCELED" }];
+
+    it("paid (as every finished ticket is): only the fulfillment is canceled, because Square refuses CANCELED on a paid order", async () => {
+      const { adapter, calls } = setup((c) => ok({ order: c.method === "GET" ? ticket() : ticket({ version: 4, fulfillments: canceled }) }));
+      expect(await adapter.cancelOrder(conn, ask)).toEqual({ confirmed: true });
+      const sent = calls[1]?.body as { order: Record<string, unknown> };
+      expect(sent.order).toMatchObject({ version: 3, fulfillments: [{ uid: "F1", state: "CANCELED" }] });
+      expect(sent.order).not.toHaveProperty("state");
+    });
+
+    it("not paid yet: the whole order is canceled", async () => {
+      const { adapter, calls } = setup((c) => ok({ order: c.method === "GET" ? ticket({ tenders: [] }) : ticket({ state: "CANCELED" }) }));
+      expect(await adapter.cancelOrder(conn, ask)).toEqual({ confirmed: true });
+      expect(calls[1]?.body).toMatchObject({ order: { state: "CANCELED" } });
+    });
+
+    it("already taken back: nothing is written; already handed over: refused", async () => {
+      const back = setup(() => ok({ order: ticket({ state: "COMPLETED", fulfillments: canceled }) }));
+      expect(await back.adapter.cancelOrder(conn, ask)).toEqual({ confirmed: true });
+      expect(back.calls).toHaveLength(1);
+      const made = setup(() => ok({ order: ticket({ state: "COMPLETED", fulfillments: [{ uid: "F1", state: "COMPLETED" }] }) }));
+      await expect(made.adapter.cancelOrder(conn, ask)).rejects.toMatchObject({ kind: "REJECTED" });
+      expect(made.calls).toHaveLength(1);
+    });
+
+    it("a 200 that changed nothing is not a yes; another version is another request", async () => {
+      let version = 3;
+      const { adapter, calls } = setup(() => ok({ order: ticket({ version }) }));
+      await expect(adapter.cancelOrder(conn, ask)).rejects.toMatchObject({ outcomeUnknown: true });
+      version = 4;
+      await expect(adapter.cancelOrder(conn, ask)).rejects.toMatchObject({ outcomeUnknown: true });
+      expect(calls[1]?.body?.["idempotency_key"]).not.toBe(calls[3]?.body?.["idempotency_key"]);
+    });
   });
 
   it("validateOrder sums variation and modifier totals from CalculateOrder (POS-005)", async () => {

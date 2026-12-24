@@ -4,6 +4,7 @@
 // Base URLs and Square-Version: https://github.com/square/square-nodejs-sdk/blob/master/src/environments.ts and
 // src/BaseClient.ts (SDK 47.0.0 pins "2026-12-16"); https://developer.squareup.com/docs/build-basics/versioning-overview
 import { PosAdapterError } from "../posAdapterError.ts";
+import { readLimited, ResponseTooLarge } from "../readLimited.ts";
 
 export const SQUARE_VERSION = "2026-12-16";
 export const SQUARE_BASE_URLS = {
@@ -13,6 +14,9 @@ export const SQUARE_BASE_URLS = {
 export type SquareEnvironment = keyof typeof SQUARE_BASE_URLS;
 export const DEFAULT_TIMEOUT_MS = 3_000; // 02 §11: read timeout 3 s per request
 
+/** A catalog page holds up to 1,000 objects with long descriptions: a few MB at most. */
+const MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
+
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
 export interface SquareHttpConfig {
@@ -20,6 +24,7 @@ export interface SquareHttpConfig {
   readonly fetch?: FetchLike;
   readonly timeoutMs?: number;
   readonly squareVersion?: string;
+  readonly maxBytes?: number;
 }
 
 export interface SquareRequest {
@@ -29,10 +34,13 @@ export interface SquareRequest {
   readonly body?: unknown;
   /** True for requests that can change state at Square: failures after send become `outcomeUnknown`. */
   readonly mutating: boolean;
+  /** RevokeToken signs in with the application secret ("Client <secret>") instead of a seller's token. */
+  readonly clientSecret?: string;
 }
 
 export interface SquareHttp {
-  request<T>(accessToken: string, req: SquareRequest): Promise<T>;
+  /** `accessToken` null: an OAuth call, which carries no seller token. */
+  request<T>(accessToken: string | null, req: SquareRequest): Promise<T>;
 }
 
 function errorCodes(text: string): string[] {
@@ -65,21 +73,27 @@ function buildUrl(base: string, req: SquareRequest): string {
   return url.toString();
 }
 
+function authorization(accessToken: string | null, clientSecret: string | undefined): { authorization?: string } {
+  if (clientSecret !== undefined) return { authorization: `Client ${clientSecret}` };
+  return accessToken === null ? {} : { authorization: `Bearer ${accessToken}` };
+}
+
 export function createSquareHttp(config: SquareHttpConfig): SquareHttp {
   const doFetch: FetchLike = config.fetch ?? ((input, init) => fetch(input, init));
   const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const base = SQUARE_BASE_URLS[config.environment];
   const version = config.squareVersion ?? SQUARE_VERSION;
 
-  async function request<T>(accessToken: string, req: SquareRequest): Promise<T> {
+  async function request<T>(accessToken: string | null, req: SquareRequest): Promise<T> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     const label = `Square ${req.method} ${req.path}`;
     try {
       const res = await doFetch(buildUrl(base, req), {
         method: req.method,
+        redirect: "error", // it would carry the seller's token to another address
         headers: {
-          authorization: `Bearer ${accessToken}`,
+          ...authorization(accessToken, req.clientSecret),
           "square-version": version,
           accept: "application/json",
           ...(req.body === undefined ? {} : { "content-type": "application/json" }),
@@ -87,7 +101,7 @@ export function createSquareHttp(config: SquareHttpConfig): SquareHttp {
         body: req.body === undefined ? undefined : JSON.stringify(req.body),
         signal: controller.signal,
       });
-      const text = await res.text();
+      const text = await readLimited(res, config.maxBytes ?? MAX_RESPONSE_BYTES);
       if (!res.ok) throw statusError(res, text, req);
       try {
         return (text === "" ? {} : JSON.parse(text)) as T;
@@ -96,6 +110,7 @@ export function createSquareHttp(config: SquareHttpConfig): SquareHttp {
       }
     } catch (err) {
       if (err instanceof PosAdapterError) throw err;
+      if (err instanceof ResponseTooLarge) throw new PosAdapterError("UNAVAILABLE", `${label} → answer too large`, { outcomeUnknown: req.mutating });
       if (controller.signal.aborted) throw new PosAdapterError("TIMEOUT", `${label} timed out after ${timeoutMs} ms`, { outcomeUnknown: req.mutating });
       throw new PosAdapterError("UNAVAILABLE", `${label} network error`, { outcomeUnknown: req.mutating });
     } finally {

@@ -94,10 +94,10 @@
 
 | ID | Scenario | Expected behavior |
 |---|---|---|
-| EC-100 | POS submit times out | `pos_status=UNKNOWN` → `lookupOrder(effectKey)` every 15 s ×8 → SUBMITTED or FAILED; never re-submit before proven absent. |
-| EC-101 | POS rejects (unmapped item) | `pos_status=FAILED` → tablet alert "Enter manually / accept on tablet"; trigger catalog sync. |
+| EC-100 | POS submit times out | `pos_status=UNKNOWN` → looked for by our effect key for about 2 minutes → SUBMITTED; absent at the third look → the same request once more with the same key; else FAILED and the restaurant is told to look in its POS first. |
+| EC-101 | POS rejects (unmapped item) | `pos_status=FAILED` → the order stays on the tablet and the restaurant gets a text to make it from there. |
 | EC-102 | POS catalog ids change | Mapped by `stable_key`; unmapped items held until reviewed. |
-| EC-103 | Invalid POS webhook signature | 401, alert; payload discarded. |
+| EC-103 | Invalid POS webhook signature | 400, logged; payload discarded. |
 | EC-104 | POS OAuth revoked | Store auto-paused (`POS_DISCONNECTED`), owner emailed; in-flight orders handled on tablet. |
 | EC-105 | Quebec store in DIRECT mode | Blocked at onboarding (SRM rule); store cannot go LIVE without SRM POS injection. |
 
@@ -208,3 +208,27 @@
 | EC-243 | A food-safety stop starts between payment and acceptance | No order is cooked: the hold is released and the customer reads "not charged". |
 | EC-244 | Two safety stops overlap at one store | Closing one keeps the store stopped until every stop is closed. |
 | EC-245 | A food licence or driver insurance runs out | Licence: no new orders from the next day, orders in progress finish. Insurance: own-driver delivery is no longer offered, pickup stays. |
+| EC-246 | Two friends, or a friend and the organizer, edit the cart at the same moment | Both changes are kept. Friends write only their own lines under the cart's row lock; the organizer's late edit gets `REVISION_CONFLICT` with the cart as it is now. A price made before is void. |
+| EC-247 | A friend adds food after the organizer went to checkout, stopped the choosing, or the time ran out | "Choosing just ended. Nothing was changed." If both happen at once, the dish is either in the price or refused. |
+| EC-248 | A dish sells out, or leaves the menu, while friends choose | Its friend and the organizer both see it; the price waits until it is removed; every other line can still change. |
+| EC-249 | The group link reaches somebody it wasn't meant for | A new link stops the old one and everybody the organizer did not name, also somebody who joined a second before, with their dishes. |
+| EC-250 | A friend's name or note holds a link, a phone number or an instruction | A name that is no name is refused; notes are cleaned. The assistant reads names as data and never sees notes. |
+| EC-251 | The same credit is used in two tabs or two chats | The account's row lock lets one payment set it aside; the other gets `QUOTE_MISMATCH`, a new price, and can pay that. The amount comes from the stored price, never from the caller. Tests: `creditMoney.int.test.ts`, `creditChat.int.test.ts` |
+| EC-252 | The credit is larger than our fee | No fee is taken and the rest is owed to the restaurant, once, when the card is charged. Tests: `credit.test.ts`, `creditMoney.int.test.ts` |
+| EC-253 | Dishes are removed at accept and the food drops under $15.00, or the charge under the credit | The credit stays, limited so at least $1.00 is charged; the rest goes back. Tests: `credit.test.ts`, `creditMoney.int.test.ts` |
+| EC-254 | An order with a credit is refunded in part, in full, or lost in a dispute | What we owe shrinks by the same share; the credit comes back at most once, and not after a dispute. Test: `creditMoney.int.test.ts` |
+| EC-255 | The friend has an account, or ordered before as a guest with the same phone, email or card | No invitation. Every paid order leaves a keyed hash of its phone, email and card, also a guest's. Test: `growthReferral.int.test.ts` |
+| EC-256 | A phone number is changed or recycled | One number earns once, ever, for whoever confirmed or used it first. Test: `growthReferral.int.test.ts` |
+| EC-257 | Two people invite the same friend | The first link used counts; the database allows no second. Test: `growthReferral.int.test.ts` |
+| EC-258 | The month's budget runs out between the order and the week's end | The money was set aside when the order was finished, so it is paid. Test: `growthReferral.int.test.ts` |
+| EC-259 | Somebody deletes their account and comes back | Credits, open invitations and stamps end and the budget is freed; the hashes stay, so the same phone or card earns nothing again. Test: `growthReferral.int.test.ts` |
+| EC-264 | A restaurant leaves while we owe it credit money | The staff page shows it as left; the e-Transfer is written down and appears in its statement. Tests: `growthRewards.int.test.ts`, `creditMoney.int.test.ts` |
+| EC-265 | An order whose fee repaid a debt is refunded and our fee goes back | The repaid part is owed again. Tests: `credit.test.ts`, `creditMoney.int.test.ts` |
+| EC-266 | The charge fails after an order with a credit was accepted | No debt, the credit goes back, the repayment is undone; if the provider later says it went through, all three are put right. Test: `creditMoney.int.test.ts` |
+| EC-267 | The friend's first order is refunded or disputed after the $5.00 was paid | Unspent credits are taken back, also one hidden in an open or later refunded order; both people stop earning until staff allow it. Test: `growthReferral.int.test.ts` |
+| EC-260 | The restaurant disconnects its courier account, or the courier company closes it | Courier delivery is hidden at once and nothing new is booked, also for an order already paid (staff and board are told). Couriers on the road are followed to the door; then the keys are erased. |
+| EC-261 | The courier company books, but our call times out | Looked up by our own delivery id with the time it was asked; "not there" counts only two minutes later. Never booked twice. |
+| EC-262 | The restaurant changes or leaves its POS while orders are open | Open orders keep the link they were placed with and still print there; new orders go to the tablet at once; the old permission ends after the last of them. |
+| EC-263 | A payout fails, also days after it said "paid" | The owner gets one email with a link to Stripe's own page; we never ask for bank details and never keep any. |
+| EC-268 | An order is canceled, or its charge fails, after its ticket went to the POS, or while nobody knows whether it arrived | The ticket is taken back at the till, never another order's; unknown → looked at again; when the till can't, staff, a text and the tablet say "Cancel it in your POS too" (02 §10.9). |
+| EC-269 | Somebody registers their Deliverect account for another restaurant, or for a link that is in use | Only the owner's one-time code ties a link to a restaurant; everything else is refused and changes nothing (02 §10.5). |

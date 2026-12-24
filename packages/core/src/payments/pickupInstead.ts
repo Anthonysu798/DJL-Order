@@ -1,10 +1,11 @@
 // order.pickup_instead {order_id}: no courier was found and the customer collects the order (05 §6.1). In one transaction it
 // becomes a pickup order with a code, the staff item closes, and what was paid for the delivery is refunded: the fee, its
-// tax and the courier's tip. DJL Order collected those amounts for the courier, so they come out of its own fee.
+// tax and the courier's tip. Where DJL Order collected those amounts for the courier they come out of its own fee; on the
+// restaurant's own courier account the restaurant kept them, so it gives them back (createRefund.ts).
 import { feeTaxes, taxRulesOf, type Province } from "@maple/domain";
 import type { PoolClient } from "pg";
 import type { Outcome, OutboxRow } from "../outbox/index.ts";
-import { createRefund, leftToRefund, lockLedger, type RefundWant } from "./createRefund.ts";
+import { createRefund, inCash, leftToRefund, lockLedger, type RefundWant } from "./createRefund.ts";
 import { newPickupCode } from "./orderCodes.ts";
 import { addOrderEvent, inSystemTx, type SystemPaymentsDeps } from "./systemDeps.ts";
 
@@ -38,7 +39,8 @@ export async function pickupInstead(deps: SystemPaymentsDeps, row: OutboxRow): P
     const tipCents = BigInt(l.tip_cents);
     const taxCents = feeTaxes({ province: o.province, rules: taxRulesOf(o.tax_rules), serviceFeeCents: 0n, deliveryFeeCents: feeCents }).delivery;
     const left = leftToRefund(l);
-    const paid = feeCents + taxCents + tipCents;
+    const back = inCash(l, { foodCents: 0n, serviceFeeCents: 0n, deliveryFeeCents: feeCents, taxCents, tipCents });
+    const paid = back.deliveryFeeCents + back.taxCents + back.tipCents;
     if (l.status === "CAPTURED" && !l.disputed && paid > 0n && left > 0n) {
       const want: RefundWant = paid <= left ? { delivery: { feeCents, taxCents, tipCents } } : { amountCents: left };
       await createRefund(tx, now, { orderId, want, reason: "NOT_DELIVERED", responsibility: "COURIER", requestedBy: { kind: "SYSTEM", id: null } }, () => "NOW");

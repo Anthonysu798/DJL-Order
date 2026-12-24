@@ -36,6 +36,11 @@ class DoorDashDriveAdapter implements DeliveryAdapter {
     this.#deps = deps;
   }
 
+  /** Asks for a delivery that can't exist: "not found" proves DoorDash knows the keys. */
+  async check(): Promise<void> {
+    await this.#read(`mplc-${randomUUID()}`, this.#signal());
+  }
+
   async quote(req: DeliveryQuoteRequest): Promise<DeliveryQuote> {
     const now = this.#deps.now();
     const id = `mplq-${randomUUID()}`; // never an id that `create` or `get` will use

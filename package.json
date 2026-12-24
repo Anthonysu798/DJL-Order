@@ -23,7 +23,7 @@
     "smoke": "pnpm --filter @maple/testing smoke",
     "eval:agents": "pnpm --filter @maple/testing eval:agents",
     "test:mcp": "pnpm --filter @maple/app-mcp test:mcp",
-    "test:invariants": "pnpm --filter @maple/testing exec vitest run test/invariants.int.test.ts --testTimeout=30000 --hookTimeout=60000 && pnpm --filter @maple/app-worker invariants"
+    "test:invariants": "pnpm --filter @maple/testing exec vitest run test/invariants.int.test.ts --testTimeout=30000 --hookTimeout=60000 && MAPLE_ENV=ci pnpm --filter @maple/app-worker invariants"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

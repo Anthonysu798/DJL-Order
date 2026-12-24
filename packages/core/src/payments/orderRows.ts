@@ -4,6 +4,7 @@ import type { CardUsed } from "@maple/adapters";
 import { HOUR_MS, type QuoteBody } from "@maple/domain";
 import type { PoolClient } from "pg";
 import { newPickupCode, newShortCode } from "./orderCodes.ts";
+import { posRouteFor } from "./posRoute.ts";
 
 /** Used when the provider doesn't say when the hold ends. Online card holds last 7 days; the margin keeps a late capture safe. */
 const CAPTURE_WINDOW_MS = 6 * 24 * HOUR_MS;
@@ -39,19 +40,20 @@ export async function insertOrderSnapshot(tx: PoolClient, o: OrderSnapshotInput)
   // S7: locked, so a change of the cutlery answer comes either before this order or is refused.
   const cart = await tx.query<{ cutlery: boolean }>("SELECT cutlery FROM carts WHERE id = $1 FOR UPDATE", [o.cartId]);
   const acceptDeadlineAt = new Date(o.now.getTime() + o.store.acceptTimeoutSeconds * 1000);
+  const posConnectionId = await posRouteFor(tx, o.store.id, q.lines.flatMap((l) => [l.item_key, ...l.options.map((op) => op.option_key)]));
   await tx.query(
     `INSERT INTO orders (id, short_code, store_id, merchant_id, user_id, checkout_id, quote_id, cart_id, channel, fulfillment_type,
        subtotal_cents, service_fee_cents, delivery_fee_cents, tax_cents, tip_cents, discount_cents, total_cents,
        placed_at, accept_deadline_at, promised_ready_at, pickup_code, kitchen_notes, customer_name_for_pickup, customer_phone_masked, livemode,
-       delivery_mode, promised_dropoff_at, cutlery, terms_version)
+       delivery_mode, promised_dropoff_at, cutlery, terms_version, pos_connection_id, credit_cents)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25,
        (SELECT mode FROM delivery_quotes WHERE id = $26),
        $20::timestamptz + (SELECT make_interval(secs => COALESCE(pickup_to_dropoff_seconds, 0)) FROM delivery_quotes WHERE id = $26),
-       $27, (SELECT terms_version FROM checkouts WHERE id = $6))`,
+       $27, (SELECT terms_version FROM checkouts WHERE id = $6), $28, $29)`,
     [o.orderId, newShortCode(), o.store.id, o.store.merchantId, o.userId, o.checkoutId, o.quoteId, o.cartId, o.channel, q.fulfillment,
       q.subtotal_cents, q.service_fee_cents, q.delivery_fee_cents, q.tax_cents, q.tip_cents, q.discount_cents, q.total_cents,
       o.now, acceptDeadlineAt, q.estimated_ready_at, q.fulfillment === "PICKUP" ? newPickupCode() : null, o.kitchenNote,
-      o.pickupName, o.phoneMasked, o.livemode, q.delivery_quote_id, cart.rows[0]?.cutlery ?? false]);
+      o.pickupName, o.phoneMasked, o.livemode, q.delivery_quote_id, cart.rows[0]?.cutlery ?? false, posConnectionId, q.credit_cents ?? 0]);
   const ids = await tx.query<{ id: string; stable_key: string }>(
     "SELECT id, stable_key FROM menu_items WHERE menu_version_id = $1", [q.menu_version_id]);
   const itemId = new Map(ids.rows.map((r) => [r.stable_key, r.id]));

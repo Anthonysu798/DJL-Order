@@ -63,3 +63,6 @@ New adapter and webhook routes on the port lane F left; menu push → draft; ord
 
 ## Every round ends with
 `pnpm check`, all database tests, build, three reviewers (correctness, security, spec), fixes, review again until nothing important is left, then a pull request with green CI.
+
+### Notes for lane G from the foundation
+- 0060 ends credits, open referrals and stamps when an account is deleted; a `QUEUED` reward of a deleted person must be skipped when the budget opens again. Test EC-259 end to end: delete, sign up again with the same phone → no second referral.

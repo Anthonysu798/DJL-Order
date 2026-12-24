@@ -1,6 +1,6 @@
 // Public surface of the admin module (specs/09).
 export {
-  ADMIN_RECENT_AUTH_MS, allowRoles, assertRecentAdminAuth, loadAdminRole, sessionMayUseAdmin, writeAudit, type AdminActor, type AdminDeps, type PlatformRole,
+  ADMIN_RECENT_AUTH_MS, allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, loadAdminRole, sessionMayUseAdmin, writeAudit, type AdminActor, type AdminDeps, type PlatformRole,
 } from "./adminAccess.ts";
 export { actOnException } from "./exceptionActions.ts";
 export { listExceptions, orderTimeline } from "./exceptionQueue.ts";

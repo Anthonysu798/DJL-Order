@@ -16,7 +16,7 @@ export const settings = {
   ordering: { title: "接單", hint: "訂單如何送達以及需要多久。", prep: "一般備餐時間", prepUnit: "分鐘", prepLabel: "一般備餐時間（分鐘）",
     accept: "接單時限", acceptHint: "如果逾時無人接單，訂單會被取消，顧客不會被扣款。", acceptUnit: "秒",
     minOrder: "最低訂購金額", minOrderHint: "稅費前的金額。填 $0 表示不設下限。", pickupOn: "接受自取訂單" },
-  readOnly: { title: "由 DJL Order 管理", status: "門市狀態", timezone: "時區", source: "訂單傳送至", sourceDirect: "本管理後台", sourcePos: "您的 Square POS", location: "位置" },
+  readOnly: { title: "由 DJL Order 管理", status: "門市狀態", timezone: "時區", source: "訂單傳送至", sourceDirect: "本管理後台", sourcePos: "您的收銀機", location: "位置" },
   save: "儲存變更", saved: "設定已儲存", unsaved: "有尚未儲存的變更", discard: "復原變更",
   errors: { conflict: "有其他人修改了設定。已載入最新版本，請檢查後重新儲存。", unsafe: "請刪除文字中的連結、聯絡方式或指令。", invalid: "請檢查標示的欄位。" },
   cuisineTag,

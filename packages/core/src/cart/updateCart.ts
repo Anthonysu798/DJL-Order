@@ -29,10 +29,11 @@ function toDomainOp(op: CartOperation): CartOp {
   }
 }
 
-/** CART-010: guests slide 2 h idle up to 6 h after creation; signed-in carts slide 7 days. */
+/** CART-010: guests slide 2 h idle up to 6 h after creation; signed-in carts slide 7 days. Never sooner than it was: a
+ *  group order keeps its cart until its friends have chosen and there was time to pay (CART-015). */
 export function nextCartExpiry(cart: CartRecord, now: Date): Date {
-  if (cart.userId) return new Date(now.getTime() + USER_CART_TTL_MS);
-  return new Date(Math.min(now.getTime() + GUEST_CART_IDLE_MS, cart.createdAt.getTime() + GUEST_CART_MAX_MS));
+  const next = cart.userId ? now.getTime() + USER_CART_TTL_MS : Math.min(now.getTime() + GUEST_CART_IDLE_MS, cart.createdAt.getTime() + GUEST_CART_MAX_MS);
+  return new Date(Math.max(next, cart.expiresAt.getTime()));
 }
 
 export function assertCartLive(cart: CartRecord, now: Date): void {

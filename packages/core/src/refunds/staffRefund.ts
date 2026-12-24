@@ -3,11 +3,11 @@
 // from the last 5 min and is audited with a note.
 import { AppError, type OrderRefunds, type RefundPreview, type RefundWantBody } from "@maple/contracts";
 import { uuidv7 } from "@maple/db";
-import { deriveRefundDimension, mayApproveRefund, refundFeeShare, reserveRefund, staffRefundLimit, type RefundResponsibility, type StaffRole } from "@maple/domain";
+import { deriveRefundDimension, mayApproveRefund, reserveRefund, staffRefundLimit, type RefundResponsibility, type StaffRole } from "@maple/domain";
 import type { PoolClient } from "pg";
 import { allowRoles, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "../admin/index.ts";
 import {
-  addOrderEvent, CANCELABLE_AFTER_ACCEPT, createRefund, inSystemTx, ledgerOf, lockLedger, queueCancel, refusals, sendApproved, type RefundReason,
+  addOrderEvent, CANCELABLE_AFTER_ACCEPT, createRefund, feeShareOf, inSystemTx, ledgerOf, lockLedger, queueCancel, refusals, sendApproved, type RefundReason,
 } from "../payments/index.ts";
 import { priceRefund, readRefunds, wantOf } from "./refundView.ts";
 
@@ -96,10 +96,11 @@ async function approve(tx: PoolClient, actor: AdminActor, orderId: string, r: Wa
   if (!r.requester_role || !mayApproveRefund(actor.role, r.requester_role, after.refundedCents + after.pendingCents)) {
     throw new AppError("ROLE_NOT_ALLOWED", "Someone with a higher limit has to approve this refund");
   }
-  const share = refundFeeShare({ responsibility: r.responsibility, amountCents: amount, applicationFeeCents: BigInt(l.application_fee_cents), feeReturnedCents: BigInt(l.fee_returned) });
+  const share = feeShareOf(l, r.responsibility, amount);
   await tx.query(
-    `UPDATE refunds SET status = 'APPROVED', approved_by = $2, refund_application_fee_cents = $3, platform_credit_cents = $4, version = version + 1 WHERE id = $1`,
-    [r.id, actor.userId, share.feeRefundCents, share.platformCreditCents]);
+    `UPDATE refunds SET status = 'APPROVED', approved_by = $2, refund_application_fee_cents = $3, platform_credit_cents = $4,
+       allocation = (allocation - 'repaid_undone_cents') || $5::jsonb, version = version + 1 WHERE id = $1`,
+    [r.id, actor.userId, share.feeRefundCents, share.platformCreditCents, JSON.stringify(share.repaidUndoneCents > 0n ? { repaid_undone_cents: share.repaidUndoneCents.toString() } : {})]);
   await addOrderEvent(tx, { orderId, type: "refund.requested", dimension: "REFUND", from: "WAITING", to: "PENDING", now, actor: { kind: "ADMIN", id: actor.userId }, data: { refund_id: r.id } });
   await sendApproved(tx, { id: r.id, orderId, dimension: deriveRefundDimension(after), now });
 }

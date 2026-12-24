@@ -25,6 +25,15 @@ export async function feeFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow, t
   return { template: template === "fee.change" ? `fee.change_${p.payer.toLowerCase()}` : template, facts: { amount_cents: p.amount_cents, starts_at: p.effective_from.toISOString() } };
 }
 
+const TILL_NAMES: Readonly<Record<string, string>> = { SQUARE: "Square", DELIVERECT: "Deliverect" };
+/** Which till a notice is about: the one the order went to, else the store's latest link. */
+export async function tillFacts(deps: Pick<NotifyDeps, "pool">, template: string, about: { readonly orderId: string | null; readonly storeId: string }): Promise<Facts> {
+  if (!template.startsWith("pos.")) return {};
+  const { rows } = await deps.pool.query<{ provider: string }>(
+    `SELECT c.provider FROM pos_connections c WHERE c.id = (SELECT o.pos_connection_id FROM orders o WHERE o.id = $1) OR ($1::uuid IS NULL AND c.store_id = $2) ORDER BY c.created_at DESC LIMIT 1`, [about.orderId, about.storeId]);
+  return { pos: TILL_NAMES[rows[0]?.provider ?? ""] ?? "POS" };
+}
+
 /** The last day of a permit and our note about it. Noon UTC is the same calendar day everywhere in Canada. */
 export async function permitFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow): Promise<Facts> {
   const id = idOf(row, "permit_id");
@@ -32,6 +41,15 @@ export async function permitFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow
   const { rows } = await deps.pool.query<{ expires_on: string; review_note: string | null }>("SELECT expires_on::text, review_note FROM store_permits WHERE id = $1", [id]);
   if (!rows[0]) throw new Error("permit not found");
   return { starts_at: `${rows[0].expires_on}T12:00:00.000Z`, message: rows[0].review_note ?? "" };
+}
+
+/** The amount and Stripe's own page for it. The page is Stripe's because only Stripe may ask for bank details (EC-263). */
+export async function payoutFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow): Promise<Facts> {
+  const id = idOf(row, "payout_id");
+  if (!id) return {};
+  const { rows } = await deps.pool.query<{ amount: string; livemode: boolean }>("SELECT abs(amount_cents)::text AS amount, livemode FROM merchant_payouts WHERE id = $1", [id]);
+  if (!rows[0]) throw new Error("payout not found");
+  return { amount_cents: rows[0].amount, stripe_url: `https://dashboard.stripe.com/${rows[0].livemode ? "" : "test/"}payouts` };
 }
 
 /** What the bank took back and the last day to answer it; without a day the text leaves it out. */

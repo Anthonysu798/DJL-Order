@@ -125,6 +125,8 @@ export const QuoteOrderOutput = z.strictObject({
   tax_cents: z.number().int(),
   tax_label: z.string().max(40),
   tip_cents: z.number().int(),
+  /** The person's DJL credit, taken off the full price; absent when none is used. total_cents is what is left to pay. */
+  credit_cents: z.number().int().optional(),
   total_cents: z.number().int(),
   currency: z.literal("CAD"),
   estimated_ready_at: IsoInstant.nullable(),

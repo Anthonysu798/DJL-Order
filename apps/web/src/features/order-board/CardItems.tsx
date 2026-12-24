@@ -5,6 +5,7 @@
 import type { BoardOrder } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
 import { AlertIcon, Icon } from "@maple/ui";
+import { itemsByPerson } from "./itemsByPerson.ts";
 import { optionAllergenLines } from "./optionAllergens.ts";
 
 export function AllergyBanner({ note }: { readonly note: string | null }) {
@@ -31,26 +32,33 @@ function KitchenNote({ note }: { readonly note: string }) {
   );
 }
 
-export function CardItems({ order }: { readonly order: BoardOrder }) {
+function CardItem({ item: it }: { readonly item: BoardOrder["items"][number] }) {
   const t = useT();
   const locale = useLocale();
   return (
+    <li className="flex gap-2">
+      <span className="m-tnum w-8 shrink-0 font-display text-lg leading-6 font-medium text-ink">{it.quantity}×</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[17px] leading-6 font-medium break-words text-ink">{it.name}</p>
+        {it.options.length ? <p className="text-sm break-words text-ink-muted">{it.options.join(" · ")}</p> : null}
+        {optionAllergenLines(it, t, locale).map((line) => <p key={line} className="text-sm break-words text-ink">{line}</p>)}
+        {it.instructions ? <p className="text-sm break-words whitespace-pre-line text-ink-muted">{it.instructions}</p> : null}
+      </div>
+    </li>
+  );
+}
+
+export function CardItems({ order }: { readonly order: BoardOrder }) {
+  const t = useT();
+  return (
     <div className="flex flex-col gap-3">
       {order.allergy_flag ? <AllergyBanner note={order.kitchen_note} /> : order.kitchen_note ? <KitchenNote note={order.kitchen_note} /> : null}
-      <ul className="flex flex-col gap-2 text-base">
-        {order.items.map((it) => (
-          <li key={it.order_item_id} className="flex gap-2">
-            <span className="m-tnum w-8 shrink-0 font-display text-lg leading-6 font-medium text-ink">{it.quantity}×</span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[17px] leading-6 font-medium break-words text-ink">{it.name}</p>
-              {it.options.length ? <p className="text-sm break-words text-ink-muted">{it.options.join(" · ")}</p> : null}
-              {optionAllergenLines(it, t, locale).map((line) => <p key={line} className="text-sm break-words text-ink">{line}</p>)}
-              {it.instructions ? <p className="text-sm break-words whitespace-pre-line text-ink-muted">{it.instructions}</p> : null}
-              {it.for_person ? <p className="text-[13px] text-ink-subtle">{t("board.card.forPerson", { name: it.for_person })}</p> : null}
-            </div>
-          </li>
-        ))}
-      </ul>
+      {itemsByPerson(order).map((bag) => (
+        <div key={bag.name ?? ""}>
+          {bag.name ? <p className="mb-1.5 border-b border-line pb-1 text-[15px] font-semibold break-words text-ink">{t("board.card.forPerson", { name: bag.name })}</p> : null}
+          <ul className="flex flex-col gap-2 text-base">{bag.items.map((it) => <CardItem key={it.order_item_id} item={it} />)}</ul>
+        </div>
+      ))}
       <p className="text-[15px] font-medium text-ink">{t(order.cutlery ? "board.kitchen.cutlery" : "board.kitchen.noCutlery")}</p>
     </div>
   );

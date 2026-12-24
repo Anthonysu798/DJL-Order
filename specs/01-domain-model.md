@@ -910,6 +910,9 @@ RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (
 | 0057 | `group_carts`, `group_members`, `cart_items.group_member_id` | Group orders (CART-015): friends hold their own key, never the cart's; at most 20 people, counted under a lock |
 | 0058 | `credit_accounts`, `credit_entries`, `order_credits` · `store_credit_accounts`, `store_credit_entries` · `growth_terms`, `growth_budget_months` · `referral_codes`, `referrals`, `growth_identities` · `reward_stamps`, `rewards` | Credits DJL Order pays for. Entries are only added; triggers keep the balances and their checks refuse overspending, a second referral of one friend and a month over budget |
 | 0059 | `provider_credentials` (sealed), `courier_accounts`, `provider_connect_states`, `merchant_payouts`, `stores.joined_via` · `billed_to` and `courier_account_id` on `delivery_quotes` and `deliveries` | A restaurant's own courier account and POS link; who the courier bills is fixed when the order is priced |
+| 0060 | `erase_person` also ends group orders, credits, open referrals and stamps | PRIV-005, EC-259: only the hashes in `growth_identities` stay |
+| 0061 | `store_couriers(store)` · `deliveries.requested_at`, `price_rise_cents` · exception types `DELIVERY_PRICE`, `CREDIT_MISMATCH`, `CREDIT_REPEAT` | A quote may know which courier a store has, never its account; "not there" is believed only once a slow booking must have ended (EC-261) |
+| 0062 | `quotes.credit_cents`, `orders.credit_cents` and the total check · `cart_credit_available(cart)`, `reserve_checkout_credit(checkout, now)` · trigger `checkouts_release_credit` · restaurants read what they are owed · challenge purpose `FRIEND_PHONE` | Customers get two calls and no rights on the credit tables; the amount comes from the stored price; a payment that ends without an order gives the credit back in the same statement (EC-251 to EC-254) |
 
 The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
 
@@ -968,7 +971,7 @@ Rules: capture only from AUTHORIZED; void only from AUTHORIZED; never create a s
 
 ### 4.4 Order · POS dimension
 
-`NOT_REQUIRED` (DIRECT stores) · `PENDING → SUBMITTED → CONFIRMED` · `PENDING → UNKNOWN → (lookup) SUBMITTED | FAILED` · `FAILED` opens exception and alerts merchant to accept on tablet instead. Never re-submit while `UNKNOWN` until `lookupOrder(effectKey)` proves absence.
+`NOT_REQUIRED` (DIRECT stores) · `PENDING → SUBMITTED → CONFIRMED` · `PENDING → UNKNOWN → (lookup) SUBMITTED | FAILED` · `SUBMITTED | CONFIRMED → FAILED` (the till said no after it had the ticket) · `FAILED` opens exception and alerts merchant to accept on tablet instead. Never re-submit while `UNKNOWN` until `lookupOrder(effectKey)` proves absence; a till that can't be asked (Deliverect) gets the same request with the same id, which it drops when it already has it. A canceled order keeps its `pos_status`; whether its ticket was taken back is an event (`pos.withdrawn`, or `pos.cancel_yourself` when people must do it at the till).
 
 ### 4.5 Delivery (per attempt)
 

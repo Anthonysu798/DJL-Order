@@ -7,7 +7,7 @@
 import { assertCheckoutRequest } from "../checkoutRequest.ts";
 import type {
   AccountReadiness, ApplicationFeeRecord, ApplicationFeeRefundRequest, CancelRequest, CaptureRequest, CheckoutSessionRequest, CheckoutSessionResult,
-  CheckoutSessionState, CheckoutSessionStatus, DisputeState, CreateConnectedAccountInput, EmbeddedComponentName, PaymentIntentState, PaymentsAdapter,
+  CheckoutSessionState, CheckoutSessionStatus, DisputeState, CreateConnectedAccountInput, EmbeddedComponentName, PaymentIntentState, PaymentsAdapter, PayoutState,
   RefundRequest, RefundResult, VerifiedPaymentEvent, VerifiedThinEvent,
 } from "../types.ts";
 import { createMockAccount, mockReadiness, registerMockDomain, restrictMockAccount } from "./mockAccounts.ts";
@@ -17,7 +17,7 @@ import { cancelMockIntent, captureMockIntent, findMockIntent, listMockFees, list
 import type { SavedCardCharge } from "../savedCards.ts";
 import { chargeMockCard, createMockCustomer, deleteMockCustomer, detachMockCard, listMockCards, saveMockCard } from "./mockSavedCards.ts";
 import { signMockPayload, verifyMockSignature, type SignedPayload } from "./mockSigning.ts";
-import { mockError, nextMockId, resolveMockAccount } from "./mockState.ts";
+import { mockError, nextMockId, ownedBy, resolveMockAccount } from "./mockState.ts";
 import { InMemoryMockPaymentsStore, type MockPaymentsStore } from "./mockStore.ts";
 
 /** Local/test-only signing secrets. Not credentials: they only authenticate mock events. */
@@ -96,6 +96,11 @@ export class MockPaymentsAdapter implements PaymentsAdapter {
 
   async refund(req: RefundRequest, idempotencyKey: string): Promise<RefundResult> {
     return this.store.transact((s) => refundMockIntent(s, req, idempotencyKey));
+  }
+
+  async retrievePayout(payoutId: string, accountId: string): Promise<PayoutState> {
+    const p = ownedBy(this.store.read().payouts?.[payoutId], accountId, "payout");
+    return { id: p.id, amountCents: p.amountCents, currency: p.currency, status: p.status, arrivalOn: p.arrivalOn, failureCode: p.failureCode, livemode: p.livemode, createdAt: new Date(p.createdAt) };
   }
 
   async retrieveDispute(disputeId: string, accountId: string): Promise<DisputeState> {
@@ -185,6 +190,19 @@ export class MockPaymentsAdapter implements PaymentsAdapter {
       if (!d) throw mockError("NOT_FOUND", "No such dispute", "resource_missing");
       s.disputes = { ...s.disputes, [disputeId]: { ...d, status } };
       return snapshotEvent(s, "charge.dispute.closed", d.accountId, { id: d.id, object: "dispute", payment_intent: d.paymentIntentId }, this.#now());
+    });
+  }
+
+  /** Stripe pays the restaurant out, or moves a payout on. Returns the event it would send. */
+  simulatePayout(accountId: string, p: Partial<Omit<PayoutState, "createdAt">> & Pick<PayoutState, "status">): MockStripeEvent {
+    return this.store.transact((s) => {
+      const id = p.id ?? nextMockId(s, "po");
+      const before = s.payouts?.[id];
+      const now = this.#now();
+      const next = { id, accountId, amountCents: 10_000, currency: "cad", arrivalOn: new Date(now.getTime() + 2 * 86_400_000).toISOString().slice(0, 10), failureCode: null, livemode: false, createdAt: now.toISOString(), ...before, ...p };
+      s.payouts = { ...(s.payouts ?? {}), [id]: next };
+      const type = before === undefined && p.status === "pending" ? "payout.created" : p.status === "pending" || p.status === "in_transit" ? "payout.updated" : `payout.${p.status}`;
+      return snapshotEvent(s, type, accountId, { id, object: "payout" }, now);
     });
   }
 

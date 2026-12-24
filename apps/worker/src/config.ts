@@ -1,4 +1,5 @@
 // Environment for the worker. Runs as app_system (separate credentials, never present in api/mcp).
+import { credentialsRing } from "@maple/core";
 import { z } from "zod";
 
 const Env = z.object({
@@ -10,7 +11,16 @@ const Env = z.object({
   WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65_535).optional(),
   WORKER_BIND_HOST: z.string().default("127.0.0.1"),
   GIT_SHA: z.string().regex(/^[0-9a-f]{7,40}$/).default("0000000"),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  MAPLE_ENV: z.enum(["local", "ci", "staging", "production"]).optional(),
+  /** Opens the courier and POS keys restaurants gave us (M11 §4.6): the same value as the api. Unset outside local dev:
+   * those accounts can't be used. */
+  CREDENTIALS_KEY_HEX: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  CREDENTIALS_KEY_PREVIOUS_HEX: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
+
+// Local development only: the api's public key (apps/api/src/config.ts), so both open the same rows.
+const DEV_CREDENTIALS_KEY_HEX = "6d61706c652d6465762d6f6e6c792d63726564656e7469616c732d6b65792121";
 
 export interface WorkerConfig {
   readonly databaseUrl: string;
@@ -18,10 +28,14 @@ export interface WorkerConfig {
   readonly version: string;
   readonly health: { readonly port: number; readonly host: string } | null;
   readonly mapsApiKey: string | null;
+  readonly credentialsKey: Uint8Array | null;
 }
 
 export function loadConfig(env: Record<string, string | undefined>): WorkerConfig {
   const e = Env.parse(env);
-  return { databaseUrl: e.WORKER_DATABASE_URL, logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null,
+  // The key in this file is public: only a machine that says it is local or ci gets it, never one that forgot to say anything.
+  const local = (e.MAPLE_ENV === "local" || e.MAPLE_ENV === "ci") && e.NODE_ENV !== "production";
+  const credentialsHex = e.CREDENTIALS_KEY_HEX ?? (local ? DEV_CREDENTIALS_KEY_HEX : null);
+  return { credentialsKey: credentialsHex ? credentialsRing(credentialsHex, e.CREDENTIALS_KEY_PREVIOUS_HEX) : null, databaseUrl: e.WORKER_DATABASE_URL, logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null,
     health: e.WORKER_HEALTH_PORT ? { port: e.WORKER_HEALTH_PORT, host: e.WORKER_BIND_HOST } : null };
 }

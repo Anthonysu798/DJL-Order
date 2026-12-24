@@ -11,11 +11,13 @@ import { onboarding } from "./onboarding.ts";
 import { team } from "./team.ts";
 import { checkout } from "./checkout.ts";
 import { payments } from "./payments.ts";
+import { pos } from "./pos.ts";
 import { agent } from "./agent.ts";
 import { board } from "./board.ts";
 import { notify } from "./notify.ts";
 import { refund } from "./refund.ts";
 import { driver } from "./driver.ts";
+import { couriers } from "./couriers.ts";
 import { account } from "./account.ts";
 import { cards } from "./cards.ts";
 import { track } from "./track.ts";
@@ -26,6 +28,8 @@ import { access } from "./access.ts";
 import { areas } from "./areas.ts";
 import { waitlist, waitlistConsole } from "./waitlist.ts";
 import { shop } from "./shop.ts";
+import { group } from "./group.ts";
+import { growth, growthConsole } from "./growth.ts";
 import { legal } from "./legal.ts";
 
 export const zhHant = {
@@ -39,7 +43,7 @@ export const zhHant = {
       errorTitle: "操作沒有成功", errorBody: "沒有任何變更。請重試；如果問題持續發生，請聯絡 DJL Order 客服。",
       emptyTitle: "目前沒有內容", saved: "已儲存", comingIn: "此頁面將在 {milestone} 階段完成。", stale: "顯示的是 {time} 的資料，正在重新整理…",
     },
-    money: { total: "合計", subtotal: "小計", serviceFee: "服務費", delivery: "外送費", tax: "稅", tip: "小費", discount: "折扣" },
+    money: { total: "合計", subtotal: "小計", serviceFee: "服務費", delivery: "外送費", tax: "稅", tip: "小費", discount: "折扣", credit: "DJL 折抵金" },
     messages: "訊息",
     charts: { viewTable: "以表格檢視" },
     machineDrafted: "此語言為機器翻譯，正在審核中。", notFound: { title: "找不到頁面", body: "連結可能已過期或輸入有誤。沒有任何變更。", home: "前往 DJL Order" }, chartSegment: "{label}：{value} {unit}，{share}",
@@ -99,9 +103,10 @@ export const zhHant = {
   onboarding,
   checkout,
   payments,
+  pos,
   agent,
   board,
-  notify, refund, driver,
+  notify, refund, driver, couriers,
   track,
   admin,
   tools,
@@ -112,6 +117,7 @@ export const zhHant = {
   waitlist,
   waitlistConsole,
   shop,
+  group, growth, growthConsole,
   legal,
   account, cards,
 } as const satisfies CatalogShape<Catalog>;

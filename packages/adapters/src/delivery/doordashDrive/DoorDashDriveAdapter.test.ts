@@ -118,6 +118,14 @@ describe("DoorDash Drive get and cancel", () => {
     expect((await failure(setup(() => json(200, delivery())).adapter.cancel(EXTERNAL_ID, "x"))).kind).toBe("UNKNOWN_OUTCOME");
   });
 
+  it("check: DoorDash not knowing a made-up delivery proves the keys; refused keys are REJECTED", async () => {
+    const good = setup(() => json(404, error("unknown_delivery_id")));
+    await good.adapter.check();
+    expect(good.sent.map((s) => s.method)).toEqual(["GET"]);
+    expect((await failure(setup(() => json(401, error("authentication_error"))).adapter.check())).kind).toBe("REJECTED");
+    expect((await failure(setup(() => "TIMEOUT").adapter.check())).kind).toBe("TRANSIENT");
+  });
+
   it("an id that would change the address is never sent, and keys are never printed", async () => {
     const { adapter, sent } = setup(() => json(200, delivery()));
     expect((await failure(adapter.get("../stores"))).kind).toBe("UNKNOWN_OUTCOME");

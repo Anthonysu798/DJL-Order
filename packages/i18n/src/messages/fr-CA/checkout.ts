@@ -94,6 +94,7 @@ export const checkout = {
     STORE_PAUSED: "{store} vient de suspendre les commandes en ligne. Votre carte n'a pas été débitée.",
     STORE_CLOSED: "{store} est fermé en ce moment. Votre carte n'a pas été débitée.",
     ORDERING_PAUSED: "Ce restaurant ne prend pas de commandes ici pour l'instant. Rien n'a été débité.",
+    QUOTE_MISMATCH: "Le prix a changé. Actualisez-le pour continuer. Vous n'avez pas été débité.",
     QUOTE_EXPIRED: "La garantie de prix est terminée. Actualisez le prix pour continuer. Vous n'avez pas été débité.",
     MERCHANT_PAYMENTS_UNAVAILABLE: "{store} ne peut pas accepter les cartes en ce moment. Vous n'avez pas été débité. Réessayez dans quelques minutes.",
     RATE_LIMITED: "Trop de tentatives d'affilée. Attendez une minute, puis réessayez.",

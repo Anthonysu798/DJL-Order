@@ -70,6 +70,7 @@ function Amounts({ review }: { readonly review: CheckoutReview }) {
           <Amount key={`${tax.type}-${tax.rate_ppm}`} label={t("checkout.breakdown.taxLabel", { type: tax.type, rate: formatTaxRate(tax.rate_ppm, locale) })} value={money(tax.tax_cents)} />
         ))}
         {delivery || q.tip_cents > 0 ? <Amount label={t("common.money.tip")} value={money(q.tip_cents)} /> : null}
+        {q.credit_cents ? <Amount label={t("common.money.credit")} value={formatCents(-q.credit_cents, locale, { signed: true })} /> : null}
         <div className="m-bottom-line mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 text-ink">
           <dt className="text-lg font-bold">{t(range ? "checkout.breakdown.totalUpTo" : "checkout.breakdown.total")}</dt>
           <dd className="m-tnum ml-auto text-right text-[28px] leading-8 font-bold">{money(q.total_cents)}</dd>

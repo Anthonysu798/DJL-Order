@@ -41,6 +41,8 @@ export function loadWorkerPaymentsEnv(raw: Record<string, string | undefined>): 
   if (!devShortcuts && (e.PAYMENTS_ADAPTER === "mock" || !e.PII_KEY_HEX)) {
     throw new Error("Outside local development, set PAYMENTS_ADAPTER=stripe and PII_KEY_HEX");
   }
+  // The key in this file is public: only a machine that says it is local or ci gets it, never one that forgot to say anything.
+  if (!e.PII_KEY_HEX && !e.MAPLE_ENV) throw new Error("Set PII_KEY_HEX, or MAPLE_ENV=local on your own machine");
   const piiKey = piiRing(e.PII_KEY_HEX ?? DEV_PII_KEY_HEX, e.PII_KEY_PREVIOUS_HEX);
   if (e.PAYMENTS_ADAPTER === "mock") return { piiKey, env: mapleEnv, adapter: { provider: "mock", storeDir: e.MOCK_PAYMENTS_DIR } };
   if (!e.STRIPE_RK_WORKER || !e.STRIPE_PUBLISHABLE_KEY) throw new Error("PAYMENTS_ADAPTER=stripe needs STRIPE_RK_WORKER and STRIPE_PUBLISHABLE_KEY");

@@ -14,6 +14,7 @@ import { BoardBanners, BoardSummary, ShiftBanner, SoundToggle } from "./BoardSta
 import { StopStoreButton, StoppedBanner } from "./StopStore.tsx";
 import { HistoryList } from "./HistoryList.tsx";
 import { LanesSkeleton, LiveLanes } from "./LiveLanes.tsx";
+import { TillCancels } from "./TillCancels.tsx";
 import { useHistory } from "./useHistory.ts";
 import { useLiveOrders } from "./useLiveOrders.ts";
 import { useMissedNotice } from "./useMissedNotice.ts";
@@ -54,6 +55,7 @@ export function OrderBoard({ initial, serverNowMs, allStores = false }: OrderBoa
         <BoardBanners connection={feed.connection} online={online} updatedAtMs={feed.updatedAtMs} timeZone={store.timezone}
           soundPrompt={shift.on && !alert.armed && !alert.muted} onEnableSound={alert.arm} />
         <ShiftBanner on={shift.on} onStart={() => { alert.arm(); shift.start(); }} />
+        <TillCancels orders={feed.data?.cancel_at_till ?? []} storeName={allStores ? (id) => stores.get(id)?.name : undefined} onDone={feed.refresh} />
         {lost.missed > 0 ? (
           <Banner tone="danger" action={<Button size="sm" onClick={() => { lost.dismiss(); setTab("missed"); }}>{t("board.notices.seeMissed")}</Button>}>
             {t("board.notices.missed", { count: lost.missed })}

@@ -30,7 +30,7 @@ export interface StoreFacts {
   readonly hasRestrictedItems: boolean;
   readonly feePolicySet: boolean;
   readonly posSrmCertified: boolean;
-  /** Chosen, but DJL Order has no courier company switched on for this area. */
+  /** Chosen, but no courier account is connected, or its company is not switched on for this area. */
   readonly mapleCouriersOff: boolean;
   readonly unregisteredAllowed: boolean;
   readonly phoneVerified: boolean;

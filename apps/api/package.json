@@ -24,7 +24,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
-    "dev": "node --watch src/main.ts",
+    "dev": "MAPLE_ENV=${MAPLE_ENV:-local} node --watch src/main.ts",
     "start": "node src/main.ts"
   },
   "exports": {

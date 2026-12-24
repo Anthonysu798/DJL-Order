@@ -107,7 +107,8 @@ Each component: React, typed props, Storybook story per state, axe test, RTL sna
 /                         Landing (address + "Order with ChatGPT / Claude" + search)
 /search?q=&at=             Results (list; map view ≥ 1024)
 /s/[storeSlug]            Store page (menu)
-/cart                     Cart (single store)
+/cart                     Cart (single store); a group order is started and followed here
+/g/[cartId]#k=…           A friend's page in a group order (03 CART-015)
 /c/[checkoutId]#k=…       Checkout (from chat link or web cart)  ← most important screen
 /o/[orderId]              Order confirmation + live tracking (also short link track.<domain>/[code])
 /account                  Orders · Addresses · Connected apps · Payment methods (P1) · Language · Notifications · Privacy & delete
@@ -150,6 +151,11 @@ Each screen lists purpose, layout, states, and acceptance criteria (AC). All cop
 - Store header, lines (name, options text, instructions, qty stepper, remove), fulfillment toggle, "Include cutlery and napkins" (off by default, `03` CART-016), kitchen note (200), PriceBreakdown (from latest quote; if no quote yet: subtotal + "Fees and tax calculated next"), tip selector (delivery only; options None / 10% / 15% / 18% / 20% / Custom per `03` §5.2; **default None**; copy "100% goes to your courier"), CTA "Continue to checkout · $X".
 - States: below minimum ("Add $3.50 more to order from this store"); item became unavailable (line flagged, CTA disabled until removed); store closed since added; revision conflict (silently refetch, toast if prices changed).
 - AC: CTA creates quote + checkout server-side and navigates to `/c/[id]` (same flow as chat link minus the fragment key; session-authenticated).
+
+### UX-005a Group order `/g/[cartId]#k=…`
+- Before joining: who invites, from which restaurant, until when, the limit; one field, a first name. After: your dishes, everybody's dishes (name, dish, amount; no notes), "I'm done choosing", and the menu. It reads again every 5 s while it is on screen.
+- States: loading, link doesn't work, didn't load, offline, choosing over, organizer paying, ordered (ready time large, on the restaurant's clock), not ordered. Never the address, phone, total or order code.
+- Organizer, on `/cart`: start (name, limit, time), link with copy, share and QR code, who is done, remove, new link with who stays, stop or 30 more minutes, and a note beside the checkout button while somebody is still choosing.
 
 ### UX-006 Checkout `/c/[checkoutId]` (critical path)
 

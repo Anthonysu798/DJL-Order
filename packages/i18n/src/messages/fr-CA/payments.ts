@@ -38,9 +38,17 @@ export const payments = {
         paid: "Payé par les clients",
         refunded: "Remboursé",
         fee: "Frais DJL Order",
+        credit: "Payé par des crédits DJL",
         feeReturned: "Frais DJL Order qui vous sont rendus",
         net: "Il vous reste",
       },
+    },
+    payout: {
+      title: "Versements à votre banque", hint: "Ce que Stripe a envoyé à votre compte bancaire, et ce qui suit.", failed: "Impossible de charger vos versements. Réessayez.",
+      none: "Aucun versement pour l'instant. Le premier s'affiche après votre première commande payée.", first: "Le premier versement prend habituellement de 7 à 14 jours après votre première commande. Ensuite, Stripe vous paie selon son calendrier habituel.",
+      next: "Prochain versement", arrives: "Prévu le {date}", created: "Envoyé le {date}", taken: "Prélevé à votre banque",
+      status: { pending: "En route", in_transit: "En route", paid: "Versé", failed: "Échoué", canceled: "Annulé" },
+      failedHelp: "Votre banque a refusé un versement. L'argent est en sécurité dans votre solde Stripe. Vérifiez votre compte bancaire chez Stripe.", stripe: "Ouvrir Stripe",
     },
     statements: {
       title: "Relevés mensuels",

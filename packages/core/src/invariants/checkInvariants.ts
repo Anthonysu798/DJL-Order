@@ -40,8 +40,8 @@ const CHECKS: readonly Check[] = [
           LEFT JOIN LATERAL (SELECT to_status FROM order_events e WHERE e.order_id = o.id AND e.dimension = 'FULFILLMENT' AND e.to_status IS NOT NULL ORDER BY e.id DESC LIMIT 1) last ON true
           WHERE last.to_status IS DISTINCT FROM o.fulfillment_status`,
   },
-  { id: "INV-8a", description: "a quote total is not the sum of its components", sql: "SELECT id::text FROM quotes WHERE total_cents <> subtotal_cents + service_fee_cents + delivery_fee_cents + tax_cents + tip_cents - discount_cents" },
-  { id: "INV-8b", description: "an order total is not the sum of its components", sql: "SELECT id::text FROM orders WHERE total_cents <> subtotal_cents + service_fee_cents + delivery_fee_cents + tax_cents + tip_cents - discount_cents" },
+  { id: "INV-8a", description: "a quote total is not the sum of its components", sql: "SELECT id::text FROM quotes WHERE total_cents <> subtotal_cents + service_fee_cents + delivery_fee_cents + tax_cents + tip_cents - discount_cents - credit_cents" },
+  { id: "INV-8b", description: "an order total is not the sum of its components", sql: "SELECT id::text FROM orders WHERE total_cents <> subtotal_cents + service_fee_cents + delivery_fee_cents + tax_cents + tip_cents - discount_cents - credit_cents" },
   { id: "INV-9", description: "an order's authorization differs from its quote total (01 §5.3)", sql: "SELECT o.id::text FROM orders o JOIN payments p ON p.order_id = o.id JOIN quotes q ON q.id = o.quote_id WHERE p.amount_authorized_cents <> q.total_cents" },
   {
     id: "INV-10", description: "pending + succeeded refunds exceed the captured amount (01 §5.5)",

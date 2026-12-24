@@ -1,5 +1,5 @@
 // search_restaurants / POST /v1/search/stores (specs/06 §5.1, CAT-004, CAT-009). Anonymous, read-only.
-// Hard filters → rank (domain rank-v1) → page. Empty results say why, so the agent can tell the user.
+// Hard filters → rank (domain rank-v2) → page. Empty results say why, so the agent can tell the user.
 import { AppError, type SearchResult, type SearchStoresRequest, type SearchStoresResponse } from "@maple/contracts";
 import { nearestPerBrand, RANKING_VERSION, rankStores, type Clock } from "@maple/domain";
 import { withActor } from "@maple/db";
@@ -98,7 +98,7 @@ export async function searchStores(deps: SearchDeps, req: SearchStoresRequest, o
     const brands = new Map(ok.map((r) => [r.id, r.merchant_id]));
     const shown = nearestPerBrand(ok.map((r) => ({ ...r, storeId: r.id, distanceKm: r.distance_km })), (s) => brands.get(s.storeId) ?? s.storeId); // EC-009
     const ranked = rankStores(shown.map((r) => ({
-      storeId: r.id, distanceKm: r.distance_km, ratingAvg: r.rating_avg, ratingCount: r.rating_count,
+      storeId: r.id, direct: r.joined_via === "DIRECT", distanceKm: r.distance_km, ratingAvg: r.rating_avg, ratingCount: r.rating_count,
       textMatch: r.text_rank === null ? null : 0.5 + 0.5 * Math.min(1, r.text_rank / 0.1),
       readyInMinutes: readyIn(req.fulfillment, offers.get(r.id) as StoreOffer),
     })));

@@ -11,6 +11,7 @@ import type { PoolClient } from "pg";
 import {
   assertCartLive, customerDbContext, loadCart, loadCartMenu, loadSellingStore, mappingDomainErrors, type CommerceDeps, type CustomerActor, type StoreFacts,
 } from "../cart/index.ts";
+import { priceWithCredit } from "../credits/index.ts";
 import { cartFoodCents, deliveryForQuote, type QuoteDelivery } from "../fulfillment/index.ts";
 import { assertOrderable } from "./orderable.ts";
 import { insertQuote, liveQuotesFor, quotesInLastMinute, quoteView, type QuoteRecord } from "./quoteRows.ts";
@@ -38,7 +39,7 @@ function toDomainTip(tip: TipInput | undefined): DomainTip | undefined {
 
 /** QUOTE-006: inputs that change the price. Expiry and ready time are allowed to differ between reuses. */
 function sameInputs(a: QuoteBody, b: QuoteBody): boolean {
-  const pick = (q: QuoteBody) => JSON.stringify([q.fulfillment, q.fee_policy_id, q.menu_version_id, q.delivery_quote_id, q.tip_cents, q.total_cents]);
+  const pick = (q: QuoteBody) => JSON.stringify([q.fulfillment, q.fee_policy_id, q.menu_version_id, q.delivery_quote_id, q.tip_cents, q.credit_cents ?? 0, q.total_cents]);
   return pick(a) === pick(b);
 }
 
@@ -88,11 +89,11 @@ export async function priceCartAsQuote(
   const quoteBody = await mappingDomainErrors(async () => {
     const lines = quoteLines(menu, cart.draft.lines);
     const tip = toDomainTip(body.tip);
-    const priced = priceCart({
+    const priced = await priceWithCredit(tx, cart, store, priceCart({
       lines: lines.priced, feePolicy: fee.policy, taxRules: taxRulesAt(now), province: store.province as Province, fulfillment: body.fulfillment,
       ...(tip ? { tip } : {}),
-      ...(delivery ? { delivery: { customerFeeCents: delivery.customerFeeCents, mode: delivery.way, restaurantSubsidyCents: delivery.parts.restaurantSubsidyCents } } : {}),
-    });
+      ...(delivery ? { delivery: { customerFeeCents: delivery.customerFeeCents, mode: delivery.way, billedTo: delivery.billedTo, restaurantSubsidyCents: delivery.parts.restaurantSubsidyCents } } : {}),
+    }));
     const prep = store.prepMinutes + store.busyExtraMinutes;
     const expiry = quoteExpiry({ now, closesAt: orderable.closesAt, prepMinutes: prep, deliveryQuoteExpiresAt: delivery?.row.expiresAt ?? null });
     if (expiry.closingSoon) throw new AppError("STORE_CLOSED", "This restaurant is about to close", { reason: "STORE_CLOSING_SOON" });

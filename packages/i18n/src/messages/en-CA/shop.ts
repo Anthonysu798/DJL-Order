@@ -56,7 +56,7 @@ export const shop = {
   errors: {
     paused: "The restaurant just paused online orders. Try again in a few minutes.", closed: "The restaurant is closed right now. Your cart is saved for a while.", ordering: "This restaurant isn't taking orders here right now. You haven't been charged.", payments: "The restaurant can't take card payments right now. Try again in a few minutes.",
     unavailable: "Something in this order just sold out. Remove it or pick something else.", options: "Choose the required options first.", fulfillment: "The restaurant doesn't offer that right now. Try the other option.", rate: "Too many changes in a row. Wait a minute, then try again.", offline: "You're offline. Reconnect and try again.",
-    locked: "This order is already at checkout.", limit: "That's more than one order can hold.", minimum: "This restaurant's minimum order is {amount} before fees and tax.", generic: "That didn't work. Nothing was charged. Try again.",
+    moved: "The cart just changed. Look it over, then try again.", locked: "This order is already at checkout.", limit: "That's more than one order can hold.", minimum: "This restaurant's minimum order is {amount} before fees and tax.", generic: "That didn't work. Nothing was charged. Try again.",
   },
   help: {
     title: "Help", lead: "Short answers to the questions people ask most.",
@@ -66,6 +66,7 @@ export const shop = {
     wrong: { q: "Something was missing or wrong", a: "Open your order page or reply to your receipt and tell us what happened. We'll sort it out with the restaurant." },
     allergy: { q: "I have a food allergy", a: "Allergen details come from the restaurant and may be incomplete. If your allergy is severe, call the restaurant before you order. If you are having a reaction, call 911." },
     chat: { q: "How does ordering in ChatGPT or Claude work?", a: "Your assistant searches restaurants, builds your cart and shows the full price. You get a link to our page to add your details and pay. The assistant never sees your card or your street address." },
+    ranking: { q: "How do you decide which restaurants come first?", a: "By how well the menu matches what you asked for, how close it is, how soon your food can be ready, and ratings. When two are about equal, a restaurant that joined DJL Order directly comes before one that came through a partner. No restaurant can pay to be higher." },
     contactTitle: "Still stuck?", contactBody: "Email {email} with your order code. Leave out card numbers.",
   },
 } as const;

@@ -22,6 +22,7 @@ function Amounts({ r, flat }: { readonly r: OrderReceipt; readonly flat: boolean
       {r.fulfillment === "DELIVERY" ? <AmountRow label={t("common.money.delivery")} value={money(r.delivery_fee_cents)} /> : null}
       {r.taxes.map((x) => <AmountRow key={`${x.type}-${x.rate_ppm}`} label={t("track.receipt.taxes", { type: x.type, rate: formatTaxRate(x.rate_ppm, locale) })} value={money(x.tax_cents)} />)}
       {r.tip_cents > 0 ? <AmountRow label={t("common.money.tip")} value={money(r.tip_cents)} /> : null}
+      {r.credit_cents ? <AmountRow label={t("common.money.credit")} value={formatCents(-r.credit_cents, locale, { signed: true })} /> : null}
       <AmountRow strong className={flat ? "m-bottom-line mt-3" : undefined} label={t("common.money.total")} value={money(r.total_cents)} />
       </dl>
       <p className="mt-3 text-sm text-ink-muted">{paid === "charged" && r.card ? t("track.receipt.chargedTo", { card: cardName(t, r.card) }) : t(`track.receipt.${paid}`)}</p>

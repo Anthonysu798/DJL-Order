@@ -23,6 +23,7 @@ export function resolveTaxCategory(item: SqCatalogObject & { id: string }, index
   const mappings = taxes.map((t): ExternalMapping => ({ entity: "TAX", stableKey: `sq:TAX:${t.id}`, externalId: t.id, externalVersion: versionOf(t) }));
 
   if (item.item_data?.is_taxable === false || taxes.length === 0) {
+    if (ctx.untaxedCategory) return { taxCategory: ctx.untaxedCategory, mappings, warnings: [] };
     return { taxCategory: null, mappings, warnings: [{ code: "NO_TAX", externalId: item.id, message: "No tax applies in Square; choose a tax category in DJL Order before this item can be ordered." }] };
   }
   const unmapped = taxes.filter((t) => ctx.taxMapping[t.id] === undefined);

@@ -66,6 +66,7 @@ export const board = {
   kitchen: { cutlery: "要餐具", noCutlery: "不要餐具", optionAllergens: "{name}：含有{list}", optionNotStated: "未说明过敏原：{list}" },
   ticket: { print: "打印小票", title: "DJL ORDER 订单", PICKUP: "自取", DELIVERY: "外送", ready: "{time} 前做好", note: "备注", allergy: "过敏备注", paid: "已付款 — DJL Order（请勿收款）", placed: "{time} 下单", accepted: "{time} 接单", test: "测试订单" },
   done: { accepted: "已接受订单 {code}", rejected: "已拒绝订单 {code}", ready: "订单 {code} 已备好", handedOver: "订单 {code} 已交给顾客", canceled: "订单 {code} 已取消", updated: "订单 {code} 已更新" },
+  cancelAtTill: { body: "订单 {code} 已取消，但我们无法在您的收银系统里取消它。请在收银系统里也取消。", done: "已处理", failed: "无法保存。请重试。" },
   notices: {
     acceptedBy: "{name} 已经接了订单 {code}。",
     changed: "订单 {code} 已在其他设备上更新，卡片现在显示最新状态。",

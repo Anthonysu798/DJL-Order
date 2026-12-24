@@ -5,10 +5,10 @@
 export const AREA_HEADER = "x-maple-area";
 export type Area = "customer" | "full";
 
-const CUSTOMER_PATH = /^\/(?:$|(?:search|cart|s|c|o|d|help|legal|account)(?:\/|$))/;
+const CUSTOMER_PATH = /^\/(?:$|(?:search|cart|s|g|c|o|d|help|legal|account)(?:\/|$))/;
 export const areaOf = (path: string): Area => (CUSTOMER_PATH.test(path) ? "customer" : "full");
 
 /** Everything the customer features read in the browser (checked by customerMessages.test.ts). */
-export const CUSTOMER_NAMESPACES = ["common", "shop", "account", "cards", "auth", "checkout", "track", "orders", "waitlist", "menu.dietary", "menu.allergen", "settings.cuisineTag", "driver.page"] as const;
+export const CUSTOMER_NAMESPACES = ["common", "shop", "group", "account", "cards", "auth", "checkout", "track", "orders", "waitlist", "menu.dietary", "menu.allergen", "settings.cuisineTag", "driver.page"] as const;
 /** Legal text is rendered on the server only. */
 export const SERVER_ONLY_NAMESPACES = ["legal", "agent", "notify"] as const;

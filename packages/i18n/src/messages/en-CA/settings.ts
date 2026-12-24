@@ -15,7 +15,7 @@ export const settings = {
   ordering: { title: "Ordering", hint: "How orders reach you and how long they take.", prep: "Usual prep time", prepUnit: "min", prepLabel: "Usual prep time (min)",
     accept: "Time to accept an order", acceptHint: "If nobody accepts in time, the order is cancelled and the customer isn't charged.", acceptUnit: "sec",
     minOrder: "Minimum order", minOrderHint: "Before tax and fees. Leave at $0 for no minimum.", pickupOn: "Accept pickup orders" },
-  readOnly: { title: "Managed by DJL Order", status: "Store status", timezone: "Time zone", source: "Orders go to", sourceDirect: "This dashboard", sourcePos: "Your Square POS",
+  readOnly: { title: "Managed by DJL Order", status: "Store status", timezone: "Time zone", source: "Orders go to", sourceDirect: "This dashboard", sourcePos: "Your POS",
     location: "Location" },
   save: "Save changes", saved: "Settings saved", unsaved: "Unsaved changes", discard: "Undo changes",
   errors: { conflict: "Someone else changed these settings. We loaded the latest. Please check and save again.", unsafe: "Remove links, contact details or instructions from the text.",

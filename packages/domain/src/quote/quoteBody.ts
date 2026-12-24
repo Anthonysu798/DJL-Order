@@ -3,7 +3,7 @@
 import { DomainError } from "../errors.ts";
 import { toJsonCents, type Cents } from "../money/index.ts";
 import type { QuoteLineSource } from "../cart/index.ts";
-import type { Fulfillment, PricedQuote } from "../pricing/index.ts";
+import type { CourierBilledTo, Fulfillment, PricedQuote } from "../pricing/index.ts";
 import type { TaxLine } from "../tax/index.ts";
 
 export type ServiceFeePayer = "CUSTOMER" | "RESTAURANT" | "NONE";
@@ -32,6 +32,7 @@ export interface QuoteDeliveryInput {
   readonly restaurantSubsidyCents: Cents;
   /** Customer fee range [low, high], PROVISIONAL only. */
   readonly feeRangeCents: readonly [Cents, Cents] | null;
+  readonly billedTo?: CourierBilledTo;
 }
 
 export interface QuoteBodyDelivery {
@@ -39,6 +40,8 @@ export interface QuoteBodyDelivery {
   readonly provider_fee_cents: number;
   readonly restaurant_subsidy_cents: number;
   readonly fee_range_cents: readonly [number, number] | null;
+  /** Only when the courier company bills the restaurant (M11 §4.6), so every other hash stays as it was. */
+  readonly billed_to?: "RESTAURANT";
 }
 
 export interface QuoteBodyLine {
@@ -89,6 +92,16 @@ export interface QuoteBody {
   readonly estimated_ready_at: string | null;
   /** DELIVERY quotes only (absent on pickup, so pickup hashes are unchanged). */
   readonly delivery?: QuoteBodyDelivery;
+  /** A DJL Order credit (M11 §4.3), only when there is one, so every other hash stays as it was. `total_cents` is what is
+   *  left to pay; the lines, taxes and fees above keep their full amounts. */
+  readonly credit_cents?: number;
+  /** The part our fee can't cover, owed to the restaurant once the card is charged. Never shown to customers. */
+  readonly credit_owed_cents?: number;
+}
+
+/** Who the courier company bills for this order, fixed when it was priced. Quotes from before M11 say nothing: DJL Order. */
+export function courierBilledTo(body: Pick<QuoteBody, "delivery">): CourierBilledTo {
+  return body.delivery?.billed_to ?? "PLATFORM";
 }
 
 /** FINAL unless a delivery quote was priced without an address. */
@@ -145,7 +158,9 @@ export function buildQuoteBody(input: QuoteBodyInput): QuoteBody {
       delivery: {
         kind: d.kind, provider_fee_cents: toJsonCents(d.providerFeeCents), restaurant_subsidy_cents: toJsonCents(d.restaurantSubsidyCents),
         fee_range_cents: d.feeRangeCents ? [toJsonCents(d.feeRangeCents[0]), toJsonCents(d.feeRangeCents[1])] as const : null,
+        ...(d.billedTo === "RESTAURANT" ? { billed_to: "RESTAURANT" as const } : {}),
       },
     } : {}),
+    ...(priced.credit ? { credit_cents: toJsonCents(priced.credit.creditCents), credit_owed_cents: toJsonCents(priced.credit.owedCents) } : {}),
   };
 }

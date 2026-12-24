@@ -15,7 +15,7 @@ export function toIntentState(pi: MockIntent): PaymentIntentState {
     id: pi.id, accountId: pi.accountId, status: pi.status, amountCents: pi.amount, amountCapturableCents: pi.amountCapturable,
     amountReceivedCents: pi.amountReceived, currency: pi.currency, metadata: { ...pi.metadata }, latestChargeId: pi.latestChargeId, captureBefore: null,
     card: pi.latestChargeId ? { brand: "visa", last4: pi.cardLast4 ?? "4242" } : null,
-    applicationFeeId: pi.applicationFeeId, lastErrorCode: pi.lastErrorCode,
+    applicationFeeId: pi.applicationFeeId, lastErrorCode: pi.lastErrorCode, ...(pi.cardFingerprint ? { cardFingerprint: pi.cardFingerprint } : {}),
   };
 }
 

@@ -12,13 +12,14 @@ import { loadCheckout } from "./checkoutRows.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { decryptPii } from "../pii/index.ts";
 import { hitSharedLimit, type SharedLimit } from "../limits/index.ts";
+import { reserveCredit } from "../credits/index.ts";
 import { buildSessionRequest, sessionIdempotencyKey } from "./sessionRequest.ts";
 import { assertStillPayable } from "./stillPayable.ts";
 
 const READINESS_CACHE_MS = 60_000;
 async function prepare(deps: CommerceDeps, tx: PoolClient, checkoutId: string, now: Date) {
   const checkout = await loadCheckout(tx, checkoutId, true);
-  const { quote, account } = await assertStillPayable(deps, tx, checkout, now);
+  const { quote, account, store } = await assertStillPayable(deps, tx, checkout, now);
   let startedAt = checkout.paymentStartedAt;
   if (checkout.status === "OPEN" || !startedAt) {
     if (checkout.status === "OPEN") await mappingDomainErrors(async () => startPayment(checkout.status));
@@ -28,6 +29,7 @@ async function prepare(deps: CommerceDeps, tx: PoolClient, checkoutId: string, n
          version = version + 1 WHERE id = $1`,
       [checkout.id, now, account.accountId, account.provider]);
   }
+  await reserveCredit(tx, checkout.id, quote.body.credit_cents, store, now); // EC-251: in the same transaction as the start
   // S6: the terms in force at this tap. Every tap counts, also one that gets the same payment form again.
   await tx.query("UPDATE checkouts SET terms_version = $2, version = version + 1 WHERE id = $1 AND terms_version IS DISTINCT FROM $2", [checkout.id, deps.termsVersion]);
   const email = checkout.contactEmailEnc ? decryptPii(deps.piiKey, checkout.contactEmailEnc) : null;

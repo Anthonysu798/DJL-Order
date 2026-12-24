@@ -9,7 +9,7 @@ import { redispatch, requeryDelivery } from "./courierActions.ts";
 import { EXCEPTION_SELECT, exceptionView, type ExceptionDbRow } from "./exceptionQueue.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const PAYMENT_TYPES = new Set(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "WEBHOOK_CONFLICT"]);
+const PAYMENT_TYPES = new Set(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "WEBHOOK_CONFLICT", "DELIVERY_PRICE", "CREDIT_MISMATCH", "CREDIT_REPEAT"]);
 
 async function lockException(tx: PoolClient, id: string): Promise<ExceptionDbRow> {
   if (!UUID.test(id)) throw new AppError("NOT_FOUND", "Exception not found");

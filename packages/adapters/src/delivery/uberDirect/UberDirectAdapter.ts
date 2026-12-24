@@ -34,6 +34,12 @@ class UberDirectAdapter implements DeliveryAdapter {
     this.#deps = deps;
   }
 
+  /** A token, then one entry of the account's own list: proves the keys, the customer id and that the account is open. */
+  async check(): Promise<void> {
+    const reply = await this.#call({ method: "GET", path: "/deliveries?limit=1", effect: false, signal: this.#signal(), maxBytes: LIST_MAX_BYTES });
+    if (!isOk(reply)) throw replyError(reply, false);
+  }
+
   async quote(req: DeliveryQuoteRequest): Promise<DeliveryQuote> {
     const now = this.#deps.now();
     const body = uberQuoteBody(req, this.#account, now);

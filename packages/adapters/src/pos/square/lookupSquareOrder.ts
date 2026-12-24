@@ -1,4 +1,4 @@
-// LOOKUP_ORDER (POS-004) and CANCEL_ORDER for Square.
+// LOOKUP_ORDER (POS-004) for Square. Taking a ticket back: cancelSquareOrder.ts.
 // Delta from 02 §10.1/§10.3 ("search by reference_id"): SearchOrders has no reference_id filter — only state, date,
 // fulfillment, source and customer filters. We search orders from source "DJL Order" created since the first attempt and
 // match our private metadata entry maple_effect_key (order metadata written by an app is readable only by that app).
@@ -7,11 +7,10 @@
 // same idempotency key, so Square returns the existing order instead of creating a second one.
 // Docs: https://developer.squareup.com/docs/orders-api/manage-orders/search-orders
 //       https://github.com/square/square-nodejs-sdk/blob/master/src/api/types/SearchOrdersFilter.ts
-//       https://developer.squareup.com/docs/orders-api/manage-orders/update-orders (cancel = state CANCELED + version)
 import { PosAdapterError } from "../posAdapterError.ts";
-import type { PosConnectionRef, PosLookupHint, PosOrderStatus } from "../types.ts";
+import type { PosConnectionRef, PosLookupHint, PosOrderRead, PosOrderStatus } from "../types.ts";
 import { EFFECT_KEY_METADATA, SQUARE_SOURCE_NAME } from "./buildSquareOrder.ts";
-import { derivedKey, toOrderStatus } from "./orderStatus.ts";
+import { toOrderStatus } from "./orderStatus.ts";
 import type { SquareHttp } from "./squareHttp.ts";
 import type { SqOrder } from "./squareTypes.ts";
 
@@ -51,28 +50,15 @@ export async function lookupSquareOrder(http: SquareHttp, conn: PosConnectionRef
 
 interface OrderResponse { readonly order?: SqOrder }
 
-export async function cancelSquareOrder(http: SquareHttp, conn: PosConnectionRef, externalOrderId: string, reason: string): Promise<void> {
-  const path = `/v2/orders/${encodeURIComponent(externalOrderId)}`;
-  let current: SqOrder | undefined;
+/** RetrieveOrder: https://developer.squareup.com/reference/square/orders-api/retrieve-order (ORDERS_READ). */
+export async function readSquareOrder(http: SquareHttp, conn: PosConnectionRef, externalOrderId: string): Promise<PosOrderRead | null> {
+  let order: SqOrder | undefined;
   try {
-    current = (await http.request<OrderResponse>(conn.accessToken, { method: "GET", path, mutating: false })).order;
+    order = (await http.request<OrderResponse>(conn.accessToken, { method: "GET", path: `/v2/orders/${encodeURIComponent(externalOrderId)}`, mutating: false })).order;
   } catch (err) {
-    if (err instanceof PosAdapterError && err.httpStatus === 404) throw new PosAdapterError("REJECTED", "Square order not found", { httpStatus: 404 });
+    if (err instanceof PosAdapterError && err.httpStatus === 404) return null;
     throw err;
   }
-  if (!current || current.state === "CANCELED") return;
-  if (current.state === "COMPLETED") throw new PosAdapterError("REJECTED", "Square order already completed; cannot cancel");
-  const cancelReason = reason.slice(0, 100); // Square cap: 100 characters
-  const fulfillments = (current.fulfillments ?? [])
-    .filter((f) => typeof f.uid === "string")
-    .map((f) => ({ uid: f.uid, state: "CANCELED", ...(f.type === "PICKUP" ? { pickup_details: { cancel_reason: cancelReason } } : {}) }));
-  await http.request<OrderResponse>(conn.accessToken, {
-    method: "PUT",
-    path,
-    mutating: true,
-    body: {
-      idempotency_key: derivedKey("cancel", externalOrderId),
-      order: { location_id: conn.externalLocationId, version: current.version, state: "CANCELED", ...(fulfillments.length > 0 ? { fulfillments } : {}) },
-    },
-  });
+  if (typeof order?.id !== "string") return null;
+  return { ...toOrderStatus(order as SqOrder & { id: string }), effectKey: order.metadata?.[EFFECT_KEY_METADATA] ?? null };
 }

@@ -8,7 +8,7 @@ describe("tool registry (06 §5)", () => {
   it("registers every tool once, and only the paying tool is hidden from the model", () => {
     const names = TOOLS.map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
-    expect(names).toHaveLength(16);
+    expect(names).toHaveLength(17);
     expect(TOOLS.filter((t) => t.visibility).map((t) => [t.name, t.visibility])).toEqual([["pay_with_saved_method", ["app"]]]); // 06 §5.9b
   });
 

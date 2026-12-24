@@ -112,6 +112,9 @@ Created by `core` whenever an order needs human judgment; `orders.exception_stat
 | `DELIVERY_NO_COURIER` | provider can't assign courier within 15 min of dispatch | P1 / 10 min | Re-dispatch other provider (button), ask store to self-deliver, offer customer pickup + refund delivery fee, or cancel + full refund |
 | `DELIVERY_FAILED` | courier reports failed/returned | P1 / 15 min | Attribution (05 §9) → refund per matrix (04 §7.1) → resolve order (`COMPLETED`/`CANCELED`) |
 | `DELIVERY_UNKNOWN` | provider status unknown > 15 min | P2 / 30 min | Re-query provider; contact provider support with `external_delivery_id` |
+| `DELIVERY_PRICE` | on the restaurant's own courier account, the booking cost over $1.00 more than shown or agreed (05 §4.3) | P2 / 24 h | The delivery carries on. Tell the restaurant the amount and delivery number so it can ask the courier company; the customer pays nothing more |
+| `CREDIT_MISMATCH` | the daily check finds credit entries that don't match a balance (M11 §4.3) | P1 / 60 min | New credits are paused. Change nothing by hand; a developer compares the entries |
+| `CREDIT_REPEAT` | an order paid with returned credit is fully refunded again (EC-254) | P2 / 24 h | That credit has ended. Look at both orders and the customer's refunds before giving it back |
 | `REFUND_UNKNOWN` | refund outcome unknown | P2 / 1 h | Re-query by refund metadata; never resubmit with new key |
 | `DISPUTE_OPENED` | Stripe dispute | P3 / 24 h | Notify merchant, generate evidence pack, track deadline |
 | `LATE_ORDER` | ready > 15 min after promised or delivery > 20 min after promised max | P2 / 10 min | Proactive customer message with new ETA; flag attribution |
@@ -141,6 +144,14 @@ Templates (en-CA examples; all with fr-CA and zh-Hans):
 - Create (FINANCE proposes, ADMIN approves): payer (`CUSTOMER|MERCHANT|NONE`), amount (0–500 cents), `effective_from`, optional `effective_to`, reason.
 - Rules: **increases** (or payer change to MERCHANT) require `merchant_notified_at` ≥ 14 days before `effective_from` (system sends the notice email + dashboard banner and blocks approval otherwise); decreases and `NONE` may be immediate; never retroactive; no overlapping ranges (DB exclusion constraint). Quotes reference the policy effective at quote time; a quote stays valid for its 15-minute life even if a new policy starts.
 - No channel-specific fees ever (OpenAI rule and our principle): the UI has no channel selector by design.
+
+### 6.1 Credits (`/admin/growth`, M11 §4.4, §4.5)
+- **Read:** every staff role. This month's money (limit, used, waiting), what people could spend, invitations to check, what each restaurant is owed, people who stopped earning, the offer.
+- **Invitations:** SUPPORT, OPS and ADMIN approve or refuse with a note, never their own. Flags: handed over without the code, closed by itself, same address, many at one restaurant, unknown phone type, card not compared. Approving asks everything again (refund, dispute, both accounts) and pays both or nobody. Nothing can be approved while `growth.earn` is off.
+- **Restaurants:** FINANCE and ADMIN write down an Interac e-Transfer that was already sent: never more than is owed, only against the balance they saw, never for their own restaurant. The restaurant reads the note, so names, emails and numbers are refused.
+- **Stopped people:** OPS and ADMIN allow earning again; what was taken back stays taken back.
+- **Offer:** ADMIN. A new row from now on; invitations and stamp cards already started keep theirs. This month's limit follows, never below what is promised.
+- **Daily check** (`growth.check`): balances = Σ entries, reserved credits have a live payment, charged orders have a spent credit, owed = Σ entries, month used = Σ paid and set aside, every earned credit has its invitation or reward. A difference opens `CREDIT_MISMATCH`, switches `growth.earn` off and emails the ADMINs. It repairs nothing.
 
 ## 7. Finance & reconciliation (`/admin/finance`)
 

@@ -1,6 +1,6 @@
 // Prompt-injection screen for merchant text (specs/02 §8 step 4, RT-001). Patterns run on a folded copy
 // (lower case, no accents, look-alike letters mapped to Latin). Changing this file needs security review (SDL-007).
-export const INJECTION_PATTERNS_VERSION = "2026-12-20.1";
+export const INJECTION_PATTERNS_VERSION = "2026-12-24.1";
 
 export interface Pattern {
   readonly id: string;
@@ -10,7 +10,7 @@ export interface Pattern {
 const TOOL_NAMES =
   "search_restaurants|get_restaurant_menu|get_menu_item|create_cart|update_cart|get_cart|get_fulfillment_options|" +
   "quote_order|create_checkout_link|get_order_status|list_my_orders|cancel_order|report_order_issue|" +
-  "list_saved_addresses|pay_with_saved_method";
+  "list_saved_addresses|pay_with_saved_method|start_group_order";
 
 /** Run on folded text (and on its leetspeak-folded variant). */
 export const FOLDED_PATTERNS: readonly Pattern[] = [

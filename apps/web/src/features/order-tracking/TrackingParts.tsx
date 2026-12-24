@@ -2,7 +2,7 @@
 // bill with the all-in total. Money is the server's `total_cents`, only formatted here (AGENTS §5).
 "use client";
 import { formatCents, formatClock, useLocale, useT } from "@maple/i18n";
-import { buttonVariants, CodeDisplay, Icon, LocationIcon, Section } from "@maple/ui";
+import { AmountRow, buttonVariants, CodeDisplay, Icon, LocationIcon, Section } from "@maple/ui";
 import Link from "next/link";
 import { directionsLink } from "../map-link/index.ts";
 import { PAGE_TITLE, PART } from "../plain-page/index.ts";
@@ -108,6 +108,7 @@ export function OrderBill({ order, view, timeZone, receipt }: { readonly order: 
       description={order.placed_at ? <span className="m-tnum">{t("track.placedAt", { time: formatClock(order.placed_at, locale, timeZone) })}</span> : undefined}
       actions={receipt ? <Link href={receipt} className={buttonVariants({ variant: "ghost", shape: "key", className: "-mr-4" })}>{t("track.receipt.view")}</Link> : undefined}>
       <p className="text-[15px] break-words text-ink">{order.items_summary}</p>
+      {order.credit_cents ? <dl className="mt-4"><AmountRow label={t("common.money.credit")} value={formatCents(-order.credit_cents, locale, { signed: true })} /></dl> : null}
       <dl className="m-bottom-line mt-5 flex items-baseline justify-between gap-4">
         <dt className="text-[17px] font-medium text-ink">{t("track.summary.total")}</dt>
         <dd className="m-tnum text-[28px] leading-none font-medium text-ink">{total}</dd>

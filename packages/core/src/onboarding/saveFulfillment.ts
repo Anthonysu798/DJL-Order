@@ -1,5 +1,5 @@
 // Step 7 "Pickup & delivery" (08 §3): pickup on/off + instructions, prep time, accept timer, min order, delivery mode
-// and one radius zone. DJL Order couriers can be chosen anywhere; where DJL Order has none switched on, the owner is told
+// and one radius zone. A courier company can be chosen anywhere; while no account of one is connected, the owner is told
 // (notice MAPLE_COURIERS_OFF) and no delivery is offered until it does (courierEnabled fails closed).
 import { AppError, type FulfillmentStep, type OnboardingStatus } from "@maple/contracts";
 import { screenMerchantText } from "@maple/domain";

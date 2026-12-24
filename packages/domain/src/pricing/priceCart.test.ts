@@ -27,6 +27,18 @@ describe("priceCart golden tests (specs/03 §2)", () => {
     expect(q.applicationFeeCents).toBe(1203n);
   });
 
+  it("04 §3.3 the same order on the restaurant's own courier account: total 5723, application fee 113", () => {
+    const own = (over: Partial<NonNullable<PriceCartInput["delivery"]>> = {}) => priceCart(base({
+      lines: [line("a", 2000n), line("b", 2000n)], fulfillment: "DELIVERY", tip: { amountCents: 300n },
+      delivery: { customerFeeCents: 699n, mode: "PLATFORM_COURIER_API", billedTo: "RESTAURANT", ...over },
+    }));
+    expect(own().totalCents).toBe(5723n); // the customer pays the same either way
+    expect(own().applicationFeeCents).toBe(113n); // service fee + its HST; 699 + 91 + 300 stay with the restaurant
+    expect(own({ billedTo: "PLATFORM" }).applicationFeeCents).toBe(1203n);
+    // What the restaurant pays for is its own cost with the courier company, never ours.
+    expect(own({ customerFeeCents: 399n, restaurantSubsidyCents: 300n }).applicationFeeCents).toBe(113n);
+  });
+
   it("06 §1 bubble tea pickup: 1398 + 100 + 195 = 1693 (per-line rounding)", () => {
     const q = priceCart(base({
       lines: [line("tea", 649n, 2, { options: [{ priceDeltaCents: 50n, qty: 1 }] })],

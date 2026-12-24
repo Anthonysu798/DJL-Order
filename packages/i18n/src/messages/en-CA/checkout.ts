@@ -95,6 +95,7 @@ export const checkout = {
     STORE_PAUSED: "{store} just paused online orders. Your card was not charged.",
     STORE_CLOSED: "{store} is closed right now. Your card was not charged.",
     ORDERING_PAUSED: "This restaurant isn't taking orders here right now. You haven't been charged.",
+    QUOTE_MISMATCH: "The price changed. Refresh it to continue. You haven't been charged.",
     QUOTE_EXPIRED: "Your price hold ended. Refresh the price to continue. You haven't been charged.",
     MERCHANT_PAYMENTS_UNAVAILABLE: "{store} can't take card payments right now. You haven't been charged. Try again in a few minutes.",
     RATE_LIMITED: "Too many tries in a row. Wait a minute, then try again.",

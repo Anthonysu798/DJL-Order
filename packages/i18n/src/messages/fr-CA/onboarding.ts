@@ -24,7 +24,7 @@ export const onboarding = {
     pending: "Connectez Stripe à l'étape Paiements. Vous pouvez soumettre maintenant et le connecter avant la mise en ligne." },
   fulfillment: {
     pickup: "Offrir la cueillette", pickupInstructions: "Instructions de cueillette", prep: "Temps de préparation habituel (min)", accept: "Délai pour accepter (s)",
-    delivery: "Livraison", deliveryOption: { OFF: "Pas de livraison", OWN_DRIVERS: "Mes propres livreurs", MAPLE_COURIERS: "Livreurs DJL Order (Uber Direct / DoorDash)", BOTH: "Les deux" },
+    delivery: "Livraison", deliveryOption: { OFF: "Pas de livraison", OWN_DRIVERS: "Mes propres livreurs", MAPLE_COURIERS: "Un service de coursiers (Uber Direct / DoorDash)", BOTH: "Les deux" },
     radius: "Rayon de livraison", radiusValue: "{km} km", fee: "Frais de livraison", eta: "Délai de livraison (min)", minOrder: "Commande minimale",
     feesNote: "Les clients paient le coût du livreur; les pourboires vont à 100 % au livreur.",
   },
@@ -60,7 +60,7 @@ export const onboarding = {
     QST_MISSING: "Les restaurants du Québec ont aussi besoin d'un numéro de TVQ avant la mise en ligne.",
     QUEBEC_POS_REQUIRED: "Au Québec, les commandes passent pour l'instant par Square (règles sur les registres de ventes). Vous le connecterez à l'étape Menu.",
     STRIPE_PENDING_M3: "Connectez Stripe à l'étape Paiements. Vous pouvez soumettre maintenant et le connecter avant la mise en ligne.",
-    MAPLE_COURIERS_OFF: "Les livreurs DJL Order ne sont pas encore offerts dans votre secteur. D'ici là, seuls vos livreurs livrent.",
+    MAPLE_COURIERS_OFF: "Connectez votre propre compte Uber Direct ou DoorDash dans Paramètres, sous Coursiers. D'ici là, seuls vos livreurs livrent.",
     PHONE_VERIFICATION_PENDING: "Vérifiez le téléphone du restaurant à la dernière étape avant la mise en ligne.",
   },
 } as const;

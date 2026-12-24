@@ -1,13 +1,14 @@
 // Composition root: the only file in apps/worker that wires infrastructure (docs/CODEBASE.md §3).
 import {
-  createPaymentsAdapter, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPosAdapter, postmarkNotifier, routingNotifier, twilioNotifier, type NotificationSender, type PosProvider, webPushSender,
+  createPaymentsAdapter, createSquareOAuth, DeliverectAdapter, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPosAdapter, postmarkNotifier, routingNotifier, SquareAdapter, twilioNotifier, type NotificationSender, type PosProvider, uberDirectFactory, webPushSender,
 } from "@maple/adapters";
-import { countedPayments, systemClock } from "@maple/core";
+import { countedPayments, countsTestOrders, posTokenReader, systemClock } from "@maple/core";
 import { createPool } from "@maple/db";
 import { createLogger, type Logger } from "@maple/observability";
 import { loadConfig, type WorkerConfig } from "./config.ts";
-import { deliveryHandlers, deliveryJobs, invariantJob, mockCourierJob, orderHandlers, outboxDispatchJob, runInvariants, paymentHandlers, paymentSweepJobs, renderNotification, storeLocationJob } from "./jobs/index.ts";
+import { deliveryHandlers, deliveryJobs, growthHandlers, growthJobs, invariantJob, mockCourierJob, orderHandlers, outboxDispatchJob, runInvariants, paymentHandlers, paymentSweepJobs, posJobs, renderNotification, storeLocationJob } from "./jobs/index.ts";
 import { loadWorkerNotifyEnv } from "./notifyConfig.ts";
+import { loadDeliverectWorkerEnv, loadSquareWorkerEnv } from "./posConfig.ts";
 import { loadWorkerPaymentsEnv } from "./paymentsConfig.ts";
 import type { Job } from "./schedule.ts";
 
@@ -34,18 +35,25 @@ export function createContainer(env: Record<string, string | undefined>): {
   if (!note.vapid) logger.info("notifications.disabled", { channel: "PUSH", reason: "no VAPID keys" }); // optional: email and text say the same
   const notify = { ...deps, ...(note.vapid ? { push: webPushSender(note.vapid) } : {}), piiKey: pay.piiKey, tokenPepper: note.tokenPepper, sender, render: renderNotification, webOrigin: note.webOrigin };
   const mockPos = note.devShortcuts ? new MockPosAdapter({ clock: systemClock }) : null;
+  const square = loadSquareWorkerEnv(env); // the worker checks no event, so it has no signature key
+  const squareAdapter = square ? new SquareAdapter({ environment: square.environment, webhookSignatureKey: "", webhookNotificationUrl: "", clock: systemClock }) : null;
+  const squareOAuth = square ? createSquareOAuth(square) : null;
+  const partner = loadDeliverectWorkerEnv(env);
+  const deliverectAdapter = partner ? new DeliverectAdapter({ ...partner, clock: systemClock }) : null;
   const pos = {
     ...deps,
-    posAdapter: (provider: PosProvider) => (provider === "MOCK" ? mockPos : null), // Square: needs sandbox credentials (H-item)
-    posToken: async (_ref: string, provider: PosProvider) => {
-      if (provider === "MOCK") return "mock";
-      throw new Error("POS secret manager is not configured");
-    },
+    credentialsKey: config.credentialsKey, posToken: posTokenReader(pool, config.credentialsKey),
+    posAdapter: (provider: PosProvider) => (provider === "MOCK" ? mockPos : provider === "SQUARE" ? squareAdapter : provider === "DELIVERECT" ? deliverectAdapter : null),
+    posOAuth: (provider: PosProvider) => (provider === "SQUARE" ? squareOAuth : null),
   };
-  // Courier: the mock only in local/ci (Uber Direct / DoorDash Drive need sandbox keys); elsewhere dispatch fails visibly.
-  const delivery = { ...deps, piiKey: pay.piiKey, delivery: note.devShortcuts ? new MockDeliveryAdapter({ clock: () => systemClock.now() }) : null };
-  const handlers = { ...paymentHandlers(sys), ...orderHandlers(sys, notify, pos), ...deliveryHandlers(delivery) };
-  const jobs = [outboxDispatchJob(deps, handlers), ...paymentSweepJobs(sys, note.webOrigin), ...deliveryJobs(delivery), invariantJob(deps)];
+  // Couriers (M11 §4.6): a restaurant's own account, its keys opened per delivery. DJL Order has no account itself, so an order
+  // priced on ours needs the practice courier, which exists only in local/ci.
+  const practice = note.devShortcuts ? new MockDeliveryAdapter({ clock: () => systemClock.now() }) : null;
+  const access = { key: config.credentialsKey, uberDirect: uberDirectFactory(), doorDashDrive: doorDashDriveFactory(), mock: practice };
+  if (!config.credentialsKey) logger.error("credentials.disabled", { reason: "CREDENTIALS_KEY_HEX is not set" });
+  const delivery = { ...deps, piiKey: pay.piiKey, delivery: practice, access };
+  const handlers = { ...paymentHandlers(sys), ...orderHandlers(sys, notify, pos), ...deliveryHandlers(delivery), ...growthHandlers({ ...sys, tokenPepper: note.tokenPepper }) };
+  const jobs = [outboxDispatchJob(deps, handlers), ...paymentSweepJobs(sys, note.webOrigin), ...deliveryJobs(delivery), ...posJobs(pos), ...growthJobs({ ...deps, testOrders: countsTestOrders(pay.env) }), invariantJob(deps)];
   if (note.mockCourierStepSeconds) jobs.push(mockCourierJob(delivery, note.mockCourierStepSeconds));
   if (config.mapsApiKey) {
     const maps = googleGeocoder({ apiKey: config.mapsApiKey, onFailure: (reason) => logger.error("maps.lookup_failed", { reason }) });

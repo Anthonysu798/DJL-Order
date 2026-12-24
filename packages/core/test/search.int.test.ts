@@ -68,6 +68,29 @@ describe("searchStores", () => {
     await mode("PLATFORM_COURIER_API");
   });
 
+  it("delivery: a courier zone without a courier company behind it is not offered (M11 §4.6)", async () => {
+    const mode = (m: string) => db.owner.query("UPDATE stores SET delivery_mode = $1, version = version + 1 WHERE slug = 'slice-house-queen'", [m]);
+    const delivers = async () => slugs(await searchStores(deps, { ...base, fulfillment: "DELIVERY" as const })).includes("slice-house-queen");
+    const id = (await db.owner.query<{ id: string }>("SELECT id FROM stores WHERE slug = 'slice-house-queen'")).rows[0]?.id;
+    const was = (await db.owner.query<{ delivery_mode: string; accepts_delivery: boolean }>("SELECT delivery_mode, accepts_delivery FROM stores WHERE id = $1", [id])).rows[0];
+    await db.owner.query("UPDATE stores SET accepts_delivery = true, version = version + 1 WHERE id = $1", [id]);
+    await db.owner.query("INSERT INTO delivery_zones (id, store_id, kind, mode, radius_m) VALUES ('00000000-0000-7000-8000-00000000d001', $1, 'RADIUS', 'PLATFORM_COURIER_API', 8000)", [id]);
+    await mode("PLATFORM_COURIER_API");
+    expect(await delivers()).toBe(true); // the local mock courier
+    await db.owner.query("UPDATE capabilities SET enabled = false WHERE key = 'delivery.mock'");
+    expect(await delivers()).toBe(false);
+    await db.owner.query(`INSERT INTO courier_accounts (id, store_id, provider, external_customer_id, setup, status, livemode, connected_by, connected_at)
+      VALUES ('00000000-0000-7000-8000-00000000d002', $1, 'UBER_DIRECT', 'cust-1', 'PARTNER', 'ACTIVE', false, '00000000-0000-7000-8000-000000000003', now())`, [id]);
+    expect(await delivers()).toBe(true);
+    await db.owner.query("UPDATE courier_accounts SET status = 'SUSPENDED' WHERE store_id = $1", [id]);
+    expect(await delivers()).toBe(false);
+    await db.owner.query("UPDATE capabilities SET enabled = true WHERE key = 'delivery.mock'");
+    await db.owner.query("DELETE FROM courier_accounts WHERE store_id = $1", [id]);
+    await db.owner.query("DELETE FROM delivery_zones WHERE id = '00000000-0000-7000-8000-00000000d001'");
+    await db.owner.query("UPDATE stores SET accepts_delivery = $2, version = version + 1 WHERE id = $1", [id, was?.accepts_delivery]);
+    await mode(was?.delivery_mode ?? "BOTH");
+  });
+
   it("delivery: only stores whose zone covers the point, with merchant-driver fee and ETA", async () => {
     const without = await searchStores(deps, { ...base, fulfillment: "DELIVERY" });
     expect(slugs(without)).not.toContain("pho-linh-spadina"); // own drivers only, and nobody has confirmed their phone (05 §5)

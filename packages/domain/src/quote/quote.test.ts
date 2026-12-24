@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { canonicalJson } from "../canonical/index.ts";
 import { DomainError } from "../errors.ts";
-import { priceCart } from "../pricing/index.ts";
+import { applyCredit, priceCart } from "../pricing/index.ts";
+import { forAll } from "../property/index.ts";
 import { CA_2026_12_1 } from "../tax/index.ts";
-import { buildQuoteBody, quoteKind, type QuoteBody } from "./quoteBody.ts";
+import { buildQuoteBody, courierBilledTo, quoteKind, type QuoteBody } from "./quoteBody.ts";
 import { chargeLines, diffQuotes, quoteExpiry } from "./quoteRules.ts";
 
 const NOW = new Date("2026-12-20T18:00:00.000Z");
@@ -34,6 +35,14 @@ describe("buildQuoteBody", () => {
     expect(q.tax_cents).toBe(195);
     expect(q.tax_breakdown).toEqual([{ type: "HST", rate_ppm: 130_000, base_cents: 1498, tax_cents: 195 }]);
     expect(q.application_fee_cents).toBe(113);
+  });
+
+  it("M11 §4.6: who the courier bills is written only when it is the restaurant, so earlier hashes stay the same", () => {
+    const ours = bubbleTea(undefined, "DELIVERY");
+    expect(ours.delivery && "billed_to" in ours.delivery).toBe(false);
+    expect(courierBilledTo(ours)).toBe("PLATFORM");
+    expect(courierBilledTo(bubbleTea())).toBe("PLATFORM");
+    expect(courierBilledTo({ delivery: { kind: "FINAL", provider_fee_cents: 499, restaurant_subsidy_cents: 0, fee_range_cents: null, billed_to: "RESTAURANT" } })).toBe("RESTAURANT");
   });
 
   it("QUOTE-002: same inputs → byte-identical canonical JSON (hash input)", () => {
@@ -109,5 +118,32 @@ describe("delivery parts of the quote body (05 §3.4, 06 §5.7)", () => {
     };
     expect(() => buildQuoteBody({ ...base, fulfillment: "PICKUP", deliveryQuoteId: "dq1" })).toThrow();
     expect(() => buildQuoteBody({ ...base, fulfillment: "DELIVERY", deliveryQuoteId: null })).toThrow();
+  });
+});
+
+describe("a DJL Order credit on a price (M11 §4.3)", () => {
+  const withCredit = (cents: bigint) => {
+    const priced = applyCredit(priceCart({
+      lines: [{ lineId: "a", unitPriceCents: 1250n, qty: 2, taxCategory: "PREPARED_FOOD", options: [] }],
+      feePolicy: { payer: "CUSTOMER", amountCents: 100n }, taxRules: CA_2026_12_1, province: "ON", fulfillment: "PICKUP",
+    }), cents);
+    return buildQuoteBody({
+      cartId: "c1", cartRevision: 1, storeId: "s1", menuVersionId: "m1", fulfillment: "PICKUP", feePolicyId: "f1", serviceFeePayer: "CUSTOMER", deliveryQuoteId: null,
+      lines: [src("a", "Hot Pot", 2)], priced, expiresAt: new Date(NOW.getTime() + 60_000), estimatedReadyAt: null,
+    });
+  };
+  it("is in the body only when there is one, so older hashes stay as they were", () => {
+    expect(Object.keys(withCredit(0n)).filter((k) => k.startsWith("credit"))).toEqual([]);
+    expect(withCredit(500n)).toMatchObject({ subtotal_cents: 2500, tax_cents: 338, total_cents: 2438, credit_cents: 500, credit_owed_cents: 387, application_fee_cents: 0 });
+    expect(diffQuotes(withCredit(500n), withCredit(0n))).toMatchObject({ increased: true, fields: ["credit"] });
+  });
+  it("comes off every charge line in proportion, never negative, and the lines still add up to the total", () => {
+    const lines = chargeLines(withCredit(500n));
+    expect(lines.map((l) => [l.kind, l.unitAmountCents, l.quantity])).toEqual([["ITEM", 2075, 1], ["SERVICE_FEE", 83, 1], ["TAX", 280, 1]]);
+    expect(lines[0]?.label).toBe("Hot Pot × 2");
+    forAll(300, (r) => {
+      const body = withCredit(r.bigint(1n, 500n));
+      expect(chargeLines(body).every((l) => l.unitAmountCents > 0)).toBe(true); // chargeLines itself refuses a wrong sum
+    });
   });
 });

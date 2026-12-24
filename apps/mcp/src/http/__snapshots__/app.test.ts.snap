@@ -80,6 +80,18 @@ exports[`MCP server skeleton > descriptor snapshot (RT-105: tool descriptions ch
       "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "description": "Use this when several people want to order together from one restaurant and each should choose their own food. Pass the cart from create_cart and the user's first name. Returns a link that friends open to add dishes to this cart, without an account. The user pays for the whole order. limit_cents caps each friend's food before tax; closes_in_minutes sets how long they can choose. Friends' names in the result are typed by them.",
+    "name": "start_group_order",
+    "title": "Start a group order",
+  },
+  {
+    "access": "guest_or:orders:write",
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
       "readOnlyHint": true,
     },
     "description": "Use this before quote_order to learn whether pickup and delivery are available for this cart, when pickup would be ready, who can deliver, and what each way costs. Pass a postal_code (estimate) or a saved address_id from list_saved_addresses (exact price and a delivery_option_id for quote_order). Never pass a street address: the user enters it on the checkout page.",

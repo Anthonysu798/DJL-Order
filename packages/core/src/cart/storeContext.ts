@@ -116,7 +116,7 @@ export interface MenuContext {
   readonly itemIds: ReadonlyMap<string, string>;
 }
 
-export async function loadCartMenu(tx: ClientBase, store: StoreFacts, now: Date): Promise<MenuContext> {
+export async function loadCartMenu(tx: ClientBase, store: Pick<StoreFacts, "id" | "activeMenuVersionId" | "timezone">, now: Date): Promise<MenuContext> {
   const content = await readMenuContent(tx, store.activeMenuVersionId);
   const overlay = await tx.query<{ kind: "ITEM" | "OPTION"; stable_key: string }>(
     "SELECT kind, stable_key FROM item_availability WHERE store_id = $1 AND (unavailable_until IS NULL OR unavailable_until > $2)",

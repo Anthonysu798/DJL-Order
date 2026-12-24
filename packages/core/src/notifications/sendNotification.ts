@@ -6,7 +6,7 @@ import type { Outcome, OutboxRow } from "../outbox/index.ts";
 import { trackingToken } from "../orders/index.ts";
 import { decryptPii, phoneKey } from "../pii/index.ts";
 import { record, sendOne } from "./deliverNotice.ts";
-import { disputeFacts, feeFacts, messageFacts, permitFacts, type Facts } from "./noticeFacts.ts";
+import { disputeFacts, feeFacts, messageFacts, payoutFacts, permitFacts, tillFacts, type Facts } from "./noticeFacts.ts";
 import type { NotificationLocale, NotifyDeps } from "./notifyDeps.ts";
 import { pushToFollowers } from "./pushToFollowers.ts";
 import type { OutboundChannel } from "@maple/adapters";
@@ -100,11 +100,11 @@ export async function sendMerchantNotification(deps: NotifyDeps, row: OutboxRow)
   if (row.payload["channel"] === "EMAIL") {
     const fee = await feeFacts(deps, row, template);
     const about = await disputeFacts(deps, row, fee.template);
-    const facts = { ...fee.facts, ...about.facts, ...await messageFacts(deps, row, "RESTAURANT"), ...await permitFacts(deps, row) };
+    const facts = { ...fee.facts, ...about.facts, ...await messageFacts(deps, row, "RESTAURANT"), ...await permitFacts(deps, row), ...await payoutFacts(deps, row), ...await tillFacts(deps, template, { orderId, storeId: s.store_id }) };
     return emailOwners(deps, row, { id: s.store_id, name: s.store_name, template: about.template, orderId, code: s.short_code ?? "", facts });
   }
   if (row.payload["channel"] !== "SMS" || !deps.sender.supports("SMS")) return { kind: "DONE" };
-  const text = deps.render("MERCHANT", template, s.locale, "SMS", { store: s.store_name, code: s.short_code ?? "", ...(s.total_cents ? { amount_cents: s.total_cents } : {}) });
+  const text = deps.render("MERCHANT", template, s.locale, "SMS", { ...await tillFacts(deps, template, { orderId, storeId: s.store_id }), store: s.store_name, code: s.short_code ?? "", ...(s.total_cents ? { amount_cents: s.total_cents } : {}) });
   if (!text) return { kind: "DONE" };
   let retry: Outcome | null = null;
   // Until someone adds an alert number, the store's own phone is the best we have (08 §4.7).

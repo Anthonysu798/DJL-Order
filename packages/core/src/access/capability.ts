@@ -13,10 +13,13 @@ export async function capabilityEnabled(tx: Pick<ClientBase, "query">, key: stri
   return rows.some((r) => r.scope_kind === "GLOBAL") && rows.every((r) => r.enabled);
 }
 
-const COURIER_KEYS = ["delivery.mock", "delivery.uber_direct", "delivery.doordash_drive"] as const;
+const COURIER_KEY: Readonly<Record<string, string>> = { UBER_DIRECT: "delivery.uber_direct", DOORDASH_DRIVE: "delivery.doordash_drive", MOCK: "delivery.mock" };
 
-/** At least one courier company is switched on for the store's area. */
-export async function anyCourierEnabled(tx: PoolClient, scope: CapabilityScope): Promise<boolean> {
-  for (const key of COURIER_KEYS) if (await capabilityEnabled(tx, key, scope)) return true;
+/** A courier can be sent for this store: the practice courier (local development), or a company that is switched on for its
+ *  area and connected with the restaurant's own account (M11 §4.6). */
+export async function anyCourierEnabled(tx: PoolClient, scope: CapabilityScope & { readonly storeId: string }): Promise<boolean> {
+  if (await capabilityEnabled(tx, "delivery.mock", scope)) return true;
+  const { rows } = await tx.query<{ provider: string }>("SELECT provider FROM store_couriers($1)", [scope.storeId]);
+  for (const r of rows) if (await capabilityEnabled(tx, COURIER_KEY[r.provider] ?? "", scope)) return true;
   return false;
 }

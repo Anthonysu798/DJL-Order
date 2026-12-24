@@ -1,16 +1,20 @@
 // Worker-side dependencies for courier dispatch (app_system pool, specs/05 §4).
-import type { DeliveryAdapter } from "@maple/adapters";
-import type { Clock } from "@maple/domain";
+import type { DeliveryAdapter, DeliveryLookupHint } from "@maple/adapters";
+import type { Clock, CourierBilledTo } from "@maple/domain";
 import type { Logger } from "@maple/observability";
 import type { Pool, PoolClient } from "pg";
+import { openCourier, type CourierAccess } from "../couriers/index.ts";
+import { inSystemTx } from "../payments/index.ts";
 
 export interface DeliveryDeps {
   readonly pool: Pool;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly piiKey: Uint8Array;
-  /** null until a courier provider (or the local mock) is configured: dispatch then fails visibly. */
+  /** The courier on DJL Order's own account: the practice one in local development. null: such an order fails visibly. */
   readonly delivery: DeliveryAdapter | null;
+  /** Opens restaurants' own accounts (M11 §4.6). Absent: none can be used. */
+  readonly access?: CourierAccess | null;
 }
 
 export interface DeliveryRow {
@@ -20,6 +24,23 @@ export interface DeliveryRow {
   readonly attempt: number;
   readonly status: string;
   readonly external_delivery_id: string;
+  readonly provider: string;
+  readonly provider_delivery_id: string | null;
+  /** When the booking was last sent, or its row written when it never was. */
+  readonly requested_at: Date;
+  readonly billed_to: CourierBilledTo;
+  readonly courier_account_id: string | null;
+}
+
+/** Every `get` and `cancel` passes this. Without it "not there" is believed while a slow booking is still on its way. */
+export const hintOf = (d: Pick<DeliveryRow, "provider_delivery_id" | "requested_at">): DeliveryLookupHint =>
+  ({ providerDeliveryId: d.provider_delivery_id, requestedAt: d.requested_at });
+
+/** The account this delivery was booked on, also after it was disconnected: its keys stay until the food arrived (EC-260). */
+export async function courierOf(deps: DeliveryDeps, d: DeliveryRow): Promise<DeliveryAdapter | null> {
+  const accountId = d.courier_account_id;
+  if (accountId) return inSystemTx(deps.pool, (tx) => openCourier(tx, deps.access ?? null, { accountId, storeId: d.store_id, use: "TRACK" }));
+  return deps.delivery?.provider === d.provider ? deps.delivery : null;
 }
 
 /** 05 §4.4: the effect key doubles as the provider's external id. */
@@ -35,7 +56,10 @@ export function deliveryErrorKind(error: unknown): "UNKNOWN_OUTCOME" | "REJECTED
   return e.kind === "REJECTED" || e.kind === "TRANSIENT" || e.kind === "UNKNOWN_OUTCOME" ? e.kind : null;
 }
 
-const SELECT_ROW = "SELECT d.id, d.order_id, o.store_id, d.attempt, d.status, d.external_delivery_id FROM deliveries d JOIN orders o ON o.id = d.order_id";
+/** The columns of a DeliveryRow, from `deliveries d JOIN orders o`. */
+export const DELIVERY_COLUMNS = `d.id, d.order_id, o.store_id, d.attempt, d.status, d.external_delivery_id, d.provider, d.provider_delivery_id,
+  COALESCE(d.requested_at, d.created_at) AS requested_at, d.billed_to, d.courier_account_id`;
+const SELECT_ROW = `SELECT ${DELIVERY_COLUMNS} FROM deliveries d JOIN orders o ON o.id = d.order_id`;
 
 /** Locks an attempt for applying provider state. Always the order row first, then the delivery row, the same order
  *  dispatch uses, so dispatch, settle and the poller cannot deadlock each other (review L5). */

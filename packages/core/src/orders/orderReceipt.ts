@@ -11,7 +11,7 @@ import { visibleOrder } from "./orderStatus.ts";
 import { trackingActor, type TrackingProof } from "./trackOrder.ts";
 
 interface Money {
-  subtotal: number; discount: number; service: number; delivery: number; tax: number; tip: number; total: number;
+  subtotal: number; discount: number; service: number; delivery: number; tax: number; tip: number; total: number; credit: number;
   changed_tax: QuoteTaxRow[] | null; quote_tax: QuoteBody["tax_breakdown"];
 }
 interface Line { name: string; quantity: number; removed: number; unit: string; options: readonly { name: string; quantity: number }[] }
@@ -25,7 +25,7 @@ async function moneyOf(tx: PoolClient, orderId: string): Promise<Money> {
   const { rows } = await tx.query<Money>(
     // int4: order amounts are far below 2^31 cents, so the wire number is exact (AGENTS §5)
     `SELECT o.subtotal_cents::int AS subtotal, o.discount_cents::int AS discount, o.service_fee_cents::int AS service, o.delivery_fee_cents::int AS delivery,
-            o.tax_cents::int AS tax, o.tip_cents::int AS tip, o.total_cents::int AS total, o.tax_breakdown AS changed_tax, q.body->'tax_breakdown' AS quote_tax
+            o.tax_cents::int AS tax, o.tip_cents::int AS tip, o.total_cents::int AS total, o.credit_cents AS credit, o.tax_breakdown AS changed_tax, q.body->'tax_breakdown' AS quote_tax
        FROM orders o JOIN quotes q ON q.id = o.quote_id WHERE o.id = $1`, [orderId]);
   if (!rows[0]) throw new AppError("NOT_FOUND", "Order not found");
   return rows[0];
@@ -74,7 +74,7 @@ export async function receiptOf(tx: PoolClient, o: ReceiptOrder, seller: Seller)
     },
     lines: await linesOf(tx, o.id),
     subtotal_cents: money.subtotal, discount_cents: money.discount, service_fee_cents: money.service,
-    delivery_fee_cents: money.delivery, tip_cents: money.tip, total_cents: money.total, tax_cents: money.tax,
+    delivery_fee_cents: money.delivery, tip_cents: money.tip, ...(money.credit > 0 ? { credit_cents: money.credit } : {}), total_cents: money.total, tax_cents: money.tax,
     taxes: (money.changed_tax ?? money.quote_tax).map((r) => ({ type: r.type, rate_ppm: r.rate_ppm, tax_cents: r.tax_cents })),
     refunds: refunds.rows.map((r) => ({ amount_cents: r.amount, at: r.at.toISOString() })),
     charged, ...(card ? { card } : {}),

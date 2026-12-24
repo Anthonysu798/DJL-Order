@@ -22,6 +22,8 @@ export interface CartRecord {
   readonly cutlery: boolean;
   /** Line id → the unit price it was last saved at (EC-023); missing for lines from before 0032. */
   readonly seenUnitCents: ReadonlyMap<string, number>;
+  /** Line id → the friend who added it to a group order (0057); the organizer's own lines are missing. */
+  readonly memberOf: ReadonlyMap<string, string>;
 }
 
 interface CartRowDb {
@@ -32,6 +34,7 @@ interface CartRowDb {
 interface ItemRowDb {
   id: string; stable_key: string; quantity: number; options: { group_key: string; option_key: string; quantity: number }[];
   special_instructions: string | null; for_person: string | null; seen_unit_cents: number | null;
+  group_member_id: string | null;
 }
 
 /** RLS hides other people's carts, so "not yours" and "does not exist" are the same 404. */
@@ -42,7 +45,7 @@ export async function loadCart(tx: ClientBase, cartId: string, lock = false): Pr
   const r = rows[0];
   if (!r) throw new AppError("NOT_FOUND", "Cart not found");
   const items = await tx.query<ItemRowDb>(
-    "SELECT id, stable_key, quantity, options, special_instructions, for_person, seen_unit_cents FROM cart_items WHERE cart_id = $1 ORDER BY sort, id", [cartId]);
+    "SELECT id, stable_key, quantity, options, special_instructions, for_person, seen_unit_cents, group_member_id FROM cart_items WHERE cart_id = $1 ORDER BY sort, id", [cartId]);
   const lines: CartLine[] = items.rows.map((i) => ({
     id: i.id, itemKey: i.stable_key, qty: i.quantity, instructions: i.special_instructions, forPerson: i.for_person,
     options: i.options.map((o) => ({ groupKey: o.group_key, optionKey: o.option_key, qty: o.quantity })),
@@ -53,6 +56,7 @@ export async function loadCart(tx: ClientBase, cartId: string, lock = false): Pr
     draft: { lines, fulfillment: r.fulfillment_type, kitchenNote: r.notes_for_kitchen },
     cutlery: r.cutlery,
     seenUnitCents: new Map(items.rows.flatMap((i) => (i.seen_unit_cents === null ? [] : [[i.id, i.seen_unit_cents]]))),
+    memberOf: new Map(items.rows.flatMap((i) => (i.group_member_id === null ? [] : [[i.id, i.group_member_id]]))),
   };
 }
 
@@ -67,23 +71,26 @@ export interface SaveCartInput {
   readonly now: Date;
 }
 
-/** Replaces the lines and bumps the header. The caller holds the row lock and has checked expected_revision. */
+/** Replaces the lines and bumps the header. The caller holds the row lock and has checked expected_revision. A line keeps
+ *  the friend it belongs to, and its old menu row when a newer menu dropped the dish: other lines stay editable (CART-009). */
 export async function saveCart(tx: ClientBase, input: SaveCartInput): Promise<void> {
   await tx.query(
     `UPDATE carts SET revision = $2, menu_version_id = $3, fulfillment_type = $4, notes_for_kitchen = $5, expires_at = $6, updated_at = $7
      WHERE id = $1`,
     [input.cartId, input.revision, input.menuVersionId, input.draft.fulfillment, input.draft.kitchenNote, input.expiresAt, input.now]);
-  await tx.query("DELETE FROM cart_items WHERE cart_id = $1", [input.cartId]);
+  const old = await tx.query<{ id: string; menu_item_id: string; group_member_id: string | null }>(
+    "DELETE FROM cart_items WHERE cart_id = $1 RETURNING id, menu_item_id, group_member_id", [input.cartId]);
+  const was = new Map(old.rows.map((r) => [r.id, r]));
   const units = new Map(describeLines(input.context.menu, input.draft.lines).map((l) => [l.lineId, l.unitCents]));
   let sort = 0;
   for (const line of input.draft.lines) {
-    const menuItemId = input.context.itemIds.get(line.itemKey);
+    const menuItemId = input.context.itemIds.get(line.itemKey) ?? was.get(line.id)?.menu_item_id;
     if (!menuItemId) throw new AppError("ITEM_UNAVAILABLE", "That item is not on the menu any more", { item_key: line.itemKey });
     const options = line.options.map((o) => ({ group_key: o.groupKey, option_key: o.optionKey, quantity: o.qty }));
     await tx.query(
-      `INSERT INTO cart_items (id, cart_id, menu_item_id, stable_key, quantity, options, special_instructions, for_person, sort, seen_unit_cents)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [line.id, input.cartId, menuItemId, line.itemKey, line.qty, JSON.stringify(options), line.instructions, line.forPerson, sort++, units.get(line.id) ?? null]);
+      `INSERT INTO cart_items (id, cart_id, menu_item_id, stable_key, quantity, options, special_instructions, for_person, sort, seen_unit_cents, group_member_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [line.id, input.cartId, menuItemId, line.itemKey, line.qty, JSON.stringify(options), line.instructions, line.forPerson, sort++, units.get(line.id) ?? null, was.get(line.id)?.group_member_id ?? null]);
   }
 }
 

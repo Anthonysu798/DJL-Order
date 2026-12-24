@@ -3,8 +3,9 @@
 // no provider call here — EXACT options were quoted beforehand by quoteExactOptions.
 import type { CourierProvider } from "@maple/adapters";
 import { AppError } from "@maple/contracts";
-import type { QuoteDeliveryInput } from "@maple/domain";
+import type { CourierBilledTo, QuoteDeliveryInput } from "@maple/domain";
 import type { PoolClient } from "pg";
+import { sameCourier } from "../couriers/index.ts";
 import { loadDeliveryFacts } from "./deliveryFacts.ts";
 import { deliveryWays, feeFor, type DeliveryUnavailable } from "./deliveryFee.ts";
 import { loadCartDeliveryQuote, wayOf, type DeliveryQuoteRow, type DeliveryWay } from "./deliveryQuoteRows.ts";
@@ -14,6 +15,8 @@ export interface QuoteDelivery {
   readonly row: DeliveryQuoteRow;
   readonly way: DeliveryWay;
   readonly customerFeeCents: bigint;
+  /** Decides what DJL Order keeps from the charge (04 §3). */
+  readonly billedTo: CourierBilledTo;
   readonly parts: QuoteDeliveryInput;
 }
 
@@ -42,28 +45,28 @@ export async function deliveryForQuote(tx: PoolClient, a: QuoteDeliveryArgs): Pr
     // Unknown, another cart's, an ESTIMATE, expired or a way that was switched off: one answer, so ids leak nothing
     // (AGENTS §5 no existence oracle).
     const way = row ? wayOf(row.provider) : null;
-    if (!row || row.precision !== "EXACT" || row.expiresAt <= a.now || !(way === "MERCHANT_DRIVERS" ? ways.own : ways.courier)) {
+    if (!row || row.precision !== "EXACT" || row.expiresAt <= a.now || !(way === "MERCHANT_DRIVERS" ? ways.own : ways.by && sameCourier(row, ways.by))) {
       throw new AppError("DELIVERY_OPTION_EXPIRED", "That delivery option has expired. Check delivery options again.");
     }
     if (row.provider === "MERCHANT") {
-      return { row, way: "MERCHANT_DRIVERS", customerFeeCents: row.customerFeeCents, parts: { kind: "FINAL", providerFeeCents: 0n, restaurantSubsidyCents: 0n, feeRangeCents: null } };
+      return { row, way: "MERCHANT_DRIVERS", billedTo: "PLATFORM", customerFeeCents: row.customerFeeCents, parts: { kind: "FINAL", providerFeeCents: 0n, restaurantSubsidyCents: 0n, feeRangeCents: null } };
     }
     const fee = feeFor(facts, row.feeCents, a.foodCents);
     return {
-      row, way: "PLATFORM_COURIER_API", customerFeeCents: fee.customerFeeCents,
-      parts: { kind: "FINAL", providerFeeCents: row.feeCents, restaurantSubsidyCents: fee.restaurantSubsidyCents, feeRangeCents: null },
+      row, way: "PLATFORM_COURIER_API", billedTo: row.billedTo, customerFeeCents: fee.customerFeeCents,
+      parts: { kind: "FINAL", billedTo: row.billedTo, providerFeeCents: row.feeCents, restaurantSubsidyCents: fee.restaurantSubsidyCents, feeRangeCents: null },
     };
   }
-  const row = await ensureEstimateRow(tx, a.cartId, a.provider, facts, ways, a.foodCents, a.now);
+  const row = await ensureEstimateRow(tx, a.cartId, facts, ways, a.foodCents, a.now);
   if (typeof row === "string") refuseDelivery(row);
   if (row.provider === "MERCHANT") {
     const range = facts.ownDrivers ? [facts.ownDrivers.feeLowCents, facts.ownDrivers.feeHighCents] as const : [row.customerFeeCents, row.customerFeeCents] as const;
-    return { row, way: "MERCHANT_DRIVERS", customerFeeCents: range[1], parts: { kind: "PROVISIONAL", providerFeeCents: 0n, restaurantSubsidyCents: 0n, feeRangeCents: range } };
+    return { row, way: "MERCHANT_DRIVERS", billedTo: "PLATFORM", customerFeeCents: range[1], parts: { kind: "PROVISIONAL", providerFeeCents: 0n, restaurantSubsidyCents: 0n, feeRangeCents: range } };
   }
   const high = feeFor(facts, row.feeCents, a.foodCents);
   const low = feeFor(facts, row.feeLowCents ?? row.feeCents, a.foodCents);
   return {
-    row, way: "PLATFORM_COURIER_API", customerFeeCents: high.customerFeeCents,
-    parts: { kind: "PROVISIONAL", providerFeeCents: row.feeCents, restaurantSubsidyCents: high.restaurantSubsidyCents, feeRangeCents: [low.customerFeeCents, high.customerFeeCents] },
+    row, way: "PLATFORM_COURIER_API", billedTo: row.billedTo, customerFeeCents: high.customerFeeCents,
+    parts: { kind: "PROVISIONAL", billedTo: row.billedTo, providerFeeCents: row.feeCents, restaurantSubsidyCents: high.restaurantSubsidyCents, feeRangeCents: [low.customerFeeCents, high.customerFeeCents] },
   };
 }

@@ -4,3 +4,4 @@ export { mailpitNotifier, mailpitSmsNotifier, MemoryNotifier, routingNotifier } 
 export { NotifyProviderError, postOrUnknown, type NotifyErrorKind } from "./notifyError.ts";
 export { postmarkNotifier, type PostmarkConfig } from "./postmarkSender.ts";
 export { twilioNotifier, type TwilioConfig } from "./twilioSender.ts";
+export { mockPhoneLine, twilioPhoneLine, type PhoneLine, type PhoneLineLookup, type TwilioLookupConfig } from "./phoneLine.ts";

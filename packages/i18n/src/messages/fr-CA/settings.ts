@@ -15,7 +15,7 @@ export const settings = {
   ordering: { title: "Commandes", hint: "Comment les commandes vous parviennent et leur délai.", prep: "Temps de préparation habituel", prepUnit: "min", prepLabel: "Temps de préparation habituel (min)",
     accept: "Délai pour accepter une commande", acceptHint: "Si personne n'accepte à temps, la commande est annulée et le client n'est pas facturé.", acceptUnit: "s",
     minOrder: "Commande minimale", minOrderHint: "Avant taxes et frais. Laissez 0 $ pour aucun minimum.", pickupOn: "Accepter les commandes pour emporter" },
-  readOnly: { title: "Géré par DJL Order", status: "Statut", timezone: "Fuseau horaire", source: "Les commandes vont à", sourceDirect: "Ce tableau de bord", sourcePos: "Votre PDV Square", location: "Emplacement" },
+  readOnly: { title: "Géré par DJL Order", status: "Statut", timezone: "Fuseau horaire", source: "Les commandes vont à", sourceDirect: "Ce tableau de bord", sourcePos: "Votre caisse", location: "Emplacement" },
   save: "Enregistrer", saved: "Paramètres enregistrés", unsaved: "Modifications non enregistrées", discard: "Annuler les modifications",
   errors: { conflict: "Quelqu'un d'autre a modifié ces paramètres. La dernière version est chargée. Vérifiez et enregistrez à nouveau.", unsafe: "Retirez les liens, coordonnées ou instructions du texte.",
     invalid: "Vérifiez les champs indiqués." },

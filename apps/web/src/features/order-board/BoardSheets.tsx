@@ -10,7 +10,7 @@ import type { PrepMinutes } from "./boardModel.ts";
 import { CancelSheet } from "./CancelSheet.tsx";
 import type { SheetKind } from "./CardActions.tsx";
 import { ChangesSheet } from "./ChangesSheet.tsx";
-import { CloseDeliverySheet, DriverSheet } from "./DeliverySheets.tsx";
+import { BookCourierSheet, CloseDeliverySheet, DriverSheet } from "./DeliverySheets.tsx";
 import { PickupDialog } from "./PickupDialog.tsx";
 import { PrepSheet } from "./PrepSheet.tsx";
 import { RejectSheet } from "./RejectSheet.tsx";
@@ -65,6 +65,8 @@ export function BoardSheets({ open, busyId, nowMs, timeZone, initialPrep, canOve
       return <MerchantRefundSheet orderId={order.order_id} code={order.short_code} timeZone={timeZone} onClose={close} onChanged={onVerified} />;
     case "driver":
       return <DriverSheet order={order} storeId={order.store_id} busy={busy} onClose={close} onConfirm={(id) => void act({ kind: "assign-driver", driver_id: id })} />;
+    case "bookCourier":
+      return <BookCourierSheet order={order} busy={busy} onClose={close} onConfirm={(rise) => void act({ kind: "book-courier", price_rise_cents: rise })} />;
     case "closeDelivery":
       return <CloseDeliverySheet order={order} busy={busy} onClose={close} onConfirm={(result) => void act({ kind: "delivery-result", result })} />;
     case "pickup":

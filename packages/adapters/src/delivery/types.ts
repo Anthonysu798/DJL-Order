@@ -79,6 +79,9 @@ export interface DeliveryLookupHint {
 
 export interface DeliveryAdapter {
   readonly provider: CourierProvider;
+  /** Are the keys and the account good? One read that books, changes and costs nothing. Throws REJECTED when the company
+   *  refuses them, TRANSIENT when it could not be asked. */
+  check(): Promise<void>;
   /** Read-only price check. REJECTED = no courier for this trip (NO_COURIERS); TRANSIENT/UNKNOWN_OUTCOME = try later. */
   quote(req: DeliveryQuoteRequest): Promise<DeliveryQuote>;
   /** Idempotent on externalId. Throws DeliveryAdapterError; UNKNOWN_OUTCOME means "may exist — look it up". */

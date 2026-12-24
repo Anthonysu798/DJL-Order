@@ -12,3 +12,4 @@ export { publishMenu, type PublishMenuInput } from "./publishMenu.ts";
 export { setItemAvailability } from "./setItemAvailability.ts";
 export { listAvailability } from "./listAvailability.ts";
 export { readPublicMenu, type ReadPublicMenuInput } from "./readPublicMenu.ts";
+export { savePosMenu, type PosMenuResult } from "./savePosMenu.ts";

@@ -5,7 +5,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import type { ApiConfig } from "../config.ts";
 import {
-  accountRoutes, savedCardRoutes, adminRoutes, authRoutes, cartRoutes, checkoutRoutes, driverRoutes, orderPushRoutes, orderTrackingRoutes, isPhotoUpload, passkeyRoutes, photoLimit, reportPhotoRoutes, waitlistRoutes, devMockPaymentRoutes, healthRoutes, isMenuUpload, menuUploadLimit, merchantMenuImportRoutes, merchantMenuRoutes, merchantPaymentRoutes, merchantStoreRoutes,
+  accountRoutes, savedCardRoutes, growthRoutes, adminRoutes, authRoutes, cartRoutes, groupCartRoutes, checkoutRoutes, driverRoutes, orderPushRoutes, orderTrackingRoutes, isPhotoUpload, passkeyRoutes, photoLimit, reportPhotoRoutes, waitlistRoutes, courierWebhookRoutes, devMockPaymentRoutes, healthRoutes, isMenuUpload, isTillMenu, menuUploadLimit, tillMenuLimit, merchantMenuImportRoutes, merchantMenuRoutes, merchantPaymentRoutes, merchantPosRoutes, merchantStoreRoutes, posWebhookRoutes,
   merchantTeamRoutes, merchantDeviceRoutes, merchantDisputeRoutes, merchantFigureRoutes, merchantOrderRoutes, onboardingRoutes, paymentWebhookRoutes, publicCatalogRoutes,
 } from "../routes/index.ts";
 import type { ApiServices } from "./services.ts";
@@ -40,7 +40,7 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
   app.use("*", securityHeaders(config.production));
   app.use("/v1/*", cors({ origin: [...config.webOrigins], credentials: true, allowHeaders: ["Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Cart-Token", "X-Tracking-Token", "X-Driver-Token"], maxAge: 600 }));
   const usualLimit = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => sendError(c, "PAYLOAD_TOO_LARGE", "Request body is too large") });
-  app.use("/v1/*", (c, next) => (isPhotoUpload(c.req.method, c.req.path) ? photoLimit : isMenuUpload(c.req.method, c.req.path) ? menuUploadLimit : usualLimit)(c, next));
+  app.use("/v1/*", (c, next) => (isPhotoUpload(c.req.method, c.req.path) ? photoLimit : isMenuUpload(c.req.method, c.req.path) ? menuUploadLimit : isTillMenu(c.req.method, c.req.path) ? tillMenuLimit : usualLimit)(c, next));
   app.use("/v1/*", csrf(config.webOrigins));
   app.onError(onError);
   app.notFound(notFound);
@@ -62,7 +62,9 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     onboardingRoutes(app, deps.services);
     publicCatalogRoutes(app, deps.services, config.trustedIpHeader);
     merchantPaymentRoutes(app, deps.services);
+    merchantPosRoutes(app, deps.services);
     cartRoutes(app, deps.services);
+    groupCartRoutes(app, deps.services, config.webOrigins, config.trustedIpHeader);
     checkoutRoutes(app, deps.services, config.webOrigins);
     orderTrackingRoutes(app, deps.services, config.webOrigins);
     orderPushRoutes(app, deps.services, config.webOrigins);
@@ -70,7 +72,10 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     driverRoutes(app, deps.services, config.webOrigins);
     accountRoutes(app, deps.services);
     savedCardRoutes(app, deps.services);
+    growthRoutes(app, deps.services);
     paymentWebhookRoutes(app, deps.services);
+    posWebhookRoutes(app, deps.services);
+    courierWebhookRoutes(app, deps.services);
     if (deps.services.admin) adminRoutes(app, deps.services.admin, deps.services, config);
     if (config.devShortcuts) devMockPaymentRoutes(app, deps.services); // local/ci on loopback only (review M2)
   }

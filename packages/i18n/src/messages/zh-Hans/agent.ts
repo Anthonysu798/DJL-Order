@@ -7,7 +7,7 @@ export const agent = {
   allergen,
   quote: {
     tax: "税费",
-    service: "服务费", delivery: "配送费", discount: "优惠", tip: "小费", total: "合计",
+    service: "服务费", delivery: "配送费", discount: "优惠", credit: "DJL 抵扣金", tip: "小费", total: "合计",
     taxLabel: "{type} {rate}%", ready: "约 {time} 可取", validFor: "报价 {minutes} 分钟内有效",
     pricePromise: "菜单价格与餐厅店内价格一致。",
     summary: "合计 {total} 加元（含费用 {fees}、税 {tax}）。报价 {minutes} 分钟内有效。",

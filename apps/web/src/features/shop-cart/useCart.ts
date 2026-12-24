@@ -16,6 +16,18 @@ const REPRICE = new Set(["QUOTE_EXPIRED", "QUOTE_MISMATCH", "REVISION_CONFLICT"]
 
 export const modeOf = (cart: CartView, saved: SavedCart): Mode => cart.fulfillment ?? saved.modes[0] ?? "PICKUP";
 
+type Send = (cart: CartView, saved: SavedCart) => Promise<CartView>;
+/** A friend's dish moves the cart on at any moment (EC-246), so a change that came too late is sent once more on the cart as
+ *  it is now. It names its own line, so nobody else's change is undone. */
+async function sendOnLatest(send: Send, seen: CartView, held: SavedCart): Promise<CartView> {
+  try {
+    return await send(seen, held);
+  } catch (e) {
+    if (!(e instanceof ApiFailure) || e.code !== "REVISION_CONFLICT") throw e;
+    return send(await cartApi.get(held), held);
+  }
+}
+
 export function useCart() {
   const locale = useLocale();
   const [state, setState] = useState<CartState>({ kind: "loading" });
@@ -71,10 +83,10 @@ export function useCart() {
     setProblem(null);
     try { await work(); } finally { working.current = false; setBusy(null); }
   };
-  const change = (send: (cart: CartView, saved: SavedCart) => Promise<CartView>) => once("edit", async () => {
+  const change = (send: Send) => once("edit", async () => {
     if (!cart || !saved) return;
     try {
-      accept(await send(cart, saved), saved);
+      accept(await sendOnLatest(send, cart, saved), saved);
     } catch (e) {
       if (isGone(e) || (e instanceof ApiFailure && e.code === "REVISION_CONFLICT")) await load();
       setProblem(cartProblem(e));

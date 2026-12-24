@@ -2,18 +2,19 @@
 // step staff can take. Couriers are booked by DJL Order; the restaurant's own driver is picked here.
 "use client";
 import type { BoardOrder } from "@maple/contracts";
-import { formatClock, useLocale, useT } from "@maple/i18n";
+import { formatCents, formatClock, useLocale, useT } from "@maple/i18n";
 import { AlertIcon, Button, DeliveryIcon, Icon } from "@maple/ui";
 import type { CardActionsProps } from "./CardActions.tsx";
 
-export function DeliveryLine({ order, timeZone }: { readonly order: BoardOrder; readonly timeZone: string }) {
+export function DeliveryLine({ order, timeZone, manager = false }: { readonly order: BoardOrder; readonly timeZone: string; readonly manager?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const d = order.delivery;
   if (!d || order.status === "PLACED") return null;
   const own = d.by === "OWN_DRIVER";
   const name = d.person ?? t("board.courier.someone");
-  const words = own ? t(`driver.board.step.${d.step}`, { name }) : d.can_assign ? t("driver.board.noCourier") : t(`board.courier.${d.step}`, { name });
+  const rise = d.price_rise_cents;
+  const words = rise ? `${t("couriers.board.rise", { amount: formatCents(rise, locale) })}${manager ? "" : ` ${t("couriers.board.manager")}`}` : own ? t(`driver.board.step.${d.step}`, { name }) : d.can_assign ? t("driver.board.noCourier") : t(`board.courier.${d.step}`, { name });
   const eta = d.eta ? t(d.step === "ASSIGNED" ? "board.courier.here" : "board.courier.there", { time: formatClock(new Date(d.eta), locale, timeZone) }) : null;
   return (
     <div className="flex flex-col gap-1.5 text-[15px]">
@@ -37,6 +38,15 @@ export function AssignButton({ order, busy, onOpen }: Omit<CardActionsProps, "on
       {t(waiting ? "driver.board.assign" : "driver.board.change")}
     </Button>
   );
+}
+
+/** The courier's price rose above $1.00 and the restaurant pays it: only a manager says yes (M11 §4.6). */
+export function BookAnywayButton({ order, busy, onOpen }: Omit<CardActionsProps, "onRun">) {
+  const t = useT();
+  const locale = useLocale();
+  const rise = order.delivery?.price_rise_cents;
+  if (!rise) return null;
+  return <Button className="flex-1" disabled={busy} onClick={() => onOpen("bookCourier")}>{t("couriers.board.book", { amount: formatCents(rise, locale) })}</Button>;
 }
 
 export function CloseDeliveryButton({ order, busy, onOpen }: Omit<CardActionsProps, "onRun">) {

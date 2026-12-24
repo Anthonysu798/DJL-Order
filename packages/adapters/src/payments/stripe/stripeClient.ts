@@ -11,7 +11,7 @@ type Expandable<T extends { id: string }> = string | T | null;
 export interface StripeChargeLike {
   readonly id: string;
   readonly application_fee?: Expandable<{ id: string }>;
-  readonly payment_method_details?: { readonly card?: { readonly capture_before?: number; readonly brand?: string | null; readonly last4?: string | null } | null } | null;
+  readonly payment_method_details?: { readonly card?: { readonly capture_before?: number; readonly brand?: string | null; readonly last4?: string | null; readonly fingerprint?: string | null; readonly wallet?: object | null } | null } | null;
 }
 
 export interface StripeApplicationFeeLike {
@@ -109,6 +109,17 @@ export interface StripeDisputeLike {
   readonly evidence_details?: { readonly due_by: number | null } | null;
 }
 
+export interface StripePayoutLike {
+  readonly id: string;
+  readonly amount: number;
+  readonly currency: string;
+  readonly status: string;
+  readonly arrival_date: number;
+  readonly failure_code: string | null;
+  readonly livemode: boolean;
+  readonly created: number;
+}
+
 export interface StripeClientLike {
   readonly checkout: {
     readonly sessions: {
@@ -142,6 +153,9 @@ export interface StripeClientLike {
   };
   readonly disputes: {
     retrieve(id: string, params: Stripe.DisputeRetrieveParams, options: Opts): Promise<StripeDisputeLike>;
+  };
+  readonly payouts: {
+    retrieve(id: string, params: Stripe.PayoutRetrieveParams, options: Opts): Promise<StripePayoutLike>;
   };
   readonly applicationFees: {
     createRefund(id: string, params: Stripe.ApplicationFeeCreateRefundParams, options: Opts): Promise<{ readonly id: string }>;

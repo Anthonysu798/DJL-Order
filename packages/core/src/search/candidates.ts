@@ -7,7 +7,7 @@ export interface CandidateRow {
   id: string; merchant_id: string; slug: string; name: string; cuisine_tags: string[]; city: string; timezone: string;
   status: "LIVE" | "PAUSED"; paused_until: Date | null; busy_extra_minutes: number; busy_until: Date | null;
   prep_time_minutes: number; accepts_pickup: boolean; accepts_delivery: boolean; price_level: number | null;
-  rating_avg: number | null; rating_count: number; order_source: "DIRECT" | "POS"; created_at: Date;
+  rating_avg: number | null; rating_count: number; order_source: "DIRECT" | "POS"; joined_via: "DIRECT" | "PARTNER"; created_at: Date;
   distance_km: number; text_rank: number | null; text_hit: boolean; can_order: boolean;
   zone_mode: "PLATFORM_COURIER_API" | "MERCHANT_DRIVERS" | null; zone_fee_cents: string | null; zone_eta_minutes: number | null;
 }
@@ -37,6 +37,8 @@ export async function findCandidates(tx: ClientBase, q: CandidateQuery): Promise
        WHERE dz.store_id = s.id AND dz.active AND s.accepts_delivery
          AND s.delivery_mode IN (dz.mode, 'BOTH') -- as when quoting (loadDeliveryFacts)
          AND (dz.mode <> 'MERCHANT_DRIVERS' OR (store_has_driver(s.id) AND (s.review_only OR store_permit_valid(s.id, 'DRIVER_INSURANCE', $8)))) -- nobody insured to drive (EC-245): not offered, as when quoting
+         AND (dz.mode <> 'PLATFORM_COURIER_API' OR EXISTS (SELECT 1 FROM capabilities k WHERE k.scope_kind = 'GLOBAL' AND k.enabled AND (k.key = 'delivery.mock'
+           OR k.key IN (SELECT 'delivery.' || lower(c.provider) FROM store_couriers(s.id) c)))) -- no courier company connected: not offered, as when quoting
          AND ((dz.kind = 'RADIUS' AND ST_DWithin(s.location, here.g, dz.radius_m)) OR (dz.kind = 'POLYGON' AND ST_Covers(dz.polygon, here.g)))
        ORDER BY dz.mode LIMIT 1) z ON true
      WHERE s.status IN ('LIVE', 'PAUSED') AND s.active_menu_version_id IS NOT NULL
@@ -52,7 +54,7 @@ export async function findCandidates(tx: ClientBase, q: CandidateQuery): Promise
      ORDER BY n.distance_km, n.id LIMIT ${MAX_CANDIDATES})
      SELECT s.id, s.merchant_id, s.slug, s.name, s.cuisine_tags, s.city, s.timezone, s.status, s.paused_until, s.busy_extra_minutes, s.busy_until,
             s.prep_time_minutes, s.accepts_pickup, s.accepts_delivery, s.price_level, s.rating_avg::float8 AS rating_avg,
-            s.rating_count, s.order_source, s.created_at, n.distance_km,
+            s.rating_count, s.order_source, s.joined_via, s.created_at, n.distance_km,
             CASE WHEN q.tsq IS NULL THEN NULL WHEN c.hit THEN 0.1 ELSE ts_rank(s.search_doc, q.tsq) END AS text_rank,
             (q.tsq IS NULL OR coalesce(s.search_doc @@ q.tsq, false) OR c.hit) AS text_hit,
             (EXISTS (SELECT 1 FROM menu_items i WHERE i.menu_version_id = s.active_menu_version_id AND i.price_cents IS NOT NULL

@@ -57,6 +57,13 @@ describe("dev shortcuts", () => {
   });
 
   it("with them, mock is the default and the checkout metadata carries the tier", () => {
-    expect(loadPaymentsEnv({}, { devShortcuts: true, mapleEnv: "ci" })).toMatchObject({ adapter: { provider: "mock" }, env: "ci" });
+    expect(loadPaymentsEnv({ MAPLE_ENV: "ci" }, { devShortcuts: true, mapleEnv: "ci" })).toMatchObject({ adapter: { provider: "mock" }, env: "ci" });
+  });
+
+  it("the public development keys only for a machine that says it is local or ci", () => {
+    expect(() => loadPaymentsEnv({}, loadConfig({}))).toThrow(/PII_KEY_HEX/);
+    expect(loadPaymentsEnv({ PII_KEY_HEX: PII }, loadConfig({})).piiKey).toHaveLength(32);
+    expect(loadConfig({}).credentialsKey).toBeNull();
+    for (const env of ["local", "ci"]) expect(loadConfig({ MAPLE_ENV: env }).credentialsKey).toHaveLength(32);
   });
 });

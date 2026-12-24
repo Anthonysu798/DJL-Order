@@ -7,6 +7,7 @@ import { chargedState, startPayment, type ChargedState, type OrderDimensions } f
 import type { ClientBase, PoolClient } from "pg";
 import { mappingDomainErrors, tokenHash, type CommerceDeps } from "../cart/index.ts";
 import { assertStillPayable, bindCheckout, expireStalePayment, loadCheckout } from "../checkout/index.ts";
+import { reserveCredit } from "../credits/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { encryptPii } from "../pii/index.ts";
 import { maskEmail } from "../team/index.ts";
@@ -83,7 +84,7 @@ async function take(deps: CommerceDeps, tx: PoolClient, tap: SavedPayTap, c: Con
   if (bound.quote.body.total_cents !== c.amount_cents) throw new AppError("QUOTE_MISMATCH", "This price is out of date; get a new quote");
   await useOwnContact(deps, tx, bound.id, tap.userId, bound.quote.body.fulfillment === "DELIVERY");
   const checkout = await loadCheckout(tx, bound.id, true);
-  const { account } = await assertStillPayable(deps, tx, checkout, now);
+  const { account, quote, store } = await assertStillPayable(deps, tx, checkout, now);
   await mappingDomainErrors(async () => startPayment(checkout.status));
   const attemptId = uuidv7(now.getTime());
   await tx.query(
@@ -92,6 +93,7 @@ async function take(deps: CommerceDeps, tx: PoolClient, tap: SavedPayTap, c: Con
   await tx.query(
     `UPDATE checkouts SET status = 'AWAITING_PAYMENT', payment_started_at = $2, stripe_account_id = $3, payment_provider = $4, saved_attempt_id = $5, terms_version = $6,
        version = version + 1 WHERE id = $1`, [checkout.id, now, account.accountId, account.provider, attemptId, deps.termsVersion]);
+  await reserveCredit(tx, checkout.id, quote.body.credit_cents, store, now); // the same as on the page (EC-251)
   await tx.query("UPDATE saved_payment_confirmations SET used_at = $2 WHERE id = $1", [c.id, now]);
   await enqueueEffect(tx, {
     topic: "payment.saved_charge", aggregateId: checkout.id, effectKey: `saved:${checkout.id}:${checkout.paymentAttempt}`, availableAt: now, payload: { attempt_id: attemptId },

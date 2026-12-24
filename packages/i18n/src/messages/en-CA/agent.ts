@@ -8,7 +8,7 @@ export const agent = {
   allergen,
   quote: {
     tax: "Tax",
-    service: "Service fee", delivery: "Delivery", discount: "Discount", tip: "Tip", total: "Total",
+    service: "Service fee", delivery: "Delivery", discount: "Discount", credit: "DJL credit", tip: "Tip", total: "Total",
     taxLabel: "{type} {rate}%", ready: "Ready about {time}", validFor: "Quote valid {minutes} min",
     pricePromise: "Menu prices match the restaurant's in-store prices.",
     summary: "Total {total} CAD (incl. {fees} in fees and {tax} tax). Quote valid {minutes} min.",

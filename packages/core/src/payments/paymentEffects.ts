@@ -2,8 +2,9 @@
 // reject/timeout/cancel, plus the accept-deadline timer. The outbox effect key is the provider idempotency key, so a
 // retry after a timeout replays the same request and can never capture twice (scenario 8). A definitive refusal is
 // recorded and raised as an exception; an unknown outcome is retried with the same key, then settled by a PI read.
-import { transitionOrder, type OrderStatus } from "@maple/domain";
+import { toJsonCents, transitionOrder, type OrderStatus } from "@maple/domain";
 import type { PoolClient } from "pg";
+import { chargedFee, settleCredit } from "../credits/index.ts";
 import type { Outcome, OutboxRow } from "../outbox/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { asProviderError } from "./providerError.ts";
@@ -11,13 +12,13 @@ import { pauseAfterMissedOrders } from "./missedOrders.ts";
 import { releaseHold } from "./releaseHold.ts";
 import { addOrderEvent, CAPTURED_FEE, inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 
-interface PaymentRow { id: string; order_id: string; store_id: string; status: string; stripe_account_id: string; payment_intent_id: string }
+interface PaymentRow { id: string; order_id: string; store_id: string; status: string; stripe_account_id: string; payment_intent_id: string; fee: string }
 
 /** Order first, then payment: every writer takes the two in this order, or a refund and a capture can deadlock. */
 async function lockPayment(tx: PoolClient, orderId: string): Promise<PaymentRow | null> {
   await tx.query("SELECT 1 FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
   const { rows } = await tx.query<PaymentRow>(
-    `SELECT p.id, p.order_id, o.store_id, p.status, p.stripe_account_id, p.payment_intent_id
+    `SELECT p.id, p.order_id, o.store_id, p.status, p.stripe_account_id, p.payment_intent_id, p.application_fee_cents AS fee
      FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.order_id = $1 FOR UPDATE OF p`, [orderId]);
   return rows[0] ?? null;
 }
@@ -33,11 +34,21 @@ export async function settlePayment(deps: SystemPaymentsDeps, orderId: string, t
        WHERE id = $1`, [p.id, to, capturedCents]);
     await tx.query("UPDATE orders SET payment_status = $2, version = version + 1 WHERE id = $1", [orderId, to]);
     await addOrderEvent(tx, { orderId, type: `payment.${to.toLowerCase()}`, dimension: "PAYMENT", from: p.status, to, now });
+    await settleOrderCredit(tx, { orderId, storeId: p.store_id, to, now });
     if (to === "CAPTURE_FAILED") {
       await openException(tx, { orderId, storeId: p.store_id, type: "CAPTURE_FAILED", severity: "P0", slaMinutes: 15, details: {}, now });
     }
     if (to === "CAPTURED") await queueCourier(tx, orderId, now);
   });
+}
+
+/** The credit and the restaurant's books in the same transaction as the outcome (EC-252, EC-266). Also for webhooks. */
+export async function settleOrderCredit(tx: PoolClient, o: { orderId: string; storeId: string; to: "CAPTURED" | "VOIDED" | "CAPTURE_FAILED"; now: Date }): Promise<void> {
+  const sent = o.to === "CAPTURED"
+    ? await tx.query<{ repaid: string | null }>("SELECT payload->>'repaid_cents' AS repaid FROM outbox WHERE topic = 'payment.capture' AND aggregate_id = $1 ORDER BY id LIMIT 1", [o.orderId])
+    : null;
+  const trouble = await settleCredit(tx, { ...o, repaidCents: BigInt(sent?.rows[0]?.repaid ?? 0) });
+  if (trouble) await openException(tx, { orderId: o.orderId, storeId: o.storeId, type: trouble.type, severity: "P2", slaMinutes: 24 * 60, details: trouble.details, now: o.now });
 }
 
 /** 05 §4.1: a courier is requested only once the money is captured (the restaurant accepted). Key = attempt 1's id. */
@@ -58,18 +69,36 @@ async function paymentFor(deps: SystemPaymentsDeps, orderId: string): Promise<Pa
   return inSystemTx(deps.pool, (tx) => lockPayment(tx, orderId));
 }
 
+/**
+ * The fee this capture sends: what the price said, less what we pay the restaurant back with it (04 §3.4). Written into the
+ * queued request before the provider is called, so every retry and every later reader sees the same numbers.
+ */
+async function prepareCapture(deps: SystemPaymentsDeps, row: OutboxRow, orderId: string): Promise<{ p: PaymentRow; fee: number } | null> {
+  return inSystemTx(deps.pool, async (tx) => {
+    const p = await lockPayment(tx, orderId);
+    if (!p) return null;
+    const asked = row.payload["fee_before_repayment_cents"] ?? row.payload["application_fee_cents"];
+    const feeCents = typeof asked === "number" ? BigInt(asked) : BigInt(p.fee);
+    if (p.status === "CAPTURED") return { p, fee: 0 };
+    const charged = await chargedFee(tx, { orderId, storeId: p.store_id, feeCents, now: deps.clock.now() });
+    await tx.query("UPDATE outbox SET payload = payload || $2::jsonb WHERE topic = 'payment.capture' AND effect_key = $1",
+      [row.effectKey, JSON.stringify({ application_fee_cents: charged.feeCents, repaid_cents: charged.repaidCents, fee_before_repayment_cents: toJsonCents(feeCents) })]);
+    return { p, fee: charged.feeCents };
+  });
+}
+
 /** payment.capture {order_id, amount_cents?, application_fee_cents?} */
 export async function capturePayment(deps: SystemPaymentsDeps, row: OutboxRow): Promise<Outcome> {
   const orderId = String(row.payload["order_id"]);
-  const p = await paymentFor(deps, orderId);
-  if (!p) return { kind: "DEAD", error: "no payment for order" };
+  const ready = await prepareCapture(deps, row, orderId);
+  if (!ready) return { kind: "DEAD", error: "no payment for order" };
+  const { p, fee } = ready;
   if (p.status === "CAPTURED") return { kind: "DONE" };
   const amount = row.payload["amount_cents"];
-  const fee = row.payload["application_fee_cents"];
   try {
     const pi = await deps.payments.capture({
       paymentIntentId: p.payment_intent_id, accountId: p.stripe_account_id,
-      ...(typeof amount === "number" ? { amountCents: amount } : {}), ...(typeof fee === "number" ? { applicationFeeCents: fee } : {}),
+      ...(typeof amount === "number" ? { amountCents: amount } : {}), applicationFeeCents: fee,
     }, row.effectKey);
     await settlePayment(deps, orderId, "CAPTURED", pi.amountReceivedCents);
     return { kind: "DONE" };

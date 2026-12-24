@@ -59,12 +59,12 @@ export async function insertQuote(tx: ClientBase, id: string, body: QuoteBody, n
     `INSERT INTO quotes (id, cart_id, cart_revision, store_id, menu_version_id, fulfillment_type, delivery_quote_id, fee_policy_id,
        tax_rules_version, lines, subtotal_cents, discount_cents, service_fee_cents, delivery_fee_cents, tax_cents, tax_breakdown,
        tip_cents, total_cents, currency, estimated_ready_at, expires_at, hash, body, application_fee_cents, service_fee_payer, created_at,
-       address_snapshot_enc)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 'CAD', $19, $20, $21, $22, $23, $24, $25, $26)`,
+       address_snapshot_enc, credit_cents)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 'CAD', $19, $20, $21, $22, $23, $24, $25, $26, $27)`,
     [id, body.cart_id, body.cart_revision, body.store_id, body.menu_version_id, body.fulfillment, body.delivery_quote_id, body.fee_policy_id,
       body.tax_rules_version, JSON.stringify(body.lines), body.subtotal_cents, body.discount_cents, body.service_fee_cents,
       body.delivery_fee_cents, body.tax_cents, JSON.stringify(body.tax_breakdown), body.tip_cents, body.total_cents,
-      body.estimated_ready_at, body.expires_at, hash, JSON.stringify(body), body.application_fee_cents, body.service_fee_payer, now, sealedDropoff]);
+      body.estimated_ready_at, body.expires_at, hash, JSON.stringify(body), body.application_fee_cents, body.service_fee_payer, now, sealedDropoff, body.credit_cents ?? 0]);
   return { id, cartId: body.cart_id, cartRevision: body.cart_revision, storeId: body.store_id, hash, body, expiresAt: new Date(body.expires_at), createdAt: now };
 }
 
@@ -83,6 +83,6 @@ export function quoteView(q: QuoteRecord): QuoteView {
     ...(b.delivery?.fee_range_cents ? { delivery_fee_range_cents: [b.delivery.fee_range_cents[0], b.delivery.fee_range_cents[1]] as [number, number] } : {}),
     tax_cents: b.tax_cents,
     tax_breakdown: b.tax_breakdown.map((t) => ({ type: t.type, rate_ppm: t.rate_ppm, base_cents: t.base_cents, tax_cents: t.tax_cents })),
-    tip_cents: b.tip_cents, total_cents: b.total_cents, currency: "CAD", estimated_ready_at: b.estimated_ready_at,
+    tip_cents: b.tip_cents, ...(b.credit_cents ? { credit_cents: b.credit_cents } : {}), total_cents: b.total_cents, currency: "CAD", estimated_ready_at: b.estimated_ready_at,
   };
 }

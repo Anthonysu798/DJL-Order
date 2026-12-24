@@ -30,7 +30,7 @@ function allergensOf(menu: CartMenu): (line: ChosenLine) => AllergenSum {
   ]);
 }
 
-export function cartView(cart: CartRecord, store: StoreFacts, menu: CartMenu, warnings: readonly ViewWarning[] = []): CartView {
+export function cartView(cart: CartRecord, store: Pick<StoreFacts, "slug" | "name" | "timezone" | "activeMenuVersionId">, menu: CartMenu, warnings: readonly ViewWarning[] = []): CartView {
   const unavailable = unavailableLineIds(menu, cart.draft.lines);
   const described = describeLines(menu, cart.draft.lines);
   const allergens = allergensOf(menu);

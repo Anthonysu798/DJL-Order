@@ -1,7 +1,7 @@
 // Order-board effects (08 §6, 02 §10, EC-163): customer and restaurant notifications, the POS ticket, and a
 // restaurant-approved cancellation (cancel → refund). Text comes from @maple/i18n; nothing here logs PII.
 import {
-  alertUnwatchedOrder, autoAcceptTestOrder, cancelApproved, pickupInstead, openCaseItem, sendAdminAlert, sendCustomerNotification, sendDriverText, sendFarewell, sendMerchantNotification, sendCardNotice, sendPasskeyNotice, sendWaitlistInvite, sendTeamInvite, stopStoreOrders, submitToPos,
+  alertUnwatchedOrder, autoAcceptTestOrder, cancelApproved, pickupInstead, openCaseItem, sendAdminAlert, sendCustomerNotification, sendDriverText, sendFarewell, sendMerchantNotification, sendCardNotice, sendPasskeyNotice, sendWaitlistInvite, sendTeamInvite, stopStoreOrders, submitToPos, withdrawTicket,
   type AuthorizedDeps, type NotifyDeps, type OutboxHandlers, type PosDeps, type RenderNotification,
 } from "@maple/core";
 import { formatCents, formatDay, getTranslator, type MessageKey } from "@maple/i18n/server";
@@ -39,6 +39,7 @@ export function orderHandlers(sys: AuthorizedDeps, notify: NotifyDeps, pos: PosD
     "waitlist.invite": (row) => sendWaitlistInvite(notify, row),
     "support.case": (row) => openCaseItem(sys, row),
     "pos.submit": (row) => submitToPos(pos, row),
+    "pos.cancel": (row) => withdrawTicket(pos, row), // 02 §10.9
     "order.unwatched": (row) => alertUnwatchedOrder(sys, row),
     "order.auto_accept": (row) => autoAcceptTestOrder(sys, row),
     "order.cancel_approved": (row) => cancelApproved(sys, row),

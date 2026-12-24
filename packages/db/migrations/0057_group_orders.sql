@@ -43,3 +43,13 @@ DO $$ DECLARE t text; BEGIN
     EXECUTE format('GRANT SELECT, INSERT, UPDATE ON %I TO app_system', t);
   END LOOP;
 END $$;
+
+-- The organizer holds the cart itself, so the same rule as cart_items lets them start and change its group, from the web
+-- or a chat (the chat server has no app_system login). Friends stay without any policy; their key hashes are never readable.
+CREATE POLICY via_cart ON group_carts TO app_rw USING (app_cart_visible(cart_id)) WITH CHECK (app_cart_visible(cart_id));
+CREATE POLICY via_cart_read ON group_members FOR SELECT TO app_rw USING (app_cart_visible(cart_id));
+CREATE POLICY via_cart_remove ON group_members FOR UPDATE TO app_rw USING (app_cart_visible(cart_id)) WITH CHECK (app_cart_visible(cart_id));
+GRANT SELECT, INSERT ON group_carts TO app_rw;
+-- created_at too: a signed-in person keeps one open cart per restaurant for days, and starting again resets the group's row.
+GRANT UPDATE (join_key_hash, organizer_name, limit_cents, closes_at, closed_at, created_at, version) ON group_carts TO app_rw;
+GRANT SELECT (id, cart_id, name, joined_at, done_at, removed_at), UPDATE (removed_at) ON group_members TO app_rw;

@@ -10,11 +10,13 @@ import { onboarding } from "./onboarding.ts";
 import { team } from "./team.ts";
 import { checkout } from "./checkout.ts";
 import { payments } from "./payments.ts";
+import { pos } from "./pos.ts";
 import { agent } from "./agent.ts";
 import { board } from "./board.ts";
 import { notify } from "./notify.ts";
 import { refund } from "./refund.ts";
 import { driver } from "./driver.ts";
+import { couriers } from "./couriers.ts";
 import { account } from "./account.ts";
 import { cards } from "./cards.ts";
 import { track } from "./track.ts";
@@ -25,6 +27,8 @@ import { access } from "./access.ts";
 import { areas } from "./areas.ts";
 import { waitlist, waitlistConsole } from "./waitlist.ts";
 import { shop } from "./shop.ts";
+import { group } from "./group.ts";
+import { growth, growthConsole } from "./growth.ts";
 import { legal } from "./legal.ts";
 
 export const zhHans = {
@@ -38,7 +42,7 @@ export const zhHans = {
       errorTitle: "操作没有成功", errorBody: "没有任何更改。请重试；如果一直出现，请联系 DJL Order 客服。",
       emptyTitle: "暂无内容", saved: "已保存", comingIn: "此页面将在 {milestone} 阶段完成。", stale: "显示的是 {time} 的数据，正在刷新…",
     },
-    money: { total: "合计", subtotal: "小计", serviceFee: "服务费", delivery: "配送费", tax: "税", tip: "小费", discount: "折扣" },
+    money: { total: "合计", subtotal: "小计", serviceFee: "服务费", delivery: "配送费", tax: "税", tip: "小费", discount: "折扣", credit: "DJL 抵扣金" },
     messages: "消息",
     charts: { viewTable: "以表格查看" },
     machineDrafted: "此语言为机器翻译，正在审核中。", notFound: { title: "找不到页面", body: "链接可能已过期或输入有误。没有任何更改。", home: "前往 DJL Order" }, chartSegment: "{label}：{value} {unit}，{share}",
@@ -98,9 +102,10 @@ export const zhHans = {
   onboarding,
   checkout,
   payments,
+  pos,
   agent,
   board,
-  notify, refund, driver,
+  notify, refund, driver, couriers,
   track,
   admin,
   tools,
@@ -111,6 +116,7 @@ export const zhHans = {
   waitlist,
   waitlistConsole,
   shop,
+  group, growth, growthConsole,
   legal,
   account, cards,
 } as const satisfies CatalogShape<Catalog>;

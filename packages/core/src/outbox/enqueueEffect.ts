@@ -5,14 +5,14 @@ import type { ClientBase } from "pg";
 
 export type OutboxTopic =
   | "payment.saved_charge" | "payment.capture" | "payment.void" | "payment.refund" | "appfee.refund"
-  | "pos.submit" | "delivery.create" | "delivery.cancel" | "notify.send" | "webhook.process" | "webhook.conflict_check" | "store.stop_orders"
-  | "merchant.notify" | "customer.receipt" | "order.deadline_timer" | "order.auto_accept" | "checkout.expire_session" | "order.cancel_approved" | "order.pickup_instead" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "order.unwatched" | "account.farewell" | "account.passkey_added" | "account.card_notice" | "card.detach" | "card.tidy" | "card.forget_customer" | "waitlist.invite";
+  | "pos.submit" | "pos.cancel" | "delivery.create" | "delivery.cancel" | "delivery.refresh" | "notify.send" | "webhook.process" | "webhook.conflict_check" | "store.stop_orders"
+  | "merchant.notify" | "customer.receipt" | "order.deadline_timer" | "order.auto_accept" | "checkout.expire_session" | "order.cancel_approved" | "order.pickup_instead" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "order.unwatched" | "account.farewell" | "account.passkey_added" | "account.card_notice" | "card.detach" | "card.tidy" | "card.forget_customer" | "waitlist.invite" | "growth.order_placed";
 
 /** A customer notice is always about an order: the worker finds the address through it. */
 export interface CustomerNotice { readonly order_id: string; readonly audience: "CUSTOMER"; readonly template: string; readonly refund_id?: string; readonly message_id?: string }
 /** Restaurant notices: PUSH = board only, SMS = the store's alert numbers, EMAIL = every active owner. What the text needs
  *  beyond the store and order is loaded by the worker from the fee change, support message or dispute named here. */
-export type MerchantNotice = { readonly template: string; readonly channel: "PUSH" | "SMS" | "EMAIL"; readonly fee_proposal_id?: string; readonly permit_id?: string; readonly message_id?: string; readonly dispute_id?: string }
+export type MerchantNotice = { readonly template: string; readonly channel: "PUSH" | "SMS" | "EMAIL"; readonly fee_proposal_id?: string; readonly permit_id?: string; readonly payout_id?: string; readonly message_id?: string; readonly dispute_id?: string }
   & ({ readonly order_id: string } | { readonly store_id: string });
 
 /** A text to a driver: their link (the worker derives the secret again), or that the delivery is no longer theirs. */

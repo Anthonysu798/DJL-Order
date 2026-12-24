@@ -55,7 +55,7 @@ export const shop = {
   errors: {
     paused: "Le restaurant vient de suspendre les commandes en ligne. Réessayez dans quelques minutes.", closed: "Le restaurant est fermé en ce moment. Votre panier est conservé un certain temps.", ordering: "Ce restaurant ne prend pas de commandes ici pour l'instant. Rien n'a été débité.", payments: "Le restaurant ne peut pas accepter les cartes en ce moment. Réessayez dans quelques minutes.",
     unavailable: "Un article vient d'être épuisé. Retirez-le ou choisissez autre chose.", options: "Choisissez d'abord les options obligatoires.", fulfillment: "Le restaurant n'offre pas ce mode en ce moment. Essayez l'autre.", rate: "Trop de changements d'affilée. Attendez une minute, puis réessayez.", offline: "Vous êtes hors ligne. Reconnectez-vous et réessayez.",
-    locked: "Cette commande est déjà au paiement.", limit: "C'est plus que ce qu'une commande peut contenir.", minimum: "La commande minimale de ce restaurant est de {amount} avant les frais et les taxes.", generic: "Cela n'a pas fonctionné. Rien n'a été débité. Réessayez.",
+    moved: "Le panier vient de changer. Vérifiez-le, puis réessayez.", locked: "Cette commande est déjà au paiement.", limit: "C'est plus que ce qu'une commande peut contenir.", minimum: "La commande minimale de ce restaurant est de {amount} avant les frais et les taxes.", generic: "Cela n'a pas fonctionné. Rien n'a été débité. Réessayez.",
   },
   help: {
     title: "Aide", lead: "Des réponses courtes aux questions les plus fréquentes.",
@@ -65,6 +65,7 @@ export const shop = {
     wrong: { q: "Il manque quelque chose ou il y a une erreur", a: "Ouvrez la page de votre commande ou répondez à votre reçu et dites-nous ce qui s'est passé. Nous réglerons la question avec le restaurant." },
     allergy: { q: "J'ai une allergie alimentaire", a: "Les renseignements sur les allergènes viennent du restaurant et peuvent être incomplets. Si votre allergie est grave, appelez le restaurant avant de commander. En cas de réaction, composez le 911." },
     chat: { q: "Comment commander dans ChatGPT ou Claude ?", a: "Votre assistant cherche des restaurants, prépare votre panier et affiche le prix complet. Vous recevez un lien vers notre page pour ajouter vos coordonnées et payer. L'assistant ne voit jamais votre carte ni votre adresse." },
+    ranking: { q: "Comment choisissez-vous l'ordre des restaurants?", a: "Selon la correspondance du menu avec votre demande, la distance, le délai de préparation et les évaluations. À qualité à peu près égale, un restaurant inscrit directement auprès de DJL Order passe avant un restaurant venu d'un partenaire. Aucun restaurant ne peut payer pour monter." },
     contactTitle: "Toujours coincé ?", contactBody: "Écrivez à {email} avec le code de votre commande. N'envoyez pas de numéro de carte.",
   },
 } as const;

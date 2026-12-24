@@ -42,6 +42,8 @@ Pickup name on the ticket: `customer_name_for_pickup` (first name + last initial
 Geocode via the Google Geocoding API v4 (Places autocomplete later). The street number Google returns must be the one typed, else the address is approximate. `ROOFTOP` or `RANGE_INTERPOLATED` → accepted. `GEOMETRIC_CENTER`/`APPROXIMATE` → the checkout page asks the customer to confirm the pin on a map before an EXACT delivery quote is made. Unit/buzzer are prompted for multi-unit building types (Places `subpremise` missing on an apartment `place type`). Any address change ⇒ new delivery quote ⇒ new FINAL quote (03).
 
 ### 3.3 Options returned by `get_fulfillment_options` / web checkout
+**Whose courier (M11).** `chooseCourier` (`core/couriers`) picks one account per store, before anything is priced: the restaurant's own connected account first (Uber Direct, then DoorDash Drive), DJL Order's account only when the restaurant has none, and only while that company's capability is on. DJL Order has no account in production, so without a connected one there is no courier option. A quote is good only on the account it came from. Quotes send street and city to the company, exactly as the booking will. The chat server holds no keys: it answers with the ESTIMATE range, and the checkout page gets the exact price.
+
 Algorithm (`core/fulfillment/options.ts`):
 1. Pickup option if `accepts_pickup`.
 2. If `accepts_delivery` and an address/postal code is known: find matching zones by mode.
@@ -94,9 +96,13 @@ Never send: email, order history, allergens text beyond the kitchen ticket, Mapl
 4. Else: open exception `DELIVERY_NO_COURIER` (09 §4) and notify merchant: "Courier price changed. Deliver yourself or let support decide." Ops options: absorb (≤ $5 with OPS role, else ADMIN), merchant self-delivers (switch `delivery_mode`, the restaurant keeps the customer's delivery fee), or cancel with full refund + application-fee refund (platform fault).
 The customer is **never** charged more after payment.
 
+**On the restaurant's own account** the restaurant pays the difference: up to $1.00 books and is recorded in `restaurant_extra_cents`. More books nothing; the attempt ends as `FAILED`/`PRICE_DRIFT` with `price_rise_cents`, and the board asks: book anyway (MANAGER+, shows the rise, `POST /v1/merchant/orders/{id}/book-courier`) or send the restaurant's own driver, while the customer is offered to collect or cancel as in §6.1. A yes covers the rise that was on the screen; if the price went up again, the board asks again. DoorDash fixes its price only at booking, so there the check is repeated right after: a difference over $1.00 (or over what was agreed) opens `DELIVERY_PRICE` for staff, and the courier still comes.
+
 ### 4.4 Exactly-once dispatch ("dispatch guard")
 - One active delivery per order: `deliveries_one_active` partial unique index (01) + `SELECT … FOR UPDATE` on the order row inside the outbox handler.
 - Create with `external_delivery_id = effectKey`. Timeout/5xx → `deliveries.status = UNKNOWN` → `lookup` by external id at 5 s, 15 s, 45 s, 2 min, 5 min (DoorDash: `GET /drive/v2/deliveries/{external_delivery_id}`; Uber Direct: confirm lookup-by-`external_id` during build, else rely on provider-side duplicate-`external_id` rejection). Found → adopt. Proven absent → retry **same** key. Unknown after 5 min → exception `DELIVERY_UNKNOWN`.
+- Every `get` and `cancel` passes `{ providerDeliveryId, requestedAt }`. `requested_at` is written right before a booking goes out; "not there" is believed only two minutes after it.
+- **Right before the booking goes out** the order row is locked and checked once more (`aboutToSend`): asking for a price took seconds in which the order can be canceled, the kitchen stopped or the restaurant's account disconnected. Any of them books nothing (EC-243, EC-260).
 - **Never dispatch a second provider while any attempt is UNKNOWN or non-terminal.** Re-dispatch creates `attempt + 1` with a new effect key only after the previous attempt is terminal (CANCELED/FAILED/RETURNED) and the cancel is confirmed by the provider.
 
 ### 4.5 Status mapping (provider → `deliveries.status` → order)
@@ -120,11 +126,22 @@ Exact event names must be verified against each provider's sandbox before build 
 ### 4.6 Reconciliation poller
 Every 60 s (EC-125), for each delivery still under way: `get()` from provider and apply. Webhooks are an optimization; polling is the guarantee.
 
+**Calls from courier companies (M11).** `POST /v1/webhooks/couriers/{courier account id}`. Each account has its own secret, sealed with its keys: Uber's signing key (HMAC-SHA256 of the raw body), or for DoorDash a password we make, which DoorDash sends back as the `Authorization` header (its body is not signed). Checked in this order: signature, age (5 minutes), the company's customer id and test/live mode against the account, 240 calls a minute per account, then once per event id (`inbound_webhooks`, prefixed with our account id). Only ids are stored. The status in the call is never applied: `delivery.refresh` reads the delivery again on that account, once for all events of the same five seconds. Every refusal answers 401 with the same body.
+
 ### 4.7 A store stopped for food safety (EC-243)
 
 - `delivery.create` looks at the stop right before booking: no courier is asked, and staff get a `SAFETY_STOP` item (not `DELIVERY_NO_COURIER`, so the customer is never offered to collect food from a stopped kitchen). An attempt whose outcome is unknown is still looked up under its own id; if the provider never had it, it ends as `FAILED`/`SAFETY_STOP`.
 - Assigning an own driver, and the driver's "Picked up", are refused with `reason: SAFETY_STOP`. Food already picked up is delivered. A courier company's own pickup is recorded as fact and opens or keeps the `SAFETY_STOP` item.
 - When the stop is lifted, staff ask for a new courier from the same item.
+
+### 4.8 The restaurant's own courier account (M11, EC-260, EC-261)
+
+- **Connect** (Settings → Couriers): OWNER, sign-in at most 10 minutes old. The keys are tried with one harmless read (Uber: the account's delivery list, one entry; DoorDash: a delivery that can't exist) before anything is stored, outside any transaction, at most 10 tries an hour. Stored with AES-256-GCM under `CREDENTIALS_KEY_HEX` (never the PII key), bound to row, store and company; answers show the state and the last four characters of the customer id.
+- **Disconnect**: offers and bookings stop at once. If a courier is on the road, the keys stay sealed until the last such delivery has ended, at most 24 hours after it was requested, because without them nobody could follow or call off a courier who has the food. A job erases them within a minute after that. Nothing on the road: erased in the same transaction.
+- **Refused by the company** (account closed or blocked, keys changed, no payment method): the account becomes `SUSPENDED`, courier delivery is hidden, the owner gets one email; "Check again" puts it back. A refused key is asked once more before that. Deliveries already booked carry on.
+- An order priced on the restaurant's account is never booked on DJL Order's, or the other way round. If the restaurant connected another account since, that one is asked for a price under the §4.3 rules.
+- **Who pays when it goes wrong**: 04 §7.1. Waiting, cancellation and return fees are on the courier company's bill to the restaurant.
+- Not built: accounts under a parent account of DJL Order (`setup = PARTNER`); Uber has to agree to that first.
 
 ## 5. Merchant drivers (`MERCHANT_DRIVERS`, P0)
 
@@ -187,6 +204,7 @@ Live ETA > promise + 15 min → automatic message ("Sorry — your order is runn
 
 ## 8. Provider health
 
+- On a restaurant's own account one refusal concerns that restaurant only (§4.8); the rules below are about the company as a whole.
 - Circuit breaker per provider (Redis): open after 5 failures (timeouts/5xx) in 2 min on quote or create; while open, provider skipped; half-open probe (quote for a test address) every 60 s; closes after 2 successes.
 - Circuit open > 15 min → system writes capability `delivery.<provider>` OFF (GLOBAL, `actor_kind='system'`) + P2 alert; **a human re-enables** (fail-closed, EC-128).
 - Both providers unavailable → courier delivery options disappear (`NO_COURIERS`), pickup and merchant drivers unaffected; in-flight deliveries continue via polling.
@@ -239,6 +257,9 @@ Provider reliability score (30 days, per city): `0.5 × on-time rate + 0.3 × (1
 | DLV-020 | Sandbox verification | Given Uber Direct and DoorDash Drive sandboxes, Then a recorded test covers create → assigned → picked up → delivered, courier cancel, and return for each provider, and the status table in §4.5 is updated to the observed event names |
 | DLV-021 | Lateness attribution | Given ready_at 12 min after promise and courier on time, Then suggested attribution MERCHANT; Given missing timestamps, Then UNKNOWN |
 | DLV-022 | Tip pass-through | Given $3.00 tip on a courier-API order, Then the provider request tip = 300 and the statement shows `courier_tip = 3.00` |
+| DLV-024 | Own account first | Given a store with a connected account, Then quotes and bookings use it, `billed_to = RESTAURANT` and the application fee is the service fee + tax; Given none and no platform account, Then no courier option |
+| DLV-025 | Book anyway | Given a rise of $1.50, Then no courier is booked and the board shows it; When a MANAGER agrees to $1.50, Then one courier is booked and `restaurant_extra_cents = 150`; STAFF → 403 |
+| DLV-026 | Webhook is a nudge | Given a genuine webhook saying "delivered" while the provider says "assigned", Then the delivery is ASSIGNED |
 | DLV-023 | Location staleness | Given last courier location 75 s old, Then tracking shows "Last updated" and no moving pin |
 
 ## 11. Out of scope / later

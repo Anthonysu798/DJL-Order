@@ -22,6 +22,15 @@ function idOf(value: string | { readonly id: string } | null | undefined): strin
   return typeof value === "string" ? value : value.id;
 }
 
+// "a fingerprint that's universal across all connected accounts", for cards a platform creates on them; "for payment methods
+// that tokenize card information (Apple Pay, Google Pay), the tokenized number might be provided instead" (read 2026-12-24):
+// https://docs.stripe.com/changelog/2018-01-23/connect-platforms-identify-reused-cards-bank-accounts
+// https://docs.stripe.com/api/payment_methods/object.md?query=card
+function fingerprintOf(charge: StripeChargeLike | null): { cardFingerprint?: string } {
+  const card = charge?.payment_method_details?.card;
+  return card?.fingerprint && !card.wallet ? { cardFingerprint: card.fingerprint } : {};
+}
+
 // https://docs.stripe.com/api/charges/object (payment_method_details.card.brand, .last4)
 function cardUsed(charge: StripeChargeLike | null): CardUsed | null {
   const card = charge?.payment_method_details?.card;
@@ -45,7 +54,7 @@ export function mapPaymentIntent(pi: StripePaymentIntentLike, accountId: string)
     metadata: { ...pi.metadata },
     latestChargeId: idOf(pi.latest_charge),
     captureBefore: captureBefore ? new Date(captureBefore * 1000) : null,
-    card: cardUsed(charge),
+    card: cardUsed(charge), ...fingerprintOf(charge),
     applicationFeeId: idOf(charge?.application_fee),
     lastErrorCode: error ? (error.decline_code ?? error.code ?? null) : null,
   };

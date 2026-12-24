@@ -21,6 +21,7 @@ export const TOOL_ACCESS: Readonly<Record<string, ToolAccess>> = {
   create_cart: "guest_or:orders:write",
   update_cart: "guest_or:orders:write",
   get_cart: "guest_or:orders:write",
+  start_group_order: "guest_or:orders:write",
   get_fulfillment_options: "guest_or:orders:write",
   quote_order: "guest_or:orders:write",
   create_checkout_link: "guest_or:orders:write",

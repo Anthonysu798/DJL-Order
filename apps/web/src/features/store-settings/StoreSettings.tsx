@@ -8,7 +8,9 @@ import { ApiFailure, apiCall } from "../api/index.ts";
 import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
 import { AlertPhonesPanel } from "../alert-phones/index.ts";
 import { DevicesPanel } from "../store-devices/index.ts";
+import { CouriersPanel } from "../store-couriers/index.ts";
 import { DriversPanel } from "../store-drivers/index.ts";
+import { PosPanel } from "../store-pos/index.ts";
 import { PermitsPanel } from "../store-permits/index.ts";
 import { PasskeysPanel } from "../passkeys/index.ts";
 import { DeliveryPanel } from "./DeliveryPanel.tsx";
@@ -68,7 +70,9 @@ export function StoreSettings() {
           </div>
         </form>
         {canEdit ? <Panel title={t("safety.permit.title")} description={t("safety.permit.body")}><PermitsPanel key={`${view.id}-${view.version}`} storeId={view.id} isOwner={role === "OWNER"} /></Panel> : null}
+        {canEdit ? <div id="square" className="scroll-mt-24"><PosPanel key={view.id} storeId={view.id} timeZone={view.timezone} isOwner={role === "OWNER"} /></div> : null}
         {canEdit ? <DeliveryPanel /> : null}
+        {canEdit ? <CouriersPanel key={`couriers-${view.id}`} storeId={view.id} isOwner={role === "OWNER"} /> : null}
         {canEdit ? <AlertPhonesPanel storeId={view.id} /> : null}
         {canEdit ? <DevicesPanel storeId={view.id} storeName={view.name} timeZone={view.timezone} /> : null}
         {canEdit ? <DriversPanel storeId={view.id} /> : null}

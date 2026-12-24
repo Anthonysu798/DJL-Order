@@ -25,7 +25,7 @@ export const onboarding = {
     pending: "請在「收款」步驟連結 Stripe。您可以先提交審核，上線前再連結。" },
   fulfillment: {
     pickup: "提供自取", pickupInstructions: "取餐說明", prep: "一般備餐時間（分鐘）", accept: "接單時限（秒）",
-    delivery: "外送", deliveryOption: { OFF: "不外送", OWN_DRIVERS: "自有外送員", MAPLE_COURIERS: "DJL Order 外送（Uber Direct / DoorDash）", BOTH: "兩者皆有" },
+    delivery: "外送", deliveryOption: { OFF: "不外送", OWN_DRIVERS: "自有外送員", MAPLE_COURIERS: "外送公司（Uber Direct / DoorDash）", BOTH: "兩者皆有" },
     radius: "外送範圍", radiusValue: "{km} 公里", fee: "外送費", eta: "外送時間（分鐘）", minOrder: "最低訂購金額",
     feesNote: "外送費用由顧客支付；小費 100% 歸外送員。",
   },
@@ -61,7 +61,7 @@ export const onboarding = {
     QST_MISSING: "魁北克餐廳上線前還需要 QST 稅號。",
     QUEBEC_POS_REQUIRED: "魁北克門市目前需透過 Square 接單（銷售紀錄法規）。您會在「菜單」步驟中連結。",
     STRIPE_PENDING_M3: "請在「收款」步驟連結 Stripe。您可以先提交審核，上線前再連結。",
-    MAPLE_COURIERS_OFF: "DJL Order 外送尚未涵蓋您所在的地區。在此之前僅由您的自有外送員外送。",
+    MAPLE_COURIERS_OFF: "請在「設定」的「外送公司」中連接您自己的 Uber Direct 或 DoorDash 帳戶。在此之前僅由您的自有外送員外送。",
     PHONE_VERIFICATION_PENDING: "上線前請在最後一步驗證門市電話。",
   },
 } as const;

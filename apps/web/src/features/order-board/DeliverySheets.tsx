@@ -2,7 +2,7 @@
 // finish it on their phone.
 "use client";
 import type { BoardOrder } from "@maple/contracts";
-import { useT } from "@maple/i18n";
+import { formatCents, useLocale, useT } from "@maple/i18n";
 import { Banner, Button, buttonVariants, ChoiceChips, Sheet, Skeleton } from "@maple/ui";
 import Link from "next/link";
 import { useState } from "react";
@@ -37,6 +37,21 @@ export function DriverSheet({ order, storeId, busy, onClose, onConfirm }: SheetP
           choices={active.map((d) => ({ value: d.driver_id, label: d.on_delivery ? t("driver.board.busy", { name: d.name }) : d.name }))} />
       ) : null}
     </Sheet>
+  );
+}
+
+/** Agrees to exactly the rise on this screen; the server refuses any other. */
+export function BookCourierSheet({ order, busy, onClose, onConfirm }: SheetProps & { readonly onConfirm: (riseCents: number) => void }) {
+  const t = useT();
+  const locale = useLocale();
+  const rise = order.delivery?.price_rise_cents ?? 0;
+  const amount = formatCents(rise, locale);
+  return (
+    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("couriers.board.title", { amount })} description={t("couriers.board.text", { amount, code: order.short_code })} closeLabel={t("common.actions.close")}
+      footer={<>
+        <Button variant="ghost" onClick={onClose}>{t("common.actions.cancel")}</Button>
+        <Button variant="primary" size="lg" busy={busy} disabled={rise === 0} onClick={() => onConfirm(rise)}>{t("couriers.board.confirm", { amount })}</Button>
+      </>}>{null}</Sheet>
   );
 }
 

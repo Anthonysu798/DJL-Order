@@ -24,6 +24,14 @@ async function refundRows(tx: PoolClient, orderId: string, staff: boolean): Prom
   return rows;
 }
 
+/** The newest delivery a courier company really took on, on the restaurant's own account. */
+async function courierClaim(tx: PoolClient, orderId: string): Promise<OrderRefunds["courier_claim"] | null> {
+  const { rows } = await tx.query<{ provider: "UBER_DIRECT" | "DOORDASH_DRIVE" | "MOCK"; number: string }>(
+    `SELECT provider, left(provider_delivery_id, 200) AS number FROM deliveries
+     WHERE order_id = $1 AND billed_to = 'RESTAURANT' AND provider <> 'MERCHANT' AND provider_delivery_id IS NOT NULL ORDER BY attempt DESC LIMIT 1`, [orderId]);
+  return rows[0] ? { provider: rows[0].provider, delivery_number: rows[0].number } : null;
+}
+
 export async function readRefunds(tx: PoolClient, orderId: string, viewer: StaffViewer | null): Promise<OrderRefunds | null> {
   const l = await lockLedger(tx, orderId);
   const o = (await tx.query<{ version: number; fulfillment_status: string }>("SELECT version, fulfillment_status FROM orders WHERE id = $1", [orderId])).rows[0];
@@ -39,13 +47,14 @@ export async function readRefunds(tx: PoolClient, orderId: string, viewer: Staff
     } : {}),
   });
   const left = leftToRefund(l);
+  const claim = l.billed_to === "RESTAURANT" ? await courierClaim(tx, orderId) : null;
   return {
     order_id: orderId, version: o.version, blocked: blockedBy(l), charged_cents: toJsonCents(BigInt(l.captured)),
     refunded_cents: toJsonCents(BigInt(l.refunded)), left_cents: toJsonCents(left > 0n ? left : 0n),
     items: (await refundableLines(tx, orderId)).filter((i) => refundableQuantity(i) > 0).slice(0, 50)
       .map((i) => ({ order_item_id: i.orderItemId, name: i.name.slice(0, 120), quantity_left: refundableQuantity(i) })),
     refunds: (await refundRows(tx, orderId, viewer !== null)).map(row),
-    can_cancel: ["ACCEPTED", "PREPARING", "READY"].includes(o.fulfillment_status),
+    can_cancel: ["ACCEPTED", "PREPARING", "READY"].includes(o.fulfillment_status), ...(claim ? { courier_claim: claim } : {}), ...(l.credit_cents > 0 ? { credit_cents: l.credit_cents } : {}),
   };
 }
 
@@ -58,6 +67,6 @@ export async function priceRefund(tx: PoolClient, orderId: string, want: RefundW
   const total = after.refundedCents + after.pendingCents;
   return {
     preview: { amount_cents: toJsonCents(s.amountCents), left_after_cents: toJsonCents(after.capturedCents - total), decision: decide(total) } satisfies RefundPreview,
-    feeReturned: toJsonCents(s.feeRefundCents), owed: toJsonCents(s.platformCreditCents),
+    feeReturned: toJsonCents(s.feeRefundCents + s.repaidUndoneCents), owed: toJsonCents(s.platformCreditCents),
   };
 }

@@ -10,11 +10,13 @@ import { onboarding } from "./onboarding.ts";
 import { team } from "./team.ts";
 import { checkout } from "./checkout.ts";
 import { payments } from "./payments.ts";
+import { pos } from "./pos.ts";
 import { agent } from "./agent.ts";
 import { board } from "./board.ts";
 import { notify } from "./notify.ts";
 import { refund } from "./refund.ts";
 import { driver } from "./driver.ts";
+import { couriers } from "./couriers.ts";
 import { account } from "./account.ts";
 import { cards } from "./cards.ts";
 import { track } from "./track.ts";
@@ -25,6 +27,8 @@ import { access } from "./access.ts";
 import { areas } from "./areas.ts";
 import { waitlist, waitlistConsole } from "./waitlist.ts";
 import { shop } from "./shop.ts";
+import { group } from "./group.ts";
+import { growth, growthConsole } from "./growth.ts";
 import { legal } from "./legal.ts";
 
 export const frCA = {
@@ -38,7 +42,7 @@ export const frCA = {
       errorTitle: "Cela n'a pas fonctionné", errorBody: "Rien n'a été modifié. Réessayez ou contactez le soutien DJL Order si cela continue.",
       emptyTitle: "Rien pour l'instant", saved: "Enregistré", comingIn: "Cette page arrive à l'étape {milestone}.", stale: "Données de {time}. Actualisation…",
     },
-    money: { total: "Total", subtotal: "Sous-total", serviceFee: "Frais de service", delivery: "Livraison", tax: "Taxes", tip: "Pourboire", discount: "Rabais" },
+    money: { total: "Total", subtotal: "Sous-total", serviceFee: "Frais de service", delivery: "Livraison", tax: "Taxes", tip: "Pourboire", discount: "Rabais", credit: "Crédit DJL" },
     messages: "Messages",
     charts: { viewTable: "Voir en tableau" },
     machineDrafted: "Cette langue a été traduite automatiquement et est en cours de révision.", notFound: { title: "Page introuvable", body: "Ce lien est peut-être périmé ou mal saisi. Rien n'a été modifié.", home: "Aller à DJL Order" }, chartSegment: "{label} : {value} {unit}, {share}",
@@ -98,9 +102,10 @@ export const frCA = {
   onboarding,
   checkout,
   payments,
+  pos,
   agent,
   board,
-  notify, refund, driver,
+  notify, refund, driver, couriers,
   track,
   admin,
   tools,
@@ -111,6 +116,7 @@ export const frCA = {
   waitlist,
   waitlistConsole,
   shop,
+  group, growth, growthConsole,
   legal,
   account, cards,
 } as const satisfies CatalogShape<Catalog>;

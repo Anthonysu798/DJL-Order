@@ -38,9 +38,17 @@ export const payments = {
         paid: "Customers paid",
         refunded: "Refunded",
         fee: "DJL Order fee",
+        credit: "Paid by DJL credits",
         feeReturned: "DJL Order fee returned to you",
         net: "Left for you",
       },
+    },
+    payout: {
+      title: "Payouts to your bank", hint: "What Stripe sent to your bank account, and what comes next.", failed: "Couldn't load your payouts. Try again.",
+      none: "No payouts yet. The first one appears after your first paid order.", first: "Your first payout usually takes 7 to 14 days after your first order. After that, Stripe pays you on its regular schedule.",
+      next: "Next payout", arrives: "Expected {date}", created: "Sent {date}", taken: "Collected from your bank",
+      status: { pending: "On its way", in_transit: "On its way", paid: "Paid", failed: "Failed", canceled: "Canceled" },
+      failedHelp: "Your bank refused a payout. The money is safe in your Stripe balance. Check your bank account at Stripe.", stripe: "Open Stripe",
     },
     statements: {
       title: "Monthly statements",

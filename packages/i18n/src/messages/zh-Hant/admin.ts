@@ -38,15 +38,21 @@ export const admin = {
   exceptions: {
     title: "異常", tabs: { OPEN: "未處理", RESOLVED: "已處理", ALL: "全部" }, empty: "沒有未處理的問題", emptyBody: "需要人工處理的訂單會顯示在這裡。",
     type: {
+      DELIVERY_PRICE: "外送費高於約定",
+      CREDIT_MISMATCH: "抵用金對不上",
+      CREDIT_REPEAT: "同一筆抵用金退了兩次",
       SAFETY_STOP: "停業廚房的食物", WEBHOOK_CONFLICT: "同一付款事件，內容不同",
       PAYMENT_UNKNOWN: "付款結果未知", PAYMENT_MISMATCH: "付款與報價不符", CAPTURE_FAILED: "扣款失敗", POS_UNKNOWN: "POS 未確認訂單", POS_FAILED: "POS 拒絕了訂單", POS_PRICE_MISMATCH: "POS 價格不一致", DELIVERY_NO_COURIER: "找不到外送員",
       DELIVERY_FAILED: "外送失敗", DELIVERY_UNKNOWN: "外送狀態未知", REFUND_FAILED: "退款失敗", REFUND_UNKNOWN: "退款結果未知", DISPUTE_OPENED: "顧客對扣款提出爭議", LATE_ORDER: "訂單延誤", ALLERGY_REPORT: "顧客回報過敏反應", CUSTOMER_REPORT: "顧客回報問題",
     },
     runbook: {
+      DELIVERY_PRICE: "外送公司向餐廳收取的費用高於先前顯示的價格。外送已預訂，會繼續進行。請把金額和外送編號告訴餐廳，由餐廳聯絡外送公司。顧客不用多付。",
+      CREDIT_MISMATCH: "每日核對發現抵用金記錄與餘額不符，已暫停發放新的抵用金。不要手動修改：把詳情發給開發人員，再把該帳戶的記錄與訂單逐一核對。",
+      CREDIT_REPEAT: "用退回的抵用金付款的訂單又被全額退款，這筆抵用金因此已結束。請先查看兩個訂單和該顧客的退款記錄，再決定是否補回。",
       SAFETY_STOP: "不要派外送員或司機，也不要讓顧客自取。請致電餐廳：食物不能出店。取消訂單並退款；或者等停業解除後，再請求新的外送員。",
       WEBHOOK_CONFLICT: "第二個事件沒有做任何處理。請在 Stripe 裡比較兩個物件，再核對付款和訂單是否一致，並告訴開發人員。",
       PAYMENT_UNKNOWN: "再次查詢 Stripe，絕不要重複扣款。", PAYMENT_MISMATCH: "預授權已釋放，請告訴顧客沒有被扣款。", CAPTURE_FAILED: "立即致電門市：他們可能正在製作未付款的訂單。",
-      POS_UNKNOWN: "致電門市，詢問單據是否已列印，然後記錄答覆。", POS_FAILED: "確認門市在平板上看到了訂單。", POS_PRICE_MISMATCH: "確認門市在平板上看到了訂單。",
+      POS_UNKNOWN: "致電門市，詢問單據是否已列印，然後記錄答覆。", POS_FAILED: "確認門市在平板上看到了訂單。如果原因是 NOT_CANCELED_AT_TILL，表示訂單已取消：請致電門市，請他們在收銀機裡也取消。", POS_PRICE_MISMATCH: "確認門市在平板上看到了訂單。",
       DELIVERY_NO_COURIER: "請門市自行外送，或讓顧客選擇自取或退款。", DELIVERY_FAILED: "查明責任方，再按退款規則退款。", DELIVERY_UNKNOWN: "用外送編號聯絡外送公司。",
       REFUND_FAILED: "詢問顧客希望如何收款，然後重新退款或與餐廳協商。錢沒有退到顧客的卡上。", REFUND_UNKNOWN: "在 Stripe 中查找退款，絕不要重新送出。", DISPUTE_OPENED: "通知餐廳，並在截止日期前收集證據。", LATE_ORDER: "告訴顧客新的時間。",
       ALLERGY_REPORT: "立即致電顧客。如有緊急情況，請顧客撥打 911，然後致電門市。", CUSTOMER_REPORT: "在訂單頁檢視回報。先聯絡顧客，再聯絡門市。退款只能走退款流程。",

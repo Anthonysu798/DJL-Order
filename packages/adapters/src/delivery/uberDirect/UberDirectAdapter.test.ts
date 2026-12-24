@@ -186,6 +186,16 @@ describe("Uber Direct cancel", () => {
 });
 
 describe("Uber Direct account", () => {
+  it("check: one read, no booking; a refused account or key is REJECTED, silence is not", async () => {
+    const good = setup(() => json(200, { data: [] }));
+    await good.adapter.check();
+    expect(good.calls().map((c) => `${c.method} ${c.url.pathname}${c.url.search}`)).toEqual([`GET /v1/customers/${account.externalCustomerId}/deliveries?limit=1`]);
+    expect(await failure(setup(() => json(403, error("customer_suspended"))).adapter.check())).toMatchObject({ kind: "REJECTED", providerCode: "customer_suspended" });
+    expect((await failure(setup(() => json(401, error("unauthorized"))).adapter.check())).kind).toBe("REJECTED");
+    expect((await failure(setup(() => "TIMEOUT").adapter.check())).kind).toBe("TRANSIENT");
+    expect((await failure(setup(() => json(503, {})).adapter.check())).kind).toBe("TRANSIENT");
+  });
+
   it("refuses an id that would change the address, and never prints its keys", () => {
     const factory = uberDirectFactory({ now: () => NOW });
     expect(() => factory({ ...account, externalCustomerId: "../x" })).toThrow(/invalid_account/);

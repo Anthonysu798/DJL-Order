@@ -8,3 +8,5 @@ export { handoverOverride, verifyPickup, type PickupResult } from "./pickup.ts";
 export { adjustPrep, markPreparing, markReady, MAX_PREP_ADJUSTMENTS, type StepInput } from "./progressOrder.ts";
 export { rejectOrder, type RejectInput, type RejectReason } from "./rejectOrder.ts";
 export { onOrder, orderEvent, readBack, type ActionContext, type BoardDeps } from "./orderAction.ts";
+export { posMarksReady } from "./posReady.ts";
+export { markCanceledAtTill } from "./tillCancels.ts";

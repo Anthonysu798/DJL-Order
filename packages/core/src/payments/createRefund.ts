@@ -4,7 +4,7 @@
 import { AppError } from "@maple/contracts";
 import { uuidv7 } from "@maple/db";
 import {
-  allocateRefund, deriveRefundDimension, DomainError, refundFeeShare, reserveRefund, valueOfPicks, type ChargedParts, type LinePick, type PaymentStatus,
+  allocateRefund, cashShare, deriveRefundDimension, DomainError, refundFeeShare, reserveRefund, splitFeeReturn, valueOfPicks, type CourierBilledTo, type ChargedParts, type LinePick, type PaymentStatus,
   type RefundableLine, type RefundLedger, type RefundResponsibility,
 } from "@maple/domain";
 import type { PoolClient } from "pg";
@@ -20,6 +20,12 @@ export type RefundWant = { readonly lines: readonly LinePick[] } | { readonly de
 export interface LedgerRow {
   payment_id: string; status: PaymentStatus; captured: string; refunded: string; pending: string; application_fee_cents: string; fee_returned: string;
   subtotal_cents: string; tax_cents: string; service_fee_cents: string; delivery_fee_cents: string; tip_cents: string; disputed: boolean; waiting: boolean;
+  /** Whose account the courier was booked on, fixed in the order's quote (M11 §4.6). */
+  billed_to: CourierBilledTo;
+  /** DJL Order's part of the price (M11 §4.3): never charged to the card, so never refundable. */
+  credit_cents: number;
+  /** What this order's fee repaid to the restaurant, and how much of that its refunds put back (EC-265). */
+  repaid: string; repaid_undone: string;
 }
 
 /** `disputed` includes a lost dispute: the bank already paid the customer back, so a refund would pay twice (EC-162). */
@@ -33,8 +39,12 @@ export async function lockLedger(tx: PoolClient, orderId: string): Promise<Ledge
          AND r.status IN ('APPROVED','SUBMITTED','UNKNOWN','SUCCEEDED')), 0) AS fee_returned,
        o.subtotal_cents, o.tax_cents, o.service_fee_cents, o.delivery_fee_cents, o.tip_cents,
        EXISTS (SELECT 1 FROM disputes d WHERE d.payment_id = p.id AND d.status NOT IN ('won','warning_closed')) AS disputed,
-       EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.status = 'REQUESTED') AS waiting
-     FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.order_id = $1`, [orderId]);
+       EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id AND r.status = 'REQUESTED') AS waiting,
+       COALESCE(q.body->'delivery'->>'billed_to', 'PLATFORM') AS billed_to, o.credit_cents,
+       COALESCE((SELECT -sum(e.delta_cents) FROM store_credit_entries e WHERE e.order_id = o.id AND e.kind = 'REPAID'), 0) AS repaid,
+       COALESCE((SELECT sum((r.allocation->>'repaid_undone_cents')::bigint) FROM refunds r WHERE r.payment_id = p.id
+         AND r.status IN ('APPROVED','SUBMITTED','UNKNOWN','SUCCEEDED')), 0) AS repaid_undone
+     FROM payments p JOIN orders o ON o.id = p.order_id LEFT JOIN quotes q ON q.id = o.quote_id WHERE p.order_id = $1`, [orderId]);
   return rows[0] ?? null;
 }
 
@@ -64,15 +74,28 @@ export function refusals<T>(fn: () => T): T {
   }
 }
 
-interface Split { amountCents: bigint; allocation: Record<string, string>; feeRefundCents: bigint; platformCreditCents: bigint }
+interface Split { amountCents: bigint; allocation: Record<string, string>; feeRefundCents: bigint; platformCreditCents: bigint; repaidUndoneCents: bigint }
+
+/** Who gives back what of our fee (04 §7.1). Counted on the fee before a repayment; the repaid part goes back on our debt. */
+export function feeShareOf(l: LedgerRow, responsibility: RefundResponsibility, amountCents: bigint): Pick<Split, "feeRefundCents" | "platformCreditCents" | "repaidUndoneCents"> {
+  const [charged, returned, repaid, undone] = [BigInt(l.application_fee_cents), BigInt(l.fee_returned), BigInt(l.repaid), BigInt(l.repaid_undone)];
+  const share = refundFeeShare({ responsibility, courierBilledTo: l.billed_to, amountCents, applicationFeeCents: charged + repaid, feeReturnedCents: returned + undone });
+  return {
+    ...splitFeeReturn({ shareCents: share.feeRefundCents, chargedFeeCents: charged, feeReturnedCents: returned, repaidCents: repaid, repaidUndoneCents: undone }),
+    platformCreditCents: share.platformCreditCents,
+  };
+}
+
+/** What chosen parts of the order are worth in the customer's own money. */
+export const inCash = (l: LedgerRow, value: ChargedParts): ChargedParts => cashShare(value, { capturedCents: BigInt(l.captured), creditCents: BigInt(l.credit_cents) });
 
 async function allocationOf(tx: PoolClient, orderId: string, l: LedgerRow, want: RefundWant): Promise<ChargedParts> {
   const none = { foodCents: 0n, taxCents: 0n, serviceFeeCents: 0n, deliveryFeeCents: 0n, tipCents: 0n };
   if ("lines" in want) {
     const lines = await refundableLines(tx, orderId);
-    return { ...none, ...refusals(() => valueOfPicks(lines, want.lines)) };
+    return inCash(l, { ...none, ...refusals(() => valueOfPicks(lines, want.lines)) });
   }
-  if ("delivery" in want) return { ...none, deliveryFeeCents: want.delivery.feeCents, taxCents: want.delivery.taxCents, tipCents: want.delivery.tipCents };
+  if ("delivery" in want) return inCash(l, { ...none, deliveryFeeCents: want.delivery.feeCents, taxCents: want.delivery.taxCents, tipCents: want.delivery.tipCents });
   return refusals(() => allocateRefund(want.amountCents, {
     foodCents: BigInt(l.subtotal_cents), taxCents: BigInt(l.tax_cents), serviceFeeCents: BigInt(l.service_fee_cents),
     deliveryFeeCents: BigInt(l.delivery_fee_cents), tipCents: BigInt(l.tip_cents),
@@ -84,12 +107,16 @@ export async function splitRefund(tx: PoolClient, orderId: string, l: LedgerRow,
   if (l.status !== "CAPTURED") throw new AppError("REFUND_NOT_ALLOWED", "This order has not been charged, so there is nothing to refund");
   const a = await allocationOf(tx, orderId, l, want);
   const amountCents = a.foodCents + a.taxCents + a.serviceFeeCents + a.deliveryFeeCents + a.tipCents;
-  const share = refundFeeShare({ responsibility, amountCents, applicationFeeCents: BigInt(l.application_fee_cents), feeReturnedCents: BigInt(l.fee_returned) });
+  // The delivery alone (the customer collects it): on the restaurant's own courier account that money was never in our fee,
+  // and our fee for the order was earned.
+  const delivery = "delivery" in want && l.billed_to === "RESTAURANT";
+  const share = feeShareOf(l, delivery ? "RESTAURANT" : responsibility, amountCents);
   return {
     amountCents, ...share,
     allocation: {
       food_cents: a.foodCents.toString(), tax_cents: a.taxCents.toString(), service_fee_cents: a.serviceFeeCents.toString(),
       delivery_fee_cents: a.deliveryFeeCents.toString(), tip_cents: a.tipCents.toString(),
+      ...(share.repaidUndoneCents > 0n ? { repaid_undone_cents: share.repaidUndoneCents.toString() } : {}),
     },
   };
 }

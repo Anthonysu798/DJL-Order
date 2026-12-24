@@ -10,6 +10,7 @@ import { DomainError, completeCheckout, convertCart, quoteKind, type QuoteBody }
 import type { PaymentIntentState } from "@maple/adapters";
 import type { PoolClient } from "pg";
 import { decryptPii } from "../pii/index.ts";
+import { attachCredit, creditIsHeld } from "../credits/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { alreadyReleased, refuseHold } from "./releaseHold.ts";
 import { saleStopped } from "./storeStop.ts";
@@ -95,6 +96,7 @@ async function placeOrder(deps: AuthorizedDeps, tx: PoolClient, c: CheckoutJoin,
     if (c.status !== "AWAITING_PAYMENT") throw new DomainError("AUTHORIZATION_MISMATCH", `checkout is ${c.status}`);
     // Defense in depth for /pay's gate (06 §5.7): an order is never made from a delivery quote without an address.
     if (c.body.fulfillment === "DELIVERY" && quoteKind(c.body) !== "FINAL") throw new DomainError("AUTHORIZATION_MISMATCH", "delivery quote has no address");
+    if (!(await creditIsHeld(tx, c.id, c.body.credit_cents))) throw new DomainError("AUTHORIZATION_MISMATCH", "the credit in this price is not set aside");
     completeCheckout("AWAITING_PAYMENT",
       { piStatus: pi.status, amountCents: BigInt(pi.amountCents), currency: pi.currency, accountId: pi.accountId },
       { quoteTotalCents: BigInt(c.body.total_cents), storeAccountId: c.stripe_account_id ?? "" });
@@ -121,6 +123,7 @@ async function placeOrder(deps: AuthorizedDeps, tx: PoolClient, c: CheckoutJoin,
     pickupName: customer.name, phoneMasked: customer.phone, livemode: c.livemode,
     pi: { id: pi.id, accountId: pi.accountId, amountCents: pi.amountCents, captureBefore: pi.captureBefore, card: pi.card }, now,
   });
+  if (c.body.credit_cents) await attachCredit(tx, c.id, orderId, now);
   await recordCheckoutConsent(tx, { userId: customer.userId, optedInAt: c.marketing_consent_at, locale: c.locale });
   await tx.query("UPDATE checkouts SET status = 'COMPLETED', stripe_payment_intent_id = $2, version = version + 1 WHERE id = $1", [c.id, pi.id]);
   // CART-012: a guest's finished cart belongs to the account its email made; its token now only reads this order, for 24 h.
@@ -129,6 +132,8 @@ async function placeOrder(deps: AuthorizedDeps, tx: PoolClient, c: CheckoutJoin,
        claimed_at = CASE WHEN user_id IS NULL THEN $3 ELSE claimed_at END WHERE id = $1`, [c.cart_id, convertCart("LOCKED"), now, customer.userId]);
   await addOrderEvent(tx, { orderId, type: "order.placed", dimension: "FULFILLMENT", to: "PLACED", now, data: { channel: c.channel } });
   await addOrderEvent(tx, { orderId, type: "payment.authorized", dimension: "PAYMENT", to: "AUTHORIZED", now, data: { amount_cents: pi.amountCents } });
+  // EC-255: whose phone, email and card this was, so nobody comes back as a new friend.
+  await enqueueEffect(tx, { topic: "growth.order_placed", aggregateId: orderId, effectKey: `growth-order:${orderId}`, payload: { order_id: orderId }, availableAt: now });
   // New-order alert for the board's devices and the customer's receipt (08 §6, W4.3). Ids only in payloads.
   await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: orderId, effectKey: `new-order:${orderId}`, payload: { order_id: orderId, template: "order.new", channel: "PUSH" }, availableAt: now });
   // MRC-013: if no screen is open a moment later, the store gets a text.

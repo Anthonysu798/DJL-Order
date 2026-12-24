@@ -63,6 +63,11 @@ export function fakeStripeClient() {
         id: "dp_test_1", payment_intent: "pi_test_1", amount: 1514, reason: "fraudulent", status: "needs_response", evidence_details: { due_by: 1_767_000_000 },
       })),
     },
+    payouts: {
+      retrieve: vi.fn<StripeClientLike["payouts"]["retrieve"]>(async () => ({
+        id: "po_test_1", amount: 48_210, currency: "cad", status: "in_transit", arrival_date: 1_798_070_400, failure_code: null, livemode: false, created: 1_797_900_000, destination: "ba_never_read",
+      })),
+    },
     applicationFees: {
       createRefund: vi.fn<StripeClientLike["applicationFees"]["createRefund"]>(async () => ({ id: "fr_test_1" })),
       list: vi.fn<StripeClientLike["applicationFees"]["list"]>(async () => ({ data: [], has_more: false })),

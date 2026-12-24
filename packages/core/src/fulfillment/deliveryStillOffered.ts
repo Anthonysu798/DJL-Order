@@ -4,6 +4,7 @@
 import type { CourierProvider } from "@maple/adapters";
 import { AppError } from "@maple/contracts";
 import type { PoolClient } from "pg";
+import { sameCourier } from "../couriers/index.ts";
 import { loadDeliveryFacts, zoneCheck } from "./deliveryFacts.ts";
 import { deliveryWays } from "./deliveryFee.ts";
 import { refuseDelivery } from "./deliveryForQuote.ts";
@@ -26,7 +27,7 @@ export async function assertDeliveryStillOffered(tx: PoolClient, a: StillOffered
   if (typeof ways === "string") refuseDelivery(ways);
   const row = a.deliveryQuoteId ? await loadCartDeliveryQuote(tx, a.cartId, a.deliveryQuoteId) : null;
   const own = row?.provider === "MERCHANT";
-  if (!row || row.precision !== "EXACT" || (own ? !ways.own : !ways.courier || row.provider !== a.provider)) {
+  if (!row || row.precision !== "EXACT" || (own ? !ways.own : !ways.by || !sameCourier(row, ways.by))) {
     throw new AppError("DELIVERY_OPTION_EXPIRED", "That delivery option has expired. Refresh the price.");
   }
   const { rows } = await tx.query<{ sealed: Buffer | null }>("SELECT address_snapshot_enc AS sealed FROM quotes WHERE id = $1", [a.quoteId]);

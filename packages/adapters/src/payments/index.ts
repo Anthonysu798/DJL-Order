@@ -2,7 +2,7 @@
 export type {
   AccountReadiness, ApplicationFeeRecord, ApplicationFeeRefundRequest, CancelRequest, CaptureRequest, CardPaymentsStatus, CardUsed, ChargeLineInput, CheckoutSessionRequest,
   CheckoutSessionResult, CheckoutSessionState, CheckoutSessionStatus, CreateConnectedAccountInput, DisputeState, EmbeddedComponentName, PaymentIntentState,
-  PaymentProvider, PaymentsAdapter, PaymentsErrorKind, ProviderRefundStatus, RefundRequest, RefundResult, VerifiedPaymentEvent, VerifiedThinEvent,
+  PaymentProvider, PaymentsAdapter, PayoutState, PayoutStatus, PaymentsErrorKind, ProviderRefundStatus, RefundRequest, RefundResult, VerifiedPaymentEvent, VerifiedThinEvent,
 } from "./types.ts";
 export { PaymentsProviderError } from "./types.ts";
 export type { CardSaveResult, SavedCardCharge, SavedCardChargeResult, SavedCardFacts, SavedCardsPort } from "./savedCards.ts";

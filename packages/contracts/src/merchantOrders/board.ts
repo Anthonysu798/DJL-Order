@@ -29,6 +29,9 @@ export const BoardDelivery = z.strictObject({
   eta: IsoInstant.nullable(),
   /** An own-driver order before pickup, or a courier order nobody took ("Deliver ourselves"). */
   can_assign: z.boolean(),
+  /** The courier now costs this much more than the order paid, over $1.00, and the restaurant pays the courier itself: it may
+   *  book anyway (M11 §4.6). Absent = no question open. */
+  price_rise_cents: z.number().int().positive().optional(),
   problems: z.array(DriverProblem).max(4),
 });
 export type BoardDelivery = z.infer<typeof BoardDelivery>;
@@ -79,11 +82,16 @@ export const BoardQuery = z.strictObject({
   view: z.enum(["live", "today", "missed"]).default("live"),
 });
 
+/** An order that is off, but whose ticket we couldn't take back: "Cancel it in your POS too" (02 §10.9). */
+export const TillCancel = z.strictObject({ order_id: Uuid, store_id: Uuid, short_code: z.string().max(12) });
+export type TillCancel = z.infer<typeof TillCancel>;
+
 export const BoardResponse = z.strictObject({
   orders: z.array(BoardOrder).max(200),
   stores: z.array(BoardStore).max(50),
   completed_today: z.strictObject({ count: z.number().int(), total_cents: z.number().int() }),
   missed_today: z.number().int(),
+  cancel_at_till: z.array(TillCancel).max(50),
   last_event_id: z.string().max(20),
   server_time: IsoInstant,
 });

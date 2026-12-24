@@ -92,7 +92,8 @@ export async function getTrackedOrder(deps: CommerceDeps, actor: CustomerActor, 
   return withActor(deps.pool, customerDbContext(actor), async (tx) => {
     const { orderId, status } = await statusIn(tx, deps, actor, lookup);
     const card = status.charged === "AUTHORIZED_HOLD" || status.charged === "NOT_CHARGED" ? null : await paidCardOf(tx, orderId);
-    return { ...status, ...(card ? { card } : {}) };
+    const credit = (await tx.query<{ cents: number }>("SELECT credit_cents AS cents FROM orders WHERE id = $1", [orderId])).rows[0]?.cents ?? 0;
+    return { ...status, ...(card ? { card } : {}), ...(credit > 0 ? { credit_cents: credit } : {}) };
   });
 }
 

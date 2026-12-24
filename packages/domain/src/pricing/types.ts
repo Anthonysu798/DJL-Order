@@ -19,6 +19,8 @@ export interface PricedLineInput {
 export type FeePayer = "CUSTOMER" | "MERCHANT";
 export type Fulfillment = "PICKUP" | "DELIVERY";
 export type DeliveryMode = "PLATFORM_COURIER_API" | "MERCHANT_DRIVERS";
+/** Whose account the courier company bills (M11 §4.6). Fixed when the order is priced; absent = DJL Order's. */
+export type CourierBilledTo = "PLATFORM" | "RESTAURANT";
 
 export interface FeePolicy {
   readonly payer: FeePayer;
@@ -37,7 +39,7 @@ export interface PriceCartInput {
   readonly taxRules: TaxRules;
   readonly province: Province;
   readonly fulfillment: Fulfillment;
-  readonly delivery?: { readonly customerFeeCents: Cents; readonly mode: DeliveryMode; readonly restaurantSubsidyCents?: Cents };
+  readonly delivery?: { readonly customerFeeCents: Cents; readonly mode: DeliveryMode; readonly restaurantSubsidyCents?: Cents; readonly billedTo?: CourierBilledTo };
   readonly tip?: TipInput;
   readonly discountCents?: Cents;
 }
@@ -51,6 +53,12 @@ export interface PricedLine {
   readonly taxCents: Cents;
 }
 
+export interface PricedCredit {
+  readonly creditCents: Cents;
+  /** What our fee could not cover; owed to the restaurant once the card is charged. */
+  readonly owedCents: Cents;
+}
+
 export interface PricedQuote {
   readonly lines: readonly PricedLine[];
   readonly subtotalCents: Cents;
@@ -62,8 +70,11 @@ export interface PricedQuote {
   readonly deliveryTaxCents: Cents;
   readonly tipCents: Cents;
   readonly taxCents: Cents;
+  /** What the card pays: with a credit, less than the lines above add up to. */
   readonly totalCents: Cents;
   readonly applicationFeeCents: Cents;
+  /** Only when DJL Order pays part of this order (applyCredit). */
+  readonly credit?: PricedCredit;
   readonly taxBreakdown: readonly TaxLine[];
   readonly taxRulesVersion: string;
 }

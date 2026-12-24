@@ -3,6 +3,7 @@
 //       https://docs.stripe.com/api/payment_methods/detach · https://docs.stripe.com/api/customers/delete
 import type { CardSaveResult, SavedCardCharge, SavedCardChargeResult } from "../savedCards.ts";
 import { PaymentsProviderError } from "../types.ts";
+import { feeParam } from "./feeParam.ts";
 import { callStripe } from "./mapErrors.ts";
 import { mapPaymentIntent } from "./mapObjects.ts";
 import type { StripeClientLike, StripeSetupIntentLike } from "./stripeClient.ts";
@@ -58,7 +59,7 @@ export async function chargeSavedCard(client: StripeClientLike, req: SavedCardCh
       client.paymentMethods.create({ customer: req.customerId, payment_method: req.methodId }, { stripeAccount, idempotencyKey: `${idempotencyKey}:card` }));
     const pi = await callStripe("paymentIntents.create", () => client.paymentIntents.create({
       amount: req.amountCents, currency: "cad", payment_method: copy.id, allowed_payment_method_types: ["card"],
-      confirm: true, error_on_requires_action: true, capture_method: "manual", application_fee_amount: req.applicationFeeCents,
+      confirm: true, error_on_requires_action: true, capture_method: "manual", ...feeParam(req.applicationFeeCents),
       ...(req.statementDescriptorSuffix !== null ? { statement_descriptor_suffix: req.statementDescriptorSuffix } : {}),
       metadata: { checkout_id: req.checkoutId, quote_id: req.quoteId, store_id: req.storeId, env: req.env }, expand: ["latest_charge"],
     }, { stripeAccount, idempotencyKey }));

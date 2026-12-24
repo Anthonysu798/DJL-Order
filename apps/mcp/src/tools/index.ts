@@ -13,12 +13,13 @@ import { payWithSavedMethod } from "./payWithSavedMethod.ts";
 import { quoteOrder } from "./quoteOrder.ts";
 import { reorder } from "./reorder.ts";
 import { reportOrderIssue } from "./reportOrderIssue.ts";
+import { startGroupOrder } from "./startGroupOrder.ts";
 import { searchRestaurants } from "./searchRestaurants.ts";
 import { getCart, updateCart } from "./updateCart.ts";
 
 export const TOOLS: readonly ToolDefinition[] = [
   searchRestaurants, getRestaurantMenu, getMenuItem,
-  createCart, updateCart, getCart, getFulfillmentOptions, quoteOrder, createCheckoutLink, payWithSavedMethod,
+  createCart, updateCart, getCart, startGroupOrder, getFulfillmentOptions, quoteOrder, createCheckoutLink, payWithSavedMethod,
   getOrderStatus, listMyOrders, reorder, cancelOrder, reportOrderIssue, listSavedAddresses,
 ] as unknown as readonly ToolDefinition[];
 

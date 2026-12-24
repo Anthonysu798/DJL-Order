@@ -6,6 +6,7 @@ import { formatCents, useLocale, useT, type MessageKey } from "@maple/i18n";
 import { Banner, Button, ChoiceChips, EmptyState, Sheet, Skeleton } from "@maple/ui";
 import Link from "next/link";
 import { useState } from "react";
+import { CourierClaim } from "../store-couriers/index.ts";
 import { RefundAmount, RefundFields } from "./RefundFields.tsx";
 import { RefundHistory } from "./RefundHistory.tsx";
 import { NOTHING_PICKED, wantFrom, type RefundPick, type RefundReasonChoice } from "./refundModel.ts";
@@ -88,6 +89,7 @@ function Ready({ orderId, code, timeZone, onClose, onChanged, path, order, reloa
       <div className="flex flex-col gap-6">
         {sent !== null ? <Banner tone="info">{t("refund.sent", { amount: formatCents(sent, locale) })}</Banner> : null}
         <Problem kind={send.problem} />
+        <CourierClaim claim={order.courier_claim} />
         {order.blocked ? <Banner tone="info">{t(`refund.blocked.${order.blocked}`)}</Banner> : <>
           <RefundFields order={order} pick={pick} reason={reason} disabled={send.busy} onPick={(p) => { setPick(p); setSent(null); }} onReason={setReason} />
           <RefundAmount priced={priced} />

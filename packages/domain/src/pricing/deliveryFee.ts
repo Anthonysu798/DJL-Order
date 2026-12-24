@@ -2,7 +2,7 @@
 // - customerDeliveryFee: the provider's quote minus what the restaurant chose to fund (05 §3.4). The subsidy goes into
 //   the application fee (04 §3), so the platform never funds it.
 // - estimateRange: postal-code-only ESTIMATE from the price bands (05 §3.3); never an exact fee.
-// - absorbDrift: price drift at dispatch (EC-121): the platform absorbs up to $1.00, the customer is never charged more.
+// - absorbDrift: price drift at dispatch (EC-121): up to $1.00 is paid by whoever the courier bills, never by the customer.
 import { DomainError } from "../errors.ts";
 import { type Cents, assertNonNegative } from "../money/index.ts";
 
@@ -60,9 +60,13 @@ export function zoneRange(bands: readonly PriceBand[], radiusKm: number): { lowC
 
 export const MAX_ABSORBED_DRIFT_CENTS = 100n;
 
-/** EC-121 / DLV-011/012: a re-quote at dispatch is accepted when it is at most $1.00 above what the order paid for. */
-export function absorbDrift(paidProviderFeeCents: Cents, newProviderFeeCents: Cents): { ok: true; absorbedCents: Cents } | { ok: false } {
+/** EC-121 / DLV-011/012: a re-quote at dispatch is accepted when it is at most $1.00 above what the order paid for. On the
+ *  restaurant's own account it pays the difference, and `agreedCents` is a larger rise it said yes to on the board. */
+export function absorbDrift(
+  paidProviderFeeCents: Cents, newProviderFeeCents: Cents, agreedCents: Cents = 0n,
+): { ok: true; absorbedCents: Cents } | { ok: false; riseCents: Cents } {
   const diff = newProviderFeeCents - paidProviderFeeCents;
-  if (diff > MAX_ABSORBED_DRIFT_CENTS) return { ok: false };
+  const most = agreedCents > MAX_ABSORBED_DRIFT_CENTS ? agreedCents : MAX_ABSORBED_DRIFT_CENTS;
+  if (diff > most) return { ok: false, riseCents: diff };
   return { ok: true, absorbedCents: diff > 0n ? diff : 0n };
 }

@@ -19,6 +19,7 @@ function QuoteRows({ quote }: { readonly quote: QuoteView }) {
       {quote.tax_breakdown.map((x) => (
         <AmountRow key={`${x.type}-${x.rate_ppm}`} label={t("checkout.breakdown.taxLabel", { type: x.type, rate: formatPercent(x.rate_ppm / 1_000_000, locale, x.rate_ppm % 10_000 === 0 ? 0 : 3) })} value={money(x.tax_cents)} />
       ))}
+      {quote.credit_cents ? <AmountRow label={t("common.money.credit")} value={formatCents(-quote.credit_cents, locale, { signed: true })} /> : null}
       <AmountRow strong className="m-bottom-line mt-3" label={t(range ? "shop.cart.totalUpTo" : "shop.cart.total")} value={money(quote.total_cents)} />
     </>
   );

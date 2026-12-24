@@ -94,6 +94,7 @@ export const checkout = {
     STORE_PAUSED: "{store} 刚刚暂停了线上订单。您的卡没有被扣款。",
     STORE_CLOSED: "{store} 现在已打烊。您的卡没有被扣款。",
     ORDERING_PAUSED: "这家餐厅目前不在这里接单。您没有被扣款。",
+    QUOTE_MISMATCH: "价格有变动。请刷新价格后继续。尚未扣款。",
     QUOTE_EXPIRED: "价格保留时间已到。请刷新价格后继续。尚未扣款。",
     MERCHANT_PAYMENTS_UNAVAILABLE: "{store} 暂时无法接受银行卡付款。尚未扣款，请几分钟后再试。",
     RATE_LIMITED: "尝试次数过多。请等一分钟后再试。",

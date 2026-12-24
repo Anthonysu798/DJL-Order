@@ -54,6 +54,7 @@ const WITH_COPY: Readonly<Record<string, MessageKey>> = {
 export function payProblem(code: string, status: number): PayProblem {
   if (code === "CHECKOUT_EXPIRED") return { kind: "checkout-expired" };
   if (code === "QUOTE_EXPIRED") return { kind: "quote-expired", key: "checkout.errors.QUOTE_EXPIRED" };
+  if (code === "QUOTE_MISMATCH") return { kind: "quote-expired", key: "checkout.errors.QUOTE_MISMATCH" }; // EC-251: a credit was used elsewhere, for one
   if (code === "OFFLINE") return { kind: "offline", key: "checkout.offline" };
   if (status === 401 || code === "NOT_FOUND") return { kind: "link-invalid" };
   if (code === "ORDERING_PAUSED") return { kind: "not-selling", key: "checkout.errors.ORDERING_PAUSED" };

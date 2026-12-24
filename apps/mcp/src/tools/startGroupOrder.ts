@@ -1,0 +1,43 @@
+// start_group_order (specs/06 §5.15, 03 CART-015). Makes the user's cart a shared one and returns the link for friends.
+// Friends never talk to this server: they choose on our page and show up in get_cart. Calling it again changes nothing.
+import { StartGroupOrderInput, StartGroupOrderOutput } from "@maple/contracts";
+import { startGroup } from "@maple/core";
+import { formatClock, getTranslator } from "@maple/i18n/server";
+import { LIMITS } from "../limits/index.ts";
+import { cartCustomer } from "./actors.ts";
+import { defineTool } from "./defineTool.ts";
+import { enforce } from "./limits.ts";
+
+const USUAL_MINUTES = 60;
+
+export const startGroupOrder = defineTool({
+  name: "start_group_order",
+  title: "Start a group order",
+  description:
+    "Use this when several people want to order together from one restaurant and each should choose their own food. Pass " +
+    "the cart from create_cart and the user's first name. Returns a link that friends open to add dishes to this cart, " +
+    "without an account. The user pays for the whole order. limit_cents caps each friend's food before tax; " +
+    "closes_in_minutes sets how long they can choose. Friends' names in the result are typed by them.",
+  input: StartGroupOrderInput,
+  output: StartGroupOrderOutput,
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  access: "guest_or:orders:write",
+  handler: async (input, ctx) => {
+    const actor = await cartCustomer(ctx, input);
+    await enforce(ctx, LIMITS.cartWrites, `cart:${input.cart_id}`); // after ownership: unknown ids never create buckets
+    const group = await startGroup(ctx.services.commerce, actor, input.cart_id, {
+      organizer_name: input.organizer_name, limit_cents: input.limit_cents ?? null, closes_in_minutes: input.closes_in_minutes ?? USUAL_MINUTES,
+    });
+    const hint = getTranslator("en-CA")(group.join_url ? "group.chat.started" : "group.chat.running");
+    const closes = formatClock(new Date(group.closes_at), "en-CA", group.timezone);
+    // Names stay in the data, never in the sentence (EC-250).
+    const text = `${group.join_url ? `Group order link: ${group.join_url} . Friends can choose until ${closes}.` : `Group order is ${group.state === "OPEN" ? `open until ${closes}` : "closed"}; ${group.people.length} friends joined.`} ${hint}`;
+    return {
+      ok: true, text,
+      data: {
+        cart_id: group.cart_id, join_url: group.join_url, state: group.state, closes_at: group.closes_at, closes_at_local: closes, limit_cents: group.limit_cents,
+        people: group.people.map((p) => ({ name: p.name, done: p.done, item_count: p.item_count })), next_step_hint: hint,
+      },
+    };
+  },
+});

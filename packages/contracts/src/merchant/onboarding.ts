@@ -99,7 +99,7 @@ export const DeliveryTerms = z.strictObject({
 });
 export type DeliveryTerms = z.infer<typeof DeliveryTerms>;
 
-/** Settings → Delivery after go-live (08 §7, MANAGER+). `couriers_available` is DJL Order's own switch for the area. */
+/** Settings → Delivery after go-live (08 §7, MANAGER+). `couriers_available`: a courier account is connected and its company is switched on for the area. */
 export const DeliverySettings = z.strictObject({ version: z.number().int(), delivery: DeliveryTerms, couriers_available: z.boolean() });
 export type DeliverySettings = z.infer<typeof DeliverySettings>;
 export const DeliverySettingsBody = z.strictObject({ expected_version: z.number().int().min(0), delivery: DeliveryTerms });

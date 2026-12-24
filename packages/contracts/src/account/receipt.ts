@@ -10,8 +10,8 @@ const Cents = z.number().int().min(0);
 export const PaidCard = z.strictObject({ brand: CardBrand, last4: z.string().regex(/^\d{4}$/) });
 export type PaidCard = z.infer<typeof PaidCard>;
 
-/** The order page's status: what assistants get, plus the card once it is charged. */
-export const TrackedOrderStatus = OrderStatusOutput.extend({ card: PaidCard.optional() });
+/** The order page's status: what assistants get, plus the card once it is charged and a DJL credit that was used. */
+export const TrackedOrderStatus = OrderStatusOutput.extend({ card: PaidCard.optional(), credit_cents: z.number().int().min(1).max(500).optional() });
 export type TrackedOrderStatus = z.infer<typeof TrackedOrderStatus>;
 
 export const OrderReceipt = z.strictObject({
@@ -25,7 +25,9 @@ export const OrderReceipt = z.strictObject({
     name: z.string().max(120), quantity: z.number().int().min(0), /** Taken off by the restaurant and not charged. */ removed: z.number().int().min(0),
     line_cents: Cents, options: z.array(z.string().max(140)).max(60),
   })).max(100),
-  subtotal_cents: Cents, discount_cents: Cents, service_fee_cents: Cents, delivery_fee_cents: Cents, tax_cents: Cents, tip_cents: Cents, total_cents: Cents,
+  subtotal_cents: Cents, discount_cents: Cents, service_fee_cents: Cents, delivery_fee_cents: Cents, tax_cents: Cents, tip_cents: Cents,
+  /** Paid by DJL Order, not by the card (M11 §4.3). Absent when there was none. */
+  credit_cents: z.number().int().min(1).max(500).optional(), total_cents: Cents,
   taxes: z.array(z.strictObject({ type: z.string().max(12), rate_ppm: z.number().int(), tax_cents: Cents })).max(4),
   refunds: z.array(z.strictObject({ amount_cents: Cents, at: IsoInstant })).max(50),
   charged: ChargedState, card: PaidCard.optional(), test_order: z.boolean(),

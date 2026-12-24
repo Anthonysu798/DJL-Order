@@ -5,11 +5,14 @@
 // Inventory API are out of scope for this package; core falls back to tablet 86 (02 §10.1).
 import { PosAdapterError } from "../posAdapterError.ts";
 import type {
-  AvailabilitySnapshot, Capability, CatalogMappingContext, CatalogMappingResult, CatalogPage, PosAdapter, PosConnectionRef,
-  PosLookupHint, PosOrderDTO, PosOrderStatus, PosOrderValidation, PosSubmitResult, PosWebhookEvent,
+  AvailabilitySnapshot, Capability, CatalogMappingContext, CatalogMappingResult, CatalogPage, PosAdapter, PosCancelRequest, PosCancelResult, PosConnectionRef,
+  PosLocation, PosLookupHint, PosOrderDTO, PosOrderRead, PosOrderStatus, PosOrderValidation, PosSubmitResult, PosTax, PosWebhookEvent,
 } from "../types.ts";
-import { lookupSquareOrder, cancelSquareOrder } from "./lookupSquareOrder.ts";
+import { listSquareLocations, listSquareTaxes } from "./listSquareSetup.ts";
+import { cancelSquareOrder } from "./cancelSquareOrder.ts";
+import { lookupSquareOrder, readSquareOrder } from "./lookupSquareOrder.ts";
 import { mapSquareCatalog } from "./mapSquareCatalog.ts";
+import { VARIATION_KEY } from "./mapVariations.ts";
 import { createSquareHttp } from "./squareHttp.ts";
 import type { FetchLike, SquareEnvironment, SquareHttp } from "./squareHttp.ts";
 import type { SqCatalogObject } from "./squareTypes.ts";
@@ -80,6 +83,10 @@ export class SquareAdapter implements PosAdapter {
     return mapSquareCatalog(objects, ctx);
   }
 
+  isVariationOption(optionStableKey: string): boolean {
+    return optionStableKey.startsWith(VARIATION_KEY);
+  }
+
   fetchAvailability(conn: PosConnectionRef): Promise<AvailabilitySnapshot> {
     void conn;
     return Promise.reject(new PosAdapterError("UNSUPPORTED", "Square adapter does not offer AVAILABILITY yet"));
@@ -97,8 +104,20 @@ export class SquareAdapter implements PosAdapter {
     return lookupSquareOrder(this.#http, conn, effectKey, this.#config.clock.now(), hint);
   }
 
-  cancelOrder(conn: PosConnectionRef, externalOrderId: string, reason: string): Promise<void> {
-    return cancelSquareOrder(this.#http, conn, externalOrderId, reason);
+  readOrder(conn: PosConnectionRef, externalOrderId: string): Promise<PosOrderRead | null> {
+    return readSquareOrder(this.#http, conn, externalOrderId);
+  }
+
+  listLocations(accessToken: string): Promise<readonly PosLocation[]> {
+    return listSquareLocations(this.#http, accessToken);
+  }
+
+  listTaxes(conn: PosConnectionRef): Promise<readonly PosTax[]> {
+    return listSquareTaxes(this.#http, conn);
+  }
+
+  cancelOrder(conn: PosConnectionRef, request: PosCancelRequest): Promise<PosCancelResult> {
+    return cancelSquareOrder(this.#http, conn, request);
   }
 
   verifyWebhook(rawBody: Uint8Array, headers: Headers): PosWebhookEvent {

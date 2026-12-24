@@ -42,16 +42,22 @@ export const admin = {
   exceptions: {
     title: "Exceptions", tabs: { OPEN: "Open", RESOLVED: "Resolved", ALL: "All" }, empty: "No open problems", emptyBody: "Orders that need a person show up here.",
     type: {
+      DELIVERY_PRICE: "Courier cost more than agreed",
+      CREDIT_MISMATCH: "Credits don't add up",
+      CREDIT_REPEAT: "Same credit refunded twice",
       SAFETY_STOP: "Food from a stopped kitchen", WEBHOOK_CONFLICT: "Same payment event, different content",
       PAYMENT_UNKNOWN: "Payment outcome unknown", PAYMENT_MISMATCH: "Payment didn't match the quote", CAPTURE_FAILED: "Charge failed", POS_UNKNOWN: "POS didn't confirm the ticket", POS_FAILED: "POS refused the ticket",
       POS_PRICE_MISMATCH: "POS price is different", DELIVERY_NO_COURIER: "No courier found", DELIVERY_FAILED: "Delivery failed", DELIVERY_UNKNOWN: "Delivery status unknown", REFUND_FAILED: "Refund failed", REFUND_UNKNOWN: "Refund outcome unknown",
       DISPUTE_OPENED: "Customer disputed the charge", LATE_ORDER: "Order is late", ALLERGY_REPORT: "Allergic reaction reported", CUSTOMER_REPORT: "Customer reported a problem",
     },
     runbook: {
+      DELIVERY_PRICE: "The courier company charged the restaurant more than the price it was shown. The delivery is booked and carries on. Tell the restaurant the amount and the delivery number so it can ask the company. The customer pays nothing more.",
+      CREDIT_MISMATCH: "The daily check found credit entries that don't match a balance. New credits are paused. Change nothing by hand: send the details to a developer, then compare the account's entries with its orders.",
+      CREDIT_REPEAT: "An order paid with returned credit was fully refunded again, so that credit has ended. Look at both orders and the customer's refunds before you decide whether to give it back.",
       SAFETY_STOP: "Don't send a courier or a driver, and don't let the customer collect it. Call the store: the food must not go out. Cancel and refund the order, or, once the stop is lifted, ask for a new courier.",
       WEBHOOK_CONFLICT: "Nothing of the second one was processed. Compare both objects in Stripe, then check that the payment and the order still agree. Tell a developer.",
       PAYMENT_UNKNOWN: "Ask Stripe again. Never charge a second time.", PAYMENT_MISMATCH: "The hold is already released. Tell the customer they were not charged.", CAPTURE_FAILED: "Call the store now: they may be cooking an unpaid order.",
-      POS_UNKNOWN: "Call the store and ask if the ticket printed. Then record the answer.", POS_FAILED: "Check that the store sees the order on its tablet.", POS_PRICE_MISMATCH: "Check that the store sees the order on its tablet.",
+      POS_UNKNOWN: "Call the store and ask if the ticket printed. Then record the answer.", POS_FAILED: "Check that the store sees the order on its tablet. If the reason is NOT_CANCELED_AT_TILL, the order is off: call the store and ask them to cancel it in their POS too.", POS_PRICE_MISMATCH: "Check that the store sees the order on its tablet.",
       DELIVERY_NO_COURIER: "Ask the store to deliver, or offer the customer pickup or a refund.", DELIVERY_FAILED: "Find out who was at fault, then refund by the refund rules.", DELIVERY_UNKNOWN: "Contact the courier company with the delivery number.",
       REFUND_FAILED: "Ask the customer how they want the money, then refund again or arrange it with the restaurant. Nothing reached their card.", REFUND_UNKNOWN: "Look the refund up in Stripe. Never send it again.", DISPUTE_OPENED: "Tell the restaurant and collect the evidence before the deadline.", LATE_ORDER: "Message the customer with a new time.",
       ALLERGY_REPORT: "Call the customer now. In an emergency they must call 911. Then call the store.", CUSTOMER_REPORT: "Read the report on the order page. Contact the customer, then the store. Refund only through the refund steps.",
