@@ -138,6 +138,15 @@ describe("EC-242: a closed place", () => {
     await expect(cart()).rejects.toMatchObject({ code: "ORDERING_PAUSED" });
     await where("Markham", "L3R 0B1");
     expect(await found()).toContain(BOBA_SLUG);
+    // The other city switches judge the store the same way (09 §3.1).
+    await city("ON", "Toronto", "OPEN");
+    await db.owner.query("INSERT INTO capabilities (id, key, scope_kind, scope_value, enabled, reason, changed_by) VALUES (gen_random_uuid(), 'orders.new', 'CITY', 'toronto', false, 'test', $1)", [ADMIN]);
+    try {
+      await quote(await cart()); // Markham sells
+      await where("Willowdale", "m2n 5p1");
+      const held = await cart();
+      await expect(quote(held)).rejects.toMatchObject({ code: "ORDERING_PAUSED" });
+    } finally { await db.owner.query("DELETE FROM capabilities WHERE scope_kind = 'CITY'"); }
     await where(was.city, was.postal_code);
   });
 
