@@ -81,7 +81,7 @@ export const landing = {
   numbers: {
     title: "Numbers we\nstand behind", region: "Numbers about DJL Order", previous: "Previous number", next: "Next number", play: "Play", pause: "Pause",
     commission: { say: "0% commission on every order", title: "Commission\non every order", foot: "You keep the sale", mark: "None" }, fee: { say: "$1 flat fee, paid by the customer", title: "Our flat fee,\npaid by the customer", foot: "The same on every order" },
-    tools: { say: "15 tools an assistant can use to take an order", title: "Tools an assistant\ncan use", foot: "From search to order status" }, languages: { say: "32 languages for the opening of this page", title: "Languages\non this page", foot: "Four read right to left", mark: "Pick one" },
+    tools: { say: "16 tools an assistant can use to take an order", title: "Tools an assistant\ncan use", foot: "From search to order status" }, languages: { say: "32 languages for the opening of this page", title: "Languages\non this page", foot: "Four read right to left", mark: "Pick one" },
     digits: { say: "4 digits checked at the counter and by your own drivers", title: "Digits checked\nbefore you hand over", foot: "At the counter, or by your drivers" },
   },
   paid: {

@@ -80,7 +80,7 @@ export const landing = {
   numbers: {
     title: "Des chiffres que\nnous tenons", region: "Des chiffres sur DJL Order", previous: "Chiffre précédent", next: "Chiffre suivant", play: "Lire", pause: "Pause",
     commission: { say: "0 % de commission sur chaque commande", title: "Commission\npar commande", foot: "La vente est à vous", mark: "Aucune" }, fee: { say: "1 $ de frais fixes, payés par le client", title: "Nos frais fixes,\npayés par le client", foot: "Pareils à chaque commande" },
-    tools: { say: "15 outils qu’un assistant peut utiliser pour commander", title: "Outils pour\nun assistant", foot: "De la recherche au suivi" }, languages: { say: "32 langues pour le début de cette page", title: "Langues\nsur cette page", foot: "Quatre se lisent de droite à gauche", mark: "Choisir" },
+    tools: { say: "16 outils qu’un assistant peut utiliser pour commander", title: "Outils pour\nun assistant", foot: "De la recherche au suivi" }, languages: { say: "32 langues pour le début de cette page", title: "Langues\nsur cette page", foot: "Quatre se lisent de droite à gauche", mark: "Choisir" },
     digits: { say: "4 chiffres vérifiés au comptoir et par vos livreurs", title: "Chiffres vérifiés\navant la remise", foot: "Au comptoir ou par vos livreurs" },
   },
   paid: {
