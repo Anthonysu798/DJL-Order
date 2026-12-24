@@ -16,10 +16,12 @@ export function Skeleton({ rows = 3 }: { readonly rows?: number }) {
 
 const TONE_ICON = { danger: AlertIcon, warning: AlertIcon, info: InfoIcon, done: DoneIcon } as const;
 
-export function Notice({ tone, children }: { readonly tone: keyof typeof TONE_ICON; readonly children: ReactNode }) {
+/** `live={false}`: it sits inside a live region that is already on the page. */
+export function Notice({ tone, live = true, children }: { readonly tone: keyof typeof TONE_ICON; readonly live?: boolean; readonly children: ReactNode }) {
   // Errors interrupt (alert); the rest is announced politely (status).
+  const role = tone === "danger" ? "alert" : "status";
   return (
-    <div className={`w-notice${tone === "info" ? "" : ` w-notice--${tone}`}`} role={tone === "danger" ? "alert" : "status"}>
+    <div className={`w-notice${tone === "info" ? "" : ` w-notice--${tone}`}`} role={live ? role : undefined}>
       <Icon icon={TONE_ICON[tone]} />
       <div>{children}</div>
     </div>

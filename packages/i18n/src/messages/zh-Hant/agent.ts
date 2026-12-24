@@ -53,6 +53,22 @@ export const agent = {
     BANK_CHECK: "銀行需要確認是您本人，沒有扣款。請在付款頁面完成。",
     NOT_SENT: "付款沒有成功，也沒有扣款。請使用付款頁面。",
   },
+  // 聊天卡片裡的付款按鈕（06 §5.9b）。
+  pay: {
+    button: "用 {card} 支付 {total}", card: "{brand} ••{last4}", other: "換一種方式付款",
+    brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "銀聯", other: "信用卡" },
+    placed: "餐廳已收到訂單",
+    expired: "付款前總價已過期，沒有扣款。請重新計算總價再付款。",
+    changed: "價格或菜單有變動，沒有扣款。請重新計算總價再付款。",
+    gone: "購物車裡有餐點已不再供應，沒有扣款。請先移除，再重新計算總價。",
+    store: "{problem}沒有扣款。請稍後再試，或請助理找另一家餐廳。",
+    notAllowed: "這筆訂單不能在這裡用已儲存的卡片付款，沒有扣款。請使用付款頁面。",
+    unknown: "暫時不清楚付款是否成功。請不要重複付款。您可以再查一次，或詢問訂單狀況。",
+    locked: "這個購物車已經開始付款。請不要重複付款，可以詢問訂單狀況。",
+    noTools: "這個聊天應用程式不能在這裡付款，沒有扣款。請索取付款連結。",
+    check: "再查一次", ask: "詢問我的訂單", askMessage: "我的訂單成功了嗎？",
+    askLink: "索取付款連結", linkMessage: "請給我這筆訂單的付款連結。",
+  },
   issue: {
     next: "我們已建立案件 {ref}，團隊會在幾小時內回覆。",
     allergy: "如果症狀嚴重，請立即撥打 911。我們已將此標為緊急，會有專人與您聯絡。",

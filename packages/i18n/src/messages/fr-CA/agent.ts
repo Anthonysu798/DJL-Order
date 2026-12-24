@@ -52,6 +52,22 @@ export const agent = {
     BANK_CHECK: "Votre banque veut vérifier que c'est bien vous. Rien n'a été débité. Terminez sur la page de paiement.",
     NOT_SENT: "Le paiement n'a pas fonctionné et rien n'a été débité. Utilisez la page de paiement.",
   },
+  // Le bouton Payer dans une carte du clavardage (06 §5.9b).
+  pay: {
+    button: "Payer {total} avec {card}", card: "{brand} ••{last4}", other: "Payer autrement",
+    brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay", other: "carte" },
+    placed: "Votre commande est au restaurant",
+    expired: "Ce total a expiré avant le paiement. Rien n'a été débité. Obtenez un nouveau total, puis payez.",
+    changed: "Le prix ou le menu a changé. Rien n'a été débité. Obtenez un nouveau total, puis payez.",
+    gone: "Un article de votre panier n'est plus offert. Rien n'a été débité. Retirez-le, puis obtenez un nouveau total.",
+    store: "{problem} Rien n'a été débité. Réessayez plus tard ou demandez un autre restaurant.",
+    notAllowed: "Cette commande ne peut pas être payée ici avec votre carte enregistrée. Rien n'a été débité. Utilisez la page de paiement.",
+    unknown: "Nous ne savons pas encore si le paiement a fonctionné. Ne payez pas une deuxième fois. Vérifiez de nouveau ou demandez où en est votre commande.",
+    locked: "Un paiement est déjà commencé pour ce panier. Ne payez pas une deuxième fois. Demandez où en est votre commande.",
+    noTools: "Cette application de clavardage ne peut pas prendre le paiement ici. Rien n'a été débité. Demandez le lien de paiement.",
+    check: "Vérifier de nouveau", ask: "Demander où en est ma commande", askMessage: "Est-ce que ma commande est passée ?",
+    askLink: "Demander le lien de paiement", linkMessage: "Donne-moi le lien de paiement pour cette commande.",
+  },
   issue: {
     next: "Nous avons ouvert le dossier {ref}. Notre équipe répond en quelques heures.",
     allergy: "Si les symptômes sont graves, appelez le 911. Ce dossier est urgent et une personne vous contactera.",

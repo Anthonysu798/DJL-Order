@@ -9,7 +9,7 @@ import { userLocale } from "./userLocale.ts";
 /** EC-240: asked before paying. The order does not exist yet, and a payment made this second may take a moment to show. */
 const unpaidText = (d: OrderStatusOutput) => (d.link_expired
   ? `Not placed: the payment link for ${d.store_name} ran out and nothing was charged. Call quote_order, then create_checkout_link for a new one.`
-  : `Not placed yet: ${d.store_name} gets the order once the user pays on the checkout page. If they just paid, check again in a minute.`);
+  : `Not placed yet: ${d.store_name} gets the order once the user has paid. If they just paid, check again in a minute.`);
 
 export const getOrderStatus = defineTool({
   name: "get_order_status",

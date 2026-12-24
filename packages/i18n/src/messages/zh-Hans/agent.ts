@@ -52,6 +52,22 @@ export const agent = {
     BANK_CHECK: "银行需要确认是您本人，没有扣款。请在付款页面完成。",
     NOT_SENT: "付款没有成功，也没有扣款。请使用付款页面。",
   },
+  // 聊天卡片里的付款按钮（06 §5.9b）。
+  pay: {
+    button: "用 {card} 支付 {total}", card: "{brand} ••{last4}", other: "换一种方式付款",
+    brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "银联", other: "银行卡" },
+    placed: "餐厅已收到订单",
+    expired: "付款前总价已过期，没有扣款。请重新计算总价再付款。",
+    changed: "价格或菜单有变动，没有扣款。请重新计算总价再付款。",
+    gone: "购物车里有菜品已不再供应，没有扣款。请先删除，再重新计算总价。",
+    store: "{problem}没有扣款。请稍后再试，或让助手找另一家餐厅。",
+    notAllowed: "这笔订单不能在这里用已保存的卡付款，没有扣款。请使用付款页面。",
+    unknown: "暂时不清楚付款是否成功。请不要重复付款。您可以再查一次，或询问订单情况。",
+    locked: "这个购物车已经开始付款。请不要重复付款，可以询问订单情况。",
+    noTools: "这个聊天应用不能在这里付款，没有扣款。请索取付款链接。",
+    check: "再查一次", ask: "询问我的订单", askMessage: "我的订单成功了吗？",
+    askLink: "索取付款链接", linkMessage: "请给我这笔订单的付款链接。",
+  },
   issue: {
     next: "我们已创建工单 {ref}，团队会在几小时内回复。",
     allergy: "如果症状严重，请立即拨打 911。我们已将此标为紧急，工作人员会联系您。",

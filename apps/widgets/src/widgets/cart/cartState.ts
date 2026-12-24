@@ -2,7 +2,9 @@
 // moves on (or the quote expires) the total is stale and checkout waits for a new quote_order (06 §8).
 import type { ToolOutcome, WidgetError } from "../../host/index.ts";
 import { hasPassed } from "../../format/index.ts";
-import { isCart, isQuote, readCartRef, readChanges, type Cart, type CartChange, type CartRef, type Quote } from "../../payloads/index.ts";
+import {
+  isCart, isQuote, readCartRef, readChanges, readSavedPayOffer, type Cart, type CartChange, type CartRef, type Quote, type SavedPayOffer,
+} from "../../payloads/index.ts";
 
 export type CartBusy = "update" | "quote" | "checkout" | null;
 
@@ -10,6 +12,8 @@ export interface QuoteSnapshot {
   readonly quote: Quote;
   /** Cart revision the quote was computed for. */
   readonly revision: number;
+  /** The saved card that may pay for exactly this total, when the server offered one (06 §5.9b). */
+  readonly offer: SavedPayOffer | null;
 }
 
 export interface CartWidgetState {
@@ -25,7 +29,7 @@ export interface CartWidgetState {
 export type CartAction =
   | { readonly type: "busy"; readonly busy: Exclude<CartBusy, null> }
   | { readonly type: "cart"; readonly cart: Cart }
-  | { readonly type: "quote"; readonly quote: Quote; readonly revision: number; readonly cart: Cart | null }
+  | { readonly type: "quote"; readonly quote: Quote; readonly revision: number; readonly cart: Cart | null; readonly offer: SavedPayOffer | null }
   | { readonly type: "checkout"; readonly url: string }
   | { readonly type: "error"; readonly error: WidgetError; readonly cart?: Cart | null };
 
@@ -35,7 +39,7 @@ export function initialCartState(outcome: ToolOutcome): CartWidgetState {
   if (isQuote(outcome.data)) {
     const quoted = outcome.meta["maple/cart"];
     if (!isCart(quoted)) return { ...base, cart: null, ref: null };
-    return { ...base, cart: quoted, ref: readCartRef(quoted, token), quote: { quote: outcome.data, revision: quoted.revision } };
+    return { ...base, cart: quoted, ref: readCartRef(quoted, token), quote: { quote: outcome.data, revision: quoted.revision, offer: readSavedPayOffer(outcome.meta["maple/saved_pay"]) } };
   }
   if (isCart(outcome.data)) return { ...base, cart: outcome.data, ref: readCartRef(outcome.data, outcome.data, token) };
   return { ...base, cart: null, ref: null };
@@ -48,7 +52,7 @@ export function cartReducer(state: CartWidgetState, action: CartAction): CartWid
     case "cart":
       return { ...state, cart: action.cart, busy: null, error: null };
     case "quote":
-      return { ...state, cart: action.cart ?? state.cart, quote: { quote: action.quote, revision: action.revision }, busy: null, error: null };
+      return { ...state, cart: action.cart ?? state.cart, quote: { quote: action.quote, revision: action.revision, offer: action.offer }, busy: null, error: null };
     case "checkout":
       return { ...state, checkoutUrl: action.url, busy: null, error: null };
     case "error":
@@ -62,6 +66,13 @@ export function quoteStatus(state: CartWidgetState, nowMs: number): QuoteStatus 
   if (!state.quote || !state.cart) return "none";
   if (state.quote.revision !== state.cart.revision || hasPassed(state.quote.quote.expires_at, nowMs)) return "stale";
   return "fresh";
+}
+
+/** The Pay button shows only while the offer still stands and names the very total on show. */
+export function savedCardCanPay(state: CartWidgetState, nowMs: number): boolean {
+  const q = state.quote;
+  if (!q?.offer || quoteStatus(state, nowMs) !== "fresh" || q.quote.quote_kind !== "FINAL") return false;
+  return q.offer.amount_cents === q.quote.total_cents && !hasPassed(q.offer.expires_at, nowMs);
 }
 
 /** Lines can change only while the cart is open and no checkout link has been made for it. */

@@ -53,6 +53,22 @@ export const agent = {
     BANK_CHECK: "Your bank wants to check that it's you. Nothing was charged. Finish on the payment page.",
     NOT_SENT: "The payment didn't go through and nothing was charged. Use the payment page.",
   },
+  // The Pay button in a chat card (06 §5.9b). "Nothing was charged" only where the server said so.
+  pay: {
+    button: "Pay {total} with {card}", card: "{brand} ••{last4}", other: "Use another way to pay",
+    brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay", other: "card" },
+    placed: "Your order is with the restaurant",
+    expired: "This total ran out before you paid. Nothing was charged. Get a new total, then pay.",
+    changed: "The price or the menu changed. Nothing was charged. Get a new total, then pay.",
+    gone: "Something in your cart is no longer available. Nothing was charged. Remove it, then get a new total.",
+    store: "{problem} Nothing was charged. Try again later or ask for another restaurant.",
+    notAllowed: "This order can't be paid with your saved card here. Nothing was charged. Use the payment page.",
+    unknown: "We don't know yet if the payment went through. Please don't pay again. Check again, or ask about your order.",
+    locked: "A payment for this cart has already started. Please don't pay again. Ask about your order.",
+    noTools: "This chat app can't take the payment here. Nothing was charged. Ask for the payment link.",
+    check: "Check again", ask: "Ask about my order", askMessage: "Did my order go through?",
+    askLink: "Ask for the payment link", linkMessage: "Please give me the payment link for this order.",
+  },
   issue: {
     next: "We've opened case {ref}. Our team replies within a few hours.",
     allergy: "If symptoms are severe, call 911 now. We've marked this urgent and a person will contact you.",

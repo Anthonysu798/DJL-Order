@@ -2,4 +2,4 @@
 import { mountWidget } from "../../shell/index.ts";
 import { CartView } from "./CartView.tsx";
 
-mountWidget("cart", ({ outcome, bridge }) => <CartView outcome={outcome} bridge={bridge} />, 4);
+mountWidget("cart", ({ outcome, bridge, timeZone }) => <CartView outcome={outcome} bridge={bridge} timeZone={timeZone} />, 4);

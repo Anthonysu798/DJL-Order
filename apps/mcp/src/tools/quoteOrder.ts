@@ -18,9 +18,11 @@ export const quoteOrder = defineTool({
   description:
     "Use this when the cart is ready, to get the all-in price: items, fees, tax, tip and total in CAD. Pass " +
     "expected_revision and the fulfillment from get_fulfillment_options; for delivery pass delivery_option_id when " +
-    "get_fulfillment_options returned one. Show display_text to the user exactly as given and ask them to confirm " +
-    "before create_checkout_link. A PROVISIONAL quote is a delivery estimate: the user adds the street address on the " +
-    "checkout page and sees the exact total there. Tips default to none; add one only if the user asks.",
+    "get_fulfillment_options returned one. Show display_text to the user exactly as given and ask them to confirm. A " +
+    "Pay button for the user's saved card may show under the total; only the user can tap it. Otherwise call " +
+    "create_checkout_link once they confirm. Never say it is paid before the order exists, and never ask for card " +
+    "details. A PROVISIONAL quote is a delivery estimate: the user adds the street address on the checkout page and sees " +
+    "the exact total there. Tips default to none; add one only if the user asks.",
   input: QuoteOrderInput,
   output: QuoteOrderOutput,
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

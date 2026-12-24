@@ -67,6 +67,11 @@ fieldset { border: 0; min-width: 0; }
   .w-btn--danger:hover:not(:disabled) { background: var(--m-danger); }
   .w-tap:hover:not(:disabled) { background: var(--c-sunken); }
 }
+/* Paying with a saved card: the button, one line about how it goes, the next step. The line keeps the second button's height. */
+.w-pay:focus, .w-placed:focus { outline: none; }
+.w-pay > .w-btn + .w-btn, .w-pay > .w-pay__say + .w-btn, .w-pay > .w-btn + .w-pay__say:not(:empty) { margin-top: 12px; }
+.w-pay__wait { min-height: 44px; display: grid; align-content: center; text-align: center; }
+
 .w-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .w-actions > * { flex: 1 1 auto; }
 

@@ -1,15 +1,18 @@
 // cart (06 §8) ← create_cart, update_cart, get_cart, reorder, quote_order. One primary action at a time:
-// "Get total" until a fresh quote exists, then "Checkout · {quote total}", then "Pay securely" to reopen the link.
+// "Get total" until a fresh quote exists, then "Pay {total} with {card}" when the server offers a saved card, else
+// "Checkout · {quote total}", then "Pay securely" to reopen the link. An order paid here takes the card's place.
 import { formatCents, useLocale, useT } from "@maple/i18n/agent";
 import { useReducer } from "react";
-import { Button, EmptyState, ErrorState, ExternalIcon, Icon, Notice } from "../../controls/index.ts";
+import { EmptyState, ErrorState, Notice } from "../../controls/index.ts";
 import { useNow } from "../../format/index.ts";
-import type { HostBridge, ToolOutcome } from "../../host/index.ts";
+import { errorText, type HostBridge, type ToolOutcome } from "../../host/index.ts";
+import { useSavedPay } from "../../pay/index.ts";
+import { CartFoot } from "./CartFoot.tsx";
 import { CartLines } from "./CartLines.tsx";
-import { canEdit, cartReducer, initialCartState, quoteStatus, type CartWidgetState } from "./cartState.ts";
+import { canEdit, cartReducer, initialCartState, quoteStatus, savedCardCanPay, type CartWidgetState } from "./cartState.ts";
+import { PlacedOrder } from "./PlacedOrder.tsx";
 import { QuoteBlock } from "./QuoteBlock.tsx";
 import { useCartActions } from "./useCartActions.ts";
-import { errorText } from "../../host/index.ts";
 
 function Notes({ state }: { readonly state: CartWidgetState }) {
   const t = useT();
@@ -25,17 +28,22 @@ function Notes({ state }: { readonly state: CartWidgetState }) {
   );
 }
 
-export function CartView({ outcome, bridge }: { readonly outcome: ToolOutcome; readonly bridge: HostBridge }) {
+export function CartView({ outcome, bridge, timeZone }: { readonly outcome: ToolOutcome; readonly bridge: HostBridge; readonly timeZone?: string | undefined }) {
   const t = useT();
   const locale = useLocale();
   const now = useNow(15_000);
   const [state, dispatch] = useReducer(cartReducer, outcome, initialCartState);
   const actions = useCartActions(bridge, state, dispatch, locale);
   const { cart, quote } = state;
+  const { step, pay } = useSavedPay(bridge, cart?.cart_id ?? null, quote?.quote ?? null, quote?.offer ?? null);
   if (!cart) return <ErrorState />;
+  if (step?.kind === "placed") return <PlacedOrder placed={step} storeName={cart.store_name} bridge={bridge} timeZone={timeZone} />;
 
+  async function payNow() {
+    if ((await pay())?.kind === "refused") await actions.reread();
+  }
   const status = quoteStatus(state, now);
-  const editable = canEdit(state);
+  const editable = canEdit(state) && (step === null || step.kind === "refused"); // a payment is about this very cart
   const hasLines = cart.lines.length > 0;
   return (
     <section className="w-root" aria-labelledby="w-cart-title">
@@ -50,7 +58,7 @@ export function CartView({ outcome, bridge }: { readonly outcome: ToolOutcome; r
         <EmptyState>{t("agent.widget.empty")}</EmptyState>
       )}
       {quote && status !== "none" ? (
-        <QuoteBlock quote={quote.quote} stale={status === "stale"} delivery={cart.fulfillment === "DELIVERY"} />
+        <QuoteBlock quote={quote.quote} stale={status === "stale" && step === null} delivery={cart.fulfillment === "DELIVERY"} />
       ) : (
         hasLines && (
           <dl className="w-totals">
@@ -59,24 +67,11 @@ export function CartView({ outcome, bridge }: { readonly outcome: ToolOutcome; r
           </dl>
         )
       )}
-      {state.error && <Notice tone="danger">{errorText(t, state.error)}</Notice>}
-      {state.checkoutUrl ? (
-        <div className="w-group-gap">
-          <p className="w-small">{t("agent.checkout.notCharged")}</p>
-          <Button variant="primary" block onClick={() => void actions.reopen()}>
-            {t("agent.checkout.pay")}<Icon icon={ExternalIcon} />
-          </Button>
-          <Button block onClick={() => void bridge.sendMessage(t("agent.widget.paidMessage"))}>{t("agent.widget.paid")}</Button>
-        </div>
-      ) : status === "fresh" && quote ? (
-        <Button variant="primary" block busy={state.busy === "checkout"} disabled={state.busy !== null} onClick={() => void actions.checkout()}>
-          {t("agent.widget.checkout", { total: formatCents(quote.quote.total_cents, locale) })}
-        </Button>
-      ) : (
-        <Button variant="primary" block busy={state.busy === "quote"} disabled={!hasLines || !editable} onClick={() => void actions.getTotal()}>
-          {t("agent.widget.getTotal")}
-        </Button>
-      )}
+      {state.error && step?.kind !== "sending" && <Notice tone="danger">{errorText(t, state.error)}</Notice>}
+      <CartFoot
+        state={state} status={status} canPay={savedCardCanPay(state, now)} step={step} actions={actions} bridge={bridge} editable={editable}
+        onPay={() => void payNow()}
+      />
     </section>
   );
 }
