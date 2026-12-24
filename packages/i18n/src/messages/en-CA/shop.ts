@@ -1,7 +1,7 @@
 // Customer website (specs/07 UX-001…005): landing, search, store page, item sheet and cart. Prices named here are the
 // published flat fee; every other amount comes from the server.
 export const shop = {
-  shell: { cart: "Cart", cartCount: "{count, plural, =0 {Cart, empty} one {Cart, # item} other {Cart, # items}}", skip: "Skip to content", footer: "Site links", help: "Help", terms: "Terms", privacy: "Privacy", refunds: "Refunds", accessibility: "Accessibility", forRestaurants: "For restaurants" },
+  shell: { cart: "Cart", cartCount: "{count, plural, =0 {Cart, empty} one {Cart, # item} other {Cart, # items}}", skip: "Skip to content", main: "Main", footer: "Site links", help: "Help", terms: "Terms", privacy: "Privacy", refunds: "Refunds", accessibility: "Accessibility", forRestaurants: "For restaurants" },
   home: {
     metaTitle: "Order from local restaurants", metaDescription: "Restaurant prices and one flat $1 fee. Order pickup or delivery here, or ask ChatGPT or Claude.",
     title: "Restaurant prices. One flat $1 fee.",

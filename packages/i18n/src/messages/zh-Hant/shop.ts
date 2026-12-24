@@ -1,6 +1,6 @@
 // zh-Hant — MACHINE-DRAFTED, not yet reviewed. 顧客網站：首頁、搜尋、餐廳頁、餐點與購物車。
 export const shop = {
-  shell: { cart: "購物車", cartCount: "{count, plural, =0 {購物車是空的} other {購物車，# 件}}", skip: "跳到主要內容", footer: "網站連結", help: "說明", terms: "條款", privacy: "隱私權", refunds: "退款", accessibility: "無障礙", forRestaurants: "餐廳加入" },
+  shell: { cart: "購物車", cartCount: "{count, plural, =0 {購物車是空的} other {購物車，# 件}}", skip: "跳到主要內容", main: "主導覽", footer: "網站連結", help: "說明", terms: "條款", privacy: "隱私權", refunds: "退款", accessibility: "無障礙", forRestaurants: "餐廳加入" },
   home: {
     metaTitle: "向在地餐廳點餐", metaDescription: "餐廳原價，每筆訂單固定服務費 $1。在這裡點自取或外送，也可以直接問 ChatGPT 或 Claude。",
     title: "餐廳原價，每單只收 $1。",

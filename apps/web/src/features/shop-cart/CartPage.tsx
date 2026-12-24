@@ -1,10 +1,11 @@
 // /cart (07 UX-005): what is in the order, how it gets to you, the full price, and the way to checkout.
 "use client";
 import { formatCents, useLocale, useT } from "@maple/i18n";
-import { AlertIcon, Banner, Button, buttonVariants, EmptyState, Panel, PickupIcon, Skeleton } from "@maple/ui";
+import { AlertIcon, Blank, Button, buttonVariants, cn, Notice, PickupIcon, Skeleton } from "@maple/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useOnline } from "../connectivity/index.ts";
+import { BillPart, DetailsPart, LeadPart, PAGE_TITLE, PLAIN_WIDTH, SplitSheet } from "../plain-page/index.ts";
 import { CartLines } from "./CartLines.tsx";
 import { KitchenNote, ModePicker } from "./CartOptions.tsx";
 import { PriceSummary } from "./PriceSummary.tsx";
@@ -22,25 +23,44 @@ function ReadyCart({ flow, state }: { readonly flow: Cart; readonly state: Extra
   const text = problem ? t(problem.key, problem.minCents !== null ? { amount: formatCents(problem.minCents, locale) } : {}) : null;
   const edit = (op: Parameters<Cart["edit"]>[0]) => void flow.edit(op);
   return (
-    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_400px] md:gap-8">
-      <div className="flex flex-col gap-6">
-        {locked ? <Banner tone="warning" action={<Button size="sm" className="min-h-11" onClick={flow.startOver}>{t("shop.cart.startNew")}</Button>}>{t("shop.cart.inCheckout")}</Banner> : null}
-        <Panel><CartLines lines={cart.lines} busy={busy !== null || locked} onEdit={edit} /></Panel>
-        {locked ? null : <Link href={`/s/${cart.store.slug}`} className={`${buttonVariants({ variant: "secondary" })} w-fit`}>{t("shop.cart.addMore")}</Link>}
-        {locked ? null : <Panel bodyClassName="flex flex-col gap-6"><ModePicker modes={saved.modes} value={mode ?? "PICKUP"} busy={busy !== null} onEdit={edit} /><KitchenNote cart={cart} busy={busy !== null} onEdit={edit} /></Panel>}
-      </div>
-      <div className="flex flex-col gap-3 md:sticky md:top-6">
+    <SplitSheet>
+      <LeadPart>
+        <h1 className={PAGE_TITLE}>{t("shop.cart.title")}</h1>
+        <p className="mt-1 text-base text-ink-muted">{t("shop.cart.from", { store: cart.store.name })}</p>
+        {locked ? <Notice tone="warning" className="mt-6" action={<Button size="sm" shape="key" className="min-h-11" onClick={flow.startOver}>{t("shop.cart.startNew")}</Button>}>{t("shop.cart.inCheckout")}</Notice> : null}
+        <div className="mt-6"><CartLines lines={cart.lines} busy={busy !== null || locked} onEdit={edit} /></div>
+        {locked ? null : <Link href={`/s/${cart.store.slug}`} className={`${buttonVariants({ variant: "secondary", shape: "key" })} mt-5 w-fit`}>{t("shop.cart.addMore")}</Link>}
+      </LeadPart>
+      {locked ? null : (
+        <DetailsPart>
+          <div className="flex flex-col gap-6 md:max-w-[480px]"><ModePicker modes={saved.modes} value={mode ?? "PICKUP"} busy={busy !== null} onEdit={edit} /><KitchenNote cart={cart} busy={busy !== null} onEdit={edit} /></div>
+        </DetailsPart>
+      )}
+      <BillPart>
         <PriceSummary cart={cart} quote={quote} pricing={!blocked && !problem}>
-          <div className="mt-3 flex flex-col gap-3">
-            {flow.repriced && quote ? <Banner tone="warning">{t("shop.cart.repriced")}</Banner> : null}
-            {text ? <div role="alert"><Banner tone="danger" action={quote ? undefined : <Button size="sm" className="min-h-11" onClick={() => void flow.reload()}>{t("common.actions.retry")}</Button>}>{text}</Banner></div> : null}
-            <Button variant="primary" size="lg" className="m-tnum w-full whitespace-normal" disabled={!quote || blocked || busy === "edit"} busy={busy === "checkout"} onClick={() => void flow.checkout()}>
+          <div className="mt-4 flex flex-col gap-3">
+            {flow.repriced && quote ? <Notice tone="warning">{t("shop.cart.repriced")}</Notice> : null}
+            {text ? <Notice tone="danger" role="alert" action={quote ? undefined : <Button size="sm" shape="key" className="min-h-11" onClick={() => void flow.reload()}>{t("common.actions.retry")}</Button>}>{text}</Notice> : null}
+            <Button variant="primary" size="lg" shape="key" className="m-tnum w-full whitespace-normal" disabled={!quote || blocked || busy === "edit"} busy={busy === "checkout"} onClick={() => void flow.checkout()}>
               {quote ? t("shop.cart.checkoutTotal", { total: formatCents(quote.total_cents, locale) }) : t("shop.cart.checkout")}
             </Button>
             <p className="text-sm text-ink-subtle">{t("shop.cart.nothingYet")}</p>
           </div>
         </PriceSummary>
-      </div>
+      </BillPart>
+    </SplitSheet>
+  );
+}
+
+function LoadingCart() {
+  const t = useT();
+  return (
+    <div aria-busy>
+      <p role="status" className="sr-only">{t("shop.cart.loading")}</p>
+      <SplitSheet>
+        <LeadPart><h1 className={PAGE_TITLE}>{t("shop.cart.title")}</h1><Skeleton className="mt-6 h-28" /><Skeleton className="mt-4 h-28" /></LeadPart>
+        <BillPart><Skeleton className="h-48" /></BillPart>
+      </SplitSheet>
     </div>
   );
 }
@@ -51,17 +71,13 @@ export function CartPage() {
   const flow = useCart();
   const { state } = flow;
   let body: ReactNode;
-  if (state.kind === "loading") body = <div aria-busy className="flex flex-col gap-4"><p role="status" className="sr-only">{t("shop.cart.loading")}</p><Skeleton className="h-40 rounded-lg" /><Skeleton className="h-48 rounded-lg" /></div>;
-  else if (state.kind === "empty") body = <Panel><EmptyState icon={PickupIcon} title={t("shop.cart.emptyTitle")} body={t("shop.cart.emptyBody")} action={<Link href="/search" className={buttonVariants({ variant: "primary" })}>{t("shop.cart.browse")}</Link>} /></Panel>;
-  else if (state.kind === "error") body = <Panel><EmptyState icon={AlertIcon} title={t("shop.cart.errorTitle")} body={t("shop.cart.errorBody")} action={<Button onClick={() => void flow.reload()}>{t("common.actions.retry")}</Button>} /></Panel>;
+  if (state.kind === "loading") body = <LoadingCart />;
+  else if (state.kind === "empty") body = <Blank page icon={PickupIcon} title={<h1>{t("shop.cart.emptyTitle")}</h1>} body={t("shop.cart.emptyBody")} action={<Link href="/search" className={cn(buttonVariants({ variant: "primary", size: "lg", shape: "key" }))}>{t("shop.cart.browse")}</Link>} />;
+  else if (state.kind === "error") body = <Blank page icon={AlertIcon} title={<h1>{t("shop.cart.errorTitle")}</h1>} body={t("shop.cart.errorBody")} action={<Button shape="key" size="lg" onClick={() => void flow.reload()}>{t("common.actions.retry")}</Button>} />;
   else body = <ReadyCart flow={flow} state={state} />;
   return (
-    <main id="main" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-4 py-6 pb-16 sm:px-6 sm:py-12 lg:px-8">
-      {!online ? <Banner tone="offline">{t("shop.errors.offline")}</Banner> : null}
-      <div>
-        <h1 className="font-display text-[40px] leading-[1.05] font-medium tracking-[-0.025em] text-ink sm:text-[60px]">{t("shop.cart.title")}</h1>
-        {state.kind === "ready" ? <p className="mt-1 text-lg text-ink-subtle">{t("shop.cart.from", { store: state.cart.store.name })}</p> : null}
-      </div>
+    <main id="main" className={`${PLAIN_WIDTH} flex-1`}>
+      {!online ? <Notice tone="offline" className="mt-6">{t("shop.errors.offline")}</Notice> : null}
       {body}
     </main>
   );

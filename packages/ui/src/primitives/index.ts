@@ -1,4 +1,5 @@
 // Public surface of the primitives module.
+export { Blank, type BlankProps } from "./Blank.tsx";
 export { Button, buttonVariants, type ButtonProps } from "./Button.tsx";
 export { CheckRow, Checkbox, type CheckRowProps } from "./Checkbox.tsx";
 export { ChoiceChips, type Choice, type ChoiceChipsProps } from "./ChoiceChips.tsx";

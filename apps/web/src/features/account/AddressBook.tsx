@@ -2,7 +2,7 @@
 "use client";
 import type { AccountAddress } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, buttonVariants, Panel } from "@maple/ui";
+import { Button, buttonVariants, Section } from "@maple/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { ApiFailure } from "../api/index.ts";
@@ -41,7 +41,7 @@ export function AddressBook({ first }: { readonly first: readonly AccountAddress
     }
   };
   return (
-    <Panel title={t("account.addresses.title")} description={t("account.addresses.lead")}>
+    <Section title={t("account.addresses.title")} description={t("account.addresses.lead")}>
       {list.length === 0 ? <p className="text-[15px] text-ink-muted">{t("account.addresses.empty")}</p> : (
         <ul className="-mt-3 divide-y divide-line">
           {list.map((a) => {
@@ -58,12 +58,12 @@ export function AddressBook({ first }: { readonly first: readonly AccountAddress
                 </div>
                 <div className="-ml-4 mt-1 flex flex-wrap">
                   <Link href={`/account/addresses/${a.address_id}`} aria-label={t("account.addresses.editOne", { address: name })}
-                    className={`${buttonVariants({ variant: "ghost" })} min-h-11`}>{t("account.addresses.edit")}</Link>
+                    className={`${buttonVariants({ variant: "ghost", shape: "key" })} min-h-11`}>{t("account.addresses.edit")}</Link>
                   {a.is_default ? null : (
-                    <Button variant="ghost" className="min-h-11" disabled={busy !== null} aria-label={t("account.addresses.makeDefaultOne", { address: name })}
+                    <Button variant="ghost" shape="key" className="min-h-11" disabled={busy !== null} aria-label={t("account.addresses.makeDefaultOne", { address: name })}
                       onClick={() => void makeDefault(a.address_id)}>{t("account.addresses.makeDefault")}</Button>
                   )}
-                  <Button variant="ghost" className="min-h-11" busy={busy === a.address_id} disabled={busy !== null} aria-label={t("account.addresses.removeOne", { address: name })}
+                  <Button variant="ghost" shape="key" className="min-h-11" busy={busy === a.address_id} disabled={busy !== null} aria-label={t("account.addresses.removeOne", { address: name })}
                     onClick={() => void remove(a.address_id)}>{t("account.addresses.remove")}</Button>
                 </div>
               </li>
@@ -72,7 +72,7 @@ export function AddressBook({ first }: { readonly first: readonly AccountAddress
         </ul>
       )}
       <p role="status" className={note ? "mt-2 text-sm text-ink-muted" : "sr-only"}>{note ? t(`account.addresses.${note}`) : ""}</p>
-      <Link href="/account/addresses/new" className={`${buttonVariants({ variant: "secondary" })} mt-3 w-fit`}>{t("account.addresses.add")}</Link>
-    </Panel>
+      <Link href="/account/addresses/new" className={`${buttonVariants({ variant: "secondary", shape: "key" })} mt-4 w-fit`}>{t("account.addresses.add")}</Link>
+    </Section>
   );
 }

@@ -1,11 +1,9 @@
-// Bar and test line of the pages without the shop around them: checkout, the order page, the receipt.
+// Bar and test line of the pages without the shop around them: checkout, the order page, the receipt, the driver's page.
 "use client";
 import { Brand, StatusDot } from "@maple/ui";
 import type { ReactNode } from "react";
 import { LanguagePicker, MachineDraftedNotice } from "../language-picker/index.ts";
-
-/** The page's width: put it on <main> too. */
-export const PLAIN_WIDTH = "mx-auto w-full max-w-[1040px] px-4 sm:px-6";
+import { PLAIN_WIDTH } from "./SplitSheet.tsx";
 
 export function PlainHeader({ aside }: { readonly aside?: ReactNode }) {
   return (

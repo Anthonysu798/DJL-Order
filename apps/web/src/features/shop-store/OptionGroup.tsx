@@ -30,8 +30,8 @@ function OptionRow({ group, option, selection, onChange }: Props & { readonly op
   const single = group.max_select === 1 && group.min_select === 1;
   const off = !option.available || (!single && qty === 0 && full && group.max_select > 1);
   return (
-    <label className={cx("-mx-3 flex min-h-12 items-center gap-3 rounded-[14px] px-3 py-1 text-[15px] transition-colors duration-200", off ? "cursor-not-allowed" : "cursor-pointer hover:bg-sunken has-checked:bg-accent-wash")}>
-      <input type={single ? "radio" : "checkbox"} name={`group-${group.stable_key}`} checked={qty > 0} disabled={off} className="size-5 shrink-0 accent-accent"
+    <label className={cx("flex min-h-12 items-center gap-3 py-1 text-[15px]", off ? "cursor-not-allowed" : "cursor-pointer has-checked:font-medium")}>
+      <input type={single ? "radio" : "checkbox"} name={`group-${group.stable_key}`} checked={qty > 0} disabled={off} className="size-5 shrink-0 accent-ink"
         onChange={(e) => onChange(chooseOption(selection, group, option.stable_key, e.currentTarget.checked))} />
       {words}
     </label>
@@ -54,13 +54,13 @@ export function OptionGroup({ group, selection, onChange, missing }: Props & { r
   const rule = useRule(group);
   const id = groupFieldId(group.stable_key);
   return (
-    <fieldset id={id} tabIndex={-1} aria-describedby={missing ? `${id}-error` : undefined} className={cx("scroll-mt-4 rounded-[20px] outline-none transition-[background-color,padding] duration-300", missing && "bg-danger-wash p-4")}>
+    <fieldset id={id} tabIndex={-1} aria-describedby={missing ? `${id}-error` : undefined} className="scroll-mt-4 outline-none">
       <legend className="float-left mb-1 flex w-full flex-wrap items-baseline justify-between gap-x-3 text-[15px]">
-        <span className="font-display text-[17px] font-medium text-ink">{name}</span>
+        <span className="text-[17px] font-medium text-ink">{name}</span>
         <span className="text-sm text-ink-subtle">{rule}{group.min_select > 0 ? ` · ${t("shop.item.required")}` : ""}</span>
       </legend>
-      {missing ? <p id={`${id}-error`} className="clear-both m-fault">{t("shop.item.chooseThis", { group: name })}</p> : null}
-      <div className="clear-both">{group.options.map((o) => <OptionRow key={o.stable_key} group={group} option={o} selection={selection} onChange={onChange} />)}</div>
+      {missing ? <p id={`${id}-error`} className="clear-both mb-2 m-fault">{t("shop.item.chooseThis", { group: name })}</p> : null}
+      <div className="clear-both divide-y divide-line border-y border-line">{group.options.map((o) => <OptionRow key={o.stable_key} group={group} option={o} selection={selection} onChange={onChange} />)}</div>
     </fieldset>
   );
 }

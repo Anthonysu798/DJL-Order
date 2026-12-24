@@ -1,6 +1,6 @@
 // fr-CA — MACHINE-DRAFTED, not yet reviewed. Site client : accueil, recherche, page du restaurant et panier.
 export const shop = {
-  shell: { cart: "Panier", cartCount: "{count, plural, =0 {Panier vide} one {Panier, # article} other {Panier, # articles}}", skip: "Passer au contenu", footer: "Liens du site", help: "Aide", terms: "Conditions", privacy: "Confidentialité", refunds: "Remboursements", accessibility: "Accessibilité", forRestaurants: "Pour les restaurants" },
+  shell: { cart: "Panier", cartCount: "{count, plural, =0 {Panier vide} one {Panier, # article} other {Panier, # articles}}", skip: "Passer au contenu", main: "Navigation principale", footer: "Liens du site", help: "Aide", terms: "Conditions", privacy: "Confidentialité", refunds: "Remboursements", accessibility: "Accessibilité", forRestaurants: "Pour les restaurants" },
   home: {
     metaTitle: "Commandez aux restaurants du coin", metaDescription: "Les prix du restaurant et des frais fixes de 1 $. Commandez ici, ou demandez à ChatGPT ou à Claude.",
     title: "Les prix du restaurant. Des frais fixes de 1 $.",

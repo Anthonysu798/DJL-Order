@@ -1,45 +1,39 @@
-// Top of every customer page: name, language, cart. The cart count comes from this browser's saved cart. `plain` is the
-// bar of the payment pages: full width, one thin line under it (docs/DESIGN.md).
+// Top of every customer page: name, where to go, language, account, cart. One full-width bar with a thin line under it
+// (docs/DESIGN.md, "Customer site"). The cart count comes from this browser's saved cart.
 "use client";
 import { useT } from "@maple/i18n";
 import { AccountIcon, Brand, cn, Count, Icon, PickupIcon } from "@maple/ui";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useSavedCart } from "../cart-memory/index.ts";
 import { LanguagePicker, MachineDraftedNotice } from "../language-picker/index.ts";
+import { PLAIN_WIDTH } from "../plain-page/index.ts";
 
-const LOOK = {
-  floating: {
-    header: "px-2 pt-2 sm:px-4 sm:pt-4", width: "max-w-[1200px]", key: "m-press rounded-full",
-    bar: "m-glass rounded-full border border-line py-1.5 pr-2 pl-5 shadow-card sm:pl-7", cart: "bg-ink px-3 font-medium text-bg hover:opacity-90 sm:px-4",
-  },
-  plain: {
-    header: "border-b border-line", width: "max-w-[1040px]", key: "rounded-sm transition-colors duration-150",
-    bar: "min-h-16 px-4 sm:px-6", cart: "-mr-3 px-3 text-ink hover:bg-sunken",
-  },
-} as const;
+const key = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-[15px] text-ink transition-colors duration-150 hover:bg-sunken";
+const PLACES = [["/search", "shop.search.title"], ["/help", "shop.shell.help"]] as const;
 
-export function ShopHeader({ plain = false }: { readonly plain?: boolean }) {
+export function ShopHeader() {
   const t = useT();
+  const here = usePathname();
   const count = useSavedCart()?.count ?? 0;
-  const look = LOOK[plain ? "plain" : "floating"];
   return (
-    <header className={look.header}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-3 focus:text-bg">{t("shop.shell.skip")}</a>
-      <div className={cn("mx-auto flex w-full items-center justify-between gap-3", look.width, look.bar)}>
-        <Link href="/" className="inline-flex min-h-11 items-center rounded-sm"><Brand name={t("common.appName")} /></Link>
-        <div className="flex items-center gap-1">
-          <LanguagePicker />
-          <Link href="/account" aria-label={t("account.title")} className={cn("inline-flex min-h-11 min-w-11 items-center justify-center text-ink hover:bg-[color-mix(in_srgb,var(--m-ink)_7%,transparent)]", look.key)}>
-            <Icon icon={AccountIcon} size={20} />
-          </Link>
-          <Link href="/cart" aria-label={t("shop.shell.cartCount", { count })}
-            className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-2 text-[15px]", look.key, look.cart)}>
-            <Icon icon={PickupIcon} size={20} /><span className="hidden sm:inline">{t("shop.shell.cart")}</span>
-            {count > 0 ? <Count tone="accent" value={count > 99 ? "99" : count} /> : null}
-          </Link>
-        </div>
+    <header className="border-b border-line">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-ink focus:px-4 focus:py-3 focus:text-bg">{t("shop.shell.skip")}</a>
+      <div className={cn(PLAIN_WIDTH, "flex min-h-16 items-center gap-1")}>
+        <Link href="/" className="mr-auto inline-flex min-h-11 shrink-0 items-center rounded-sm whitespace-nowrap md:mr-6"><Brand name={t("common.appName")} /></Link>
+        <nav aria-label={t("shop.shell.main")} className="mr-auto hidden md:flex">
+          {PLACES.map(([href, name]) => (
+            <Link key={href} href={href} aria-current={here === href ? "page" : undefined} className={cn(key, "px-3", here === href ? "font-medium" : "text-ink-muted hover:text-ink")}>{t(name)}</Link>
+          ))}
+        </nav>
+        <LanguagePicker />
+        <Link href="/account" aria-label={t("account.title")} className={key}><Icon icon={AccountIcon} size={20} /></Link>
+        <Link href="/cart" aria-label={t("shop.shell.cartCount", { count })} className={cn(key, "relative -mr-3 gap-2 px-3")}>
+          <Icon icon={PickupIcon} size={20} /><span className="hidden sm:inline">{t("shop.shell.cart")}</span>
+          {count > 0 ? <Count tone="accent" value={count > 99 ? "99" : count} className="absolute top-0 right-0 sm:static" /> : null}
+        </Link>
       </div>
-      <MachineDraftedNotice className={cn("mx-auto w-full px-4 pt-2 sm:px-6", look.width, plain && "pt-0 pb-3")} />
+      <MachineDraftedNotice className={cn(PLAIN_WIDTH, "pb-3")} />
     </header>
   );
 }

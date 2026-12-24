@@ -1,5 +1,5 @@
-// The menu as cards: name, what it is, price. The whole card opens the item;
-// sold-out items stay listed.
+// The menu as it is printed: name, price, what it is, between thin rules. The whole entry opens the item; sold-out items
+// stay listed.
 "use client";
 import type { PublicCategory, PublicItem } from "@maple/contracts";
 import { formatCents, formatServiceTimes, useLocale, useT } from "@maple/i18n";
@@ -15,21 +15,19 @@ function ItemCell({ item, groups, onOpen }: { readonly item: PublicItem; readonl
   const { name, original } = shownName(item, locale);
   const about = item.description_short ?? item.description;
   return (
-    <li className={cx("m-card m-lift m-glow m-reveal group flex flex-col justify-between gap-6 p-5 sm:p-6", !item.available && "m-hatch shadow-none")}>
-      <div className="relative flex flex-col gap-1.5">
+    <li className="group relative flex items-start justify-between gap-4 border-t border-line py-5">
+      <div className="min-w-0">
         <h3>
           <button type="button" onClick={() => onOpen(item)}
-            className={cx("text-left font-display text-[22px] leading-7 font-medium break-words after:absolute after:-inset-5 after:rounded-[26px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus sm:after:-inset-6",
-              item.available ? "text-ink" : "text-ink-subtle line-through decoration-danger")}>{name}</button>
+            className={cx("text-left text-[17px] leading-6 font-medium break-words decoration-line-strong underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-sm focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-focus",
+              item.available ? "text-ink" : "text-ink-subtle")}>{name}</button>
         </h3>
         {original ? <p className="text-sm break-words text-ink-subtle">{original}</p> : null}
-        {about ? <p className="line-clamp-2 text-[15px] break-words text-ink-muted">{about}</p> : null}
-        <ItemFacts item={item} />
+        <p className={cx("m-tnum mt-0.5 text-[15px]", item.available ? "text-ink" : "text-ink-muted")}>{item.available ? (startsFrom(item, groups) ? t("shop.store.from", { price }) : price) : t(item.unavailable_reason === "NOT_SERVED_NOW" ? "shop.store.notServedNow" : "shop.store.soldOut")}</p>
+        {about ? <p className="mt-2 line-clamp-2 text-[15px] break-words text-ink-muted">{about}</p> : null}
+        <div className="mt-1"><ItemFacts item={item} /></div>
       </div>
-      <div className="pointer-events-none relative flex min-h-11 items-center justify-between gap-3">
-        <p className={cx("m-tnum", item.available ? "text-lg font-medium text-ink" : "text-[15px] text-ink-muted")}>{item.available ? (startsFrom(item, groups) ? t("shop.store.from", { price }) : price) : t(item.unavailable_reason === "NOT_SERVED_NOW" ? "shop.store.notServedNow" : "shop.store.soldOut")}</p>
-        {item.available ? <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-sunken text-ink transition-[background-color,color,rotate] duration-300 ease-[var(--ease-spring)] group-hover:rotate-90 group-hover:bg-ink group-hover:text-bg"><Icon icon={AddIcon} size={20} /></span> : null}
-      </div>
+      {item.available ? <span aria-hidden className="pointer-events-none grid size-9 shrink-0 place-items-center rounded-sm border border-line-strong text-ink transition-colors duration-150 group-hover:border-ink group-hover:bg-sunken"><Icon icon={AddIcon} size={18} /></span> : null}
     </li>
   );
 }
@@ -38,15 +36,15 @@ export function MenuList({ categories, groups, onOpen }: { readonly categories: 
   const t = useT();
   const locale = useLocale();
   return (
-    <div className="flex flex-col gap-14">
+    <div className="flex flex-col gap-12">
       {categories.map((c) => (
-        <section key={c.category_id} id={sectionId(c.category_id)} aria-labelledby={`${sectionId(c.category_id)}-title`} className="scroll-mt-32">
-          <h2 id={`${sectionId(c.category_id)}-title`} className="mb-5 flex flex-wrap items-baseline gap-x-3 font-display text-[32px] font-medium tracking-[-0.01em] text-ink">
+        <section key={c.category_id} id={sectionId(c.category_id)} aria-labelledby={`${sectionId(c.category_id)}-title`} className="scroll-mt-20 md:scroll-mt-8">
+          <h2 id={`${sectionId(c.category_id)}-title`} className="mb-4 flex flex-wrap items-baseline gap-x-3 text-[22px] leading-7 font-medium text-ink">
             {shownName(c, locale).name}
-            {c.available_windows ? <span className="m-tnum font-sans text-sm font-normal text-ink-subtle">{t("shop.store.servedAt", { times: formatServiceTimes(c.available_windows, locale) })}</span>
-              : c.served_now ? null : <span className="font-sans text-sm font-normal text-ink-subtle">{t("shop.store.notServedNow")}</span>}
+            {c.available_windows ? <span className="m-tnum text-sm font-normal text-ink-subtle">{t("shop.store.servedAt", { times: formatServiceTimes(c.available_windows, locale) })}</span>
+              : c.served_now ? null : <span className="text-sm font-normal text-ink-subtle">{t("shop.store.notServedNow")}</span>}
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-x-10 sm:grid-cols-2">
             {c.items.map((i) => <ItemCell key={i.stable_key} item={i} groups={groups} onOpen={onOpen} />)}
           </ul>
         </section>

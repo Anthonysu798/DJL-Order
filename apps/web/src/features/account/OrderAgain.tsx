@@ -43,10 +43,10 @@ export function OrderAgainResult({ state, storeSlug }: { readonly state: State; 
   const { cart, changes } = state.result;
   const empty = cart.lines.length === 0;
   return (
-    <div role="status" className="mt-1 rounded-sm border border-line bg-sunken p-4 text-[15px] text-ink">
+    <div role="status" className="mt-1 rounded-sm border border-line-strong p-4 text-[15px] text-ink">
       <p className="font-medium">{t(empty ? "account.orders.nothingLeft" : "account.orders.changedTitle")}</p>
       {empty ? null : <ul className="mt-1 text-ink-muted">{changes.map((c, i) => <li key={`${i}-${c.item}`} className="break-words">{t(`account.orders.change.${c.change}`, { item: c.item })}</li>)}</ul>}
-      <Link href={empty ? `/s/${storeSlug}` : "/cart"} className={`${buttonVariants({ variant: "secondary" })} mt-3 w-fit`}>{t(empty ? "account.orders.seeMenu" : "shop.bar.view")}</Link>
+      <Link href={empty ? `/s/${storeSlug}` : "/cart"} className={`${buttonVariants({ variant: "secondary", shape: "key" })} mt-3 w-fit`}>{t(empty ? "account.orders.seeMenu" : "shop.bar.view")}</Link>
     </div>
   );
 }

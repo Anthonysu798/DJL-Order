@@ -3,12 +3,13 @@
 "use client";
 import type { AccountAddress } from "@maple/contracts";
 import { useT, type MessageKey } from "@maple/i18n";
-import { Banner, Button, buttonVariants, Field, Panel } from "@maple/ui";
+import { BackIcon, Button, buttonVariants, Field, Icon, Notice } from "@maple/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AddressFields, draftFrom, useAddressForm } from "../address-form/index.ts";
 import { ApiFailure } from "../api/index.ts";
+import { TitlePage } from "../plain-page/index.ts";
 import { accountApi } from "./accountApi.ts";
 
 function problemKey(e: unknown): MessageKey {
@@ -47,19 +48,16 @@ export function AddressEditor({ fromChat = false, address }: { readonly fromChat
     }
   };
   return (
-    <main id="main" className="mx-auto flex w-full max-w-[620px] flex-1 flex-col gap-6 px-4 py-8 pb-16 sm:px-6 sm:py-12">
-      <h1 className="font-display text-[30px] leading-tight font-medium text-ink sm:text-[36px]">{t(address ? "account.addresses.editTitle" : "account.addresses.add")}</h1>
-      {saved ? <div role="status"><Banner tone="info">{t("account.addresses.savedChat")}</Banner></div> : (
-        <Panel description={t("account.addresses.lead")}>
-          <form ref={form.formRef} noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
-            <Field name="label" label={t("account.addresses.label")} hint={t("account.addresses.labelHint")} maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} />
-            <AddressFields form={form} disabled={busy} />
-            {problem ? <p role="alert" className="m-fault">{t(problem)}</p> : null}
-            <Button type="submit" variant="primary" size="lg" busy={busy} className="w-fit">{t("account.addresses.save")}</Button>
-          </form>
-        </Panel>
+    <TitlePage title={t(address ? "account.addresses.editTitle" : "account.addresses.add")} lead={t("account.addresses.lead")}
+      aside={<Link href="/account" className={`${buttonVariants({ variant: "ghost", shape: "key" })} -ml-4 w-fit`}><Icon icon={BackIcon} />{t("account.addresses.back")}</Link>}>
+      {saved ? <Notice tone="success">{t("account.addresses.savedChat")}</Notice> : (
+        <form ref={form.formRef} noValidate onSubmit={(e) => void submit(e)} className="flex max-w-[600px] flex-col gap-5">
+          <Field name="label" label={t("account.addresses.label")} hint={t("account.addresses.labelHint")} maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} />
+          <AddressFields form={form} disabled={busy} />
+          {problem ? <p role="alert" className="m-fault">{t(problem)}</p> : null}
+          <Button type="submit" variant="primary" size="lg" shape="key" busy={busy} className="w-fit">{t("account.addresses.save")}</Button>
+        </form>
       )}
-      <Link href="/account" className={`${buttonVariants({ variant: "ghost" })} w-fit`}>{t("account.addresses.back")}</Link>
-    </main>
+    </TitlePage>
   );
 }

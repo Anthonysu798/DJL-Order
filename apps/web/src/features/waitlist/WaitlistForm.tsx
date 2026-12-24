@@ -3,7 +3,7 @@
 "use client";
 import type { WaitlistKind } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
-import { Banner, Button, CheckCircleIcon, EmptyState, Field } from "@maple/ui";
+import { Blank, Button, CheckCircleIcon, Field, Notice } from "@maple/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { PROVINCES } from "../address-form/index.ts";
@@ -15,7 +15,7 @@ const problemOf = (e: unknown): Problem => (e instanceof ApiFailure && e.code ==
 
 function LeaveLink() {
   const t = useT();
-  return <p className="text-center text-sm"><Link href="/waitlist/leave" className="inline-flex min-h-11 items-center text-ink-muted underline underline-offset-4 hover:text-ink">{t("waitlist.leave.link")}</Link></p>;
+  return <p className="text-sm"><Link href="/waitlist/leave" className="inline-flex min-h-11 items-center text-ink-muted underline underline-offset-4 hover:text-ink">{t("waitlist.leave.link")}</Link></p>;
 }
 
 export function WaitlistForm({ kind, city: first }: { readonly kind: WaitlistKind; readonly city: string }) {
@@ -45,15 +45,15 @@ export function WaitlistForm({ kind, city: first }: { readonly kind: WaitlistKin
   if (done) {
     return (
       <div role="status">
-        <EmptyState icon={CheckCircleIcon} title={t("waitlist.doneTitle")} body={t(`waitlist.${words}.done`, { place: city.trim() })}
+        <Blank icon={CheckCircleIcon} title={t("waitlist.doneTitle")} body={t(`waitlist.${words}.done`, { place: city.trim() })}
           action={kind === "CUSTOMER" ? <Link href="/search" className="inline-flex min-h-11 items-center text-[15px] font-medium text-ink underline underline-offset-4">{t("waitlist.lookElsewhere")}</Link> : undefined} />
         <LeaveLink />
       </div>
     );
   }
   return (
-    <form noValidate className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      {problem === "busy" || problem === "failed" ? <Banner tone="danger">{t(`waitlist.problem.${problem}`)}</Banner> : null}
+    <form noValidate className="flex max-w-[600px] flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+      {problem === "busy" || problem === "failed" ? <Notice tone="danger">{t(`waitlist.problem.${problem}`)}</Notice> : null}
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_7rem]">
         <Field label={t("waitlist.city")} autoComplete="address-level2" required maxLength={40} value={city} onChange={(e) => setCity(e.target.value)}
           error={problem === "city" ? t("waitlist.problem.city") : undefined} />
@@ -61,7 +61,7 @@ export function WaitlistForm({ kind, city: first }: { readonly kind: WaitlistKin
           <label htmlFor="waitlist-province" className="text-sm font-medium text-ink">{t("checkout.address.province")}</label>
           <select id="waitlist-province" autoComplete="address-level1" required value={province} onChange={(e) => setProvince(PROVINCES.find((p) => p === e.target.value) ?? "")}
             aria-invalid={problem === "province"} aria-describedby={problem === "province" ? "waitlist-province-error" : undefined}
-            className="min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong">
+            className="min-h-12 rounded-sm border border-field bg-surface px-3 text-base text-ink hover:border-ink-subtle">
             <option value="">–</option>
             {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
@@ -71,7 +71,7 @@ export function WaitlistForm({ kind, city: first }: { readonly kind: WaitlistKin
       <Field label={t("waitlist.email")} type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}
         error={problem === "email" ? t("waitlist.problem.email") : undefined} />
       <p className="text-sm text-ink-muted">{t(`waitlist.${words}.promise`)}</p>
-      <Button type="submit" variant="primary" size="lg" busy={busy}>{t("waitlist.submit")}</Button>
+      <Button type="submit" variant="primary" size="lg" shape="key" busy={busy} className="w-fit">{t("waitlist.submit")}</Button>
       <LeaveLink />
     </form>
   );

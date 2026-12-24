@@ -31,7 +31,7 @@ export function PaymentMethodsPage({ first }: { readonly first: SavedCards }) {
   const again = async () => { await accountApi.signOut().catch(() => undefined); router.refresh(); };
 
   return (
-    <main id="main" className="mx-auto flex w-full max-w-[1040px] flex-1 flex-col px-4 pt-4 pb-20 sm:px-6 sm:pt-8">
+    <main id="main" className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col px-4 pt-4 pb-20 sm:px-6 sm:pt-8">
       <div className="w-full max-w-[600px]">
         {adding ? <AddCard onSaved={(next) => done(next, "added")} onFail={fail} onCancel={() => setAdding(false)} /> : (
           <>

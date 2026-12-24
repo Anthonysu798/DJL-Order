@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-// The parts of the payment pages: names, states and focus (docs/DESIGN.md, "Payment pages").
+// The parts of the customer pages: names, states and focus (docs/DESIGN.md, "Customer site").
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CardMark, CheckRow, ChoiceSegments, ConfirmDialog, Notice, RadioRows, Section, SwitchRow } from "./index.ts";
+import { Blank, CardMark, CheckRow, ChoiceSegments, ConfirmDialog, Notice, RadioRows, Section, Sheet, SwitchRow } from "./index.ts";
 
 afterEach(cleanup);
 
@@ -20,6 +20,7 @@ describe("payment page parts", () => {
           <CheckRow label="Send me offers" hint="Stop any time" checked={false} onChange={() => undefined} />
           <RadioRows label="Card" rows={[{ value: "a", label: "Visa", note: "Expires 08/28" }, { value: "b", label: "Other" }]} value="a" onChange={() => undefined} />
           <ChoiceSegments label="Tip" rows={[{ value: "0", label: "None" }, { value: "10", label: "10%" }]} value="0" onChange={() => undefined} />
+          <Blank title="Nothing yet" body="Orders show up here." action={<button type="button">Find food</button>} />
           <Notice tone="danger" role="alert">The card was declined</Notice>
         </Section>
       </main>,
@@ -39,6 +40,14 @@ describe("payment page parts", () => {
     await user.keyboard("{ArrowRight>}"); // held: Radix picks the next one while the key is down
     await waitFor(() => { expect(pick).toHaveBeenCalledWith("10"); });
     await user.keyboard("{/ArrowRight}");
+  });
+
+  it("a flat sheet is a named dialog that Escape closes", async () => {
+    const change = vi.fn();
+    render(<Sheet open plain onOpenChange={change} title="Milk tea" description="With pearls" closeLabel="Close" footer={<button type="button">Add</button>}>Size</Sheet>);
+    expect(screen.getByRole("dialog", { name: "Milk tea" }).className).toContain("m-plain");
+    await userEvent.setup().keyboard("{Escape}");
+    expect(change).toHaveBeenCalledWith(false);
   });
 
   it("a final question starts on the safe answer, ignores a click beside it, and gives the focus back", async () => {

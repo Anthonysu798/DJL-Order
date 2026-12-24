@@ -1,7 +1,9 @@
-// Checkout and the order page: one column on a phone, from 1024px the details at the left and the bill beside them. The
-// loading blocks use the same parts, so nothing moves when the order arrives (docs/DESIGN.md, "Payment pages").
+// Cart, checkout and the order page: one column on a phone, from 1024px the details at the left and the bill beside them. The
+// loading blocks use the same parts, so nothing moves when the order arrives (docs/DESIGN.md, "Customer site").
 import type { ReactNode } from "react";
 
+/** The width of every customer page and of the bar above it: put it on <main>. */
+export const PLAIN_WIDTH = "mx-auto w-full max-w-[1120px] px-4 sm:px-6";
 /** Between two parts of a column: a thin rule, with the same room above and below it. */
 export const PART = "border-t border-line py-8";
 /** The page's one h1: the restaurant, or what went wrong. */

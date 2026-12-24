@@ -10,10 +10,10 @@ export function CartBar() {
   const cart = useSavedCart();
   if (!cart || cart.count === 0) return null;
   return (
-    <div className="m-arrive pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(16px,env(safe-area-inset-bottom))]">
-      <Link href="/cart" className="mx-auto flex m-heat m-press pointer-events-auto min-h-16 w-full max-w-[560px] items-center justify-between gap-4 rounded-full px-7">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+      <Link href="/cart" className="m-heat m-key pointer-events-auto mx-auto flex min-h-14 w-full max-w-[560px] items-center justify-between gap-4 rounded-md px-5 py-2">
         <span className="min-w-0"><span className="block text-base font-medium">{t("shop.bar.view")}</span><span className="block truncate text-sm">{cart.storeName} · {t("shop.bar.items", { count: cart.count })}</span></span>
-        <span className="m-figure shrink-0 text-[28px]">{formatCents(cart.subtotalCents, locale)}</span>
+        <span className="m-tnum shrink-0 text-[17px] font-medium">{formatCents(cart.subtotalCents, locale)}</span>
       </Link>
     </div>
   );

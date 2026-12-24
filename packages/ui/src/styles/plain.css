@@ -1,4 +1,4 @@
-/* Payment pages (docs/DESIGN.md, "Payment pages"): one flat sheet, thin rules, small corners. No sky, glass, glow, torn paper
+/* Customer site (docs/DESIGN.md, "Customer site"): one flat sheet, thin rules, small corners. No sky, glass, glow, torn paper
    or gradient. Put m-plain on the page; the shared controls inside it square up by themselves. */
 @layer components {
   .m-plain { --m-radius-sm: 8px; --m-radius-md: 10px; --m-radius-lg: 14px; background: var(--m-surface); }

@@ -2,9 +2,10 @@
 "use client";
 import type { PublicItem, PublicMenuResponse } from "@maple/contracts";
 import { formatCents, useLocale, useT } from "@maple/i18n";
-import { Button, cx, EmptyState, Icon, SearchIcon } from "@maple/ui";
+import { Blank, Button, cx, Icon, SearchIcon } from "@maple/ui";
 import { useId, useMemo, useState } from "react";
 import { readSavedCart, writeSavedCart, type Mode } from "../cart-memory/index.ts";
+import { PLAIN_WIDTH } from "../plain-page/index.ts";
 import { useAddToCart, type AddLine } from "../shop-cart/index.ts";
 import { CategoryNav } from "./CategoryNav.tsx";
 import { ItemSheet } from "./ItemSheet.tsx";
@@ -42,26 +43,31 @@ export function StoreView({ menu }: { readonly menu: PublicMenuResponse }) {
     else void put(line);
   };
   const empty = menu.categories.every((c) => c.items.length === 0);
+  const sections = menu.categories.length > 1;
   return (
-    <main id="main" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col gap-8 px-4 py-6 pb-36 sm:px-6 sm:py-12 sm:pb-36 lg:px-8">
+    <main id="main" className={`${PLAIN_WIDTH} flex-1 pb-36`}>
       <StoreIntro store={menu.store} />
       <p role="status" className="sr-only">{added}</p>
-      {empty ? <EmptyState title={t("shop.store.emptyMenu")} /> : (
-        <>
-          <div className="m-glass sticky top-2 z-20 -mx-2 flex flex-col gap-1 rounded-[28px] border border-line p-1.5 shadow-card sm:mx-0 md:flex-row-reverse md:items-center md:justify-between md:gap-4 md:rounded-full">
-            <div className={cx("relative shrink-0", menu.categories.length > 1 ? "md:w-64" : "md:flex-1")}>
-              <label htmlFor={searchId} className="sr-only">{t("shop.store.searchLabel")}</label>
-              <Icon icon={SearchIcon} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-ink-subtle" />
-              <input id={searchId} type="search" value={query} maxLength={60} placeholder={t("shop.store.searchLabel")} onChange={(e) => setQuery(e.target.value)}
-                className="min-h-11 w-full rounded-full border border-field bg-surface pr-4 pl-11 text-[15px] text-ink placeholder:text-ink-subtle hover:border-line-strong" />
-            </div>
-            <div className="min-w-0"><CategoryNav categories={shown} /></div>
+      {empty ? <div className="border-t border-line"><Blank title={t("shop.store.emptyMenu")} /></div> : (
+        <div className={cx("border-t border-line pt-6 md:pt-8", sections && "md:grid md:grid-cols-[208px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-12")}>
+          <div className={cx("relative max-w-[420px]", sections && "md:col-start-2")}>
+            <label htmlFor={searchId} className="sr-only">{t("shop.store.searchLabel")}</label>
+            <Icon icon={SearchIcon} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-subtle" />
+            <input id={searchId} type="search" value={query} maxLength={60} placeholder={t("shop.store.searchLabel")} onChange={(e) => setQuery(e.target.value)}
+              className="min-h-11 w-full rounded-sm border border-field bg-surface pr-3 pl-10.5 text-base text-ink placeholder:text-ink-subtle hover:border-ink-subtle" />
           </div>
-          {shown.length > 0 ? <MenuList categories={shown} groups={groups} onOpen={open} /> : (
-            <EmptyState icon={SearchIcon} title={t("shop.store.noMatch", { query: query.trim() })} action={<Button onClick={() => setQuery("")}>{t("shop.store.clearSearch")}</Button>} />
-          )}
-          <p className="max-w-[70ch] text-sm text-ink-subtle">{t("shop.store.allergenNote")}</p>
-        </>
+          {sections ? (
+            <div className="sticky top-0 z-20 -mx-4 mt-2 border-b border-line bg-surface sm:-mx-6 md:top-8 md:col-start-1 md:row-span-2 md:row-start-1 md:mx-0 md:mt-0 md:max-h-[calc(100dvh-64px)] md:self-start md:overflow-y-auto md:border-b-0">
+              <CategoryNav categories={shown} />
+            </div>
+          ) : null}
+          <div className={cx("min-w-0 pt-8", sections && "md:col-start-2")}>
+            {shown.length > 0 ? <MenuList categories={shown} groups={groups} onOpen={open} /> : (
+              <Blank icon={SearchIcon} title={t("shop.store.noMatch", { query: query.trim() })} action={<Button shape="key" onClick={() => setQuery("")}>{t("shop.store.clearSearch")}</Button>} />
+            )}
+            <p className="mt-10 border-t border-line pt-5 text-sm text-ink-subtle">{t("shop.store.allergenNote")}</p>
+          </div>
+        </div>
       )}
       {item && !clash ? <ItemSheet key={item.stable_key} item={item} groups={groups} orderable={canOrder(menu)} busy={cart.busy} problem={problem} onClose={() => setItem(null)} onAdd={add} /> : null}
       {clash ? <ReplaceCart current={clash.current} onKeep={() => { setClash(null); setItem(null); }} onReplace={() => { writeSavedCart(null); setClash(null); void put(clash.line); }} /> : null}

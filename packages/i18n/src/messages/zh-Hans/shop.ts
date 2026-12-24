@@ -1,6 +1,6 @@
 // zh-Hans: 顾客网站：首页、搜索、餐厅页、菜品与购物车。
 export const shop = {
-  shell: { cart: "购物车", cartCount: "{count, plural, =0 {购物车为空} other {购物车，# 件}}", skip: "跳到主要内容", footer: "网站链接", help: "帮助", terms: "条款", privacy: "隐私", refunds: "退款", accessibility: "无障碍", forRestaurants: "餐厅入驻" },
+  shell: { cart: "购物车", cartCount: "{count, plural, =0 {购物车为空} other {购物车，# 件}}", skip: "跳到主要内容", main: "主导航", footer: "网站链接", help: "帮助", terms: "条款", privacy: "隐私", refunds: "退款", accessibility: "无障碍", forRestaurants: "餐厅入驻" },
   home: {
     metaTitle: "向本地餐厅点餐", metaDescription: "餐厅原价，每单固定服务费 $1。在这里点自取或配送，也可以直接问 ChatGPT 或 Claude。",
     title: "餐厅原价，每单只收 $1。",
