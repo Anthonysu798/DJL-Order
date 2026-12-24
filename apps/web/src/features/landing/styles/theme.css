@@ -1,0 +1,8 @@
+/* Colours of the restaurants page (docs/DESIGN.md, "Restaurants page"): black, white, one yellow, neutral greys. */
+@theme {
+  --color-sun: #ffd02e; --color-sunlit: #ffdc62;
+  --color-coal: #0c0b0a; --color-soot: #1d1c1b; --color-char: #262524; --color-seam: #2f2d2b; --color-wire: #6b6966;
+  --color-ash: #a8a5a1; --color-bone: #d6d3cf; --color-graphite: #595959; --color-mist: #f4f4f4; --color-fog: #ececec; --color-hairline: #dcdcdc;
+  --font-geist: "Geist Variable", "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "PingFang TC", "Noto Sans TC", "Microsoft YaHei", sans-serif;
+  --font-geist-mono: "Geist Mono Variable", Menlo, monospace;
+}

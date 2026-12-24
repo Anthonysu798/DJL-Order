@@ -139,6 +139,14 @@ Everything is CSS and moves only `transform` and `opacity`, apart from small col
 
 Plain words, short sentences, no exclamation marks, no dashes as pauses, no full stop after a label. Say what happens next. Every string is in `packages/i18n` in four languages; check each layout in French (longest) and Chinese.
 
+## Restaurants page
+`/restaurants` is a sales page with a look of its own; nothing here applies to the site or the dashboard. Code: `apps/web/src/features/landing`.
+- **Colour:** black `#0c0b0a`, white, one yellow `#ffd02e`, neutral greys (`styles/theme.css`). No green, no beige. Light only.
+- **Type:** Geist, and Geist Mono for order codes. Titles sit tight (-0.045em); Han text never does.
+- **Size:** everything follows the page's own width (`cqi`), so it holds at 390, 820, 1440 and beyond.
+- **Motion:** `motion/scenes.ts` finds elements by `data-m`. Titles rise line by line, the screens tip up, the dishes hold while the page scrolls. It never hides what it does not bring back, and reduced motion shows everything in place.
+- **Samples** (orders, dishes, today's sales) say that they are made up.
+
 ## Always
 
 - 44px targets, a visible focus outline (2px, 2px away; text fields: 1px on their own border, no glow), 4.5:1 text, keyboard use of everything.
