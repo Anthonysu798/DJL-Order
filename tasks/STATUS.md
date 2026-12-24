@@ -1,4 +1,4 @@
-# Status — 2026-12-23
+# Status — 2026-12-24
 
 **Done:** M1–M10 and every P0 piece that needs no outside account, tested on this machine with mock providers.
 - Customers order on the website or through ChatGPT/Claude, in four languages, for pickup or delivery.
@@ -6,6 +6,24 @@
 - Maple staff approve restaurants, work through problems, answer customers, refund with a second person and change fees.
 
 What was found missing on 2026-12-21, and what closed it: `P0-GAPS.md`. Decisions: `specs/DECISIONS-LOG.md`.
+
+**M11 (2026-12-24, `tasks/M11-LAUNCH-PLAN.md`):** everything in the plan is built and tested with practice versions of the outside companies.
+- Safety: places open and close by province, city and postal area; food licences; food-safety stops with a second person.
+- Group orders with one payer, in the browser and in chat.
+- Credits: $5.00 each for an invitation, $3.00 for ten orders, $200.00 a month at most. Two people for every money change.
+- Restaurants' own Uber Direct and DoorDash accounts, Square, other tills through Deliverect, and a payouts list.
+- Restaurants that joined directly come first when equally good; the rule is on `/help`.
+
+Every new switch is off outside development, and every province starts closed. **Not run against the real thing:** Uber Direct, DoorDash,
+Square, Deliverect, Twilio's phone check, one card at two restaurants (Stripe).
+
+Before the first restaurant, the owner needs to:
+- apply to Deliverect, Square, Uber Direct and DoorDash (its Canadian sandbox goes through their support), and to Twilio for the phone check (`docs/runbooks/phone-line-check.md`);
+- give a second member of staff the finance or admin role: with one person no offer changes and no e-Transfer can be recorded;
+- set `MAPLE_API_ORIGIN` on the chat server (group orders in chat), `CREDENTIALS_KEY_HEX` on api and worker (couriers and tills), and a support phone number;
+- decide: Deliverect messages carry no time, so our five-minute rule can't apply to them (recommended: accept them; `pos.deliverect` stays off until then);
+- confirm: an invitation ends when the friend's first order is under $25.00;
+- have the lawyer add to the restaurant contract: the restaurant refunds a failed courier delivery and claims it from the courier company.
 
 **Stripe:** run against a real test sandbox on 2026-12-22 (see below); never with live keys.
 
