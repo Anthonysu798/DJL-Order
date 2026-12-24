@@ -217,12 +217,14 @@ export const checkouts = pgTable("checkouts", {
 	lastPaymentError: text("last_payment_error"),
 	paymentAttempt: integer("payment_attempt").default(0).notNull(),
 	locale: text(),
+	savedAttemptId: uuid("saved_attempt_id"),
 }, (table) => [
 	check("checkouts_contact_email_masked_check", sql`char_length(contact_email_masked) <= 80`),
 	check("checkouts_contact_first_name_check", sql`char_length(contact_first_name) <= 40`),
 	check("checkouts_contact_last_initial_check", sql`char_length(contact_last_initial) <= 2`),
 	check("checkouts_last_payment_error_check", sql`char_length(last_payment_error) <= 64`),
 	check("checkouts_locale_check", sql`locale = ANY (ARRAY['en-CA'::text, 'fr-CA'::text, 'zh-Hans'::text, 'zh-Hant'::text])`),
+	check("checkouts_one_way_to_pay", sql`(saved_attempt_id IS NULL) OR (stripe_checkout_session_id IS NULL)`),
 	check("checkouts_payment_attempt_check", sql`(payment_attempt >= 0) AND (payment_attempt <= 1000)`),
 	check("checkouts_payment_provider_check", sql`payment_provider = ANY (ARRAY['stripe'::text, 'mock'::text])`),
 	check("checkouts_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'AWAITING_PAYMENT'::text, 'COMPLETED'::text, 'EXPIRED'::text, 'ABANDONED'::text, 'SUPERSEDED'::text])`),
@@ -807,6 +809,7 @@ export const orderItems = pgTable("order_items", {
 	specialInstructions: text("special_instructions"),
 	forPerson: text("for_person"),
 }, (table) => [
+	index("order_items_order").using("btree", table.orderId.asc().nullsLast().op("uuid_ops")),
 ]);
 
 export const orders = pgTable("orders", {
@@ -931,6 +934,52 @@ export const passkeys = pgTable("passkeys", {
 	check("passkeys_sign_count_check", sql`sign_count >= 0`),
 	index("passkeys_user_idx").using("btree", table.userId.asc().nullsLast().op("text_ops"), table.scope.asc().nullsLast().op("text_ops")),
 	unique("passkeys_credential_id_key").on(table.credentialId),
+]);
+
+export const paymentCustomers = pgTable("payment_customers", {
+	userId: uuid("user_id").notNull(),
+	provider: text().notNull(),
+	livemode: boolean().notNull(),
+	providerCustomerId: text("provider_customer_id").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("payment_customers_provider_check", sql`provider = ANY (ARRAY['stripe'::text, 'mock'::text])`),
+	check("payment_customers_provider_customer_id_check", sql`char_length(provider_customer_id) <= 255`),
+	primaryKey({ columns: [table.userId, table.provider, table.livemode], name: "payment_customers_pkey"}),
+	unique("payment_customers_provider_customer_id_key").on(table.providerCustomerId),
+]);
+
+export const paymentMethodsSaved = pgTable("payment_methods_saved", {
+	id: uuid().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	provider: text().notNull(),
+	livemode: boolean().notNull(),
+	providerCustomerId: text("provider_customer_id").notNull(),
+	providerMethodId: text("provider_method_id").notNull(),
+	brand: text(),
+	last4: text(),
+	expMonth: smallint("exp_month"),
+	expYear: smallint("exp_year"),
+	fingerprint: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	checkedAt: timestamp("checked_at", { withTimezone: true, mode: 'string' }).notNull(),
+	chatAllowedAt: timestamp("chat_allowed_at", { withTimezone: true, mode: 'string' }),
+	chatTextVersion: text("chat_text_version"),
+	removedAt: timestamp("removed_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("payment_methods_saved_brand_check", sql`char_length(brand) <= 24`),
+	check("payment_methods_saved_chat_text_version_check", sql`char_length(chat_text_version) <= 20`),
+	check("payment_methods_saved_check", sql`(chat_allowed_at IS NULL) OR (chat_text_version IS NOT NULL)`),
+	check("payment_methods_saved_check1", sql`(removed_at IS NOT NULL) OR ((brand IS NOT NULL) AND (last4 IS NOT NULL) AND (exp_month IS NOT NULL) AND (exp_year IS NOT NULL))`),
+	check("payment_methods_saved_check2", sql`(removed_at IS NULL) OR ((chat_allowed_at IS NULL) AND (brand IS NULL) AND (last4 IS NULL) AND (exp_month IS NULL) AND (exp_year IS NULL) AND (fingerprint IS NULL))`),
+	check("payment_methods_saved_exp_month_check", sql`(exp_month >= 1) AND (exp_month <= 12)`),
+	check("payment_methods_saved_exp_year_check", sql`(exp_year >= 2020) AND (exp_year <= 2100)`),
+	check("payment_methods_saved_fingerprint_check", sql`char_length(fingerprint) <= 64`),
+	check("payment_methods_saved_last4_check", sql`last4 ~ '^[0-9]{4}$'::text`),
+	check("payment_methods_saved_provider_check", sql`provider = ANY (ARRAY['stripe'::text, 'mock'::text])`),
+	check("payment_methods_saved_provider_method_id_check", sql`char_length(provider_method_id) <= 255`),
+	index("payment_methods_saved_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops")).where(sql`(removed_at IS NULL)`),
+	unique("payment_methods_saved_provider_method_id_key").on(table.providerMethodId),
 ]);
 
 export const payments = pgTable("payments", {
@@ -1193,6 +1242,54 @@ export const reviews = pgTable("reviews", {
 	check("reviews_food_rating_check", sql`(food_rating >= 1) AND (food_rating <= 5)`),
 	check("reviews_status_check", sql`status = ANY (ARRAY['PUBLISHED'::text, 'HIDDEN'::text, 'UNDER_APPEAL'::text])`),
 	unique("reviews_order_id_key").on(table.orderId),
+]);
+
+export const savedPaymentAttempts = pgTable("saved_payment_attempts", {
+	id: uuid().primaryKey().notNull(),
+	checkoutId: uuid("checkout_id").notNull(),
+	paymentAttempt: integer("payment_attempt").notNull(),
+	userId: uuid("user_id").notNull(),
+	savedMethodId: uuid("saved_method_id").notNull(),
+	confirmationId: uuid("confirmation_id").notNull(),
+	amountCents: integer("amount_cents").notNull(),
+	status: text().default('QUEUED').notNull(),
+	providerPaymentIntentId: text("provider_payment_intent_id"),
+	failureCode: text("failure_code"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("saved_payment_attempts_amount_cents_check", sql`amount_cents > 0`),
+	check("saved_payment_attempts_check", sql`(status <> 'AUTHORIZED'::text) OR (provider_payment_intent_id IS NOT NULL)`),
+	check("saved_payment_attempts_failure_code_check", sql`char_length(failure_code) <= 80`),
+	check("saved_payment_attempts_payment_attempt_check", sql`(payment_attempt >= 0) AND (payment_attempt <= 1000)`),
+	check("saved_payment_attempts_provider_payment_intent_id_check", sql`char_length(provider_payment_intent_id) <= 255`),
+	check("saved_payment_attempts_status_check", sql`status = ANY (ARRAY['QUEUED'::text, 'SENT'::text, 'AUTHORIZED'::text, 'NEEDS_PAGE'::text, 'DECLINED'::text, 'UNKNOWN'::text])`),
+	index("saved_payment_attempts_user").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("uuid_ops")),
+	unique("saved_payment_attempts_checkout_id_payment_attempt_key").on(table.checkoutId, table.paymentAttempt),
+	unique("saved_payment_attempts_confirmation_id_key").on(table.confirmationId),
+	unique("saved_payment_attempts_provider_payment_intent_id_key").on(table.providerPaymentIntentId),
+]);
+
+export const savedPaymentConfirmations = pgTable("saved_payment_confirmations", {
+	id: uuid().primaryKey().notNull(),
+	codeHash: bytea("code_hash").notNull(),
+	userId: uuid("user_id").notNull(),
+	channel: text().notNull(),
+	cartId: uuid("cart_id").notNull(),
+	quoteId: uuid("quote_id").notNull(),
+	savedMethodId: uuid("saved_method_id").notNull(),
+	amountCents: integer("amount_cents").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	usedAt: timestamp("used_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("saved_payment_confirmations_amount_cents_check", sql`amount_cents > 0`),
+	check("saved_payment_confirmations_channel_check", sql`channel = ANY (ARRAY['CHATGPT'::text, 'CLAUDE'::text])`),
+	check("saved_payment_confirmations_check", sql`expires_at > created_at`),
+	check("saved_payment_confirmations_code_hash_check", sql`octet_length(code_hash) = 32`),
+	index("saved_payment_confirmations_expiry").using("btree", table.expiresAt.asc().nullsLast().op("timestamptz_ops")),
+	index("saved_payment_confirmations_quote").using("btree", table.quoteId.asc().nullsLast().op("uuid_ops")),
+	unique("saved_payment_confirmations_code_hash_key").on(table.codeHash),
 ]);
 
 export const securityIncidents = pgTable("security_incidents", {
