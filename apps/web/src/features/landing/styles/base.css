@@ -1,0 +1,15 @@
+/* The page's own ground: its width drives every size (cqi), whatever the window. */
+@layer components {
+  .lp { container: page / inline-size; background: #fff; color: #0c0b0a; color-scheme: light; font-family: var(--font-geist); font-size: 17px; line-height: 1.5;
+    /* Scenes start beside or beyond their place. Clip, not hidden: nothing inside may stop being sticky. */
+    overflow-x: clip; }
+  .lp .lp-wrap { box-sizing: content-box; max-width: 1264px; margin-inline: auto; }
+  .lp .lp-pad { padding-inline: clamp(20px, 3.4cqi, 48px); }
+  .lp .lp-title { font-size: clamp(36px, 4.2cqi, 60px); line-height: 1.02; letter-spacing: -0.045em; font-weight: 500; }
+  .lp .lp-closing { font-size: clamp(46px, 7.4cqi, 108px); line-height: 0.96; letter-spacing: -0.055em; font-weight: 500; }
+  .lp .lp-closing:lang(zh) { letter-spacing: 0; line-height: 1.12; }
+  .lp :focus-visible { border-radius: 8px; }
+  /* Han text is never squeezed (docs/DESIGN.md). */
+  .lp .lp-title:lang(zh) { letter-spacing: 0; line-height: 1.2; }
+  .lp .lp-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; display: block; position: relative; }
+}
