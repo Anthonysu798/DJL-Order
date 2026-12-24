@@ -15,5 +15,7 @@ function keyOf(e: unknown, reasons: Readonly<Record<string, MessageKey>>): Messa
   const reason = e.details["reason"];
   return (typeof reason === "string" ? reasons[reason] : undefined) ?? "growth.failed";
 }
+/** The answer to the first try got lost: the number is confirmed, so the page only has to read on. */
+export const alreadyConfirmed = (e: unknown): boolean => e instanceof ApiFailure && e.details["reason"] === "ALREADY_CONFIRMED";
 export const joinProblem = (e: unknown): MessageKey => keyOf(e, JOIN);
 export const phoneProblem = (e: unknown): MessageKey => keyOf(e, PHONE);

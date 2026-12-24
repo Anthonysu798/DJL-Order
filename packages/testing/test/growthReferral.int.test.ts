@@ -321,8 +321,16 @@ describe("tricks", () => {
     try { await w.finished(b, { card: mine }); } finally { if (compare) w.h.handlers["growth.order_placed"] = compare; }
     await w.jobs();
     expect((await w.referral(b)).status).toBe("JOINED");
+    // It shares the queue with captures and refunds, so an old order's comparison comes back ever more rarely.
+    const waiting = async () => (await w.all("SELECT 1 FROM outbox WHERE topic = 'growth.order_placed' AND status = 'PENDING'")).length;
+    await w.db.owner.query("UPDATE outbox SET available_at = $1 WHERE topic = 'growth.order_placed' AND status = 'DEAD'", [w.h.clock.now()]);
+    await w.db.owner.query("UPDATE orders SET placed_at = placed_at - interval '4 days', version = version + 1 WHERE user_id = $1", [b]);
     w.h.clock.advance(11 * 60_000);
     await collectFinishedOrders(w.growth);
+    expect(await waiting()).toBe(0);
+    w.h.clock.advance(48 * 3_600_000);
+    await collectFinishedOrders(w.growth);
+    expect(await waiting()).toBe(1);
     await w.settle();
     await w.jobs();
     expect(await w.referral(b)).toMatchObject({ status: "REFUSED", reason: "SAME_PERSON" });
@@ -475,7 +483,10 @@ describe("limits", () => {
     for (const role of ["SUPPORT", "FINANCE"] as const) await expect(decide(w.ops(role))).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
     await expect(decide({ ...w.ops(), userId: b })).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
     const page = await prepareReferral(w.admin, w.ops("SUPPORT"), r.id, { expected_version: r.version, note: "called the restaurant" });
-    expect(page.reviews.find((x) => x.referral_id === r.id)).toMatchObject({ note: "called the restaurant", version: r.version + 1 });
+    expect(page.reviews.find((x) => x.referral_id === r.id)).toMatchObject({ note: "called the restaurant", version: r.version + 1, each_cents: 500, both_cents: 1_000 });
+    // Today's offer is another one: what approving pays, and what staff read, is still the one they joined under.
+    await w.db.owner.query("INSERT INTO growth_terms SELECT (json_populate_record(g, json_build_object('id', gen_random_uuid(), 'referral_each_cents', 300, 'effective_from', $1::timestamptz))).* FROM growth_terms g ORDER BY effective_from DESC LIMIT 1", [w.h.clock.now()]);
+    expect((await getAdminGrowth(w.admin, w.ops())).reviews.find((x) => x.referral_id === r.id)).toMatchObject({ each_cents: 500, both_cents: 1_000 });
     const colleague = await w.person();
     const friendsPhone = (await w.one<{ h: Buffer }>("SELECT phone_hash AS h FROM users WHERE id = $1", [b])).h;
     await w.db.owner.query("UPDATE users SET phone_hash = $2, version = version + 1 WHERE id = $1", [colleague, friendsPhone]);

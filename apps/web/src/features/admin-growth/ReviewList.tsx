@@ -43,7 +43,6 @@ export function ReviewList({ data, onChanged, onStale }: PartProps) {
   const locale = useLocale();
   const action = useAdminAction(onStale);
   const [asking, setAsking] = useState<{ readonly r: ReferralReview; readonly choice: Choice } | null>(null);
-  const each = data.terms.referral_each_cents;
   return (
     <Panel title={t("growthConsole.reviews.title")} description={t(data.may_decide_invitations ? "growthConsole.reviews.hint" : "growthConsole.reviews.onlyOps")}>
       {data.phone_lines_unchecked ? <Notice className="mb-4">{t("growthConsole.reviews.lines")}</Notice> : null}
@@ -52,7 +51,7 @@ export function ReviewList({ data, onChanged, onStale }: PartProps) {
       {asking ? (
         <ConfirmSheet title={t(asking.choice === "write" ? "growthConsole.reviews.write" : `growthConsole.reviews.${asking.choice}Title`)} danger={asking.choice === "refuse"} confirm={t(asking.choice === "write" ? "common.actions.save" : `growthConsole.reviews.${asking.choice}`)}
           ask="reason" max={MAX_REASON} action={action} onClose={() => setAsking(null)}
-          effect={asking.choice === "approve" ? t("growthConsole.reviews.approveEffect", { each: formatCents(each, locale), both: formatCents(2 * each, locale) }) : t(`growthConsole.reviews.${asking.choice}Effect`)}
+          effect={asking.choice === "approve" ? t("growthConsole.reviews.approveEffect", { each: formatCents(asking.r.each_cents, locale), both: formatCents(asking.r.both_cents, locale) }) : t(`growthConsole.reviews.${asking.choice}Effect`)}
           onConfirm={async (note) => {
             const path = `/v1/admin/growth/referrals/${asking.r.referral_id}` as const;
             const expected_version = asking.r.version;

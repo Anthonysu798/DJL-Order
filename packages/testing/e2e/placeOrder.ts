@@ -1,5 +1,5 @@
 // Orders for browser tests: the cart steps an assistant takes over the API, then the customer's own steps on the page.
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import type { projectLocale } from "./a11y.ts";
 import { webCall } from "./session.ts";
 
@@ -106,4 +106,17 @@ async function pay(page: Page, t: ReturnType<typeof projectLocale>["t"]): Promis
   await page.getByRole("button", { name: t("checkout.mock.approve") }).click();
   await page.waitForURL(/\/o\/[0-9a-f-]{36}$/, { timeout: 20_000 });
   return new URL(page.url()).pathname.split("/").at(-1) ?? "";
+}
+
+/** On a page with the bubble tea menu: the first choice of everything, then add. */
+export async function chooseMilkTea(page: Page, t: ReturnType<typeof projectLocale>["t"]): Promise<void> {
+  await page.getByRole("button", { name: "Classic Milk Tea", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  for (const name of await sheet.getByRole("group").all()) {
+    const radio = name.getByRole("radio").first();
+    if (await radio.count()) await radio.check();
+  }
+  await sheet.getByRole("button", { name: new RegExp(t("shop.item.add", { price: "" }).trim().slice(0, 2)) }).last().click();
+  await expect(sheet).toBeHidden();
 }

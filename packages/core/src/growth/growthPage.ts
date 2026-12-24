@@ -18,20 +18,20 @@ const masked = (email: string | null) => (email ? maskEmail(email) : null);
 
 interface ReviewRow {
   id: string; version: number; flags: AdminGrowth["reviews"][number]["flags"]; joined_at: Date; pay_after: Date; order_id: string; short_code: string; store_name: string; food: number; completed_at: Date;
-  note: string | null; i_email: string | null; i_since: Date; i_orders: number; i_paid: number; f_email: string | null; f_since: Date; f_orders: number;
+  each: number; note: string | null; i_email: string | null; i_since: Date; i_orders: number; i_paid: number; f_email: string | null; f_since: Date; f_orders: number;
 }
 const ORDERS_OF = (user: string) => `(SELECT count(*)::int FROM orders k WHERE k.user_id = ${user} AND k.fulfillment_status = 'COMPLETED')`;
 
 async function readReviews(tx: PoolClient): Promise<Pick<AdminGrowth, "reviews" | "phone_lines_unchecked">> {
   const { rows } = await tx.query<ReviewRow>(
-    `SELECT r.id, r.version, r.flags, r.joined_at, r.pay_after, r.prepared_note AS note, o.id AS order_id, o.short_code, s.name AS store_name, (o.subtotal_cents - o.discount_cents)::int AS food, o.completed_at,
+    `SELECT r.id, r.version, r.flags, r.joined_at, r.pay_after, r.prepared_note AS note, t.referral_each_cents::int AS each, o.id AS order_id, o.short_code, s.name AS store_name, (o.subtotal_cents - o.discount_cents)::int AS food, o.completed_at,
        i.email AS i_email, i.created_at AS i_since, ${ORDERS_OF("i.id")} AS i_orders, (SELECT count(*)::int FROM referrals p WHERE p.inviter_id = i.id AND p.status = 'PAID') AS i_paid,
        f.email AS f_email, f.created_at AS f_since, ${ORDERS_OF("f.id")} AS f_orders
-     FROM referrals r JOIN orders o ON o.id = r.order_id JOIN stores s ON s.id = o.store_id JOIN users i ON i.id = r.inviter_id JOIN users f ON f.id = r.friend_id
+     FROM referrals r JOIN growth_terms t ON t.id = r.terms_id JOIN orders o ON o.id = r.order_id JOIN stores s ON s.id = o.store_id JOIN users i ON i.id = r.inviter_id JOIN users f ON f.id = r.friend_id
      WHERE r.status = 'REVIEW' ORDER BY r.pay_after, r.id LIMIT 100`);
   // Until Twilio answers for Canadian numbers every invitation has this one, so it is said once for the page (docs/runbooks/phone-line-check.md).
   const reviews = rows.map((r) => ({
-    referral_id: r.id, version: r.version, flags: r.flags.filter((f) => f !== "PHONE_TYPE_UNKNOWN"), note: r.note, joined_at: r.joined_at.toISOString(), waiting_since: r.pay_after.toISOString(),
+    referral_id: r.id, version: r.version, flags: r.flags.filter((f) => f !== "PHONE_TYPE_UNKNOWN"), note: r.note, each_cents: r.each, both_cents: 2 * r.each, joined_at: r.joined_at.toISOString(), waiting_since: r.pay_after.toISOString(),
     inviter: { email_masked: masked(r.i_email), since: r.i_since.toISOString(), orders: r.i_orders, paid_friends: r.i_paid },
     friend: { email_masked: masked(r.f_email), since: r.f_since.toISOString(), orders: r.f_orders },
     order: { order_id: r.order_id, short_code: r.short_code, store_name: r.store_name, food_cents: r.food, completed_at: r.completed_at.toISOString() },

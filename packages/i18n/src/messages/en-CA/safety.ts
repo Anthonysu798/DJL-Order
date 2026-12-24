@@ -15,6 +15,7 @@ export const safety = {
     },
     needRange: "Choose since when the food could be affected.", needNote: "Write what happened, at least 10 characters.",
     stoppedNoTime: "{store} is stopped. No new orders come in. DJL Order will call you and turn the store back on.",
+    stoppedUnknown: "{store} is stopped. No new orders come in. We couldn't load why. Trying again…",
     stopped: "{store} is stopped for food safety since {time}. Don't serve the food in question. DJL Order will call you and turn the store back on.",
   },
   /** On every dashboard page while the store looks open but gets no orders (EC-242, EC-245). */

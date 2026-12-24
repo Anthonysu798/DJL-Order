@@ -69,7 +69,9 @@ export function SafetyStops({ store, onStore, onStale }: { readonly store: Admin
   const start = async (note: string) => {
     if (sent.current?.note !== note) sent.current = { note, key: crypto.randomUUID() };
     const body: StartStopBody = { note, hours_back: HOURS_BACK };
-    onStore(await apiCall<AdminStoreDetail>("POST", `/v1/admin/stores/${store.id}/stops`, body, { "Idempotency-Key": sent.current.key }));
+    const next = await apiCall<AdminStoreDetail>("POST", `/v1/admin/stores/${store.id}/stops`, body, { "Idempotency-Key": sent.current.key });
+    sent.current = null; // the next stop is a new one, also with the same words
+    onStore(next);
   };
   return (
     <Panel title={t("safety.staff.title")} description={t(store.stops.length > 0 ? "safety.staff.body" : store.blockers.length > 0 ? "safety.staff.stillStopped" : "safety.staff.canReinstate")} actions={<Button size="sm" onClick={() => setStarting(true)}>{t("safety.staff.another")}</Button>}>

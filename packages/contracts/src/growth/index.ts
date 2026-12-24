@@ -77,6 +77,8 @@ export const ReferralReview = z.strictObject({
   friend: z.strictObject({ email_masked: z.string().nullable(), since: IsoInstant, orders: z.number().int() }),
   order: z.strictObject({ order_id: Uuid, short_code: z.string(), store_name: z.string(), food_cents: Cents, completed_at: IsoInstant }),
   flags: z.array(ReferralFlagWire).max(10),
+  /** What approving pays: the offer they joined under, not today's. */
+  each_cents: Cents, both_cents: Cents,
   /** What SUPPORT found, for the person who decides. */
   note: z.string().max(200).nullable(), joined_at: IsoInstant, waiting_since: IsoInstant,
 });

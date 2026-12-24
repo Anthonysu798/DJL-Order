@@ -211,11 +211,12 @@ describe("the staff page", () => {
     }, { id: "1", topic: mail.topic, aggregateId: mail.aggregate_id, effectKey: mail.effect_key, payload: mail.payload, attempts: 1 });
     expect(shown[0]).toMatchObject({ template: "credits.paid_out", amount_cents: "400", reference: "CA1234567" });
     expect(sender.sent.map((m) => m.channel)).toEqual(["EMAIL"]);
-    // The balance fell while it waited: more than we owe is never written down.
+    // A refund made our debt smaller while it waited. The money has left the bank, so it is written down as it was sent.
     const { proposals: [late] } = await ask(owed - 400, "CA9999999");
     await w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, effect_key, created_at) SELECT $1, 'OWED_UNDONE', -1, (SELECT id FROM orders LIMIT 1), 'undone-for-test', $2", [STORE, w.h.clock.now()]);
-    await expect(decide(late?.proposal_id ?? "", ada)).rejects.toMatchObject({ details: { reason: "TOO_MUCH" } });
-    expect((await decide(late?.proposal_id ?? "", finn, false)).proposals).toEqual([]); // whoever asked may take it back
+    expect((await decide(late?.proposal_id ?? "", ada)).proposals).toEqual([]);
+    expect(await w.owed()).toBe(-1);
+    await w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, effect_key, created_at) SELECT $1, 'OWED', 101, (SELECT id FROM orders LIMIT 1), 'owed-again-for-test', $2", [STORE, w.h.clock.now()]);
     // Somebody who left, changed jobs or joined this restaurant since they asked is not the second person, also for an ADMIN.
     const { proposals: [old] } = await ask(1, "CA5555555");
     const refused = () => expect(decide(old?.proposal_id ?? "", ada)).rejects.toMatchObject({ details: { reason: "ASKER_NOT_ALLOWED" } });
@@ -228,7 +229,7 @@ describe("the staff page", () => {
     await w.db.owner.query("INSERT INTO merchant_members (merchant_id, user_id, role) SELECT merchant_id, $2, 'STAFF' FROM stores WHERE id = $1", [STORE, finn.userId]);
     await refused();
     await w.db.owner.query("DELETE FROM merchant_members WHERE user_id = $1", [finn.userId]);
-    await decide(old?.proposal_id ?? "", ada, false);
+    expect((await decide(old?.proposal_id ?? "", finn, false)).proposals).toEqual([]); // whoever asked may take it back
     await expect(w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, note, created_by, effect_key, created_at) VALUES ($1, 'PAID_OUT', -1, 'x', $2, 'alone', now())", [STORE, finn.userId])).rejects.toThrow("two_people");
   });
 

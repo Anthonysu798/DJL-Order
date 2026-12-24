@@ -30,15 +30,20 @@ function Accept({ code }: { readonly code: string }) {
     } catch (e) { setProblem(joinProblem(e)); }
     setBusy(false);
   };
-  if (problem) {
-    const already = problem === "growth.join.already";
+  const already = problem === "growth.join.already";
+  if (problem && (already || problem === "growth.join.cannotUse" || problem === "growth.join.paused")) { // nothing to try again
     return (
       <Notice tone="warning" role="alert" action={<Link href={already ? "/account/invite" : "/search"} className={buttonVariants({ variant: "secondary", size: "sm", shape: "key", className: "min-h-11" })}>{t(already ? "growth.join.seeInvite" : "growth.invite.find")}</Link>}>
         {t(problem)}
       </Notice>
     );
   }
-  return <Button variant="primary" shape="key" size="lg" busy={busy} onClick={() => void accept()}>{t("growth.join.accept")}</Button>;
+  return (
+    <div className="flex flex-col items-start gap-4">
+      {problem ? <Notice tone="danger" role="alert">{t(problem)}</Notice> : null}
+      <Button variant="primary" shape="key" size="lg" busy={busy} onClick={() => void accept()}>{t("growth.join.accept")}</Button>
+    </div>
+  );
 }
 
 export function JoinPage({ code, offer, signedIn, showDevMailbox }: Props) {

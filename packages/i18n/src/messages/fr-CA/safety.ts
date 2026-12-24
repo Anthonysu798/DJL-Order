@@ -15,6 +15,7 @@ export const safety = {
     },
     needRange: "Choisissez depuis quand la nourriture peut être touchée.", needNote: "Écrivez ce qui s'est passé, au moins 10 caractères.",
     stoppedNoTime: "{store} est arrêté. Aucune nouvelle commande n'arrive. DJL Order vous appellera et rouvrira le restaurant.",
+    stoppedUnknown: "{store} est arrêté. Aucune nouvelle commande n'arrive. Impossible de charger la raison. Nouvel essai…",
     stopped: "{store} est arrêté pour salubrité depuis {time}. Ne servez pas la nourriture en cause. DJL Order vous appellera et rouvrira le restaurant.",
   },
   /** On every dashboard page while the store looks open but gets no orders (EC-242, EC-245). */

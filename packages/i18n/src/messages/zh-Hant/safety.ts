@@ -15,6 +15,7 @@ export const safety = {
     },
     needRange: "請選擇從什麼時候起食物可能有問題。", needNote: "請寫明發生了什麼，至少 10 個字。",
     stoppedNoTime: "{store} 已停止營業，不會有新訂單。DJL Order 會致電給您並重新開啟餐廳。",
+    stoppedUnknown: "{store} 已停止營業，不會有新訂單。暫時無法載入原因，正在重試…",
     stopped: "{store} 自 {time} 起因食品安全停業。請不要再出售有問題的食物。DJL Order 會致電給您並重新開啟餐廳。",
   },
   /** On every dashboard page while the store looks open but gets no orders (EC-242, EC-245). */

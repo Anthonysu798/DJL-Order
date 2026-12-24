@@ -79,7 +79,9 @@ async function startTerms(tx: PoolClient, actor: AdminActor, p: Proposal, now: D
 async function writePaidOut(tx: PoolClient, actor: AdminActor, p: Proposal, now: Date): Promise<unknown> {
   const [storeId, cents] = [p.store_id ?? "", BigInt(p.amount_cents ?? 0)];
   await assertNotOwnBusiness(tx, actor, storeId);
-  if (cents > await lockStoreDebt(tx, storeId)) throw refuse("We owe this restaurant less than that now. Turn it down and ask again with the balance.", "TOO_MUCH");
+  // At most what we owed when it was asked, and that money has left the bank: it is written down as it was sent, also when a refund made
+  // our debt smaller since. The balance then goes below zero and later credits settle it.
+  await lockStoreDebt(tx, storeId);
   await addStoreEntry(tx, { storeId, kind: "PAID_OUT", cents, orderId: null, key: `paid-out:${p.id}`, now, by: { userId: p.proposed_by, approvedBy: actor.userId, note: p.reason } });
   await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: storeId, effectKey: `credits.paid_out:${p.id}`, availableAt: now, payload: { store_id: storeId, template: "credits.paid_out", channel: "EMAIL", credit_payout_id: p.id } });
   return { store_id: storeId, amount_cents: cents.toString(), reference: p.reference };

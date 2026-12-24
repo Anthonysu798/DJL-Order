@@ -17,6 +17,9 @@ const MAX_READ_MS = 120_000;
 /** Dishes the owner sees at the till and would look for here (adapters' warnings). */
 const LEFT_OUT: ReadonlySet<string> = new Set(["UNSUPPORTED_MODIFIER_SHAPE", "MODIFIER_LIST_UNSATISFIABLE", "RESTRICTED_ITEM"]);
 
+/** About the restaurant's own menu, so not a fault on our side (POS-008). */
+export class MenuTooLong extends Error {}
+
 async function readAll(adapter: PosAdapter, conn: PosConnectionRef): Promise<{ objects: unknown[]; versionRef: string | null }> {
   const objects: unknown[] = [];
   let cursor: string | null = null;
@@ -30,7 +33,7 @@ async function readAll(adapter: PosAdapter, conn: PosConnectionRef): Promise<{ o
     if (performance.now() > until) break;
     cursor = p.cursor;
   }
-  throw new Error("the menu at the provider is too long to read"); // half a menu must never look like the whole one
+  throw new MenuTooLong("the menu at the provider is too long to read"); // half a menu must never look like the whole one
 }
 
 interface TaxAnswers { readonly mapping: Record<string, PosTaxCategory>; readonly untaxed: PosTaxCategory | null; readonly fresh: boolean }

@@ -9,7 +9,7 @@ import { enqueueEffect } from "../outbox/index.ts";
 import { CONNECTION_COLUMNS, lockConnection, pauseForPos, setNote, type ConnectionRow } from "./connectionRows.ts";
 import { posError, type PosDeps } from "./posDeps.ts";
 import { IS_MENU_OF_LINK } from "./pushedMenu.ts";
-import { syncPosMenu } from "./syncPosMenu.ts";
+import { MenuTooLong, syncPosMenu } from "./syncPosMenu.ts";
 
 /** Several edits in a row become one read. With the job's 10 s this stays within the minute. */
 const SETTLE_SECONDS = 15;
@@ -66,7 +66,7 @@ export async function runPosSyncs(deps: PosDeps, waits: SyncWaits): Promise<Swee
     } catch (thrown) {
       const e = posError(thrown);
       const failures = (waits.get(c.id)?.failures ?? 0) + 1;
-      waits.set(c.id, { failures, notBefore: now.getTime() + Math.min(30_000 * 2 ** (failures - 1), 15 * 60_000), ours: e === null });
+      waits.set(c.id, { failures, notBefore: now.getTime() + Math.min(30_000 * 2 ** (failures - 1), 15 * 60_000), ours: e === null && !(thrown instanceof MenuTooLong) });
       // A refused key is looked at by pos.links, which asks again before ending anything.
       await setNote(deps.pool, c.id, e?.kind === "UNAUTHORIZED" ? { refused: true } : failures >= 3 ? { sync_failed: true } : {});
       deps.logger.warn("pos.sync_failed", { connection_id: c.id, kind: e?.kind ?? (thrown instanceof Error ? thrown.name : "unknown"), failures });

@@ -6,7 +6,7 @@ import { Button, Field, Section, toast } from "@maple/ui";
 import { useState, type FormEvent } from "react";
 import { apiCall } from "../api/index.ts";
 import { toE164 } from "../phone-number/index.ts";
-import { phoneProblem } from "./inviteProblem.ts";
+import { alreadyConfirmed, phoneProblem } from "./inviteProblem.ts";
 
 export function ConfirmPhone({ onDone }: { readonly onDone: (invite: MyInvite) => void }) {
   const t = useT();
@@ -19,7 +19,8 @@ export function ConfirmPhone({ onDone }: { readonly onDone: (invite: MyInvite) =
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setError(null);
-    try { await work(); } catch (e) { setError(phoneProblem(e)); } finally { setBusy(false); }
+    const readOn = async () => onDone(await apiCall<MyInvite>("GET", "/v1/me/invite"));
+    try { await work().catch((e: unknown) => { if (alreadyConfirmed(e)) return readOn(); throw e; }); } catch (e) { setError(phoneProblem(e)); } finally { setBusy(false); }
   };
   const send = (phone: string) => run(async () => {
     const s = await apiCall<FriendPhoneSent>("POST", "/v1/me/invite/phone", { phone_e164: phone, locale });

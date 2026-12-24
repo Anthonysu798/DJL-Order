@@ -207,6 +207,21 @@ describe("when it is read (02 §10.3)", () => {
     expect((await view())?.synced_at).toBe(clock.now().toISOString());
   });
 
+  it("a menu too long to read is the restaurant's to fix: old prices don't keep selling, and it is told", async () => {
+    const status = async () => (await db.owner.query("SELECT status FROM stores WHERE id = $1", [BOBA])).rows[0].status;
+    const endless: typeof t.work = { ...t.work, posAdapter: (p) => {
+      const real = t.work.posAdapter(p);
+      return real && Object.assign(Object.create(real) as typeof real, { fetchCatalog: async () => ({ objects: [], cursor: "more", versionRef: null }) });
+    } };
+    await db.owner.query("UPDATE pos_connections SET last_catalog_sync_at = $2 WHERE store_id = $1", [BOBA, new Date(clock.now().getTime() - 80 * 3_600_000)]);
+    const tries: SyncWaits = new Map();
+    await runPosSyncs(endless, tries);
+    expect(await status()).toBe("PAUSED");
+    clock.advance(16 * 60_000);
+    await runPosSyncs(t.work, tries);
+    expect(await status()).toBe("LIVE");
+  });
+
   it("the switch stops reading", async () => {
     await askAgain();
     await db.owner.query("UPDATE capabilities SET enabled = false WHERE key = 'pos.square'");

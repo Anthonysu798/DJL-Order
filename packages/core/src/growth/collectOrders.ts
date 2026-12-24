@@ -81,12 +81,16 @@ async function stampable(deps: GrowthJobDeps, now: Date): Promise<Stampable[]> {
   return rows;
 }
 
+const ASK_AGAIN_MAX = 5;
 /** An order whose phone, email and card weren't compared yet can't count (EC-255). The comparison only reads and writes down hashes, so
- *  one that gave up is simply asked again. */
+ *  one that gave up is asked again: after ten minutes at first, then ever more rarely as the order gets older, and a few at a time, because
+ *  captures and refunds wait in the same queue. */
 const COMPARED = "EXISTS (SELECT 1 FROM outbox ob WHERE ob.effect_key = 'growth-order:' || o.id AND ob.status = 'DONE')";
 const askAgain = (deps: GrowthJobDeps, now: Date) => deps.pool.query(
-  "UPDATE outbox SET status = 'PENDING', attempts = 0, available_at = $1, last_error = NULL WHERE topic = 'growth.order_placed' AND status IN ('DEAD','UNKNOWN') AND available_at < $2",
-  [now, new Date(now.getTime() - 10 * 60_000)]);
+  `UPDATE outbox SET status = 'PENDING', attempts = 0, available_at = $1, last_error = NULL WHERE id IN (
+     SELECT ob.id FROM outbox ob JOIN orders o ON o.id = ob.aggregate_id WHERE ob.topic = 'growth.order_placed' AND ob.status IN ('DEAD','UNKNOWN')
+        AND ob.available_at < $1::timestamptz - GREATEST(interval '10 minutes', ($1::timestamptz - o.placed_at) / 4) ORDER BY ob.available_at LIMIT $2 FOR UPDATE OF ob SKIP LOCKED)`,
+  [now, ASK_AGAIN_MAX]);
 
 async function stamp(deps: GrowthJobDeps, o: Stampable): Promise<boolean> {
   if (!provenHandover(o.proof)) return false;

@@ -1,5 +1,5 @@
 // Shown to everyone on the board while the store is stopped for food safety (EC-243). When the answer about "since when"
-// doesn't arrive, it still says that the store is stopped, and asks again.
+// doesn't arrive, it says only what is known, that the store is stopped, and asks again.
 "use client";
 import type { StoreStop } from "@maple/contracts";
 import { formatScheduled, useLocale, useT } from "@maple/i18n";
@@ -40,7 +40,7 @@ export function StoppedBanner({ started }: { readonly started: StoreStop | null 
   if (!suspended || !shown || (shown !== "failed" && !shown.stopped)) return null; // suspended for another reason: not this banner's story
   return (
     <div ref={box} tabIndex={-1} className="rounded-md">
-      <Banner tone="danger">{shown === "failed" || !shown.since ? t("safety.stop.stoppedNoTime", { store: view.name })
+      <Banner tone="danger">{shown === "failed" ? t("safety.stop.stoppedUnknown", { store: view.name }) : !shown.since ? t("safety.stop.stoppedNoTime", { store: view.name })
         : t("safety.stop.stopped", { store: view.name, time: formatScheduled(shown.since, locale, view.timezone) })}</Banner>
     </div>
   );
