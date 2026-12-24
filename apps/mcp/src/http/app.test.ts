@@ -43,6 +43,18 @@ describe("MCP server skeleton", () => {
     expect(descriptors).toMatchSnapshot();
   });
 
+  it("hosts are told answers may gain fields, so chats opened before an update keep working; ours stay strict", async () => {
+    const { connect } = await makeHarness();
+    const client = await connect("auto");
+    const { tools } = await client.listTools();
+    for (const tool of tools) {
+      expect(JSON.stringify(tool.outputSchema), tool.name).not.toContain('"additionalProperties":false');
+      expect(tool.inputSchema, tool.name).toMatchObject({ additionalProperties: false });
+    }
+    for (const tool of TOOLS) expect(tool.output.safeParse({ __unknown: 1 }).error?.issues.some((i) => i.code === "unrecognized_keys"), tool.name).toBe(true);
+    await client.close();
+  });
+
   it("instructions stay within 1,500 characters", () => {
     expect(SERVER_INSTRUCTIONS.length).toBeLessThanOrEqual(1_500);
   });

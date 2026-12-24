@@ -1,7 +1,7 @@
 // The foot of the cart: always one next step. The open payment link, else the saved card (its button or how that
 // payment went), else "Checkout · {total}", else "Get total".
 import { formatCents, useLocale, useT } from "@maple/i18n/agent";
-import { Button, ExternalIcon, Icon } from "../../controls/index.ts";
+import { Button, ExternalIcon, Icon, LinkToCopy } from "../../controls/index.ts";
 import type { HostBridge } from "../../host/index.ts";
 import { PayPanel, type PayStep } from "../../pay/index.ts";
 import type { CartWidgetState, QuoteStatus } from "./cartState.ts";
@@ -29,9 +29,11 @@ export function CartFoot({ state, status, canPay, step, actions, bridge, editabl
     return (
       <div className="w-group-gap">
         <p className="w-small">{t("agent.checkout.notCharged")}</p>
-        <Button variant="primary" block onClick={() => void actions.reopen()}>
-          {t("agent.checkout.pay")}<Icon icon={ExternalIcon} />
-        </Button>
+        {state.error?.code === "OPEN_LINK_FAILED" ? <LinkToCopy url={state.checkoutUrl} /> : (
+          <Button variant="primary" block onClick={() => void actions.reopen()}>
+            {t("agent.checkout.pay")}<Icon icon={ExternalIcon} />
+          </Button>
+        )}
         <Button block onClick={() => void bridge.sendMessage(t("agent.widget.paidMessage"))}>{t("agent.widget.paid")}</Button>
       </div>
     );

@@ -3,7 +3,7 @@
 // more button brings the user back into the conversation: "I've paid" asks the assistant for the order.
 import { formatCents, useLocale, useT } from "@maple/i18n/agent";
 import { useState } from "react";
-import { Button, ExternalIcon, Icon, LockIcon, Notice } from "../../controls/index.ts";
+import { Button, ExternalIcon, Icon, LinkToCopy, LockIcon, Notice } from "../../controls/index.ts";
 import { minutesLeft, useNow } from "../../format/index.ts";
 import type { HostBridge } from "../../host/index.ts";
 import type { CheckoutLink } from "../../payloads/index.ts";
@@ -12,15 +12,13 @@ export function CheckoutCardView({ data, bridge }: { readonly data: CheckoutLink
   const t = useT();
   const locale = useLocale();
   const now = useNow(15_000);
-  const [opened, setOpened] = useState(false);
+  const [page, setPage] = useState<"opened" | "blocked" | null>(null);
   const [failed, setFailed] = useState(false);
   const minutes = minutesLeft(data.expires_at, now);
   const expired = minutes === 0;
 
   async function pay() {
-    const ok = await bridge.openLink(data.checkout_url);
-    setFailed(!ok);
-    if (ok) setOpened(true);
+    setPage(await bridge.openLink(data.checkout_url) ? "opened" : "blocked");
   }
   const say = async (text: string) => setFailed(!(await bridge.sendMessage(text)));
 
@@ -38,8 +36,9 @@ export function CheckoutCardView({ data, bridge }: { readonly data: CheckoutLink
       {failed && <Notice tone="danger">{t("agent.widget.error")}</Notice>}
       {expired
         ? <Button variant="primary" block onClick={() => void say(t("agent.widget.newLinkMessage"))}>{t("agent.widget.newLink")}</Button>
+        : page === "blocked" ? <LinkToCopy url={data.checkout_url} />
         : <Button variant="primary" block onClick={() => void pay()}>{t("agent.checkout.pay")}<Icon icon={ExternalIcon} /></Button>}
-      {opened && <Button block onClick={() => void say(t("agent.widget.paidMessage"))}>{t("agent.widget.paid")}</Button>}
+      {page && !expired && <Button block onClick={() => void say(t("agent.widget.paidMessage"))}>{t("agent.widget.paid")}</Button>}
       {!expired && <p className="w-small">{t("agent.checkout.instructions")} {t("agent.checkout.expires", { minutes })}</p>}
     </section>
   );

@@ -44,7 +44,8 @@ export const quoteOrder = defineTool({
     const offer = await savedPayOffer(ctx, actor, q.quote_id); // for our card only: never in data or text
     const locale = userLocale(ctx, input.locale);
     const data = quoteOutput(q, locale, view.store.timezone);
-    const ready = data.ready_at_local ? ` ${getTranslator(locale)("agent.quote.ready", { time: data.ready_at_local })}.` : "";
+    // "9:13 p.m." ends with its own full stop.
+    const ready = data.ready_at_local ? ` ${getTranslator(locale)("agent.quote.ready", { time: data.ready_at_local })}.`.replace(/\.\.$/, ".") : "";
     return {
       ok: true, data, text: `${quoteSummary(q, locale, deps.clock.now())}${ready}\n${data.display_text}`,
       meta: { "maple/cart": cart, ...(offer ? { "maple/saved_pay": offer } : {}), ...(input.cart_token ? { "maple/cart_token": input.cart_token } : {}) },

@@ -67,7 +67,7 @@ export function CartView({ outcome, bridge, timeZone }: { readonly outcome: Tool
           </dl>
         )
       )}
-      {state.error && step?.kind !== "sending" && <Notice tone="danger">{errorText(t, state.error)}</Notice>}
+      {state.error && state.error.code !== "OPEN_LINK_FAILED" && step?.kind !== "sending" && <Notice tone="danger">{errorText(t, state.error)}</Notice>}
       <CartFoot
         state={state} status={status} canPay={savedCardCanPay(state, now)} step={step} actions={actions} bridge={bridge} editable={editable}
         onPay={() => void payNow()}

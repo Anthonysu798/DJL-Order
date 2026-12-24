@@ -98,6 +98,8 @@ export const agent = {
     showMore: "{count, plural, one {Show # more} other {Show # more}}", nearbyOpen: "Open near there now", opensAt: "Opens {time}", minutes: "{minutes} min", pickup: "Pickup",
     ranked: { PRICE_LOW: "Cheapest first", PRICE_HIGH: "Most expensive first", POPULAR: "Most ordered in the last 30 days" },
     wholeMenu: "See the whole menu", spice: "Spice level {level} of 3", feeLater: "The payment page shows the exact delivery fee before you pay.",
+    linkBlocked: "This chat app didn't open the page. Copy the link and open it in your browser.",
+    linkLabel: "Link to the page", copyLink: "Copy link", linkCopied: "Link copied. Paste it into your browser.", linkSelected: "The link is selected. Copy it, then paste it into your browser.",
     paid: "I've paid", paidMessage: "I've paid. How is my order?", linkRanOut: "The payment link ran out. Nothing was charged.",
     newLink: "Get a new link", newLinkMessage: "The payment link ran out. Please get me a new total and a new link.",
     readyLabel: "Ready about", arrivesLabel: "Arrives about", doorCode: "Code for the driver", carriedBy: "{name} is bringing it",

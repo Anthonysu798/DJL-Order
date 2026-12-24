@@ -9,6 +9,7 @@ import type { ToolContext, ToolDefinition, ToolOutcome } from "./defineTool.ts";
 import { hostSubjectOf } from "../limits/index.ts";
 import { toFailure } from "./errors.ts";
 import { hostInput } from "./hostInput.ts";
+import { hostOutput } from "./hostOutput.ts";
 import { hostLocaleOf } from "./userLocale.ts";
 
 type Refusal = Extract<ToolOutcome<never>, { ok: false }>;
@@ -82,7 +83,7 @@ export function registerTools(server: McpServer, tools: readonly ToolDefinition[
         title: tool.title,
         description: tool.description,
         inputSchema: hostInput(tool.input), // checked strictly in run()
-        outputSchema: tool.output,
+        outputSchema: hostOutput(tool.output),
         annotations: { title: tool.title, ...tool.annotations },
         // MCP Apps (ext-apps spec) + the OpenAI compatibility alias for the same template.
         ...descriptorMeta(tool, uri),

@@ -2,7 +2,7 @@
 // It re-reads the order by itself while the card is on screen, so "ready" shows without asking. Cancel asks first.
 import { formatCents, useLocale, useT } from "@maple/i18n/agent";
 import { useState } from "react";
-import { Button, ErrorState, Icon, IconButton, Notice, RefreshIcon } from "../../controls/index.ts";
+import { Button, ErrorState, Icon, IconButton, LinkToCopy, Notice, RefreshIcon } from "../../controls/index.ts";
 import { errorText, type HostBridge, type ToolOutcome } from "../../host/index.ts";
 import type { OrderStatus } from "../../payloads/index.ts";
 import { Alternatives, OrderFacts, storeZone } from "./OrderFacts.tsx";
@@ -37,6 +37,7 @@ export function OrderTrackerView({ outcome, bridge, timeZone }: { readonly outco
   const { view, busy, error, refresh, cancel } = useOrderActions(bridge, outcome);
   const [confirming, setConfirming] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const { order } = view;
   if (!order) return view.cancel ? <div className="w-root"><Notice tone="info">{t(`agent.cancel.${view.cancel}`)}</Notice></div> : <ErrorState />;
 
@@ -60,6 +61,7 @@ export function OrderTrackerView({ outcome, bridge, timeZone }: { readonly outco
       <Alternatives order={order} onOpen={(slug) => say(t("agent.widget.showMenu", { slug }))} />
       <Payment order={order} />
       {(error || failed) && <Notice tone="danger">{errorText(t, error)}</Notice>}
+      {blocked && <LinkToCopy url={order.support_url} />}
       {confirming && order.can_cancel ? (
         <div className="w-group-gap" role="group" aria-label={t("agent.widget.cancelConfirm")}>
           <p className="w-name">{t("agent.widget.cancelConfirm")}</p>
@@ -70,7 +72,7 @@ export function OrderTrackerView({ outcome, bridge, timeZone }: { readonly outco
         </div>
       ) : (
         <div className="w-actions">
-          <Button onClick={() => void bridge.openLink(order.support_url).then((ok) => setFailed(!ok))}>{t("agent.widget.support")}</Button>
+          <Button onClick={() => void bridge.openLink(order.support_url).then((ok) => setBlocked(!ok))}>{t("agent.widget.support")}</Button>
           {order.can_cancel && <Button disabled={!idle} onClick={() => setConfirming(true)}>{t("agent.widget.cancelOrder")}</Button>}
         </div>
       )}

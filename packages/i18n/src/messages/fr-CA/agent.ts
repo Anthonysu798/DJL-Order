@@ -96,6 +96,8 @@ export const agent = {
     showMore: "{count, plural, one {En voir # de plus} other {En voir # de plus}}", nearbyOpen: "Ouverts près de là maintenant", opensAt: "Ouvre à {time}", minutes: "{minutes} min", pickup: "Ramassage",
     ranked: { PRICE_LOW: "Du moins cher au plus cher", PRICE_HIGH: "Du plus cher au moins cher", POPULAR: "Les plus commandés depuis 30 jours" },
     wholeMenu: "Voir tout le menu", spice: "Piquant : {level} sur 3", feeLater: "La page de paiement affiche les frais de livraison exacts avant de payer.",
+    linkBlocked: "Cette application de clavardage n'a pas ouvert la page. Copiez le lien et ouvrez-le dans votre navigateur.",
+    linkLabel: "Lien vers la page", copyLink: "Copier le lien", linkCopied: "Lien copié. Collez-le dans votre navigateur.", linkSelected: "Le lien est sélectionné. Copiez-le, puis collez-le dans votre navigateur.",
     paid: "J'ai payé", paidMessage: "J'ai payé. Où en est ma commande ?", linkRanOut: "Le lien de paiement a expiré. Rien n'a été débité.",
     newLink: "Obtenir un nouveau lien", newLinkMessage: "Le lien de paiement a expiré. Donne-moi un nouveau total et un nouveau lien.",
     readyLabel: "Prête vers", arrivesLabel: "Arrivée vers", doorCode: "Code pour le livreur", carriedBy: "{name} vous l'apporte",

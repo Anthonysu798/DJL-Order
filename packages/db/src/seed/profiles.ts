@@ -19,18 +19,18 @@ export async function seedProfile(c: ClientBase, profile: SeedProfile): Promise<
     return;
   }
   await seedStore(c, PHO_LINH);
-  await seedPhoLinhOwner(c);
+  await seedOwner(c, PHO_LINH.merchant.id, SEED.phoOwner, "owner@pholinh.test", "Linh");
   await seedStore(c, SLICE_HOUSE);
   await seedSliceHousePos(c);
+  await seedOwner(c, SLICE_HOUSE.merchant.id, SEED.sliceOwner, "owner@slicehouse.test", "Marco");
   for (const store of SMALL_STORES) await seedStore(c, store);
   await seedSoldOut(c);
 }
 
-/** Someone to sign in as at the store with its own drivers (05 §5). */
-async function seedPhoLinhOwner(c: ClientBase): Promise<void> {
-  await c.query(
-    `INSERT INTO users (id, auth_subject, email, display_name) VALUES ($1, 'seed|owner@pholinh.test', 'owner@pholinh.test', 'Linh') ON CONFLICT DO NOTHING`, [SEED.phoOwner]);
-  await c.query("INSERT INTO merchant_members (merchant_id, user_id, role) VALUES ($1, $2, 'OWNER') ON CONFLICT DO NOTHING", [PHO_LINH.merchant.id, SEED.phoOwner]);
+/** Someone to sign in as at a store, so its orders can be accepted: Pho Linh has its own drivers (05 §5), Slice House a POS. */
+async function seedOwner(c: ClientBase, merchantId: string, userId: string, email: string, name: string): Promise<void> {
+  await c.query("INSERT INTO users (id, auth_subject, email, display_name) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", [userId, `seed|${email}`, email, name]);
+  await c.query("INSERT INTO merchant_members (merchant_id, user_id, role) VALUES ($1, $2, 'OWNER') ON CONFLICT DO NOTHING", [merchantId, userId]);
 }
 
 // `soldout-sushi`: one item until 18:00 store-local today, one indefinitely, one option (02 §4).

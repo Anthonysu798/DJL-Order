@@ -97,6 +97,8 @@ export const agent = {
     showMore: "{count, plural, other {再看 # 個}}", nearbyOpen: "附近現在營業的餐廳", opensAt: "{time} 開門", minutes: "{minutes} 分鐘", pickup: "自取",
     ranked: { PRICE_LOW: "價格由低到高", PRICE_HIGH: "價格由高到低", POPULAR: "近 30 天最多人點" },
     wholeMenu: "查看完整菜單", spice: "辣度 {level}/3", feeLater: "付款頁會在付款前顯示準確的外送費。",
+    linkBlocked: "這個聊天應用程式沒有開啟頁面。請複製連結，在瀏覽器中開啟。",
+    linkLabel: "頁面連結", copyLink: "複製連結", linkCopied: "連結已複製，請貼到瀏覽器中。", linkSelected: "連結已選取，請複製後貼到瀏覽器中。",
     paid: "我已付款", paidMessage: "我已付款，訂單現在怎麼樣了？", linkRanOut: "付款連結已失效，沒有扣款。",
     newLink: "取得新連結", newLinkMessage: "付款連結失效了，請重新計算總價並給我新的連結。",
     readyLabel: "大約可取餐時間", arrivesLabel: "大約送達時間", doorCode: "給外送員的驗證碼", carriedBy: "{name} 正在為您送餐",
