@@ -52,6 +52,9 @@ export function elementsAppearance(t: ThemeTokens): Appearance {
       ".Label": { color: t.ink, fontSize: "14px", fontWeight: "500", marginBottom: "6px" },
       ".Error": { fontSize: "14px" },
       ".Tab, .AccordionItem, .Block": { border: `1px solid ${t.lineStrong}`, boxShadow: "none" },
+      ".Tab--selected, .Tab--selected:hover, .Tab--selected:focus": { border: `1px solid ${t.ink}`, boxShadow: `0 0 0 1px ${t.ink}`, backgroundColor: t.surface, color: t.ink },
+      ".TabIcon--selected, .TabIcon--selected:hover": { fill: t.ink },
+      ".TabLabel--selected": { color: t.ink },
     },
   };
 }
