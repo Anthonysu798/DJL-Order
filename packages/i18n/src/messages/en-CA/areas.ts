@@ -19,7 +19,7 @@ export const areas = {
   choice: { OPEN_ALL: "Open, in every city", OPEN_LISTED: "Open, only in the cities I choose", CLOSED: "Closed", OPEN_ALL_NOTE: "A city can still be closed alone.", OPEN_LISTED_NOTE: "Every city stays closed until you open it by name." },
   cityChoice: { OPEN: "Open", CLOSED: "Closed" },
   partOf: "This is part of {city}. The change is for all of {city}.", missing: "Tick these first: {list}",
-  impact: "This changes what customers see for {stores, plural, one {# restaurant} other {# restaurants}}, with {carts, plural, one {# open cart} other {# open carts}}.", impactNone: "No restaurant appears or disappears.", impactLoading: "Counting restaurants…", impactFailed: "We couldn't count the restaurants. Close this and try again.",
+  impact: "This changes what customers see for {stores, plural, one {# restaurant} other {# restaurants}}, with {carts, plural, one {# open cart} other {# open carts}}.", impactNone: "No restaurant appears or disappears.", impactLoading: "Counting restaurants…", impactFailed: "We couldn't count the restaurants, so this can't be changed yet.", cityShort: "Type the city's name, at least 2 letters.",
   confirmOpen: "Open now", confirmClose: "Close now", save: "Save",
   signUp: { closed: "DJL Order isn't open in {city} yet. You can finish your setup and we keep it, but your restaurant can't go live until we open there.", waitlist: "Email me when it opens" },
 } as const;

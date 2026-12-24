@@ -20,10 +20,10 @@ export function PrepSheet({ order, busy, onClose, onConfirm }: PrepSheetProps) {
   const left = Math.max(0, MAX_PREP_ADJUSTMENTS - order.prep_adjustments);
   const choices = ADD_MINUTES.map((m) => ({ value: String(m), label: t("board.prep.add", { minutes: m }) }));
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("board.prep.title", { code: order.short_code })} description={t("board.prep.hint")}
+    <Sheet busy={busy} open onOpenChange={(o) => !o && onClose()} title={t("board.prep.title", { code: order.short_code })} description={t("board.prep.hint")}
       closeLabel={t("common.actions.close")}
       footer={<>
-        <Button variant="ghost" onClick={onClose}>{t("common.actions.cancel")}</Button>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>{t("common.actions.cancel")}</Button>
         <Button variant="primary" size="lg" busy={busy} disabled={add === null || left === 0} onClick={() => add && onConfirm(add)}>
           {add ? t("board.prep.add", { minutes: add }) : t("board.actions.addTime")}
         </Button>

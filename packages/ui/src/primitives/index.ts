@@ -16,7 +16,7 @@ export { RouteStrip, type RouteStop, type RouteStripProps } from "./RouteStrip.t
 export { Section, type SectionProps } from "./Section.tsx";
 export { Sheet, type SheetProps } from "./Sheet.tsx";
 export { SortableList, type SortableEntry, type SortableListProps } from "./SortableList.tsx";
-export { Banner, EmptyState, Skeleton, type BannerProps, type EmptyStateProps } from "./States.tsx";
+export { Banner, EmptyState, SheetFault, Skeleton, type BannerProps, type EmptyStateProps } from "./States.tsx";
 export { StatusChip, StatusDot, type StatusChipProps, type Tone } from "./StatusChip.tsx";
 export { Stepper, type StepperProps } from "./Stepper.tsx";
 export { ViewPanel, ViewTabs, type ViewTab, type ViewTabsProps } from "./ViewTabs.tsx";

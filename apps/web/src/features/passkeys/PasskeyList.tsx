@@ -63,7 +63,7 @@ export function PasskeyList({ first, paths, timeZone, confirm, onChanged }: Prop
         </ul>
       )}
       <Button size="sm" icon={AddIcon} className="self-start" onClick={() => open({ kind: "add" })}>{t("passkeys.add")}</Button>
-      <Sheet open={ask !== null} side="center" tone={ask?.kind === "remove" ? "danger" : "plain"} onOpenChange={(o) => { if (!o && !busy) setAsk(null); }} title={title} closeLabel={t("common.actions.close")}
+      <Sheet busy={busy} open={ask !== null} side="center" tone={ask?.kind === "remove" ? "danger" : "plain"} onOpenChange={(o) => { if (!o) setAsk(null); }} title={title} closeLabel={t("common.actions.close")}
         footer={problem === "stepUp" ? undefined : <>
           <Button variant="ghost" disabled={busy} onClick={() => setAsk(null)}>{t("common.actions.cancel")}</Button>
           <Button variant={ask?.kind === "remove" ? "danger" : "primary"} busy={busy} disabled={ask?.kind === "add" && label.trim() === ""} onClick={() => void send()}>{t(ask?.kind === "remove" ? "passkeys.remove" : "passkeys.create")}</Button>

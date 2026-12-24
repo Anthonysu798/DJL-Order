@@ -44,7 +44,7 @@ export function MenuTools(p: Props) {
       {p.canEdit && entriesToOrder(p.menu, category).length > 1
         ? <Button variant="ghost" size="sm" className="justify-start" onClick={() => setOpen({ kind: "order" })}>{orderLabel}</Button> : null}
       {p.canEdit ? <Button variant="ghost" size="sm" className="justify-start" onClick={p.onImport}>{t("menu.csv.open")}</Button> : null}
-      <Sheet open={open !== null} onOpenChange={(o) => !o && setOpen(null)} closeLabel={t("common.actions.close")} title={title}
+      <Sheet busy={p.pending} open={open !== null} onOpenChange={(o) => !o && setOpen(null)} closeLabel={t("common.actions.close")} title={title}
         description={open?.kind === "library" ? t("menu.library.body") : undefined}>
         <div className="flex flex-col gap-4">
           {open?.kind === "library" ? (

@@ -26,6 +26,7 @@ export const menu = {
     tax: "税务类别", category: "分类", maxQty: "每单最多", spice: "辣度", spiceNone: "不辣",
     dietary: "饮食标签", groups: "选项组", noGroups: "未添加选项组。",
     allergens: "过敏原", allergensHint: "过敏顾客依赖这些信息。如果不确定，请选择“不确定”。",
+    allergensPick: "请至少勾选一项。在此之前，会提示顾客询问餐厅。",
     allergensUnknown: "不确定", allergensNone: "都不含", allergensSome: "含有…",
     saved: "已保存到草稿", closeEditor: "关闭菜品",
   },

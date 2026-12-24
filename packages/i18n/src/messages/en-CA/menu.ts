@@ -26,6 +26,7 @@ export const menu = {
     tax: "Tax category", category: "Category", maxQty: "Most per order", spice: "Spice level", spiceNone: "Not spicy",
     dietary: "Dietary tags", groups: "Option groups", noGroups: "No option groups attached.",
     allergens: "Allergens", allergensHint: "Customers with allergies rely on this. If you're not sure, say so.",
+    allergensPick: "Tick at least one. Until then customers are told to ask the restaurant.",
     allergensUnknown: "Not sure", allergensNone: "None of these", allergensSome: "Contains…",
     saved: "Saved to draft", closeEditor: "Close item",
   },

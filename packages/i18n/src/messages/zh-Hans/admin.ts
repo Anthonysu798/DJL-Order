@@ -4,7 +4,9 @@ export const admin = {
   role: { SUPPORT: "客服", OPS: "运营", FINANCE: "财务", ADMIN: "管理员" },
   reason: { label: "原因", hint: "至少 10 个字符，会连同您的姓名记入审计日志。" },
   note: { label: "给店主的留言", hint: "会通过邮件发送，并显示在店主的设置页。至少 10 个字符，不能含链接。" },
-  errors: { courierUnknown: "之前的叫单可能已成功，请先查询再重新叫单。",
+  errors: {
+    manyStops: "这家餐厅已有多次未关闭的停业，没有再新增。请先关闭一些。",
+    courierUnknown: "之前的叫单可能已成功，请先查询再重新叫单。",
     conflict: "刚才有其他人改动了这里。现在显示的是最新内容，请核对后重试。", rate: "一分钟内改动太多，请稍等再试。", transition: "这一步已无法进行。页面现在显示最新内容。",
     sameReviewer: "您已批准过这家门店，需要另一个人批准。", blocked: "这家门店还不能上线，请先完成未完成的检查。",
   },

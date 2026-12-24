@@ -50,6 +50,24 @@ describe("payment page parts", () => {
     expect(change).toHaveBeenCalledWith(false);
   });
 
+  it("a sheet that is sending can't be closed by Escape, a click beside it or the X; afterwards it can", async () => {
+    const change = vi.fn();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const sheet = (busy: boolean, plain: boolean) => <Sheet open plain={plain} busy={busy} onOpenChange={change} title="Stop orders" closeLabel="Close">Sending</Sheet>;
+    for (const plain of [true, false]) {
+      const { rerender, unmount } = render(sheet(true, plain));
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      await user.click(document.querySelector("[data-state=open].fixed.inset-0") ?? document.body);
+      expect(change).not.toHaveBeenCalled();
+      rerender(sheet(false, plain));
+      await user.keyboard("{Escape}");
+      expect(change).toHaveBeenCalledWith(false);
+      change.mockClear();
+      unmount();
+    }
+  });
+
   it("a final question starts on the safe answer, ignores a click beside it, and gives the focus back", async () => {
     const act = vi.fn();
     function Page() {

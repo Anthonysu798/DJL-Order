@@ -18,8 +18,8 @@ export const areas = {
   cityTitle: "設定{place}的城市", newState: "變更為",
   choice: { OPEN_ALL: "開放，包括所有城市", OPEN_LISTED: "開放，僅限我選擇的城市", CLOSED: "關閉", OPEN_ALL_NOTE: "仍可單獨關閉某個城市。", OPEN_LISTED_NOTE: "每個城市都保持關閉，直到您按名稱開放。" },
   cityChoice: { OPEN: "開放", CLOSED: "關閉" },
-  partOf: "這裡屬於{city}。變更會用於整個{city}。", missing: "請先勾選：{list}",
-  impact: "這會改變 {stores} 家餐廳對顧客的顯示，涉及 {carts} 個未結帳的購物車。", impactNone: "沒有餐廳會因此顯示或隱藏。", impactLoading: "正在統計餐廳…", impactFailed: "無法統計餐廳數量。請關閉後重試。",
+  partOf: "這裡屬於 {city}。變更會用於整個 {city}。", missing: "請先勾選：{list}",
+  impact: "這會改變 {stores} 家餐廳對顧客的顯示，涉及 {carts} 個未結帳的購物車。", impactNone: "沒有餐廳會因此顯示或隱藏。", impactLoading: "正在統計餐廳…", impactFailed: "無法統計受影響的餐廳，暫時不能更改。", cityShort: "請輸入城市名稱，至少 2 個字。",
   confirmOpen: "立即開放", confirmClose: "立即關閉", save: "儲存",
   signUp: { closed: "DJL Order 尚未在{city}開放。您可以先完成設定，我們會保留，但要等當地開放後餐廳才能上線。", waitlist: "開放時寄信通知我" },
 } as const;

@@ -15,10 +15,10 @@ export interface CancelSheetProps {
 export function CancelSheet({ order, busy, onClose, onConfirm }: CancelSheetProps) {
   const t = useT();
   return (
-    <Sheet open side="center" tone="danger" onOpenChange={(o) => !o && onClose()} title={t("board.cancel.title", { code: order.short_code })}
+    <Sheet busy={busy} open side="center" tone="danger" onOpenChange={(o) => !o && onClose()} title={t("board.cancel.title", { code: order.short_code })}
       description={t("board.cancel.body")} closeLabel={t("common.actions.close")}
       footer={<>
-        <Button variant="ghost" onClick={onClose}>{t("board.actions.keepOrder")}</Button>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>{t("board.actions.keepOrder")}</Button>
         <Button variant="danger" size="lg" busy={busy} onClick={onConfirm}>{t("board.cancel.confirm", { code: order.short_code })}</Button>
       </>}>
       <p className="text-[15px] text-ink-muted">{t("board.card.cancelRequested")}</p>

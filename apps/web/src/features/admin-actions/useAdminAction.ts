@@ -17,6 +17,7 @@ function messageFor(e: unknown): MessageKey {
   if (fee) return `tools.errors.${fee}`;
   const credit = CREDIT_REASONS.find((r) => r === e.details["reason"]);
   if (credit) return `growthConsole.errors.${credit}`;
+  if (e.details["reason"] === "STOPS_OPEN") return "admin.errors.manyStops";
   if (e.details["reason"] === "COSIGN_REQUIRED") return "admin.errors.sameReviewer";
   if (Array.isArray(e.details["blockers"])) return "admin.errors.blocked";
   if (e.code === "REVISION_CONFLICT") return "admin.errors.conflict";

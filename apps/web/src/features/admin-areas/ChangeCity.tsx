@@ -19,17 +19,17 @@ export function ChangeCity({ area, city, mayOpen, onClose, onChanged, onStale }:
   const [status, setStatus] = useState<PlaceStatus>(mayOpen && city?.open === false ? "OPEN" : "CLOSED");
   const typed = city?.city ?? name.trim();
   const ask = typed.length >= 2 ? { province: area.province, city: typed, status } : null;
-  const impact = useAreaImpact(ask);
+  const { impact, retry } = useAreaImpact(ask);
   const known = typeof impact === "object" ? impact : null;
   const closing = status === "CLOSED";
   return (
     <ConfirmSheet title={city ? city.city : t("areas.cityTitle", { place: t(`areas.province.${area.province}`) })} effect={t("areas.lead")} confirm={t(closing ? "areas.confirmClose" : "areas.confirmOpen")} danger={closing}
-      ask="reason" max={500} ready={ask !== null && known !== null} action={action} onClose={onClose}
+      ask="reason" max={500} ready={known !== null} action={action} onClose={onClose}
       onConfirm={async (reason) => onChanged(await apiCall<AreaList>("PUT", `/v1/admin/areas/${area.province}/cities`, { city: typed, status, reason, expected_version: city?.version ?? known?.city_version ?? 0 }))}>
-      {city ? null : <Field label={t("areas.city")} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />}
+      {city ? null : <Field label={t("areas.city")} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} hint={ask ? undefined : t("areas.cityShort")} />}
       {mayOpen ? <RadioRows label={t("areas.newState")} value={status} onChange={setStatus} rows={(["OPEN", "CLOSED"] as const).map((s) => ({ value: s, label: t(`areas.cityChoice.${s}`) }))} /> : null}
       {known?.city && !same(known.city, typed) ? <Notice tone="warning">{t("areas.partOf", { city: known.city })}</Notice> : null}
-      {ask ? <ImpactLine impact={impact} /> : null}
+      {ask ? <ImpactLine impact={impact} onRetry={retry} /> : null}
     </ConfirmSheet>
   );
 }

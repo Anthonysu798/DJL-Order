@@ -1,7 +1,7 @@
 // /m/orders — the live order board (specs/08 §4), the most important merchant screen. Waiting orders first with
 // their countdown, then the kitchen, then ready; today's done and missed orders one tab away.
 "use client";
-import type { BoardResponse } from "@maple/contracts";
+import type { BoardResponse, StoreStop } from "@maple/contracts";
 import { useT } from "@maple/i18n";
 import { Banner, Button, buttonVariants, EmptyState, Icon, PageBody, StoreIcon, ViewPanel, ViewTabs } from "@maple/ui";
 import Link from "next/link";
@@ -11,7 +11,8 @@ import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
 import { ALL_STORES, defaultPrep, type BoardView } from "./boardModel.ts";
 import { BoardSheets } from "./BoardSheets.tsx";
 import { BoardBanners, BoardSummary, ShiftBanner, SoundToggle } from "./BoardStatus.tsx";
-import { StopStoreButton, StoppedBanner } from "./StopStore.tsx";
+import { StoppedBanner } from "./StoppedBanner.tsx";
+import { StopStoreButton } from "./StopStore.tsx";
 import { HistoryList } from "./HistoryList.tsx";
 import { LanesSkeleton, LiveLanes } from "./LiveLanes.tsx";
 import { TillCancels } from "./TillCancels.tsx";
@@ -36,6 +37,7 @@ export function OrderBoard({ initial, serverNowMs, allStores = false }: OrderBoa
   const online = useOnline();
   const { stores, feed, actions, alert, shift, orders: live, nowMs, sheet, setSheet, openSheet } = useLiveOrders(store.id, initial, serverNowMs, scope);
   const [tab, setTab] = useState<BoardView>("live");
+  const [stopped, setStopped] = useState<StoreStop | null>(null);
   const lost = useMissedNotice(feed.data?.missed_today);
   const waiting = live.filter((o) => o.status === "PLACED").length;
   useTitleAlert(waiting, t("board.notices.tabTitle", { count: waiting }));
@@ -51,7 +53,7 @@ export function OrderBoard({ initial, serverNowMs, allStores = false }: OrderBoa
       <MerchantHeader title={t("board.title")} />
       <PageBody>
         <div aria-live="assertive" className="sr-only">{alert.announced.map((code) => t("board.notices.newOrder", { code })).join("\n")}</div>
-        <StoppedBanner />
+        <StoppedBanner started={stopped} />
         <BoardBanners connection={feed.connection} online={online} updatedAtMs={feed.updatedAtMs} timeZone={store.timezone}
           soundPrompt={shift.on && !alert.armed && !alert.muted} onEnableSound={alert.arm} />
         <ShiftBanner on={shift.on} onStart={() => { alert.arm(); shift.start(); }} />
@@ -69,7 +71,7 @@ export function OrderBoard({ initial, serverNowMs, allStores = false }: OrderBoa
                 <Icon icon={StoreIcon} size={18} />{allStores ? t("board.stores.one", { name: store.name }) : t("board.stores.all")}
               </Link>
             ) : null}
-            {allStores ? null : <StopStoreButton onStopped={feed.refresh} />}
+            {allStores ? null : <StopStoreButton onStopped={(s) => { setStopped(s); feed.refresh(); }} />}
             <SoundToggle muted={alert.muted} onToggle={alert.toggleMute} />
             {shift.on ? <Button variant="ghost" onClick={shift.end}>{t("board.shift.end")}</Button> : null}
           </div>
