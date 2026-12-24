@@ -7,7 +7,7 @@ export const cards = {
   empty: "No saved cards.",
   label: "{brand} ••{last4}", brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay", other: "Card" },
   expires: "Expires {date}",
-  expired: "Expired", expiredBody: "Remove this card and add your new one.",
+  expired: "Expired {date}", expiredBody: "Remove this card and add your new one.",
   checkDueBody: "It has been 30 days. Enter this card again to keep using it in chats.",
   allow: "Allow payment from chat", allowFor: "Allow payment from chat with {card}",
   allowHint: "You still tap Pay for every order. Up to $150 an order and 3 orders a day.",

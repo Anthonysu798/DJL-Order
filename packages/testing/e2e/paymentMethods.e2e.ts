@@ -39,7 +39,7 @@ test("save a card, allow it in chats, stop that, and remove it", async ({ page }
   const card = t("cards.label", { brand: "Visa", last4: "4242" });
   await expect(page.getByText(card, { exact: true })).toBeVisible();
   await expect(page.getByText(t("cards.added"))).toBeVisible();
-  const allow = page.getByRole("checkbox", { name: t("cards.allowFor", { card }) });
+  const allow = page.getByRole("switch", { name: t("cards.allowFor", { card }) });
   await expect(allow).not.toBeChecked();
   await allow.click();
   await expect(page.getByText(t("cards.allowed"))).toBeVisible();

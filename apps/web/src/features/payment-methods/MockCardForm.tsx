@@ -2,15 +2,15 @@
 "use client";
 import type { MockCardAction, StartCardSetupResult } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, ChoiceChips } from "@maple/ui";
+import { Button, RadioRows } from "@maple/ui";
 import { useState, type ReactNode } from "react";
 import { cardsApi } from "./cardsApi.ts";
 
 type Kind = MockCardAction["card"];
 const KINDS: readonly Kind[] = ["works", "declines", "bank_check"];
-interface Props { readonly setup: StartCardSetupResult; readonly describedBy: string; readonly onAccepted: (setupId: string) => Promise<void>; readonly children: ReactNode }
+interface Props { readonly setup: StartCardSetupResult; readonly describedBy: string; readonly onAccepted: (setupId: string) => Promise<void>; readonly onCancel: () => void; readonly children: ReactNode }
 
-export function MockCardForm({ setup, describedBy, onAccepted, children }: Props) {
+export function MockCardForm({ setup, describedBy, onAccepted, onCancel, children }: Props) {
   const t = useT();
   const [card, setCard] = useState<Kind>("works");
   const [busy, setBusy] = useState(false);
@@ -21,11 +21,16 @@ export function MockCardForm({ setup, describedBy, onAccepted, children }: Props
     setBusy(false);
   };
   return (
-    <div className="flex flex-col gap-4">
-      <ChoiceChips label={t("cards.test.title")} value={card} onChange={setCard} choices={KINDS.map((k) => ({ value: k, label: t(`cards.test.${k}`) }))} />
-      <p className="text-sm text-ink-subtle">{t("cards.test.body")}</p>
+    <div className="flex flex-col gap-6">
+      <div>
+        <RadioRows label={t("cards.test.title")} value={card} onChange={setCard} rows={KINDS.map((k) => ({ value: k, label: t(`cards.test.${k}`) }))} />
+        <p className="mt-2 text-sm text-ink-subtle">{t("cards.test.body")}</p>
+      </div>
       {children}
-      <Button variant="primary" size="lg" busy={busy} aria-describedby={describedBy} className="w-full sm:w-fit" onClick={() => void save()}>{t("cards.save")}</Button>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button variant="primary" shape="key" size="lg" busy={busy} aria-describedby={describedBy} onClick={() => void save()}>{t("cards.save")}</Button>
+        <Button variant="ghost" shape="key" size="lg" disabled={busy} onClick={onCancel}>{t("cards.cancel")}</Button>
+      </div>
     </div>
   );
 }

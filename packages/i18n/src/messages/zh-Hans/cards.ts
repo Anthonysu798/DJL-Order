@@ -7,7 +7,7 @@ export const cards = {
   empty: "没有已保存的银行卡。",
   label: "{brand} ••{last4}", brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "银联", other: "银行卡" },
   expires: "有效期至 {date}",
-  expired: "已过期", expiredBody: "请移除这张卡，再添加新卡。",
+  expired: "已于 {date} 过期", expiredBody: "请移除这张卡，再添加新卡。",
   checkDueBody: "已满 30 天。请重新输入这张卡，才能继续在聊天中使用。",
   allow: "允许在聊天中付款", allowFor: "允许用 {card} 在聊天中付款",
   allowHint: "每笔订单仍需您点按付款。每笔最多 $150，每天最多 3 笔。",

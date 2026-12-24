@@ -7,7 +7,7 @@ export const cards = {
   empty: "Aucune carte enregistrée.",
   label: "{brand} ••{last4}", brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay", other: "Carte" },
   expires: "Expire le {date}",
-  expired: "Expirée", expiredBody: "Retirez cette carte et ajoutez la nouvelle.",
+  expired: "Expirée depuis le {date}", expiredBody: "Retirez cette carte et ajoutez la nouvelle.",
   checkDueBody: "Cela fait 30 jours. Saisissez cette carte de nouveau pour continuer à l'utiliser dans les clavardages.",
   allow: "Permettre le paiement depuis un clavardage", allowFor: "Permettre le paiement depuis un clavardage avec {card}",
   allowHint: "Vous touchez toujours Payer pour chaque commande. Jusqu'à 150 $ par commande et 3 commandes par jour.",
