@@ -70,7 +70,7 @@ function NoCodeSheet({ busy, onClose, onConfirm }: { readonly busy: boolean; rea
   const t = useT();
   const [reason, setReason] = useState<NoCodeReason | null>(null);
   return (
-    <Sheet open plain onOpenChange={(o) => !o && onClose()} side="center" title={t("driver.page.noCode.title")} description={t("driver.page.noCode.body")} closeLabel={t("common.actions.close")}
+    <Sheet busy={busy} open plain onOpenChange={(o) => !o && onClose()} side="center" title={t("driver.page.noCode.title")} description={t("driver.page.noCode.body")} closeLabel={t("common.actions.close")}
       footer={<Button variant="primary" size="lg" shape="key" className="w-full" busy={busy} disabled={!reason} onClick={() => reason && onConfirm(reason)}>{t("driver.page.noCode.action")}</Button>}>
       <ChoiceChips label={t("driver.page.noCode.label")} layout="list" value={reason} onChange={setReason} choices={REASONS.map((r) => ({ value: r, label: t(`driver.page.noCode.reason.${r}`) }))} />
     </Sheet>

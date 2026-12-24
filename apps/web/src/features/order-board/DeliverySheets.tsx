@@ -19,10 +19,10 @@ export function DriverSheet({ order, storeId, busy, onClose, onConfirm }: SheetP
   const chosen = active.find((d) => d.driver_id === picked) ?? null;
   const none = state.kind === "ready" && active.length === 0;
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("driver.board.assignTitle", { code: order.short_code })} description={t("driver.board.assignHint")}
+    <Sheet busy={busy} open onOpenChange={(o) => !o && onClose()} title={t("driver.board.assignTitle", { code: order.short_code })} description={t("driver.board.assignHint")}
       closeLabel={t("common.actions.close")}
       footer={<>
-        <Button variant="ghost" onClick={onClose}>{t("common.actions.cancel")}</Button>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>{t("common.actions.cancel")}</Button>
         {none ? <Link href="/m/settings" className={buttonVariants({ variant: "primary", size: "lg" })}>{t("driver.board.toSettings")}</Link> : (
           <Button variant="primary" size="lg" busy={busy} disabled={!chosen} onClick={() => chosen && onConfirm(chosen.driver_id)}>
             {chosen ? t("driver.board.confirm", { name: chosen.name }) : t("driver.board.assign")}
@@ -47,10 +47,10 @@ export function CloseDeliverySheet({ order, busy, onClose, onConfirm }: SheetPro
   const t = useT();
   const [result, setResult] = useState<DeliveryResult | null>(null);
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("driver.board.closeTitle", { code: order.short_code })} description={t("driver.board.closeHint")}
+    <Sheet busy={busy} open onOpenChange={(o) => !o && onClose()} title={t("driver.board.closeTitle", { code: order.short_code })} description={t("driver.board.closeHint")}
       closeLabel={t("common.actions.close")}
       footer={<>
-        <Button variant="ghost" onClick={onClose}>{t("common.actions.cancel")}</Button>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>{t("common.actions.cancel")}</Button>
         <Button variant="primary" size="lg" busy={busy} disabled={!result} onClick={() => result && onConfirm(result)}>{t("driver.board.closeConfirm", { code: order.short_code })}</Button>
       </>}>
       <div className="flex flex-col gap-4">

@@ -37,7 +37,7 @@ function Checklist({ area, mayOpen, onCheck }: { readonly area: Area; readonly m
               {c.key === "TAX" && area.provincial_tax_unconfirmed ? <span className="block text-sm text-warning">{t("areas.taxUnconfirmed")}</span> : null}
             </span>
             {mayOpen && !(open && c.done) ? (
-              <Button size="sm" className="min-h-11" onClick={() => onCheck(c)} aria-label={`${t(c.done ? "areas.untick" : "areas.tick")}: ${t(`areas.check.${c.key}`)}`}>{t(c.done ? "areas.untick" : "areas.tick")}</Button>
+              <Button size="sm" className="min-h-11 max-sm:ml-8" onClick={() => onCheck(c)} aria-label={`${t(c.done ? "areas.untick" : "areas.tick")}: ${t(`areas.check.${c.key}`)}`}>{t(c.done ? "areas.untick" : "areas.tick")}</Button>
             ) : null}
           </li>
         ))}
@@ -82,7 +82,7 @@ export function ProvinceRow({ area, mayOpen, onProvince, onCity, onCheck }: RowA
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 basis-60">
           <h3 className="text-[15px] font-medium text-ink">{name}</h3>
-          <p className="m-tnum text-sm break-words text-ink-subtle">{t("areas.stores", { count: area.stores })} · {changed(area)}</p>
+          <p className="m-tnum text-sm break-words text-ink-subtle">{[t("areas.stores", { count: area.stores }), changed(area)].filter(Boolean).join(" · ")}</p>
         </div>
         <StatusChip tone={area.status === "CLOSED" ? "neutral" : area.city_rule === "ALL" ? "success" : "warning"}>{t(area.status === "CLOSED" ? "areas.closed" : area.city_rule === "ALL" ? "areas.open" : "areas.listed")}</StatusChip>
         {choicesFor(area, mayOpen).length > 0 ? <Button size="sm" className="min-h-11" onClick={onProvince} aria-label={`${t("areas.change")}: ${name}`}>{t("areas.change")}</Button> : null}

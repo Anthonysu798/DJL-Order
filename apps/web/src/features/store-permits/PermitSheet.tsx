@@ -2,7 +2,7 @@
 "use client";
 import type { HandInPermitBody, PermitKind, StorePermits } from "@maple/contracts";
 import { useT, type MessageKey } from "@maple/i18n";
-import { Banner, Button, Field, Sheet } from "@maple/ui";
+import { Button, Field, Sheet, SheetFault } from "@maple/ui";
 import { useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
 
@@ -38,16 +38,17 @@ export function PermitSheet({ kind, path, onClose, onSent }: {
     }
   };
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t(`safety.permit.formTitle.${kind}`)} closeLabel={t("common.actions.close")}
+    <Sheet open busy={busy} onOpenChange={(o) => !o && onClose()} title={t(`safety.permit.formTitle.${kind}`)} closeLabel={t("common.actions.close")}
       footer={<>
         <Button variant="ghost" disabled={busy} onClick={onClose}>{t("common.actions.cancel")}</Button>
-        <Button variant="primary" size="lg" busy={busy} disabled={!ready} onClick={() => void send()}>{t("safety.permit.submit")}</Button>
+        <Button variant="primary" size="lg" busy={busy} disabled={!ready} aria-describedby={ready ? undefined : "permit-missing"} onClick={() => void send()}>{t("safety.permit.submit")}</Button>
       </>}>
       <div className="flex flex-col gap-5">
-        {error ? <Banner tone="danger">{error}</Banner> : null}
+        {error ? <SheetFault>{error}</SheetFault> : null}
         <Field label={t("safety.permit.number")} maxLength={60} autoComplete="off" autoFocus value={number} inputClassName="m-tnum" onChange={(e) => setNumber(e.target.value)} />
         <Field label={t("safety.permit.issuer")} hint={t("safety.permit.issuerHint")} maxLength={120} autoComplete="off" value={issuer} onChange={(e) => setIssuer(e.target.value)} />
         <Field label={t("safety.permit.expires")} type="date" value={expires} inputClassName="m-tnum" onChange={(e) => setExpires(e.target.value)} />
+        {ready ? null : <p id="permit-missing" className="text-sm text-ink">{t("safety.permit.fillAll")}</p>}
       </div>
     </Sheet>
   );

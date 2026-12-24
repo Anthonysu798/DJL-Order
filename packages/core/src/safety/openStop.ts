@@ -14,12 +14,14 @@ export interface OpenStop {
 
 /** Ordering food this long ago is no longer something a stop can help with; it also catches a mistyped year. */
 const LOOK_BACK_MS = 60 * 86_400_000;
+/** The moment `hours_back` means, on our clock: a tablet's own clock can be hours off. */
+export const sinceHours = (hoursBack: number, now: Date): Date => new Date(now.getTime() - hoursBack * 3_600_000);
 /** The console shows all open stops of a store; more than this is somebody pressing a button. */
 const MAX_OPEN = 20;
 
 function checkSince(s: OpenStop): void {
   if (s.ordersSince > s.now || s.now.getTime() - s.ordersSince.getTime() > LOOK_BACK_MS) {
-    throw new AppError("VALIDATION_FAILED", "Choose a time in the last 60 days", { fields: [{ path: "orders_since", code: "out_of_range" }] });
+    throw new AppError("VALIDATION_FAILED", "Choose a time in the last 60 days", { fields: [{ path: "hours_back", code: "out_of_range" }] });
   }
 }
 
@@ -38,7 +40,7 @@ export async function openStop(tx: PoolClient, s: OpenStop): Promise<string> {
   const store = rows[0];
   if (!store) throw new AppError("NOT_FOUND", "Store not found");
   const open = (await tx.query<{ n: number }>("SELECT count(*)::int AS n FROM safety_incidents WHERE store_id = $1 AND closed_at IS NULL", [s.storeId])).rows[0]?.n ?? 0;
-  if (open >= MAX_OPEN) throw new AppError("RATE_LIMITED", "This store already has many open stops. Close some first.");
+  if (open >= MAX_OPEN) throw new AppError("RATE_LIMITED", "This store already has many open stops. Close some first.", { reason: "STOPS_OPEN" });
   const before = await rememberBefore(tx, s.storeId, store);
   if (store.status !== "SUSPENDED") {
     try {

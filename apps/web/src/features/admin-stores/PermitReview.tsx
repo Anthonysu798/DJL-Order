@@ -12,7 +12,7 @@ type Answer = PermitReviewBody["action"];
 
 function Facts({ p, waiting }: { readonly p: StorePermit; readonly waiting: boolean }) {
   const t = useT();
-  const date = formatDay(new Date(`${p.expires_on}T12:00:00Z`), useLocale(), "UTC");
+  const date = formatDay(new Date(`${p.expires_on}T12:00:00Z`), useLocale(), "UTC", true);
   return (
     <div className="flex flex-col items-start gap-1">
       <p className="m-tnum text-[15px] break-all text-ink">{p.number}</p>
@@ -35,15 +35,18 @@ export function PermitReview({ store, onStore, onStale }: { readonly store: Admi
       <ul className="-my-4 divide-y divide-line">
         {shown.map((k) => {
           const { current, waiting } = store.permits[k];
+          const kind = t(`safety.permit.kind.${k}`);
+          const named = (key: "safety.review.verify" | "safety.review.reject") => `${t(key)}: ${kind}`; // two kinds, the same two buttons
           return (
             <li key={k} className="flex flex-col gap-3 py-4">
-              <h3 className="text-sm font-medium text-ink">{t(`safety.permit.kind.${k}`)}</h3>
+              <h3 className="text-sm font-medium text-ink">{kind}</h3>
               {current ? <Facts p={current} waiting={false} /> : null}
               {waiting ? <Facts p={waiting} waiting /> : null}
               {waiting && mayAct ? (
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="primary" disabled={waiting.ended} onClick={() => setOpen({ id: waiting.id, answer: "verify" })}>{t("safety.review.verify")}</Button>
-                  <Button variant="danger" onClick={() => setOpen({ id: waiting.id, answer: "reject" })}>{t("safety.review.reject")}</Button>
+                  <Button variant="primary" disabled={waiting.ended} aria-label={named("safety.review.verify")} aria-describedby={waiting.ended ? `ran-out-${k}` : undefined} onClick={() => setOpen({ id: waiting.id, answer: "verify" })}>{t("safety.review.verify")}</Button>
+                  <Button variant="danger" aria-label={named("safety.review.reject")} onClick={() => setOpen({ id: waiting.id, answer: "reject" })}>{t("safety.review.reject")}</Button>
+                  {waiting.ended ? <p id={`ran-out-${k}`} className="basis-full text-sm text-ink-muted">{t("safety.review.ranOut")}</p> : null}
                 </div>
               ) : null}
               {!current && !waiting ? <p className="text-sm text-ink-subtle">{t("safety.review.none")}</p> : null}

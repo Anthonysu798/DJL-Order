@@ -2,7 +2,7 @@
 // asks for a fresh code, the same sheet asks for it and then sends the change.
 "use client";
 import { useT } from "@maple/i18n";
-import { Banner, Button, Sheet } from "@maple/ui";
+import { Button, Sheet, SheetFault } from "@maple/ui";
 import { useState, type ReactNode } from "react";
 import { CodeForm } from "./CodeForm.tsx";
 import { TextArea } from "./TextArea.tsx";
@@ -32,9 +32,9 @@ export function ConfirmSheet({ title, effect, confirm, danger = false, ask, max,
   const close = () => { action.dropCode(); action.clear(); onClose(); };
   const send = async () => { if (await action.run(() => onConfirm(value))) onClose(); };
   return (
-    <Sheet open side="center" tone={danger ? "danger" : "plain"} onOpenChange={(o) => !o && close()} title={title} closeLabel={t("common.actions.close")}
+    <Sheet busy={action.busy} open side="center" tone={danger ? "danger" : "plain"} onOpenChange={(o) => !o && close()} title={title} closeLabel={t("common.actions.close")}
       footer={action.needsCode ? undefined : <>
-        <Button variant="ghost" onClick={close}>{t("common.actions.cancel")}</Button>
+        <Button variant="ghost" disabled={action.busy} onClick={close}>{t("common.actions.cancel")}</Button>
         <Button variant={danger ? "danger" : "primary"} busy={action.busy} disabled={!ready || value.length < MIN} onClick={() => void send()}>{confirm}</Button>
       </>}>
       {action.needsCode ? (
@@ -44,7 +44,7 @@ export function ConfirmSheet({ title, effect, confirm, danger = false, ask, max,
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          {action.error ? <Banner tone="danger">{action.error}</Banner> : null}
+          {action.error ? <SheetFault>{action.error}</SheetFault> : null}
           <div className="text-[15px] text-ink-muted">{effect}</div>
           {children}
           <TextArea label={t(`admin.${ask}.label`)} hint={t(`admin.${ask}.hint`)} value={text} max={max} onChange={setText} />

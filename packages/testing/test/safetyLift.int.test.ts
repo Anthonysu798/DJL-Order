@@ -21,7 +21,6 @@ const { allGreen, letGoOn, lift, lookedAt } = liftSteps(() => ({ db, h, deps }))
 const one = async (sql: string, args: unknown[] = []) => (await db.owner.query(sql, args)).rows[0];
 const order = (id: string) => one("SELECT * FROM orders WHERE id = $1", [id]);
 const failure = async (p: Promise<unknown>) => p.then(() => ({ details: {} as Record<string, unknown> }), (e: unknown) => e as { details: Record<string, unknown> });
-const hourAgo = () => new Date(h.clock.now().getTime() - 3_600_000).toISOString();
 
 beforeAll(async () => {
   db = await createTestDb();
@@ -52,7 +51,7 @@ it("the hour to collect starts at the lift, not when the food was first ready; a
   for (const o of [kept, refunded]) await accept(o);
   await drain(h);
   await markReady(board, staff, { orderId: kept.id, expectedVersion: (await order(kept.id)).version });
-  const s = await startStop(deps, ops(), STORE, { note: NOTE, orders_since: hourAgo() }, `hours-${++n}`);
+  const s = await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 1 }, `hours-${++n}`);
   const id = s.stops[0]?.id ?? "";
   await lookedAt(id);
   // The worker hasn't opened the items yet, and the stop still can't slip away.
@@ -79,11 +78,11 @@ it("nobody hears 'running late' during a stop, nor for the time it took", async 
   await accept(o); // 15 minutes
   await drain(h);
   h.clock.advance(5 * 60_000);
-  const id = (await startStop(deps, ops(), STORE, { note: NOTE, orders_since: hourAgo() }, `late-${++n}`)).stops[0]?.id ?? "";
+  const id = (await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 1 }, `late-${++n}`)).stops[0]?.id ?? "";
   await drain(h);
   const late = () => one("SELECT count(*)::int AS n FROM order_exceptions WHERE order_id = $1 AND type = 'LATE_ORDER'", [o.id]).then((r) => r.n as number);
   h.clock.advance(60 * 60_000);
-  const overlap = (await startStop(deps, ops(), STORE, { note: NOTE, orders_since: h.clock.now().toISOString() }, `late-${++n}`)).stops.at(-1)?.id ?? "";
+  const overlap = (await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 0 }, `late-${++n}`)).stops.at(-1)?.id ?? "";
   h.clock.advance(60 * 60_000);
   await flagLateOrders(h.sys);
   expect(await late()).toBe(0);
@@ -105,7 +104,7 @@ it("nobody hears 'running late' during a stop, nor for the time it took", async 
 
 it("lifted while the licence is out: the owner hears what is missing, and the person who closed it sees it", async () => {
   await allGreen();
-  const id = (await startStop(deps, ops(), STORE, { note: NOTE, orders_since: h.clock.now().toISOString() }, `blocked-${++n}`)).stops[0]?.id ?? "";
+  const id = (await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 0 }, `blocked-${++n}`)).stops[0]?.id ?? "";
   await db.owner.query("UPDATE store_permits SET expires_on = '2027-01-01' WHERE store_id = $1 AND kind = 'FOOD_PREMISES'", [STORE]);
   try {
     expect(await lift(id)).toMatchObject({ status: "SUSPENDED", stops: [], blockers: ["FOOD_PERMIT"] });
@@ -117,7 +116,7 @@ it("letting held food go on needs a fresh sign-in, and never comes from someone 
   const o = await placed();
   await accept(o);
   await drain(h);
-  const id = (await startStop(deps, ops(), STORE, { note: NOTE, orders_since: hourAgo() }, `proof-${++n}`)).stops[0]?.id ?? "";
+  const id = (await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 1 }, `proof-${++n}`)).stops[0]?.id ?? "";
   await drain(h);
   const item = await one("SELECT id, version FROM order_exceptions WHERE order_id = $1 AND type = 'SAFETY_STOP'", [o.id]);
   const resolve = (who = ops()) => actOnException(deps, who, item.id, { action: "resolve", expected_version: item.version, code: "MERCHANT_CONTACTED", note: "Made from sealed ingredients" });

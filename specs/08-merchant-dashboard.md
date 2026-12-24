@@ -183,7 +183,7 @@ Allergy notes come from the customer's free-text kitchen note only when it match
 | POST | `/v1/merchant/orders/{id}/assign-driver` | STAFF+ | `{driver_id}` (05 §5) |
 | POST | `/v1/merchant/orders/{id}/refunds` | MANAGER+ | `{lines? , amount_cents?, reason}`; role limits (§2) |
 | PUT | `/v1/merchant/stores/{id}/busy` · `/pause` · `/resume` | STAFF+ / MANAGER+ | §5 |
-| GET/POST | `/v1/merchant/stores/{id}/stop` | STAFF+ / MANAGER+ | food-safety stop (§5): `{note, orders_since}` |
+| GET/POST | `/v1/merchant/stores/{id}/stop` | STAFF+ / MANAGER+ | food-safety stop (§5): `{note, hours_back}`, counted on the server's clock |
 | GET/POST | `/v1/merchant/stores/{id}/permits` | MANAGER+ / OWNER | licence and insurance (§7): `{kind, number, issuer, expires_on}` |
 | POST | `/v1/merchant/devices` · `/devices/{id}/heartbeat` | STAFF+ | heartbeat every 15 s while board open |
 | GET/POST/DELETE | `/v1/merchant/stores/{id}/members` · `/drivers` | MANAGER+ / OWNER | invites by email or phone |

@@ -4,7 +4,9 @@ export const admin = {
   role: { SUPPORT: "Support", OPS: "Operations", FINANCE: "Finance", ADMIN: "Admin" },
   reason: { label: "Reason", hint: "At least 10 characters. Saved with your name in the audit log." },
   note: { label: "Message to the owner", hint: "Emailed to the owner and shown in their setup. At least 10 characters, no links." },
-  errors: { courierUnknown: "An earlier courier request may have worked. Look it up before asking again.",
+  errors: {
+    manyStops: "This store already has many open stops, so no new one was added. Close some first.",
+    courierUnknown: "An earlier courier request may have worked. Look it up before asking again.",
     conflict: "Someone else changed this while you were looking. It now shows the latest. Check it and try again.",
     rate: "Too many changes in a minute. Wait a little and try again.", transition: "That step isn't possible any more. The page now shows the latest.",
     sameReviewer: "You already approved this store. A second person must approve it.", blocked: "This store can't go live yet. Finish the open checks first.",

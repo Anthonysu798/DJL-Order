@@ -4,7 +4,9 @@ export const admin = {
   role: { SUPPORT: "客服", OPS: "營運", FINANCE: "財務", ADMIN: "管理員" },
   reason: { label: "原因", hint: "至少 10 個字元，會連同您的姓名記入稽核記錄。" },
   note: { label: "給店主的留言", hint: "會透過電子郵件寄出，並顯示在店主的設定頁。至少 10 個字元，不能含連結。" },
-  errors: { courierUnknown: "之前的叫單可能已成功，請先查詢再重新叫單。",
+  errors: {
+    manyStops: "這家餐廳已有多次未關閉的停業，沒有再新增。請先關閉一些。",
+    courierUnknown: "之前的叫單可能已成功，請先查詢再重新叫單。",
     conflict: "剛才有其他人改動了這裡。現在顯示的是最新內容，請核對後再試。", rate: "一分鐘內改動太多，請稍等再試。", transition: "這一步已無法進行。頁面現在顯示最新內容。",
     sameReviewer: "您已核准過這家門市，需要另一個人核准。", blocked: "這家門市還不能上線，請先完成未完成的檢查。",
   },

@@ -42,7 +42,7 @@ describe("allergens of a dish with options (S3)", () => {
     for (const words of ["Topping 0 Contains Peanuts", "Topping 1 Allergens: ask the restaurant", "Topping 2 None of the 12 main allergens listed"]) expect(mixed).toContain(words);
     expect(show(group("UNKNOWN", "UNKNOWN")).match(/ask the restaurant/g)).toHaveLength(1);
   });
-  it("never calls a dish safe, in any language", () => {
+  it("never calls a dish safe, in any language (the chat cards: packages/i18n/src/messages/allergenWords.test.ts)", () => {
     for (const l of LOCALES) for (const k of ["allergensNone", "allergensOptionNone", "allergensByChoice"] as const) expect(messagesFor(l)[`shop.store.${k}`]).not.toMatch(/safe|sûr|sans danger|安全/i);
   });
 });

@@ -24,10 +24,10 @@ export function RejectSheet({ order, busy, onClose, onConfirm }: RejectSheetProp
   const ready = reason !== null && (reason !== "OTHER" || trimmed.length > 0);
   const choices = REJECT_REASONS.map((r) => ({ value: r, label: t(`board.reject.reasons.${r}`) }));
   return (
-    <Sheet open tone="danger" onOpenChange={(o) => !o && onClose()} title={t("board.reject.title", { code: order.short_code })}
+    <Sheet busy={busy} open tone="danger" onOpenChange={(o) => !o && onClose()} title={t("board.reject.title", { code: order.short_code })}
       description={t("board.reject.notCharged")} closeLabel={t("common.actions.close")}
       footer={<>
-        <Button variant="ghost" onClick={onClose}>{t("common.actions.cancel")}</Button>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>{t("common.actions.cancel")}</Button>
         <Button variant="danger" size="lg" busy={busy} disabled={!ready}
           onClick={() => reason && onConfirm(reason, trimmed ? trimmed : undefined)}>
           {t("board.reject.confirm", { code: order.short_code })}

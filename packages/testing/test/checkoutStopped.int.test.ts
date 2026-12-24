@@ -57,7 +57,7 @@ async function worker(): Promise<void> {
   const handlers = { "webhook.process": (row: Parameters<typeof processPaymentEvent>[1]) => processPaymentEvent(sys, row), "payment.void": (row: Parameters<typeof voidPayment>[1]) => voidPayment(sys, row) };
   for (let i = 0; i < 10; i++) if ((await dispatchOnce({ pool: sys.pool, now: NOW, logger: memoryLogger(), handlers })).claimed === 0) return;
 }
-const stop = () => stopStore(sys, manager, STORE, { note: "Two people got sick after the mango drink.", orders_since: new Date(NOW.getTime() - 3_600_000).toISOString() }, `stop-${++seq}-key`);
+const stop = () => stopStore(sys, manager, STORE, { note: "Two people got sick after the mango drink.", hours_back: 1 }, `stop-${++seq}-key`);
 
 /** A guest on our page, contact given, not paid yet. */
 async function onPage() {

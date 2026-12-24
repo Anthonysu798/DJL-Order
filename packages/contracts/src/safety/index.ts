@@ -5,8 +5,8 @@ import { IsoInstant, Uuid } from "../auth/index.ts";
 
 const Note = z.string().trim().min(10).max(1000);
 
-/** `orders_since`: food ordered from this moment on may be affected. */
-export const StartStopBody = z.strictObject({ note: Note, orders_since: IsoInstant });
+/** `hours_back`: food ordered in the last so many hours may be affected. The server counts back from its own clock. */
+export const StartStopBody = z.strictObject({ note: Note, hours_back: z.number().int().min(1).max(60 * 24) });
 export type StartStopBody = z.infer<typeof StartStopBody>;
 
 /** What the restaurant sees: whether it is stopped, and since when. */

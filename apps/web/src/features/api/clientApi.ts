@@ -30,6 +30,9 @@ function readCookie(name: string): string {
   return hit ? decodeURIComponent(hit.slice(name.length + 1)) : "";
 }
 
+/** A request without an answer by now counts as a lost connection: a sheet that waits for it must not stay locked. */
+const GIVE_UP_MS = 30_000;
+
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** `extra` may carry a caller-held Idempotency-Key so a retried publish replays instead of repeating, and other
@@ -45,7 +48,7 @@ export async function apiCall<T>(method: Method, path: `/v1/${string}`, body?: u
   if (body !== undefined) headers["Content-Type"] = file ? "application/octet-stream" : "application/json";
   let res: Response;
   try {
-    res = await fetch(path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : file ? body : JSON.stringify(body) });
+    res = await fetch(path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : file ? body : JSON.stringify(body), ...(file ? {} : { signal: AbortSignal.timeout(GIVE_UP_MS) }) });
   } catch {
     throw new ApiFailure(0, "OFFLINE", "Network unavailable");
   }

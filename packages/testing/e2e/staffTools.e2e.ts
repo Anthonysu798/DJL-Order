@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { join } from "node:path";
 import { expectAccessible, projectLocale } from "./a11y.ts";
 import { E2E_STORE_ID, freshStack } from "./localStack.ts";
-import { payAsGuest } from "./placeOrder.ts";
+import { handOver, LEMONADE, payAsGuest } from "./placeOrder.ts";
 import { signIn, webCall } from "./session.ts";
 
 test.beforeAll(freshStack);
@@ -178,11 +178,17 @@ test("EC-202: a copy of someone's data is shown once, and the audit log has it",
   await shot(page, "audit", info.project.name);
 });
 
-test("EC-165: a food-safety suspension asks why and lists who to call", async ({ page }, info) => {
+test("EC-165: a food-safety suspension asks why and lists who to call", async ({ page, browser }, info) => {
+  test.setTimeout(120_000);
   const { t } = projectLocale(info);
   await signIn(page, "ops@test.maple");
-  const store = await webCall<{ stores: { id: string; name: string }[] }>(page, "GET", "/v1/admin/stores?status=LIVE").then((r) => r.stores.find((s) => s.id.endsWith("6001")));
+  const store = await webCall<{ stores: { id: string; name: string }[] }>(page, "GET", "/v1/admin/stores?status=LIVE").then((r) => r.stores.find((s) => s.name.startsWith("Pho Linh")));
   if (!store) throw new Error("the seeded store is not live");
+  const restaurant = await (await browser.newContext()).newPage();
+  const orderId = await payAsGuest(restaurant, t, `ate.${Date.now()}@example.test`, LEMONADE);
+  await signIn(restaurant, "owner@pholinh.test");
+  const code = await handOver(restaurant, store.id, orderId);
+  await restaurant.context().close();
   await page.goto(`/admin/stores/${store.id}`);
   const suspend = t("admin.stores.action.suspend");
   await page.getByRole("button", { name: suspend, exact: true }).click();
@@ -194,6 +200,10 @@ test("EC-165: a food-safety suspension asks why and lists who to call", async ({
   await dialog.getByRole("button", { name: suspend, exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { name: t("safety.staff.title") })).toBeVisible();
+  // Who ate there: the order, its outcome still open, and the way to the customer's number.
+  await expect(page.getByRole("heading", { name: t("safety.staff.orders") })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: t("safety.staff.outcome", { code }) })).toHaveValue("");
+  await expect(page.locator(`a[href="/admin/orders/${orderId}"]`)).toBeVisible();
   await expectAccessible(page);
   await freshStack(); // live again for the next project
 });

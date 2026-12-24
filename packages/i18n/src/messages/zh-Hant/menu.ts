@@ -27,6 +27,7 @@ export const menu = {
     tax: "稅務類別", category: "分類", maxQty: "每張訂單上限", spice: "辣度", spiceNone: "不辣",
     dietary: "飲食標籤", groups: "選項組", noGroups: "未加入選項組。",
     allergens: "過敏原", allergensHint: "有過敏的顧客依賴這些資訊。如果不確定，請選擇「不確定」。",
+    allergensPick: "請至少勾選一項。在此之前，會提示顧客詢問餐廳。",
     allergensUnknown: "不確定", allergensNone: "都不含", allergensSome: "含有…",
     saved: "已儲存為草稿", closeEditor: "關閉品項",
   },
