@@ -6,7 +6,7 @@ import { enqueueEffect } from "../outbox/index.ts";
 import { IDEMPOTENCY_TTL_MS, withIdempotency } from "../idempotency/index.ts";
 import { readLiveFacts } from "../onboarding/index.ts";
 import { inSystemTx } from "../payments/index.ts";
-import { affectedCounts, affectedPage, isAffected, lockIncident, openStop, waitingOrders, type IncidentRow } from "../safety/index.ts";
+import { affectedCounts, clearStands, affectedPage, isAffected, lockIncident, openStop, waitingOrders, type IncidentRow } from "../safety/index.ts";
 import { allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 import { leaveStop } from "./leaveStop.ts";
 import { lockAdminStore, readAdminStore } from "./storeQueue.ts";
@@ -79,11 +79,6 @@ async function backToSelling(tx: PoolClient, i: IncidentRow, now: Date): Promise
   return "SUSPENDED";
 }
 
-/** The first person counts only while they still work here in a role that may decide. */
-async function stillStaff(tx: PoolClient, userId: string): Promise<boolean> {
-  return ((await tx.query("SELECT 1 FROM platform_roles WHERE user_id = $1 AND role = ANY ($2) AND revoked_at IS NULL", [userId, [...STAFF]])).rowCount ?? 0) > 0;
-}
-
 export async function actOnStop(deps: AdminDeps, actor: AdminActor, incidentId: string, a: StopAction): Promise<AdminStoreDetail> {
   allowRoles(actor, STAFF);
   const now = deps.clock.now();
@@ -94,7 +89,7 @@ export async function actOnStop(deps: AdminDeps, actor: AdminActor, incidentId: 
     await assertNotOwnBusiness(tx, actor, i.store_id);
     await assertAllReviewed(tx, i);
     await assertAllDecided(tx, i);
-    const cleared = i.clear_by !== null && await stillStaff(tx, i.clear_by);
+    const cleared = await clearStands(tx, i);
     if (a.action === "clear") {
       if (cleared) throw new AppError("INVALID_TRANSITION", "Someone already said it is safe. A second person has to close it.", { reason: "ALREADY_CLEARED" });
       await tx.query("UPDATE safety_incidents SET clear_by = $2, clear_at = $3, clear_note = $4 WHERE id = $1", [i.id, actor.userId, now, a.note]);

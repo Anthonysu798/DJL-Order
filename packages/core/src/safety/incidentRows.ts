@@ -45,6 +45,12 @@ export async function waitingOrders(tx: PoolClient, i: Pick<IncidentRow, "store_
   return rows;
 }
 
+/** The first person counts only while they still work here in a role that may decide (OPS, ADMIN). */
+export async function clearStands(tx: PoolClient, i: Pick<IncidentRow, "clear_by">): Promise<boolean> {
+  if (!i.clear_by) return false;
+  return ((await tx.query("SELECT 1 FROM platform_roles WHERE user_id = $1 AND role IN ('OPS', 'ADMIN') AND revoked_at IS NULL", [i.clear_by])).rowCount ?? 0) > 0;
+}
+
 export async function openIncidents(tx: PoolClient, storeId: string, viewerId: string): Promise<SafetyIncident[]> {
   const { rows } = await tx.query<IncidentRow>(`SELECT ${COLUMNS} FROM safety_incidents WHERE store_id = $1 AND closed_at IS NULL ORDER BY opened_at, id LIMIT 20`, [storeId]);
   const out: SafetyIncident[] = [];
@@ -52,7 +58,7 @@ export async function openIncidents(tx: PoolClient, storeId: string, viewerId: s
     out.push({
       id: i.id, opened_by: i.opened_kind, note: i.note, orders_since: i.orders_since.toISOString(), opened_at: i.opened_at.toISOString(),
       ...await affectedCounts(tx, i.id), waiting: await waitingOrders(tx, i),
-      cleared: i.clear_by && i.clear_at ? { by_me: i.clear_by === viewerId, at: i.clear_at.toISOString(), note: i.clear_note ?? "" } : null,
+      cleared: i.clear_by && i.clear_at && await clearStands(tx, i) ? { by_me: i.clear_by === viewerId, at: i.clear_at.toISOString(), note: i.clear_note ?? "" } : null,
     });
   }
   return out;

@@ -67,7 +67,8 @@ licence, or in a place nobody opened, gets no orders. So once per environment, i
 2. **Migrate**, as above. Behind a lock it gives up after 5 seconds and changes nothing: find what is still running, then run it
    again. Then the servers and the website.
 3. **Open the provinces** at `/admin/areas`: an ADMIN ticks each province's checklist (`specs/09` §3.4) and opens it. Every province is
-   closed until then.
+   closed until then, so in the minutes between, owners of live stores can get an email that their place is closed. There is
+   no second email when it opens: tell them, or keep the worker stopped until the provinces are open.
 4. **Licences:** each owner sends the food licence, and insurance if their own drivers deliver, under Settings. They get an email that
    says so within 5 minutes of the worker starting. Someone else on staff checks it on the store's page. Every live store must show
    its licence as valid, and none may show "not getting any orders".

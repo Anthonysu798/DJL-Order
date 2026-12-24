@@ -144,6 +144,14 @@ describe("EC-245: running out", () => {
     expect([await seen(), await tell()]).toEqual([[], await mails()]);
     h.clock.set("2027-02-21T17:00:00Z");
     expect(await tell()).toEqual(["store.orders_off_permit", "store.orders_off_area", "store.orders_off_permit"]); // it started again
+    // Renewed while the store was paused: that is noted too, so the next time is told again.
+    await db.owner.query("DELETE FROM store_permits WHERE store_id = $1", [STORE]);
+    await checked("FOOD_PREMISES", "2027-03-20");
+    await db.owner.query("UPDATE stores SET status = 'PAUSED', pause_reason = 'MANUAL', version = version + 1 WHERE id = $1", [STORE]);
+    await tell();
+    await db.owner.query("UPDATE stores SET status = 'LIVE', pause_reason = NULL, version = version + 1 WHERE id = $1", [STORE]);
+    h.clock.set("2027-03-21T17:00:00Z");
+    expect(await tell()).toHaveLength(4);
     await db.owner.query("UPDATE stores SET review_only = true, version = version + 1 WHERE id = $1", [STORE]);
     expect(await seen()).toEqual([]);
     await db.owner.query("UPDATE stores SET review_only = false, version = version + 1 WHERE id = $1", [STORE]);

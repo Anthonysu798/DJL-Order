@@ -202,6 +202,20 @@ describe("restaurants while sign-ups are off (09 §3)", () => {
 });
 
 describe("how long it is kept", () => {
+  it("sign-ups switched off for Toronto also hold for people who wrote North York", async () => {
+    await signUps(true);
+    for (const n of [1, 2]) await join({ kind: "RESTAURANT", place: "North York", email: `north${n}@example.test` });
+    const row = async () => (await listWaitlist(deps, as("OPS"))).find((p) => p.kind === "RESTAURANT" && p.place_key === "toronto");
+    expect(await row()).toMatchObject({ place: "North York", can_invite: true });
+    await db.owner.query("INSERT INTO capabilities (id, key, scope_kind, scope_value, enabled, reason, changed_by) VALUES (gen_random_uuid(), 'signup.merchants', 'CITY', 'toronto', false, 'test', '00000000-0000-7000-8000-000000000005')");
+    try {
+      expect(await row()).toMatchObject({ can_invite: false });
+    } finally {
+      await db.owner.query("DELETE FROM capabilities WHERE scope_kind = 'CITY'");
+      await db.owner.query("DELETE FROM waitlist_entries WHERE place = 'North York' AND invited_at IS NULL");
+    }
+  });
+
   it("an unsent address goes after 30 days, a wait after two years, the proof after three", async () => {
     await inviteWaitlist(deps, as("OPS"), { kind: "CUSTOMER", province: "ON", place_key: "toronto", reason: REASON }); // the worker never gets to it
     clock.advance(31 * DAY);

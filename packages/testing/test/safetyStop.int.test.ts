@@ -390,6 +390,7 @@ describe("starting and lifting a stop (09 §2, EC-244)", () => {
     await actOnStop(deps, ops(), id, { action: "clear", note: REASON });
     await db.owner.query("UPDATE platform_roles SET revoked_at = now() WHERE user_id = $1", [ops().userId]);
     try {
+      expect((await getAdminStore(deps, admin(), STORE)).stops.find((x) => x.id === id)?.cleared).toBeNull(); // so the page offers "it is safe" again
       expect((await failure(actOnStop(deps, admin(), id, { action: "close", reason: REASON }))).details).toMatchObject({ reason: "NOT_CLEARED" });
       await actOnStop(deps, admin(), id, { action: "clear", note: REASON });
       expect((await failure(actOnStop(deps, admin(), id, { action: "close", reason: REASON }))).details).toMatchObject({ reason: "COSIGN_REQUIRED" });

@@ -31,7 +31,8 @@ export async function tellOrdersOff(deps: Pick<SystemPaymentsDeps, "pool" | "clo
          CROSS JOIN LATERAL (VALUES ('FOOD_PERMIT', ${PERMIT_OK}), ('AREA_CLOSED', ${PLACE_OK})) r(reason, ok)
          LEFT JOIN LATERAL (SELECT a.action FROM audit_log a WHERE a.target_kind = 'store' AND a.target_id = s.id::text AND a.action IN ('${OFF}', '${ON}')
            AND a.after->>'reason' = r.reason ORDER BY a.id DESC LIMIT 1) was ON true
-       WHERE s.status = 'LIVE' AND r.ok = (was.action IS NOT DISTINCT FROM '${OFF}') ORDER BY s.id`, [now]);
+       WHERE (s.status = 'LIVE' OR r.ok) AND r.ok = (was.action IS NOT DISTINCT FROM '${OFF}') -- "on again" is noted whatever the store's state is, or the next time would go untold
+       ORDER BY s.id`, [now]);
     for (const c of rows) {
       const written = await tx.query<{ id: string }>(
         `INSERT INTO audit_log (occurred_at, actor_kind, action, target_kind, target_id, after, request_id) VALUES ($1, 'SYSTEM', $2, 'store', $3, $4, 'stores.orders_off') RETURNING id::text`,

@@ -41,7 +41,7 @@ export async function capabilityImpact(deps: AdminDeps, actor: AdminActor, q: Ca
   allowRoles(actor, ["OPS", "ADMIN"]);
   const { rows } = await deps.pool.query<{ n: number }>(
     `SELECT count(*)::int AS n FROM stores WHERE status = 'LIVE' AND CASE $1::text
-       WHEN 'GLOBAL' THEN true WHEN 'PROVINCE' THEN province = $2 WHEN 'CITY' THEN lower(city) = $2 ELSE id::text = $2 END`, [q.scope_kind, scopeValue(q)]);
+       WHEN 'GLOBAL' THEN true WHEN 'PROVINCE' THEN province = $2 WHEN 'CITY' THEN city_key = city_key_of(province, $2) ELSE id::text = $2 END`, [q.scope_kind, scopeValue(q)]);
   return { live_stores: rows[0]?.n ?? 0 };
 }
 

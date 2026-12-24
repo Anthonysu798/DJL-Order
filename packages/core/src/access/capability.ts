@@ -4,11 +4,12 @@ import type { ClientBase, PoolClient } from "pg";
 
 export interface CapabilityScope { readonly storeId?: string; readonly province?: string; readonly city?: string }
 
+/** A city switch holds for the city however it is written: "North York" is Toronto (city_key_of, 0053). */
 export async function capabilityEnabled(tx: Pick<ClientBase, "query">, key: string, scope: CapabilityScope = {}): Promise<boolean> {
   const { rows } = await tx.query<{ scope_kind: string; enabled: boolean }>(
     `SELECT scope_kind, enabled FROM capabilities WHERE key = $1 AND (
        scope_kind = 'GLOBAL' OR (scope_kind = 'PROVINCE' AND scope_value = $2)
-       OR (scope_kind = 'CITY' AND lower(scope_value) = lower($3)) OR (scope_kind = 'STORE' AND scope_value = $4))`,
+       OR (scope_kind = 'CITY' AND city_key_of($2, scope_value) = city_key_of($2, $3)) OR (scope_kind = 'STORE' AND scope_value = $4))`,
     [key, scope.province ?? "", scope.city ?? "", scope.storeId ?? ""]);
   return rows.some((r) => r.scope_kind === "GLOBAL") && rows.every((r) => r.enabled);
 }
