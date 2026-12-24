@@ -1,11 +1,11 @@
-// Buttons (shadcn/ui pattern: cva variants). Primary is the one solid ember button in a view; 44px min target; busy blocks
+// Buttons (shadcn/ui pattern: cva variants). Primary is the one solid black button in a view; 44px min target; busy blocks
 // double submit (UX-006-3). A press gives under the finger and light spreads from it (m-press, styles/motion.css).
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Icon, SpinnerIcon, type IconGlyph } from "../icons/index.ts";
 import { cn } from "./cx.ts";
 
-export const buttonVariants = cva(
+const variants = cva(
   [
     "inline-flex select-none items-center justify-center font-medium whitespace-nowrap",
     "disabled:pointer-events-none disabled:opacity-50",
@@ -32,13 +32,18 @@ export const buttonVariants = cva(
       { variant: ["primary", "secondary", "danger"], size: "lg", class: "px-7" },
       { variant: "ghost", size: ["md", "lg"], class: "px-4" },
       { shape: "key", size: "lg", class: "min-h-12 px-6" },
-      { shape: "key", variant: "ghost", class: "shadow-none" }, // no plate, so nothing to cast one
+      // Beside black, a second button is a grey plate, not an outline: it reads as a button without asking first.
+      { shape: "key", variant: "secondary", class: "border-transparent bg-fill hover:border-transparent hover:bg-fill-hover" },
+      { shape: "key", variant: "danger", class: "border-transparent bg-fill hover:border-transparent hover:bg-danger-wash" },
     ],
     defaultVariants: { variant: "secondary", size: "md", shape: "pill" },
   },
 );
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+/** For links that look like a button. Where two variants set the same property, the later one stays alone in the result. */
+export const buttonVariants = (props?: Parameters<typeof variants>[0]): string => cn(variants(props));
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof variants> {
   readonly icon?: IconGlyph;
   readonly busy?: boolean;
   /** A ghost button at the edge of a column: its words, not its hover plate, line up with the text there. */

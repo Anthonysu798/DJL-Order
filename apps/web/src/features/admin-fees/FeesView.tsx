@@ -68,13 +68,13 @@ function InForce({ rows }: { readonly rows: readonly FeePolicyRow[] }) {
   );
 }
 
-export function FeesView({ initial, theme }: { readonly initial: FeePolicies; readonly theme: "light" | "dark" | "system" }) {
+export function FeesView({ initial }: { readonly initial: FeePolicies }) {
   const t = useT();
   const [fees, setFees] = useState(initial);
   const [writing, setWriting] = useState(false);
   return (
     <>
-      <AdminHeader title={t("tools.fees.title")} theme={theme} />
+      <AdminHeader title={t("tools.fees.title")} />
       <PageBody>
         <div className="-mt-1 flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-prose text-[15px] text-ink-muted">{t("tools.fees.lead")}</p>

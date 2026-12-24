@@ -19,7 +19,6 @@ import { useMissedNotice } from "./useMissedNotice.ts";
 import { useTitleAlert } from "./useTitleAlert.ts";
 
 export interface OrderBoardProps {
-  readonly theme: "light" | "dark" | "system";
   readonly initial: BoardResponse | null;
   readonly serverNowMs: number;
   /** Every store this person works at, instead of the one picked in the header (MRC-018). */
@@ -28,7 +27,7 @@ export interface OrderBoardProps {
 
 const VIEWS: readonly BoardView[] = ["live", "today", "missed"];
 
-export function OrderBoard({ theme, initial, serverNowMs, allStores = false }: OrderBoardProps) {
+export function OrderBoard({ initial, serverNowMs, allStores = false }: OrderBoardProps) {
   const t = useT();
   const { view: store, stores: mine } = useStore();
   const scope = allStores ? ALL_STORES : store.id;
@@ -47,7 +46,7 @@ export function OrderBoard({ theme, initial, serverNowMs, allStores = false }: O
 
   return (
     <>
-      <MerchantHeader title={t("board.title")} theme={theme} />
+      <MerchantHeader title={t("board.title")} />
       <PageBody>
         <div aria-live="assertive" className="sr-only">{alert.announced.map((code) => t("board.notices.newOrder", { code })).join("\n")}</div>
         <BoardBanners connection={feed.connection} online={online} updatedAtMs={feed.updatedAtMs} timeZone={store.timezone}

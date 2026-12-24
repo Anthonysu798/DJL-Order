@@ -1,4 +1,4 @@
-// Language and theme, saved to cookies by server actions; the page re-renders server-side in the new locale.
+// Language, saved to a cookie by a server action, and the way out; the page re-renders server-side in the new locale.
 "use client";
 import { isLocale, LOCALE_NAMES, LOCALES, MACHINE_DRAFTED, useLocale, useT } from "@maple/i18n";
 import { Icon, SettingsIcon } from "@maple/ui";
@@ -7,11 +7,11 @@ import { DropdownMenu } from "radix-ui";
 import { useTransition } from "react";
 import { apiCall } from "../api/index.ts";
 import { clearRecords } from "../tablet-storage/index.ts";
-import { setLocale, setTheme } from "../preference-actions/index.ts";
+import { setLocale } from "../preference-actions/index.ts";
 
 const item = "flex min-h-10 cursor-pointer items-center gap-2 rounded-sm px-3 text-sm text-ink outline-none data-[highlighted]:bg-sunken data-[state=checked]:font-semibold";
 
-export function PreferencesMenu({ theme }: { readonly theme: "light" | "dark" | "system" }) {
+export function PreferencesMenu() {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -39,13 +39,6 @@ export function PreferencesMenu({ theme }: { readonly theme: "light" | "dark" | 
                 {LOCALE_NAMES[l]}{MACHINE_DRAFTED.has(l) ? <span className="ml-auto text-xs text-ink-subtle">β</span> : null}
               </DropdownMenu.RadioItem>
             ))}
-          </DropdownMenu.RadioGroup>
-          <DropdownMenu.Separator className="my-1 h-px bg-line" />
-          <DropdownMenu.Label className="px-3 pt-1.5 pb-1 text-xs text-ink-subtle">{t("shell.account.theme")}</DropdownMenu.Label>
-          <DropdownMenu.RadioGroup value={theme} onValueChange={(v) => run(() => setTheme(v))}>
-            <DropdownMenu.RadioItem value="system" className={item}>{t("shell.account.themeSystem")}</DropdownMenu.RadioItem>
-            <DropdownMenu.RadioItem value="light" className={item}>{t("shell.account.themeLight")}</DropdownMenu.RadioItem>
-            <DropdownMenu.RadioItem value="dark" className={item}>{t("shell.account.themeDark")}</DropdownMenu.RadioItem>
           </DropdownMenu.RadioGroup>
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
           <DropdownMenu.Item className={item} onSelect={signOut}>{t("shell.account.signOut")}</DropdownMenu.Item>

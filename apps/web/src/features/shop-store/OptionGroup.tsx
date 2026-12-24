@@ -56,7 +56,7 @@ export function OptionGroup({ group, selection, onChange, missing }: Props & { r
   return (
     <fieldset id={id} tabIndex={-1} aria-describedby={missing ? `${id}-error` : undefined} className="scroll-mt-4 outline-none">
       <legend className="float-left mb-1 flex w-full flex-wrap items-baseline justify-between gap-x-3 text-[15px]">
-        <span className="text-[17px] font-medium text-ink">{name}</span>
+        <span className="text-lg font-bold text-ink">{name}</span>
         <span className="text-sm text-ink-subtle">{rule}{group.min_select > 0 ? ` · ${t("shop.item.required")}` : ""}</span>
       </legend>
       {missing ? <p id={`${id}-error`} className="clear-both mb-2 m-fault">{t("shop.item.chooseThis", { group: name })}</p> : null}

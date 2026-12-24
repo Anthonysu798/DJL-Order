@@ -14,7 +14,7 @@ function Line({ line, busy, onEdit }: { readonly line: CartLineView; readonly bu
     <li className="flex flex-col gap-3 py-5">
       <div>
         <div className="flex items-baseline justify-between gap-4">
-          <h2 className="min-w-0 text-[17px] leading-6 font-medium break-words text-ink">{line.name}</h2>
+          <h2 className="min-w-0 text-lg leading-6 font-bold break-words text-ink">{line.name}</h2>
           <p className="m-tnum shrink-0 text-[17px] text-ink">{formatCents(line.line_subtotal_cents, locale)}</p>
         </div>
         <div className="pr-10">

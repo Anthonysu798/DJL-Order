@@ -11,9 +11,9 @@ import { CaseState } from "./CaseState.tsx";
 import { SUPPORT_CATEGORIES, SUPPORT_VIEWS, type SupportView } from "./views.ts";
 
 const REFRESH_MS = 30_000;
-interface Props { readonly view: SupportView; readonly category: SupportCategory | null; readonly list: SupportCaseList; readonly theme: "light" | "dark" | "system" }
+interface Props { readonly view: SupportView; readonly category: SupportCategory | null; readonly list: SupportCaseList }
 
-export function SupportInbox({ view, category, list, theme }: Props) {
+export function SupportInbox({ view, category, list }: Props) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -24,7 +24,7 @@ export function SupportInbox({ view, category, list, theme }: Props) {
   const go = (v: string, c: string | null) => router.push(`/admin/support?${new URLSearchParams({ view: v, ...(c ? { category: c } : {}) }).toString()}`);
   return (
     <>
-      <AdminHeader title={t("tools.support.title")} theme={theme} />
+      <AdminHeader title={t("tools.support.title")} />
       <PageBody>
         <div className="flex flex-col gap-1.5 sm:max-w-64">
           <label htmlFor="support-kind" className="text-sm font-medium text-ink">{t("tools.support.kind")}</label>

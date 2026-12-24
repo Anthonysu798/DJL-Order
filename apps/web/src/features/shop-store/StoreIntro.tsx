@@ -17,7 +17,7 @@ export function StoreIntro({ store }: { readonly store: PublicMenuResponse["stor
   ];
   return (
     <header className="pt-8 pb-6 sm:pt-12 sm:pb-8">
-      <h1 className="text-[32px] leading-[1.15] font-medium tracking-[-0.015em] text-balance break-words text-ink sm:text-[40px]">{store.name}</h1>
+      <h1 className="text-[36px] leading-[1.1] font-bold tracking-[-0.025em] text-balance break-words text-ink sm:text-[48px]">{store.name}</h1>
       <p className="mt-1 text-base text-ink-muted">{store.city}, {store.province}</p>
       <ul className="m-tnum mt-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-[15px] text-ink-muted">
         <li className="flex items-center gap-2 font-medium text-ink"><StatusDot tone={state === "open" ? "success" : "neutral"} />{t(`shop.store.${state}`)}</li>

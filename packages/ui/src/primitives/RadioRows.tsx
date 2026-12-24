@@ -40,14 +40,14 @@ export function RadioRows<V extends string>({ label, hideLabel = false, rows, va
   );
 }
 
-/** Few short answers in one joined strip (a tip): equal widths, the chosen one filled with ink. */
+/** Few short answers in one grey strip (a tip): equal widths, the chosen one filled with ink. */
 export function ChoiceSegments<V extends string>({ label, rows, value, onChange, disabled }: Props<V>) {
   return (
-    <RadioGroup.Root aria-label={label} orientation="horizontal" value={value ?? ""} disabled={disabled} className="flex divide-x divide-field rounded-sm border border-field"
+    <RadioGroup.Root aria-label={label} orientation="horizontal" value={value ?? ""} disabled={disabled} className="flex gap-1 rounded-sm bg-fill p-1"
       onValueChange={(v) => { const hit = rows.find((r) => r.value === v); if (hit) onChange(hit.value); }}>
       {rows.map((r) => (
         <RadioGroup.Item key={r.value} value={r.value}
-          className={cn("m-tnum min-h-11 min-w-0 flex-1 px-1 text-[15px] text-ink transition-colors duration-150 first:rounded-l-[7px] last:rounded-r-[7px] hover:bg-sunken focus-visible:z-10 disabled:opacity-50",
+          className={cn("m-tnum min-h-11 min-w-0 flex-1 px-1 text-[15px] rounded-[5px] text-ink transition-colors duration-150 hover:bg-fill-hover focus-visible:z-10 disabled:opacity-50",
             "data-[state=checked]:bg-ink data-[state=checked]:font-medium data-[state=checked]:text-surface")}>
           {r.label}
         </RadioGroup.Item>

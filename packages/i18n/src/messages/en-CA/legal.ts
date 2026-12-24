@@ -23,7 +23,7 @@ export const legal = {
     share: { title: "Who receives it", body: "The restaurant you order from, Stripe for payment, the services that send our emails and texts, and a courier company for delivery orders. We don't sell personal information." },
     keep: { title: "How long we keep it", body: "We keep order records as long as tax law requires, and delete or anonymize the rest when it's no longer needed. Contact details and addresses are encrypted." },
     choices: { title: "What you can ask for", body: "You can ask to see, correct or delete your information, or take back a consent. Some order records have to stay for tax reasons." },
-    cookies: { title: "Cookies", body: "We use only the cookies the site needs: your language, your theme, your sign-in and an open checkout. Your cart is kept in your own browser. There are no advertising trackers." },
+    cookies: { title: "Cookies", body: "We use only the cookies the site needs: your language, your sign-in and an open checkout. Your cart is kept in your own browser. There are no advertising trackers." },
     contact: { title: "Contact", body: "Write to {email} with privacy questions or requests." },
   },
   refunds: {

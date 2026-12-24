@@ -9,7 +9,7 @@ import { StartSearch } from "./StartSearch.tsx";
 type T = (key: MessageKey, values?: MessageVars) => string;
 export interface AssistantLinks { readonly chatgpt: string | null; readonly claude: string | null }
 
-const h2 = "text-[28px] leading-[1.15] font-medium tracking-[-0.015em] text-balance text-ink sm:text-[32px]";
+const h2 = "text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-ink sm:text-[36px]";
 const split = "grid gap-8 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-16";
 const block = "py-12 sm:py-16 md:py-20";
 
@@ -26,7 +26,7 @@ function Chat({ t, locale, links }: { readonly t: T; readonly locale: Locale; re
           </ul>
           <p className="mt-6 text-[15px] text-ink-muted">{t("shop.home.assistantPay")}</p>
           {open.some(([href]) => href) ? (
-            <div className="mt-6 flex flex-wrap gap-3">{open.map(([href, key]) => (href ? <a key={key} href={href} rel="noreferrer" className={buttonVariants({ variant: "secondary", shape: "key" })}>{t(key)}</a> : null))}</div>
+            <div className="mt-6 flex flex-wrap gap-3">{open.map(([href, key]) => (href ? <a key={key} href={href} rel="noreferrer" className={buttonVariants({ variant: "primary", shape: "key" })}>{t(key)}</a> : null))}</div>
           ) : <p className="mt-1 text-[15px] text-ink-muted">{t("shop.home.assistantSoon")}</p>}
         </div>
         <SampleOrder t={t} locale={locale} />
@@ -60,7 +60,7 @@ export function HomePage({ t, locale, links }: { readonly t: T; readonly locale:
     <main id="main" className="flex-1">
       <section className={`${PLAIN_WIDTH} grid items-center gap-10 py-10 sm:py-14 md:grid-cols-2 md:gap-16 md:py-16`}>
         <div>
-          <h1 className="text-[40px] leading-[1.08] font-medium tracking-[-0.025em] text-balance break-keep text-ink sm:text-[52px] lg:text-[56px]">{t("shop.home.title")}</h1>
+          <h1 className="text-[38px] leading-[1.08] font-bold tracking-[-0.03em] text-balance break-keep text-ink sm:text-[56px] lg:text-[60px]">{t("shop.home.title")}</h1>
           <p className="mt-4 max-w-[38ch] text-lg text-pretty text-ink-muted">{t("shop.home.lead")}</p>
           <div className="mt-8"><StartSearch /></div>
         </div>
@@ -71,7 +71,7 @@ export function HomePage({ t, locale, links }: { readonly t: T; readonly locale:
       <section aria-labelledby="restaurants-title" className="border-t border-line">
         <div className={`${PLAIN_WIDTH} flex flex-col items-start justify-between gap-6 py-12 md:flex-row md:items-center`}>
           <div>
-            <h2 id="restaurants-title" className="text-[22px] leading-7 font-medium text-ink">{t("shop.home.restaurantsTitle")}</h2>
+            <h2 id="restaurants-title" className="text-2xl leading-8 font-bold tracking-[-0.01em] text-ink">{t("shop.home.restaurantsTitle")}</h2>
             <p className="mt-1.5 max-w-[56ch] text-base text-pretty text-ink-muted">{t("shop.home.restaurantsBody")}</p>
           </div>
           <a href="/sign-in?mode=signup" className={cn(buttonVariants({ variant: "secondary", size: "lg", shape: "key" }), "shrink-0")}>{t("shop.home.restaurantsAction")}</a>

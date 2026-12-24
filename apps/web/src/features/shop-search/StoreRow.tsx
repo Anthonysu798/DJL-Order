@@ -37,7 +37,7 @@ export function StoreRow({ store }: { readonly store: SearchResult }) {
   return (
     <li className="group relative grid gap-x-6 gap-y-1.5 py-5 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
-        <h2 className="text-[19px] leading-6 font-medium break-words text-ink">
+        <h2 className="text-xl leading-6 font-bold break-words text-ink">
           <Link href={`/s/${store.slug}`} className="decoration-line-strong underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-sm focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-focus">{store.name}</Link>
         </h2>
         <p className="m-tnum mt-0.5 text-[15px] text-ink-subtle">

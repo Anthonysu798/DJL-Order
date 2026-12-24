@@ -54,7 +54,7 @@ export function OrderUpdates({ orderId, token, ended }: { readonly orderId: stri
   return (
     <section aria-labelledby="order-updates" className={`${PART} flex flex-wrap items-start justify-between gap-x-6 gap-y-4`}>
       <div className="min-w-0 flex-1 basis-56">
-        <h2 id="order-updates" className="text-[17px] leading-6 font-medium text-ink">{t("track.updates.title")}</h2>
+        <h2 id="order-updates" className="text-xl leading-7 font-bold text-ink">{t("track.updates.title")}</h2>
         <p className="mt-1 text-sm text-ink-subtle" aria-live="polite">{t(on ? "track.updates.active" : "track.updates.body")}</p>
         {problem ? <p role="alert" className="mt-2 m-fault">{t(`track.updates.${problem}`)}</p> : null}
       </div>

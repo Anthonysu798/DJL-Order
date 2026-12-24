@@ -80,7 +80,7 @@ export function SupportConversation(props: Props) {
   const t = useT();
   return (
     <section aria-labelledby="support-title" className="flex flex-col gap-3">
-      <h2 id="support-title" className="text-[17px] leading-6 font-medium text-ink">{t("track.support.title")}</h2>
+      <h2 id="support-title" className="text-xl leading-7 font-bold text-ink">{t("track.support.title")}</h2>
       <ul className="flex flex-col gap-8">{(props.thread.cases ?? []).map((c) => <OneCase key={c.id} c={c} {...props} />)}</ul>
     </section>
   );

@@ -24,7 +24,7 @@ export const legal = {
     share: { title: "Qui le reçoit", body: "Le restaurant choisi, Stripe pour le paiement, les services qui envoient nos courriels et textos, et une entreprise de livraison au besoin. Nous ne vendons pas de renseignements personnels." },
     keep: { title: "Combien de temps", body: "Nous gardons les commandes aussi longtemps que la loi fiscale l'exige, et supprimons ou anonymisons le reste quand il n'est plus utile. Les coordonnées et adresses sont chiffrées." },
     choices: { title: "Ce que vous pouvez demander", body: "Vous pouvez demander à voir, corriger ou supprimer vos renseignements, ou retirer un consentement. Certaines commandes doivent être conservées pour des raisons fiscales." },
-    cookies: { title: "Témoins", body: "Nous utilisons seulement les témoins nécessaires : langue, thème, connexion et paiement en cours. Votre panier reste dans votre navigateur. Il n'y a aucun traceur publicitaire." },
+    cookies: { title: "Témoins", body: "Nous utilisons seulement les témoins nécessaires : langue, connexion et paiement en cours. Votre panier reste dans votre navigateur. Il n'y a aucun traceur publicitaire." },
     contact: { title: "Nous joindre", body: "Écrivez à {email} pour toute question ou demande sur la confidentialité." },
   },
   refunds: {

@@ -1,5 +1,5 @@
 // Connects a widget to its host over the MCP Apps bridge (ext-apps App + our quiet transport) and exposes the latest
-// tool result, the host's locale/theme and a HostBridge. Outside a host (file://) it stays on the skeleton.
+// tool result, the host's locale and a HostBridge. Outside a host (file://) it stays on the skeleton.
 import { App, applyHostFonts, applyHostStyleVariables, type McpUiHostContext } from "@modelcontextprotocol/ext-apps";
 import { negotiateLocale, type Locale } from "@maple/i18n/agent";
 import { useEffect, useState } from "react";
@@ -8,13 +8,11 @@ import { QuietPostMessageTransport } from "./quietTransport.ts";
 import { failedOutcome, toOutcome, type ToolOutcome } from "./toolOutcome.ts";
 
 export type HostPhase = "connecting" | "waiting" | "ready" | "failed" | "detached";
-export type HostTheme = "light" | "dark";
 
 export interface HostSnapshot {
   readonly phase: HostPhase;
   readonly result: ToolOutcome | null;
   readonly locale: Locale;
-  readonly theme: HostTheme | null;
   readonly timeZone: string | undefined;
   readonly bridge: HostBridge;
 }
@@ -26,13 +24,13 @@ function documentLocale(): string | undefined {
 
 function fromContext(ctx: McpUiHostContext | undefined, prev: HostSnapshot): HostSnapshot {
   if (!ctx) return prev;
-  // The card wears the chat's own colours, corners and font when the host sends them (theme/widget.css has the fallbacks).
+  // The card wears the chat's own corners and font when the host sends them (theme/widget.css has the fallbacks). Its colours
+  // are not used: those of a dark chat would not fit the one light theme.
   if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
   if (ctx.styles?.css?.fonts) applyHostFonts(ctx.styles.css.fonts);
   return {
     ...prev,
     locale: ctx.locale ? negotiateLocale(ctx.locale) : prev.locale,
-    theme: ctx.theme ?? prev.theme,
     timeZone: ctx.timeZone ?? prev.timeZone,
   };
 }
@@ -43,7 +41,6 @@ function initialSnapshot(): HostSnapshot {
     phase: embedded ? "connecting" : "detached",
     result: null,
     locale: negotiateLocale(documentLocale()),
-    theme: null,
     timeZone: undefined,
     bridge: createDetachedBridge(),
   };

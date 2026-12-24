@@ -61,7 +61,7 @@ export const zhHant = {
     errors: { roleNotAllowed: "您的角色無權執行此操作，請洽經理。", actionFailed: "操作沒有成功，沒有任何變更。請重試。" },
     preferences: "偏好設定",
     sampleStore: "範例門市",
-    account: { signOut: "登出", language: "語言", theme: "外觀", themeLight: "淺色", themeDark: "深色", themeSystem: "跟隨裝置" },
+    account: { signOut: "登出", language: "語言" },
   },
   orders: {
     lanes: { new: "新訂單", preparing: "製作中", ready: "待取餐", outForDelivery: "外送中" },

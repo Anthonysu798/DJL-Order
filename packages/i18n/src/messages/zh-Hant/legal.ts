@@ -24,7 +24,7 @@ export const legal = {
     share: { title: "誰會收到", body: "您訂餐的餐廳、負責付款的 Stripe、為我們寄送郵件和簡訊的服務，以及外送公司。我們不出售個人資料。" },
     keep: { title: "保存多久", body: "訂單紀錄按稅法要求保存，其餘資料在不再需要時刪除或匿名化。聯絡方式和地址均已加密。" },
     choices: { title: "您可以要求什麼", body: "您可以要求查看、更正或刪除您的資料，或撤回同意。部分訂單紀錄因稅捐原因必須保留。" },
-    cookies: { title: "Cookie", body: "我們只使用網站必需的 Cookie：語言、主題、登入和進行中的結帳。購物車保存在您自己的瀏覽器裡。沒有廣告追蹤。" },
+    cookies: { title: "Cookie", body: "我們只使用網站必需的 Cookie：語言、登入和進行中的結帳。購物車保存在您自己的瀏覽器裡。沒有廣告追蹤。" },
     contact: { title: "聯絡我們", body: "隱私方面的問題或請求，請寫信至 {email}。" },
   },
   refunds: {

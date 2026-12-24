@@ -27,7 +27,7 @@ function ItemCell({ item, groups, onOpen }: { readonly item: PublicItem; readonl
         {about ? <p className="mt-2 line-clamp-2 text-[15px] break-words text-ink-muted">{about}</p> : null}
         <div className="mt-1"><ItemFacts item={item} /></div>
       </div>
-      {item.available ? <span aria-hidden className="pointer-events-none grid size-9 shrink-0 place-items-center rounded-sm border border-line-strong text-ink transition-colors duration-150 group-hover:border-ink group-hover:bg-sunken"><Icon icon={AddIcon} size={18} /></span> : null}
+      {item.available ? <span aria-hidden className="pointer-events-none grid size-9 shrink-0 place-items-center rounded-full bg-fill text-ink transition-colors duration-150 group-hover:bg-ink group-hover:text-surface"><Icon icon={AddIcon} size={18} /></span> : null}
     </li>
   );
 }
@@ -39,10 +39,10 @@ export function MenuList({ categories, groups, onOpen }: { readonly categories: 
     <div className="flex flex-col gap-12">
       {categories.map((c) => (
         <section key={c.category_id} id={sectionId(c.category_id)} aria-labelledby={`${sectionId(c.category_id)}-title`} className="scroll-mt-20 md:scroll-mt-8">
-          <h2 id={`${sectionId(c.category_id)}-title`} className="mb-4 flex flex-wrap items-baseline gap-x-3 text-[22px] leading-7 font-medium text-ink">
+          <h2 id={`${sectionId(c.category_id)}-title`} className="mb-4 flex flex-wrap items-baseline gap-x-3 text-2xl leading-8 font-bold tracking-[-0.01em] text-ink">
             {shownName(c, locale).name}
-            {c.available_windows ? <span className="m-tnum text-sm font-normal text-ink-subtle">{t("shop.store.servedAt", { times: formatServiceTimes(c.available_windows, locale) })}</span>
-              : c.served_now ? null : <span className="text-sm font-normal text-ink-subtle">{t("shop.store.notServedNow")}</span>}
+            {c.available_windows ? <span className="m-tnum text-sm tracking-normal font-normal text-ink-subtle">{t("shop.store.servedAt", { times: formatServiceTimes(c.available_windows, locale) })}</span>
+              : c.served_now ? null : <span className="text-sm font-normal tracking-normal text-ink-subtle">{t("shop.store.notServedNow")}</span>}
           </h2>
           <ul className="grid gap-x-10 sm:grid-cols-2">
             {c.items.map((i) => <ItemCell key={i.stable_key} item={i} groups={groups} onOpen={onOpen} />)}

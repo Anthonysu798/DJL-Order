@@ -1,12 +1,12 @@
-/* Chat cards (06 §8). A card is part of the conversation: the host's own font, text and surface colours, one solid
-   button, and one large figure that answers the question. No gradients, no tinted panels, no shadows.
+/* Chat cards (06 §8). A card is part of the conversation: the host's own font and corners, our one light theme, one solid
+   black button, and one large figure that answers the question. No gradients, no tinted panels, no shadows.
    Signature (DESIGN.md): diagonal hatching for what has not happened yet. */
 @import "./tokens.css";
 
 :root {
-  --c-surface: var(--color-background-primary, var(--m-surface)); --c-sunken: var(--color-background-secondary, var(--m-sunken));
-  --c-ink: var(--color-text-primary, var(--m-ink)); --c-muted: var(--color-text-secondary, var(--m-ink-subtle));
-  --c-line: var(--color-border-tertiary, var(--m-line)); --c-line-strong: var(--color-border-secondary, var(--m-line-strong));
+  --c-surface: var(--m-surface); --c-sunken: var(--m-sunken);
+  --c-ink: var(--m-ink); --c-muted: var(--m-ink-subtle);
+  --c-line: var(--m-line); --c-line-strong: var(--m-line-strong);
   --r-control: var(--border-radius-md, 10px);
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -43,18 +43,16 @@ fieldset { border: 0; min-width: 0; }
 .w-with-icon svg, .w-btn svg { flex: none; }
 .w-figure { font-size: 32px; line-height: 36px; font-weight: 500; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
 
-/* Buttons: one solid colour, lit along the top edge, pressed in when held. */
+/* Buttons: one solid black, the others a grey plate. */
 .w-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 16px;
-  border: 1px solid var(--c-line-strong); border-radius: var(--r-control); background: var(--c-surface); font-weight: 500; line-height: 20px;
-  text-align: center; cursor: pointer; transition: background-color 120ms linear, border-color 120ms linear, box-shadow 80ms linear;
+  border: 1px solid transparent; border-radius: var(--r-control); background: var(--m-fill); font-weight: 500; line-height: 20px;
+  text-align: center; cursor: pointer; transition: background-color 120ms linear, border-color 120ms linear;
 }
 .w-btn:active:not(:disabled) { transform: translateY(1px); }
 .w-btn:disabled { cursor: not-allowed; background: var(--c-sunken); border-color: transparent; color: var(--c-muted); }
 .w-btn[aria-busy="true"] { cursor: progress; }
-.w-btn--primary { background: var(--m-button); border-color: transparent; color: #ffffff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 1px 2px rgb(0 0 0 / 0.2); }
-.w-btn--primary:active:not(:disabled) { box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.36); }
-.w-btn--primary:disabled { box-shadow: none; }
+.w-btn--primary { background: var(--m-button); border-color: transparent; color: #ffffff; }
 .w-btn--quiet { border-color: transparent; background: transparent; color: var(--c-muted); }
 .w-btn--danger { background: var(--m-danger); border-color: transparent; color: var(--c-surface); }
 .w-btn--block { width: 100%; }
@@ -63,8 +61,8 @@ fieldset { border: 0; min-width: 0; }
 .w-btn--icon { width: 44px; padding: 0; flex: none; }
 .w-btn--edge { margin: -10px -13px -10px 0; }
 @media (hover: hover) {
-  .w-btn:hover:not(:disabled) { background: var(--c-sunken); }
-  .w-btn--quiet:hover:not(:disabled) { color: var(--c-ink); }
+  .w-btn:hover:not(:disabled) { background: var(--m-fill-hover); }
+  .w-btn--quiet:hover:not(:disabled) { background: var(--c-sunken); color: var(--c-ink); }
   .w-btn--primary:hover:not(:disabled) { background: var(--m-button-hover); }
   .w-btn--danger:hover:not(:disabled) { background: var(--m-danger); }
   .w-tap:hover:not(:disabled) { background: var(--c-sunken); }
@@ -78,8 +76,8 @@ fieldset { border: 0; min-width: 0; }
 .w-actions > * { flex: 1 1 auto; }
 
 /* Quantity: one bordered control. The buttons look 36px and answer to 44px. */
-.w-stepper { display: inline-flex; align-items: center; flex: none; height: 44px; border: 1px solid var(--c-line-strong); border-radius: var(--r-control); }
-.w-stepper .w-btn { width: 42px; min-height: 42px; border: 0; background: transparent; }
+.w-stepper { display: inline-flex; align-items: center; flex: none; height: 44px; border-radius: 22px; background: var(--m-fill); }
+.w-stepper .w-btn { width: 44px; min-height: 44px; border: 0; border-radius: 22px; background: transparent; }
 .w-stepper .w-btn:disabled { color: var(--c-line-strong); }
 .w-stepper__value { min-width: 24px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; }
 
@@ -149,7 +147,7 @@ fieldset { border: 0; min-width: 0; }
   --hatch: repeating-linear-gradient(135deg, var(--c-line-strong) 0 1.5px, transparent 1.5px 4px);
   height: 6px; border-radius: 3px; background: var(--hatch); overflow: hidden;
 }
-.w-stop__mark::before { content: ""; display: block; height: 100%; width: 0; background: var(--m-button); }
+.w-stop__mark::before { content: ""; display: block; height: 100%; width: 0; background: var(--m-success); }
 .w-stop--done .w-stop__mark::before { width: 100%; }
 .w-stop--current .w-stop__mark::before { width: 50%; }
 .w-stop--current { color: var(--c-ink); font-weight: 500; }

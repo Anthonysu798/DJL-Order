@@ -13,10 +13,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function TodayPage() {
-  const [{ theme }, ctx] = await Promise.all([readPreferences(), currentStore("/m")]);
+  const ctx = await currentStore("/m");
   if (ctx.kind !== "ready") return null;
   if (ctx.store.status === "DRAFT" || ctx.store.status === "READY_FOR_REVIEW") {
-    return <NotLiveYet inReview={ctx.store.status === "READY_FOR_REVIEW"} theme={theme} />;
+    return <NotLiveYet inReview={ctx.store.status === "READY_FOR_REVIEW"} />;
   }
   const base = `/v1/merchant/stores/${ctx.store.id}` as const;
   // Each part stands alone: one late answer leaves its own place empty and never hides the waiting orders.
@@ -33,5 +33,5 @@ export default async function TodayPage() {
     soldOutCount: sold?.ok ? sold.data.entries.filter((e) => e.kind === "ITEM").length : null,
     draftChanges: draft?.ok ? draft.data.changes_count : null,
   };
-  return <TodayView serverNowMs={now.getTime()} theme={theme} facts={facts} board={board?.ok ? board.data : null} figures={figures?.ok ? figures.data : null} />;
+  return <TodayView serverNowMs={now.getTime()} facts={facts} board={board?.ok ? board.data : null} figures={figures?.ok ? figures.data : null} />;
 }

@@ -10,14 +10,14 @@ import { ChannelTable, StoreTable } from "./LiveTables.tsx";
 import { DeliveryCounts, OpenProblems, TurnedOff } from "./LiveAside.tsx";
 import { useLiveNumbers } from "./useLiveNumbers.ts";
 
-export function LiveBoard({ initial, theme }: { readonly initial: LiveNumbers; readonly theme: "light" | "dark" | "system" }) {
+export function LiveBoard({ initial }: { readonly initial: LiveNumbers }) {
   const t = useT();
   const locale = useLocale();
   const { live, stale } = useLiveNumbers(initial);
   const time = formatClock(live.server_time, locale, ADMIN_TIME_ZONE);
   return (
     <>
-      <AdminHeader title={t("tools.live.title")} subtitle={t("tools.live.updated", { time })} theme={theme} />
+      <AdminHeader title={t("tools.live.title")} subtitle={t("tools.live.updated", { time })} />
       <PageBody>
         {stale ? <Banner tone="warning">{t("tools.live.stale", { time })}</Banner> : null}
         <OrderLine stages={live.stages} />

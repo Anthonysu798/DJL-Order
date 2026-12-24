@@ -35,9 +35,9 @@ function Person({ s, onReset }: { readonly s: StaffRow; readonly onReset: () => 
   );
 }
 
-interface Props { readonly me: AdminMe; readonly passkeys: readonly PasskeyRow[]; readonly staff: readonly StaffRow[] | null; readonly theme: "light" | "dark" | "system" }
+interface Props { readonly me: AdminMe; readonly passkeys: readonly PasskeyRow[]; readonly staff: readonly StaffRow[] | null }
 
-export function AccessView({ me, passkeys, staff, theme }: Props) {
+export function AccessView({ me, passkeys, staff }: Props) {
   const t = useT();
   const [list, setList] = useState(staff);
   const [asking, setAsking] = useState<StaffRow | null>(null);
@@ -48,7 +48,7 @@ export function AccessView({ me, passkeys, staff, theme }: Props) {
   const refresh = () => { if (staff) void apiCall<StaffList>("GET", "/v1/admin/staff").then((r) => setList(r.staff), () => undefined); };
   return (
     <>
-      <AdminHeader title={t("access.title")} theme={theme} />
+      <AdminHeader title={t("access.title")} />
       <PageBody>
         <Panel title={t("access.mine")} description={t(me.totp ? "access.mineBoth" : "access.minePasskeys")}>
           <PasskeyList first={passkeys} paths={PATHS} timeZone={ADMIN_TIME_ZONE} onChanged={refresh}

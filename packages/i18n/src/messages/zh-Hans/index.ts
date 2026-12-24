@@ -60,7 +60,7 @@ export const zhHans = {
     errors: { roleNotAllowed: "您的角色无权执行此操作，请联系经理。", actionFailed: "操作没有成功，没有任何更改。请重试。" },
     preferences: "偏好设置",
     sampleStore: "示例门店",
-    account: { signOut: "退出登录", language: "语言", theme: "外观", themeLight: "浅色", themeDark: "深色", themeSystem: "跟随设备" },
+    account: { signOut: "退出登录", language: "语言" },
   },
   orders: {
     lanes: { new: "新订单", preparing: "制作中", ready: "待取餐", outForDelivery: "配送中" },

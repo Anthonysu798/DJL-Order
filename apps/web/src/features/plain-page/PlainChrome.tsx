@@ -8,8 +8,8 @@ import { PLAIN_WIDTH } from "./SplitSheet.tsx";
 export function PlainHeader({ aside }: { readonly aside?: ReactNode }) {
   return (
     <header>
-      <div className="border-b border-line">
-        <div className={`${PLAIN_WIDTH} flex min-h-14 items-center justify-between gap-3 sm:min-h-16`}>
+      <div className="m-topbar">
+        <div className={`${PLAIN_WIDTH} flex min-h-16 items-center justify-between gap-3`}>
           <Brand />
           <div className="flex items-center gap-3">{aside}<LanguagePicker className="-mr-3" /></div>
         </div>

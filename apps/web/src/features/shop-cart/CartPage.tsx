@@ -1,7 +1,7 @@
 // /cart (07 UX-005): what is in the order, how it gets to you, the full price, and the way to checkout.
 "use client";
 import { formatCents, useLocale, useT } from "@maple/i18n";
-import { AlertIcon, Blank, Button, buttonVariants, cn, Notice, PickupIcon, Skeleton } from "@maple/ui";
+import { AlertIcon, Blank, Button, buttonVariants, Notice, PickupIcon, Skeleton } from "@maple/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useOnline } from "../connectivity/index.ts";
@@ -72,7 +72,7 @@ export function CartPage() {
   const { state } = flow;
   let body: ReactNode;
   if (state.kind === "loading") body = <LoadingCart />;
-  else if (state.kind === "empty") body = <Blank page icon={PickupIcon} title={<h1>{t("shop.cart.emptyTitle")}</h1>} body={t("shop.cart.emptyBody")} action={<Link href="/search" className={cn(buttonVariants({ variant: "primary", size: "lg", shape: "key" }))}>{t("shop.cart.browse")}</Link>} />;
+  else if (state.kind === "empty") body = <Blank page icon={PickupIcon} title={<h1>{t("shop.cart.emptyTitle")}</h1>} body={t("shop.cart.emptyBody")} action={<Link href="/search" className={buttonVariants({ variant: "primary", size: "lg", shape: "key" })}>{t("shop.cart.browse")}</Link>} />;
   else if (state.kind === "error") body = <Blank page icon={AlertIcon} title={<h1>{t("shop.cart.errorTitle")}</h1>} body={t("shop.cart.errorBody")} action={<Button shape="key" size="lg" onClick={() => void flow.reload()}>{t("common.actions.retry")}</Button>} />;
   else body = <ReadyCart flow={flow} state={state} />;
   return (

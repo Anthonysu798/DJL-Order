@@ -41,7 +41,7 @@ function Sent({ result, photos, store, retry }: SentProps) {
   useEffect(() => { ref.current?.focus(); }, []);
   return (
     <div ref={ref} tabIndex={-1} role="status" className="flex flex-col gap-3 outline-none">
-      <h2 className="flex items-center gap-2 text-[17px] leading-6 font-medium text-ink"><Icon icon={CheckCircleIcon} size={20} />{t("track.issue.sentTitle")}</h2>
+      <h2 className="flex items-center gap-2 text-xl leading-7 font-bold text-ink"><Icon icon={CheckCircleIcon} size={20} />{t("track.issue.sentTitle")}</h2>
       {result.priority === "URGENT" ? <Notice tone="danger">{t("track.issue.sentUrgent")}</Notice> : null}
       <p className="max-w-[60ch] text-[15px] text-ink-muted">{t("track.issue.sentBody", { store })}</p>
       <p className="m-tnum text-sm text-ink-subtle">{t("track.issue.reference", { reference: result.reference })}</p>

@@ -1,10 +1,7 @@
-// The host decides theme and language (ui/initialize hostContext); the document follows so CSS tokens, :lang(zh)
-// rules and screen readers all agree. With no host theme the OS preference applies (tokens.css).
+// The host decides the language (ui/initialize hostContext); the document follows, so :lang(zh) rules and screen readers
+// agree. Colours don't follow the chat: there is one light theme (docs/DESIGN.md).
 import type { Locale } from "@maple/i18n/agent";
 
-export function applyDocument(locale: Locale, theme: "light" | "dark" | null): void {
-  const root = document.documentElement;
-  root.lang = locale;
-  if (theme) root.dataset.theme = theme;
-  else delete root.dataset.theme;
+export function applyDocument(locale: Locale): void {
+  document.documentElement.lang = locale;
 }

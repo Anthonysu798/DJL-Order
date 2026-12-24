@@ -38,11 +38,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   }
   const dev = process.env.NODE_ENV !== "production";
   return (
-    <main className="m-day flex min-h-dvh flex-col bg-surface text-ink min-[768px]:grid min-[768px]:grid-cols-[minmax(400px,1fr)_minmax(0,1fr)] md:grid-cols-[clamp(480px,42vw,680px)_minmax(0,1fr)]">
+    <main className="flex min-h-dvh flex-col bg-surface text-ink min-[768px]:grid min-[768px]:grid-cols-[minmax(400px,1fr)_minmax(0,1fr)] md:grid-cols-[clamp(480px,42vw,680px)_minmax(0,1fr)]">
       <div className="flex flex-col px-6 py-6 sm:px-10 md:px-16 md:py-10">
         <div className="flex items-center justify-between gap-3"><Brand /><LanguagePicker className="-mr-3" /></div>
         <div className="my-auto w-full max-w-[384px] py-14 max-[767px]:mx-auto">
-          <h1 className="font-display text-[32px] leading-[1.15] font-medium tracking-[-0.02em] text-balance">{signUp ? t("auth.signUp.title") : t("auth.title")}</h1>
+          <h1 className="text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-balance">{signUp ? t("auth.signUp.title") : t("auth.title")}</h1>
           <p className="mt-3 mb-8 text-[15px] text-pretty text-ink-muted">{signUp ? t("auth.signUp.lead") : t("auth.lead")}</p>
           {signUp ? <SignUpForm showDevMailbox={false} /> : <><SignInForm next={next} showDevMailbox={false} /><PasskeySignIn next={next} /></>}
           <p className="mt-8 text-sm text-ink-muted">

@@ -58,7 +58,7 @@ function CustomerPanel({ c }: { readonly c: SupportCaseDetail }) {
   );
 }
 
-export function SupportCase({ initial, theme }: { readonly initial: SupportCaseDetail; readonly theme: "light" | "dark" | "system" }) {
+export function SupportCase({ initial }: { readonly initial: SupportCaseDetail }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -71,7 +71,7 @@ export function SupportCase({ initial, theme }: { readonly initial: SupportCaseD
   const done = c.status === "RESOLVED" || c.status === "CLOSED";
   return (
     <>
-      <AdminHeader title={t(`tools.support.category.${c.category}`)} subtitle={[c.short_code, c.store_name].filter(Boolean).join(" · ")} theme={theme} />
+      <AdminHeader title={t(`tools.support.category.${c.category}`)} subtitle={[c.short_code, c.store_name].filter(Boolean).join(" · ")} />
       <PageBody>
         <Link href="/admin/support" className="-mt-2 inline-flex min-h-11 w-fit items-center text-[15px] text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink">{t("tools.support.back")}</Link>
         {action.error && !asking ? <Banner tone="danger">{action.error}</Banner> : null}

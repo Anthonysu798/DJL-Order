@@ -1,5 +1,5 @@
-/* DJL Order design tokens: "Service light" (docs/DESIGN.md). Import after "tailwindcss" in the app's global CSS.
-   The page takes the light of the restaurant's day; work sits on it in rounded cards; one ember panel leads. */
+/* DJL Order design tokens (docs/DESIGN.md). Import after "tailwindcss" in the app's global CSS. One light theme, two looks:
+   the plain customer site and the dashboard in the light of the restaurant's day. */
 @import "@fontsource-variable/radio-canada/wdth.css";
 @import "./styles/fonts.css";
 @import "./styles/tokens.css";
@@ -10,15 +10,13 @@
 @import "./styles/select.css";
 @import "./styles/plain.css";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
 @theme inline {
   --font-sans: "Radio Canada Variable", "Stand-in A", "Stand-in R", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Radio Canada Variable", "Stand-in A", "Stand-in R", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --color-bg: var(--m-bg); --color-rail: var(--m-rail); --color-surface: var(--m-surface); --color-sunken: var(--m-sunken); --color-raised: var(--m-raised); --color-paper: var(--m-paper);
   --color-ink: var(--m-ink); --color-ink-muted: var(--m-ink-muted); --color-ink-subtle: var(--m-ink-subtle);
-  --color-line: var(--m-line); --color-line-strong: var(--m-line-strong); --color-field: var(--m-field);
+  --color-line: var(--m-line); --color-line-strong: var(--m-line-strong); --color-field: var(--m-field); --color-fill: var(--m-fill); --color-fill-hover: var(--m-fill-hover);
   --color-accent: var(--m-accent); --color-accent-hover: var(--m-accent-hover); --color-accent-wash: var(--m-accent-wash); --color-on-accent: var(--m-on-accent);
   --color-attention: var(--m-attention); --color-on-ember: var(--m-on-ember);
   --color-success: var(--m-success); --color-success-wash: var(--m-success-wash);
@@ -46,7 +44,7 @@
   /* Text fields: one 1px line on the field's own border, no glow. */
   :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):focus-visible { outline-width: 1px; outline-offset: -1px; }
   :is(input, select, textarea)[aria-invalid="true"]:focus-visible { outline-color: var(--m-danger); }
-  ::selection { background: #ff8136; color: #1d0b02; }
+  ::selection { background: var(--m-ink); color: var(--m-bg); }
   * { scrollbar-width: thin; scrollbar-color: var(--m-line-strong) transparent; }
   input, textarea { caret-color: var(--m-accent); }
   a { text-underline-offset: 3px; }

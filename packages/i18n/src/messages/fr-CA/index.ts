@@ -60,7 +60,7 @@ export const frCA = {
     errors: { roleNotAllowed: "Votre rôle ne permet pas cette action. Demandez à un gestionnaire.", actionFailed: "Échec de l'action. Rien n'a changé. Réessayez." },
     preferences: "Préférences",
     sampleStore: "Restaurant d'exemple",
-    account: { signOut: "Se déconnecter", language: "Langue", theme: "Thème", themeLight: "Clair", themeDark: "Sombre", themeSystem: "Selon l'appareil" },
+    account: { signOut: "Se déconnecter", language: "Langue" },
   },
   orders: {
     lanes: { new: "Nouvelles", preparing: "En préparation", ready: "Prêtes", outForDelivery: "En livraison" },

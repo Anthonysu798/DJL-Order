@@ -2,7 +2,7 @@
 // has nothing to put in the address bar.
 "use client";
 import { useT } from "@maple/i18n";
-import { Button, Field, LocationIcon } from "@maple/ui";
+import { Button, Field, LocationIcon, NearMeIcon } from "@maple/ui";
 import { useState, type FormEvent } from "react";
 import { parsePlace, placeFromPosition, type Place } from "./place.ts";
 
@@ -42,11 +42,11 @@ export function PlaceForm({ onPlace, initial = "", notFound = false }: Props) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <Field className="min-w-0 flex-1" inputClassName="text-base" label={t("shop.place.label")} hint={t("shop.place.hint")} error={error}
+        <Field className="min-w-0 flex-1" icon={LocationIcon} inputClassName="text-base" label={t("shop.place.label")} hint={t("shop.place.hint")} error={error}
           value={typed} onChange={(e) => { setTyped(e.target.value); setProblem(null); }} autoComplete="postal-code" autoCapitalize="characters" spellCheck={false} maxLength={120} enterKeyHint="search" />
         <Button type="submit" variant="primary" size="lg" shape="key" className="sm:mt-[27px]">{t("shop.place.find")}</Button>
       </div>
-      <Button variant="ghost" shape="key" flush="start" icon={LocationIcon} busy={locating} onClick={locate} className="w-fit">{t(locating ? "shop.place.locating" : "shop.place.useLocation")}</Button>
+      <Button variant="ghost" shape="key" flush="start" icon={NearMeIcon} busy={locating} onClick={locate} className="w-fit">{t(locating ? "shop.place.locating" : "shop.place.useLocation")}</Button>
     </form>
   );
 }

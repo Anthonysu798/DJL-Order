@@ -19,12 +19,12 @@ function OrderRow({ order: o, timeZone }: { readonly order: Order; readonly time
   return (
     <li className="grid gap-x-6 gap-y-1 pt-5 pb-3 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
-        <h3 className="text-[17px] leading-6 font-medium break-words text-ink">{store}</h3>
+        <h3 className="text-lg leading-6 font-bold break-words text-ink">{store}</h3>
         <p className="text-[15px] text-ink">{t(`track.stage.${o.stage}`, { store })}</p>
         <p className="mt-0.5 text-[15px] break-words text-ink-muted">{o.items_summary}</p>
         <time dateTime={o.placed_at} className="m-tnum text-sm text-ink-subtle">{formatScheduled(o.placed_at, locale, timeZone)}</time>
       </div>
-      <p className="m-tnum text-[17px] leading-6 font-medium text-ink sm:text-right">{formatCents(o.total_cents, locale)}</p>
+      <p className="m-tnum text-lg leading-6 font-bold text-ink sm:text-right">{formatCents(o.total_cents, locale)}</p>
       <p className="flex flex-wrap gap-x-5 sm:col-span-2">
         <Link href={`/o/${o.order_id}`} aria-label={t("account.orders.viewFrom", { store })} className={link}>{t("account.orders.view")}</Link>
         <Link href={`/help/orders/${o.order_id}`} aria-label={t("account.orders.helpWith", { store })} className={link}>{t("account.orders.help")}</Link>

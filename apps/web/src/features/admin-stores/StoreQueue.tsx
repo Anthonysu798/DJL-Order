@@ -17,14 +17,14 @@ function Progress({ s }: { readonly s: AdminStoreRow }) {
   return <StatusChip tone="neutral">{t("admin.stores.open", { count: s.blockers.length })}</StatusChip>;
 }
 
-export function StoreQueue({ tab, list, theme }: { readonly tab: StoreTab; readonly list: AdminStoreList; readonly theme: "light" | "dark" | "system" }) {
+export function StoreQueue({ tab, list }: { readonly tab: StoreTab; readonly list: AdminStoreList }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
   const review = tab === "READY_FOR_REVIEW";
   return (
     <>
-      <AdminHeader title={t("admin.stores.title")} theme={theme} />
+      <AdminHeader title={t("admin.stores.title")} />
       <PageBody>
         <ViewTabs label={t("admin.stores.title")} value={tab} onValueChange={(v) => router.push(`/admin/stores?status=${v}`)}
           tabs={STORE_TABS.map((v) => ({ value: v, label: t(`admin.stores.tabs.${v}`), ...(v === tab ? { count: list.stores.length } : {}) }))}>

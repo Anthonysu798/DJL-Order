@@ -12,7 +12,7 @@ import { EXCEPTION_TABS, type ExceptionTab } from "./tabs.ts";
 const TONE: Record<ExceptionRow["severity"], Tone> = { P0: "danger", P1: "danger", P2: "warning", P3: "neutral" };
 const REFRESH_MS = 30_000;
 
-export function ExceptionQueue({ tab, list, theme }: { readonly tab: ExceptionTab; readonly list: ExceptionList; readonly theme: "light" | "dark" | "system" }) {
+export function ExceptionQueue({ tab, list }: { readonly tab: ExceptionTab; readonly list: ExceptionList }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -25,7 +25,7 @@ export function ExceptionQueue({ tab, list, theme }: { readonly tab: ExceptionTa
   const time = (iso: string) => formatScheduled(iso, locale, ADMIN_TIME_ZONE);
   return (
     <>
-      <AdminHeader title={t("admin.exceptions.title")} theme={theme} />
+      <AdminHeader title={t("admin.exceptions.title")} />
       <PageBody>
         <ViewTabs label={t("admin.exceptions.title")} value={tab} onValueChange={(v) => router.push(`/admin/exceptions?status=${v}`)}
           tabs={EXCEPTION_TABS.map((v) => ({ value: v, label: t(`admin.exceptions.tabs.${v}`), ...(v === tab ? { count: list.exceptions.length } : {}) }))}>

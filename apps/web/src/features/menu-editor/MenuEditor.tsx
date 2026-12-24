@@ -16,7 +16,6 @@ import { useMediaQuery } from "./useMediaQuery.ts";
 import { useMenuDraft } from "./useMenuDraft.ts";
 
 export interface MenuEditorProps {
-  readonly theme: "light" | "dark" | "system";
   readonly draft: DraftResponse | null;
   /** Live menu for STAFF (no draft access). */
   readonly staffMenu: MenuWire | null;
@@ -69,7 +68,7 @@ export function MenuEditor(props: MenuEditorProps) {
 
   return (
     <>
-      <MerchantHeader title={t("menu.title")} theme={props.theme} />
+      <MerchantHeader title={t("menu.title")} />
       <PageBody>
         {canEdit ? <DraftBar draft={state.draft} pending={state.pending} onPublish={() => setPublishOpen(true)} onDiscard={() => void state.discard()} />
           : <Banner tone="info">{t("menu.errors.managersOnly")}</Banner>}

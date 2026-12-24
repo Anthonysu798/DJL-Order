@@ -35,7 +35,7 @@ function PlainHead({ title, description, closeLabel }: Pick<SheetProps, "title" 
   return (
     <header className="flex items-start justify-between gap-4 px-4 pt-5 pb-3 sm:px-6">
       <div className="min-w-0">
-        <Dialog.Title className="text-[22px] leading-7 font-medium text-balance break-words text-ink">{title}</Dialog.Title>
+        <Dialog.Title className="text-2xl leading-8 font-bold tracking-[-0.01em] text-balance break-words text-ink">{title}</Dialog.Title>
         {description ? <Dialog.Description className="mt-1 text-[15px] text-ink-subtle">{description}</Dialog.Description> : null}
       </div>
       <Dialog.Close aria-label={closeLabel} className="-mt-2 -mr-3 grid size-11 shrink-0 place-items-center rounded-sm text-ink-muted transition-colors duration-150 hover:bg-sunken hover:text-ink">

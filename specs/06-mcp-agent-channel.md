@@ -295,7 +295,7 @@ output = { order_id?, short_code?, store_name
 
 ## 8. UI widgets (MCP Apps)
 
-Built in `apps/widgets` with React + Vite → single-file HTML, design tokens from `packages/ui` (light/dark via host theme). Each widget renders from `structuredContent` (+ `_meta`), calls our tools through the host bridge (`tools/call`) — **no direct network calls to our API**, so CSP `connectDomains` is empty; `resourceDomains` = our image CDN + map static-tile host. URIs are versioned (`.v1.html`); bump on breaking changes. `prefersBorder: true`.
+Built in `apps/widgets` with React + Vite → single-file HTML, design tokens from `packages/ui` (one light theme; the host gives font and corners). Each widget renders from `structuredContent` (+ `_meta`), calls our tools through the host bridge (`tools/call`) — **no direct network calls to our API**, so CSP `connectDomains` is empty; `resourceDomains` = our image CDN + map static-tile host. URIs are versioned (`.v1.html`); bump on breaking changes. `prefersBorder: true`.
 
 | Widget | Shows | Interactions |
 |---|---|---|

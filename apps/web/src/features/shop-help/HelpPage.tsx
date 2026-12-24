@@ -9,7 +9,7 @@ type T = (key: MessageKey, vars?: Record<string, string>) => string;
 export function HelpPage({ t, email }: { readonly t: T; readonly email: string }) {
   const contact = (
     <section aria-labelledby="contact-title">
-      <h2 id="contact-title" className="text-[17px] font-medium text-ink">{t("shop.help.contactTitle")}</h2>
+      <h2 id="contact-title" className="text-xl font-bold text-ink">{t("shop.help.contactTitle")}</h2>
       <p className="mt-1 max-w-[44ch] text-[15px] break-words text-ink-muted">{t("shop.help.contactBody", { email })}</p>
     </section>
   );

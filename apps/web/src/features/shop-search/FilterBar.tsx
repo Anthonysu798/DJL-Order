@@ -11,8 +11,8 @@ interface Props { readonly filters: Filters; readonly onChange: (next: Filters) 
 function Choice({ on, onClick, many = false, children }: { readonly on: boolean; readonly onClick: () => void; readonly many?: boolean; readonly children: ReactNode }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
-      className={cx("inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-sm border px-3.5 text-left text-[15px] whitespace-nowrap transition-colors duration-150 hover:text-ink md:w-full md:border-transparent md:px-0 md:whitespace-normal",
-        on ? "border-ink bg-sunken font-medium text-ink md:bg-transparent" : "border-line-strong text-ink-muted hover:border-ink")}>
+      className={cx("inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-full px-4 text-left text-[15px] whitespace-nowrap transition-colors duration-150 md:w-full md:rounded-sm md:bg-transparent md:px-0 md:whitespace-normal",
+        on ? "bg-ink font-medium text-surface md:text-ink" : "bg-fill text-ink hover:bg-fill-hover md:text-ink-muted md:hover:bg-transparent md:hover:text-ink")}>
       <span aria-hidden className={cx("hidden size-[18px] shrink-0 place-items-center border md:grid", many ? "rounded-[5px]" : "rounded-full", on ? "border-ink bg-ink text-surface" : "border-field")}>
         {on ? many ? <Icon icon={TickIcon} size={12} /> : <span className="size-1.5 rounded-full bg-surface" /> : null}
       </span>
@@ -24,7 +24,7 @@ function Choice({ on, onClick, many = false, children }: { readonly on: boolean;
 function Group({ label, className, children }: { readonly label: string; readonly className?: string; readonly children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className={cx("flex gap-1.5 md:flex-col md:gap-0", className)}>
-      <p aria-hidden className="mb-1 hidden text-sm font-medium text-ink md:block">{label}</p>
+      <p aria-hidden className="mb-1 hidden text-base font-bold text-ink md:block">{label}</p>
       {children}
     </div>
   );
@@ -45,9 +45,9 @@ export function SearchWords({ filters, onChange }: Props) {
         <label htmlFor={id} className="sr-only">{t("shop.search.query")}</label>
         <Icon icon={SearchIcon} className="pointer-events-none absolute top-1/2 left-3.5 hidden -translate-y-1/2 text-ink-subtle sm:block" />
         <input id={id} type="search" value={query} maxLength={80} placeholder={t("shop.search.query")} enterKeyHint="search" onChange={(e) => setQuery(e.target.value)}
-          className="min-h-12 w-full rounded-sm border border-field bg-surface px-3.5 text-base sm:pl-10.5 text-ink placeholder:text-ink-subtle hover:border-ink-subtle" />
+          className="min-h-12 w-full rounded-sm border border-transparent bg-fill px-3.5 text-base text-ink placeholder:text-ink-subtle hover:bg-fill-hover sm:pl-10.5" />
       </div>
-      <Button type="submit" size="lg" shape="key" aria-label={t("shop.search.submit")} className="px-3.5 sm:px-6">
+      <Button type="submit" variant="primary" size="lg" shape="key" aria-label={t("shop.search.submit")} className="px-3.5 sm:px-6">
         <Icon icon={SearchIcon} className="sm:hidden" /><span className="hidden sm:inline">{t("shop.search.submit")}</span>
       </Button>
     </form>

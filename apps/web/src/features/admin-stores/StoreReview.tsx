@@ -14,7 +14,7 @@ import { ReviewChecks } from "./ReviewChecks.tsx";
 import { StoreDecision } from "./StoreDecision.tsx";
 import { SamplePrices, StoreFacts } from "./StoreFacts.tsx";
 
-export function StoreReview({ initial, theme }: { readonly initial: AdminStoreDetail; readonly theme: "light" | "dark" | "system" }) {
+export function StoreReview({ initial }: { readonly initial: AdminStoreDetail }) {
   const t = useT();
   const router = useRouter();
   const [store, setStore] = useState(initial);
@@ -28,7 +28,7 @@ export function StoreReview({ initial, theme }: { readonly initial: AdminStoreDe
   const reviewing = store.status === "READY_FOR_REVIEW" || store.status === "SUSPENDED";
   return (
     <>
-      <AdminHeader title={store.name} subtitle={`${store.city}, ${store.province}`} theme={theme} />
+      <AdminHeader title={store.name} subtitle={`${store.city}, ${store.province}`} />
       <PageBody>
         <Link href={`/admin/stores?status=${store.status === "DRAFT" || store.status === "RETIRED" ? "READY_FOR_REVIEW" : store.status}`}
           className="-mt-2 inline-flex min-h-11 w-fit items-center text-[15px] text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink">{t("admin.stores.back")}</Link>

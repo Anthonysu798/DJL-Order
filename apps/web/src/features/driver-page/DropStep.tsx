@@ -21,7 +21,7 @@ export function DropStep({ delivery: d, page, blocked }: StepProps) {
   return (
     <section aria-labelledby="step" className="flex flex-col gap-6 border-t border-line pt-6">
       <div>
-        <h1 id="step" className="text-[28px] leading-[1.2] font-medium break-words text-ink">{t("driver.page.drop.title", { name: d.customer_label })}</h1>
+        <h1 id="step" className="text-[32px] leading-[1.15] font-bold tracking-[-0.02em] break-words text-ink">{t("driver.page.drop.title", { name: d.customer_label })}</h1>
         {d.dropoff_by ? <p className="m-tnum mt-1 text-base text-ink-muted">{t("driver.page.drop.by", { time: formatClock(d.dropoff_by, locale, d.store_timezone) })}</p> : null}
       </div>
       {to ? (

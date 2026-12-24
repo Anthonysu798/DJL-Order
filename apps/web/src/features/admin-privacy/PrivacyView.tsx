@@ -56,7 +56,7 @@ function AddRequest({ onClose, onChanged }: { readonly onClose: () => void; read
   );
 }
 
-export function PrivacyView({ initial, theme }: { readonly initial: PrivacyRequests; readonly theme: "light" | "dark" | "system" }) {
+export function PrivacyView({ initial }: { readonly initial: PrivacyRequests }) {
   const t = useT();
   const router = useRouter();
   const [list, setList] = useState(initial);
@@ -74,7 +74,7 @@ export function PrivacyView({ initial, theme }: { readonly initial: PrivacyReque
   const words = asking ? WORDS[asking.action] : null;
   return (
     <>
-      <AdminHeader title={t("tools.privacy.title")} theme={theme} />
+      <AdminHeader title={t("tools.privacy.title")} />
       <PageBody>
         <div className="-mt-1 flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-prose text-[15px] text-ink-muted">{t("tools.privacy.lead")}</p>

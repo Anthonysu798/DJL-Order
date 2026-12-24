@@ -16,10 +16,10 @@ export function AmountRow({ label, value, note, strong = false, className }: Amo
   return (
     <div className={cn("flex items-baseline gap-2", strong ? "pt-3 text-ink" : "py-1.5 text-[15px] text-ink-muted", className)}>
       <dt className="min-w-0 flex-1">
-        <span className={cn("m-leader", strong && "font-display text-lg font-medium")}>{label}</span>
+        <span className={cn("m-leader", strong && "font-display text-lg font-medium in-[.m-plain]:font-bold")}>{label}</span>
         {note ? <span className="mt-0.5 block pr-6 text-sm text-ink-subtle">{note}</span> : null}
       </dt>
-      <dd className={cn("m-tnum shrink-0 text-ink", strong && "font-display text-[28px] leading-none font-medium")}>{value}</dd>
+      <dd className={cn("m-tnum shrink-0 text-ink", strong && "font-display text-[28px] leading-none font-medium in-[.m-plain]:font-bold")}>{value}</dd>
     </div>
   );
 }

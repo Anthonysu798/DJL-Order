@@ -16,7 +16,7 @@ export function Section({ title, description, actions, children, className }: Se
     <section className={cn("min-w-0", className)}>
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-[17px] leading-6 font-medium text-ink">{title}</h2>
+          <h2 className="text-xl leading-7 font-bold text-ink">{title}</h2>
           {description ? <p className="mt-1 max-w-[60ch] text-sm text-ink-subtle">{description}</p> : null}
         </div>
         {actions ? <div className="-my-2.5 flex shrink-0 items-center">{actions}</div> : null}

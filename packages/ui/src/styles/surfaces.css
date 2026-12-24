@@ -1,6 +1,6 @@
 /* Surfaces and textures: the sky behind the page, cards, ember and night panels, order paper, hatching. */
 @layer components {
-  /* The gradient behind every page. One fixed layer, so it is painted once and never moves with the scroll. */
+  /* The gradient behind the dashboard. One fixed layer, so it is painted once and never moves with the scroll. */
   .m-sky { position: relative; isolation: isolate; }
   .m-sky::before {
     content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -60,18 +60,14 @@
   &::after { content: ""; min-width: 16px; flex: 1 1 16px; border-bottom: 2px dotted color-mix(in srgb, var(--m-ink) 26%, transparent); }
 }
 
-/* The one main action: one solid colour, a lit upper edge, a darker lower one and a short shadow, like a real key. */
+/* The one main action: solid black, flat. */
 @layer components {
-  .m-heat { background: var(--m-button); color: #ffffff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 1px 2px rgb(0 0 0 / 0.24); }
+  .m-heat { background: var(--m-button); color: #ffffff; }
   @media (hover: hover) { .m-heat:hover { background: var(--m-button-hover); } }
-  .m-heat:active { box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.36); }
   .m-key { transition: background-color 120ms linear, border-color 120ms linear, color 120ms linear, box-shadow 80ms linear; }
-  .m-key:not(.m-heat) { box-shadow: 0 1px 2px rgb(0 0 0 / 0.07); }
   .m-key:active { transform: translateY(1px); }
-  .m-key:not(.m-heat):active { box-shadow: none; }
 
   /* Progress already made. */
-  .m-ember .m-heat { background: #1d0b02; color: #ffe9d6; }
   .m-heat-x { background: linear-gradient(90deg, #ffb45a, #ff6030); }
   .m-ember .m-heat-x { background: #1d0b02; }
 }

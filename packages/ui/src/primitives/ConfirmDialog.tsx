@@ -34,9 +34,9 @@ export function ConfirmDialog({ open, onOpenChange, title, body, children, keepL
             e.preventDefault();
             back.focus();
           }}
-          className="m-plain fixed top-1/2 left-1/2 z-50 w-[calc(100%-32px)] max-h-[calc(100dvh-32px)] max-w-[420px] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[14px] border border-line p-6 shadow-pop outline-none data-[state=open]:animate-[m-fade_150ms_linear]"
+          className="m-plain fixed top-1/2 left-1/2 z-50 w-[calc(100%-32px)] max-h-[calc(100dvh-32px)] max-w-[420px] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line p-6 shadow-pop outline-none data-[state=open]:animate-[m-fade_150ms_linear]"
         >
-          <AlertDialog.Title className="m-tnum text-lg leading-6 font-medium text-balance text-ink">{title}</AlertDialog.Title>
+          <AlertDialog.Title className="m-tnum text-xl leading-7 font-bold text-balance text-ink">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-[15px] text-ink-muted">{body}</AlertDialog.Description>
           {children ? <div className="mt-5">{children}</div> : null}
           <div className="mt-6 flex flex-col-reverse gap-2 min-[420px]:flex-row min-[420px]:justify-end">

@@ -4,4 +4,4 @@ export { newIdempotencyKey } from "./idempotency.ts";
 export { isOpenableUrl } from "./safeLink.ts";
 export { errorText } from "./errorText.ts";
 export { failedOutcome, metaValue, toOutcome, type ToolOutcome, type WidgetError } from "./toolOutcome.ts";
-export { useHost, type HostPhase, type HostSnapshot, type HostTheme } from "./useHost.ts";
+export { useHost, type HostPhase, type HostSnapshot } from "./useHost.ts";

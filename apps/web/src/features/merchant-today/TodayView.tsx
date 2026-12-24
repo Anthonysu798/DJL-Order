@@ -19,11 +19,11 @@ import { useTodayFigures } from "./useTodayFigures.ts";
 
 export interface TodayFacts { readonly todayLocal: string; readonly weekday: number; readonly soldOutCount: number | null; readonly draftChanges: number | null }
 export interface TodayViewProps {
-  readonly serverNowMs: number; readonly theme: "light" | "dark" | "system"; readonly facts: TodayFacts;
+  readonly serverNowMs: number; readonly facts: TodayFacts;
   readonly board: BoardResponse | null; readonly figures: TodayFigures | null;
 }
 
-export function TodayView({ serverNowMs, theme, facts, board, figures: initial }: TodayViewProps) {
+export function TodayView({ serverNowMs, facts, board, figures: initial }: TodayViewProps) {
   const t = useT();
   const locale = useLocale();
   const { store, view, role } = useStore();
@@ -37,7 +37,7 @@ export function TodayView({ serverNowMs, theme, facts, board, figures: initial }
 
   return (
     <>
-      <MerchantHeader title={t("today.title")} subtitle={date} theme={theme} />
+      <MerchantHeader title={t("today.title")} subtitle={date} />
       <PageBody>
         <div aria-live="assertive" className="sr-only">{live.alert.announced.map((code) => t("board.notices.newOrder", { code })).join("\n")}</div>
         <BoardBanners connection={live.feed.connection} online={online} updatedAtMs={live.feed.updatedAtMs} timeZone={store.timeZone}

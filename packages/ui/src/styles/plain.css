@@ -1,13 +1,19 @@
 /* Customer site (docs/DESIGN.md, "Customer site"): one flat sheet, thin rules, small corners. No sky, glass, glow, torn paper
    or gradient. Put m-plain on the page; the shared controls inside it square up by themselves. */
 @layer components {
-  .m-plain { --m-radius-sm: 8px; --m-radius-md: 10px; --m-radius-lg: 14px; background: var(--m-surface); }
+  .m-plain { --m-radius-sm: 8px; --m-radius-md: 10px; --m-radius-lg: 12px; background: var(--m-surface); }
   .m-plain .m-skeleton { background: var(--m-sunken); animation: none; }
   .m-plain :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--m-danger); background: var(--m-surface); animation: none; }
   .m-plain .m-leader::after { content: none !important; } /* a utility; no dotted lines here */
   .m-plain main .font-display { font-stretch: 100% !important; } /* the name in the bar keeps its own width */
   .m-plain .m-fault { border-radius: 0; background: none; padding: 0; animation: none; }
   .m-plain .m-fault::before { background: none; border: 1.5px solid currentColor; color: inherit; }
+
+  /* The bar on top: black, like the buttons. Its list of languages opens white. */
+  @media screen {
+    .m-topbar { background: #000000; color: var(--m-ink); --m-ink: #ffffff; --m-ink-muted: #d1d1d1; --m-ink-subtle: #afafaf; --m-bg: #000000; --m-sunken: #2e2e2e; --m-focus: #ffffff; }
+    .m-topbar ::picker(select), .m-topbar option { --m-ink: #000000; --m-ink-subtle: #5e5e5e; --m-sunken: #f3f3f3; color: #000000; }
+  }
 
   /* The bottom line of a bill: one rule above the total, two below, as on a guest check. */
   .m-bottom-line { border-top: 1px solid var(--m-ink); border-bottom: 3px double var(--m-ink); padding-block: 12px; }

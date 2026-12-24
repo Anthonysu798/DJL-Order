@@ -1,4 +1,4 @@
-// The payment networks' own marks, drawn on the white card face they are made for, so they look the same in the dark theme.
+// The payment networks' own marks, drawn on the white card face they are made for.
 // Letterforms: Simple Icons 16.41.0 (CC0). They name the card a person saved and nothing else. A network without a mark
 // here gets the plain card icon, never a drawing of ours (docs/DESIGN.md, "Paying and following an order").
 import type { ReactNode } from "react";

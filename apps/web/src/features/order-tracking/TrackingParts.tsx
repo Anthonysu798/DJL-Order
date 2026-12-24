@@ -73,7 +73,7 @@ export function PickupPlace({ address }: { readonly address: string }) {
   return (
     <section aria-labelledby="track-pickup-place" className={`${PART} flex flex-wrap items-start justify-between gap-x-6 gap-y-4`}>
       <div className="min-w-0 flex-1 basis-56">
-        <h2 id="track-pickup-place" className="text-[17px] leading-6 font-medium text-ink">{t("track.pickupPlace.title")}</h2>
+        <h2 id="track-pickup-place" className="text-xl leading-7 font-bold text-ink">{t("track.pickupPlace.title")}</h2>
         <p className="mt-1 text-[15px] break-words text-ink-muted">{address}</p>
       </div>
       <a href={directionsLink(address)} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "secondary", shape: "key" })}><Icon icon={LocationIcon} />{t("track.pickupPlace.directions")}</a>

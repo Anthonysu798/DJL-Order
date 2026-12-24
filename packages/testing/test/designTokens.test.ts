@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("../../ui/src/styles/tokens.css", import.meta.url), "utf8");
 const block = (start: string): string => { const at = css.indexOf(start); return css.slice(at, css.indexOf("}", at)); };
-const light = block(":root, .m-day {");
-const themes = { light, "dark, system": light + block(":root:where(:not([data-theme=\"light\"])) {"), "dark, chosen": light + block(":root[data-theme=\"dark\"], .m-night {") };
+const light = block(":root {");
+const themes = { light, "the night panel": light + block(".m-night {") };
 const ember = block(".m-ember {");
 
 function value(from: string, name: string): string {
@@ -42,7 +42,7 @@ describe("text on gradients", () => {
     for (const stop of stops("g-ember")) expect(contrast(value(light, "m-on-ember"), stop), stop).toBeGreaterThanOrEqual(4.5);
     for (const text of ["m-ink", "m-ink-muted", "m-ink-subtle"]) for (const stop of stops("g-ember")) expect(contrast(value(ember, text), stop), `${text} ${stop}`).toBeGreaterThanOrEqual(4.5);
   });
-  it("notices and buttons lying on ember, in both themes", () => {
+  it("notices and buttons lying on ember", () => {
     for (const on of ["m-surface", "m-paper", "m-warning-wash", "m-success-wash", "m-danger-wash", "m-info-wash"]) {
       for (const text of ["m-ink", "m-ink-muted", "m-ink-subtle"]) expect(contrast(value(ember, text), value(ember, on)), `${text} ${on}`).toBeGreaterThanOrEqual(4.5);
     }
@@ -55,8 +55,11 @@ describe("text on gradients", () => {
 
 it("the widgets inside ChatGPT and Claude use the same values", () => {
   const widget = readFileSync(new URL("../../../apps/widgets/src/theme/tokens.css", import.meta.url), "utf8");
-  const [day = "", ...night] = widget.split(/@media \(prefers-color-scheme: dark\)|:root\[data-theme="dark"\]/);
-  for (const [copy, theme] of [[day, themes.light], ...night.map((n) => [n, themes["dark, chosen"]] as const)] as const) {
-    for (const [, name = "", colour] of copy.matchAll(/--(m-[a-z-]+): (#[0-9a-f]{6})/g)) expect(value(theme, name), name).toBe(colour);
+  for (const [, name = "", colour] of widget.matchAll(/--(m-[a-z-]+): (#[0-9a-f]{6})/g)) expect(value(light, name), name).toBe(colour);
+});
+
+it("there is one theme: nothing follows a dark device", () => {
+  for (const file of ["../../ui/src/styles.css", "../../ui/src/styles/tokens.css", "../../../apps/widgets/src/theme/tokens.css", "../../../apps/widgets/src/theme/widget.css", "../../../apps/web/app/layout.tsx", "../../../apps/web/src/features/installable/offlinePage.ts"]) {
+    expect(readFileSync(new URL(file, import.meta.url), "utf8"), file).not.toMatch(/prefers-color-scheme|data-theme/);
   }
 });

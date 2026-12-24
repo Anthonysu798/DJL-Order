@@ -7,7 +7,7 @@ export const PLAIN_WIDTH = "mx-auto w-full max-w-[1120px] px-4 sm:px-6";
 /** Between two parts of a column: a thin rule, with the same room above and below it. */
 export const PART = "border-t border-line py-8";
 /** The page's one h1: the restaurant, or what went wrong. */
-export const PAGE_TITLE = "text-[28px] leading-[1.2] font-medium tracking-[-0.01em] text-balance break-words text-ink sm:text-[30px]";
+export const PAGE_TITLE = "text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-balance break-words text-ink sm:text-[36px]";
 
 interface Props { readonly children: ReactNode }
 

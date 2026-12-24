@@ -58,7 +58,7 @@ function Ended({ delivery: d }: { readonly delivery: DriverDelivery }) {
   useEffect(() => { ref.current?.focus(); }, []);
   return (
     <section className="flex flex-col gap-3 border-t border-line pt-6">
-      <h1 ref={ref} tabIndex={-1} className="text-[28px] leading-[1.2] font-medium text-ink outline-none">{t(`driver.page.ended.${key}`)}</h1>
+      <h1 ref={ref} tabIndex={-1} className="text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-ink outline-none">{t(`driver.page.ended.${key}`)}</h1>
       <p className="text-base text-ink-muted">{t(key === "DELIVERED" ? "driver.page.ended.body" : "driver.page.ended.callBody")}</p>
       {key === "DELIVERED" ? null : <a href={`tel:${d.store_phone_e164}`} className="w-fit py-2 text-base font-medium text-ink underline underline-offset-4">{t("driver.page.drop.callStore")}</a>}
     </section>

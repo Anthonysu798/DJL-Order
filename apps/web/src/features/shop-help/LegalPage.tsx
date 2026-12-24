@@ -20,7 +20,7 @@ export function LegalPage({ t, page, email }: { readonly t: T; readonly page: Le
       <div className="flex flex-col gap-8">
         {LEGAL_PAGES[page].map((s) => (
           <section key={s} aria-labelledby={`legal-${s}`}>
-            <h2 id={`legal-${s}`} className="text-[17px] font-medium text-ink">{t(`legal.${page}.${s}.title` as MessageKey)}</h2>
+            <h2 id={`legal-${s}`} className="text-xl font-bold text-ink">{t(`legal.${page}.${s}.title` as MessageKey)}</h2>
             <p className="mt-1.5 max-w-[68ch] text-base break-words text-pretty text-ink-muted">{t(`legal.${page}.${s}.body` as MessageKey, { email })}</p>
           </section>
         ))}

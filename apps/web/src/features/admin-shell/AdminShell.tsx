@@ -25,11 +25,11 @@ export function AdminShell({ role, badges, children }: { readonly role: AdminMe[
   );
 }
 
-export function AdminHeader({ title, subtitle, theme }: { readonly title: ReactNode; readonly subtitle?: ReactNode; readonly theme: "light" | "dark" | "system" }) {
+export function AdminHeader({ title, subtitle }: { readonly title: ReactNode; readonly subtitle?: ReactNode }) {
   const t = useT();
   const role = useAdminRole();
   return (
     <TopBar title={title} subtitle={subtitle} scope={<span className="font-display text-[17px] font-medium text-ink">{t("admin.title")}</span>}
-      status={<span className="hidden text-sm text-ink-subtle sm:inline">{t("admin.account", { role: t(`admin.role.${role}`) })}</span>} actions={<PreferencesMenu theme={theme} />} actionsBeside />
+      status={<span className="hidden text-sm text-ink-subtle sm:inline">{t("admin.account", { role: t(`admin.role.${role}`) })}</span>} actions={<PreferencesMenu />} actionsBeside />
   );
 }

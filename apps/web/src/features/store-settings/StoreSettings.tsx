@@ -14,7 +14,7 @@ import { DeliveryPanel } from "./DeliveryPanel.tsx";
 import { EditablePanels, ReadOnlyPanel } from "./SettingsPanels.tsx";
 import { buildPatch, formFromView, type SettingsForm } from "./settingsForm.ts";
 
-export function StoreSettings({ theme }: { readonly theme: "light" | "dark" | "system" }) {
+export function StoreSettings() {
   const t = useT();
   const { view, role, apply } = useStore();
   const locale = useLocale();
@@ -48,7 +48,7 @@ export function StoreSettings({ theme }: { readonly theme: "light" | "dark" | "s
 
   return (
     <>
-      <MerchantHeader title={t("settings.title")} theme={theme} />
+      <MerchantHeader title={t("settings.title")} />
       <PageBody>
         {!canEdit ? <Banner tone="info">{t("shell.errors.roleNotAllowed")}</Banner> : null}
         <form className="grid gap-10 xl:gap-16 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start" onSubmit={(e) => { e.preventDefault(); void save(); }}>

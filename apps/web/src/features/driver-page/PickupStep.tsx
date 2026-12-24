@@ -16,7 +16,7 @@ export function PickupStep({ delivery: d, page, blocked }: StepProps) {
   return (
     <section aria-labelledby="step" className="flex flex-col gap-6 border-t border-line pt-6">
       <div>
-        <h1 id="step" className="text-[28px] leading-[1.2] font-medium break-words text-ink">{t(d.order_ready ? "driver.page.pickup.titleReady" : "driver.page.pickup.title", { store: d.store_name })}</h1>
+        <h1 id="step" className="text-[32px] leading-[1.15] font-bold tracking-[-0.02em] break-words text-ink">{t(d.order_ready ? "driver.page.pickup.titleReady" : "driver.page.pickup.title", { store: d.store_name })}</h1>
         <p className="mt-1 text-base break-words text-ink-muted">{d.store_address}</p>
         {when ? <p role="status" className="m-tnum mt-2 text-base font-medium text-ink">{when}</p> : null}
       </div>

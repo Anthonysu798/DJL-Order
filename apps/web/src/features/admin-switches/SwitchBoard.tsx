@@ -43,14 +43,14 @@ function Row({ s, onChange }: { readonly s: CapabilityState; readonly onChange: 
   );
 }
 
-export function SwitchBoard({ initial, theme }: { readonly initial: CapabilityList; readonly theme: "light" | "dark" | "system" }) {
+export function SwitchBoard({ initial }: { readonly initial: CapabilityList }) {
   const t = useT();
   const [list, setList] = useState(initial);
   const [open, setOpen] = useState<CapabilityKey | null>(null);
   const current = list.capabilities.find((c) => c.key === open);
   return (
     <>
-      <AdminHeader title={t("admin.switches.title")} theme={theme} />
+      <AdminHeader title={t("admin.switches.title")} />
       <PageBody>
         <p className="-mt-3 max-w-prose text-[15px] text-ink-muted">{t("admin.switches.lead")} {list.may_enable ? null : t("admin.switches.offOnly")}</p>
         {GROUPS.map((g) => (

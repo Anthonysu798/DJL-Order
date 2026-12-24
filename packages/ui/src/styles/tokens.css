@@ -1,102 +1,68 @@
-/* Colour, depth and shape values ("Service light", docs/DESIGN.md). Every value below is checked for contrast by
-   packages/testing/test/designTokens.test.ts. Components use the names in styles.css, never these numbers. */
+/* Colour, depth and shape values (docs/DESIGN.md). One light theme: black, white and grey, green for what is live or went
+   well. Every value below is checked for contrast by packages/testing/test/designTokens.test.ts. Components use the names in
+   styles.css, never these numbers. */
 
-:root, .m-day {
+:root {
   color-scheme: light;
-  --m-bg: #eff0f3; --m-rail: #ffffff; --m-surface: #ffffff; --m-sunken: #f3f4f6; --m-raised: #ffffff; --m-paper: #fff4e8;
-  --m-ink: #15161b; --m-ink-muted: #42454f; --m-ink-subtle: #595d68;
-  --m-line: #e2e4e9; --m-line-strong: #c3c7cf; --m-field: #858a95;
-  --m-accent: #b83805; --m-accent-hover: #962c02; --m-accent-wash: #f0f1f4; --m-on-accent: #ffffff;
-  --m-attention: #e39a12; --m-button: #c2410c; --m-button-hover: #a93708;
-  --m-success: #0c6e40; --m-success-wash: #dff5e8; --m-warning: #7a4a00; --m-warning-wash: #ffefcc;
-  --m-danger: #b5122f; --m-danger-wash: #ffe6ea; --m-info: #42454f; --m-info-wash: #f3f4f6;
-  --m-focus: #15161b;
-  /* Charts, in fixed order: ember, blue, amber. Checked for colour-blind separation on white and on the dark surface. */
+  --m-bg: #f3f3f3; --m-rail: #ffffff; --m-surface: #ffffff; --m-sunken: #f3f3f3; --m-raised: #ffffff; --m-paper: #fff4e8;
+  --m-ink: #000000; --m-ink-muted: #4b4b4b; --m-ink-subtle: #5e5e5e;
+  --m-line: #e8e8e8; --m-line-strong: #c4c4c4; --m-field: #868686; --m-fill: #eeeeee; --m-fill-hover: #e2e2e2;
+  --m-accent: #000000; --m-accent-hover: #333333; --m-accent-wash: #f3f3f3; --m-on-accent: #ffffff;
+  --m-attention: #e39a12; --m-button: #000000; --m-button-hover: #333333;
+  --m-success: #0b7a3e; --m-success-wash: #e6f4ec; --m-warning: #7a4a00; --m-warning-wash: #ffefcc;
+  --m-danger: #b5122f; --m-danger-wash: #ffe6ea; --m-info: #4b4b4b; --m-info-wash: #f3f3f3;
+  --m-focus: #000000;
+  /* Charts, in fixed order: ember, blue, amber. Checked for colour-blind separation on white and on the night panel. */
   --m-series-1: #e8500f; --m-series-2: #1668c9; --m-series-3: #e0a21a;
   --m-on-series-1: #1d0b02; --m-on-series-2: #ffffff; --m-on-series-3: #1d0b02;
-  --m-series-muted: #d9dce2; --m-grid: #eceef1; --m-axis: #c3c7cf;
-  --m-hatch: rgb(21 22 27 / 0.13); --m-glass: rgb(255 255 255 / 0.92); --m-edge: rgb(255 255 255 / 0.9);
-  --m-shadow-card: 0 1px 2px rgb(21 22 27 / 0.05), 0 12px 32px -20px rgb(21 22 27 / 0.22);
-  --m-shadow-lift: 0 2px 4px rgb(21 22 27 / 0.06), 0 24px 48px -20px rgb(21 22 27 / 0.3);
-  --m-shadow-pop: 0 24px 64px -20px rgb(21 22 27 / 0.42), 0 2px 6px rgb(21 22 27 / 0.1);
-  /* Gradients. Ember carries the one main action or panel, red a mistake, green a success. Text on ember is dark. */
+  --m-series-muted: #dbdbdb; --m-grid: #eeeeee; --m-axis: #c4c4c4;
+  --m-hatch: rgb(0 0 0 / 0.13); --m-glass: rgb(255 255 255 / 0.92); --m-edge: rgb(255 255 255 / 0.9);
+  --m-shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -20px rgb(0 0 0 / 0.22);
+  --m-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.3);
+  --m-shadow-pop: 0 24px 64px -20px rgb(0 0 0 / 0.42), 0 2px 6px rgb(0 0 0 / 0.1);
+  /* Gradients, for the dashboard only. Ember carries the one main panel, red a mistake, green a success. Text on ember is dark. */
   --g-ember: linear-gradient(168deg, #ffb45a 0%, #ff8136 46%, #ff6030 100%);
   --g-red: linear-gradient(135deg, #e0244b 0%, #c0123a 48%, #8d0f3d 100%);
   --g-green: linear-gradient(135deg, #0d7d49 0%, #0a6b45 50%, #07504a 100%);
-  --g-night: linear-gradient(160deg, #22252d 0%, #131419 58%);
+  --g-night: linear-gradient(160deg, #262626 0%, #111111 58%);
   --m-on-ember: #1d0b02;
 }
 
-/* Dark values appear twice on purpose: once for the system setting, once for the person's own choice and for dark panels
-   on a light page (m-night). Screens only: on paper, light ink would be all but invisible. */
-@media screen and (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
-    color-scheme: dark;
-    --m-bg: #0b0c0f; --m-rail: #14161a; --m-surface: #14161a; --m-sunken: #1c1f25; --m-raised: #1f2229; --m-paper: #221a14;
-    --m-ink: #f3f4f6; --m-ink-muted: #c2c5cd; --m-ink-subtle: #9b9fab;
-    --m-line: #262930; --m-line-strong: #434751; --m-field: #737884;
-    --m-accent: #ff9059; --m-accent-hover: #ffa97e; --m-accent-wash: #23262d; --m-on-accent: #1d0b02;
-    --m-attention: #f5b53a;
-    --m-success: #5fd495; --m-success-wash: #10291d; --m-warning: #f3c159; --m-warning-wash: #2d2310;
-    --m-danger: #ff8a9b; --m-danger-wash: #37141c; --m-info: #c2c5cd; --m-info-wash: #1c1f25;
-    --m-focus: #ffffff;
-    --m-series-1: #f56a2c; --m-series-2: #3d8fe0; --m-series-3: #c9921f;
-    --m-on-series-1: #1d0b02; --m-on-series-2: #061423; --m-on-series-3: #1d0b02;
-    --m-series-muted: #343841; --m-grid: #20232a; --m-axis: #434751;
-    --m-hatch: rgb(255 255 255 / 0.13); --m-glass: rgb(20 22 26 / 0.92); --m-edge: rgb(255 255 255 / 0.07);
-    --m-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -24px rgb(0 0 0 / 0.8);
-    --m-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.4), 0 28px 56px -24px rgb(0 0 0 / 0.95);
-    --m-shadow-pop: 0 28px 72px -20px rgb(0 0 0 / 0.9), 0 2px 6px rgb(0 0 0 / 0.5);
-  }
-}
+/* A dark panel on a light page: a neutral message, a chart's label, the second heavy panel. Screens only: on paper, light
+   ink would be all but invisible. */
 @media screen {
-  :root[data-theme="dark"], .m-night {
+  .m-night {
     color-scheme: dark;
-    --m-bg: #0b0c0f; --m-rail: #14161a; --m-surface: #14161a; --m-sunken: #1c1f25; --m-raised: #1f2229; --m-paper: #221a14;
-    --m-ink: #f3f4f6; --m-ink-muted: #c2c5cd; --m-ink-subtle: #9b9fab;
-    --m-line: #262930; --m-line-strong: #434751; --m-field: #737884;
-    --m-accent: #ff9059; --m-accent-hover: #ffa97e; --m-accent-wash: #23262d; --m-on-accent: #1d0b02;
+    --m-bg: #000000; --m-rail: #111111; --m-surface: #111111; --m-sunken: #222222; --m-raised: #222222; --m-paper: #221a14;
+    --m-ink: #ffffff; --m-ink-muted: #d1d1d1; --m-ink-subtle: #afafaf;
+    --m-line: #2e2e2e; --m-line-strong: #4b4b4b; --m-field: #868686; --m-fill: #2e2e2e; --m-fill-hover: #3d3d3d;
+    --m-accent: #ffffff; --m-accent-hover: #d1d1d1; --m-accent-wash: #262626; --m-on-accent: #000000;
     --m-attention: #f5b53a;
     --m-success: #5fd495; --m-success-wash: #10291d; --m-warning: #f3c159; --m-warning-wash: #2d2310;
-    --m-danger: #ff8a9b; --m-danger-wash: #37141c; --m-info: #c2c5cd; --m-info-wash: #1c1f25;
+    --m-danger: #ff8a9b; --m-danger-wash: #37141c; --m-info: #d1d1d1; --m-info-wash: #222222;
     --m-focus: #ffffff;
     --m-series-1: #f56a2c; --m-series-2: #3d8fe0; --m-series-3: #c9921f;
     --m-on-series-1: #1d0b02; --m-on-series-2: #061423; --m-on-series-3: #1d0b02;
-    --m-series-muted: #343841; --m-grid: #20232a; --m-axis: #434751;
-    --m-hatch: rgb(255 255 255 / 0.13); --m-glass: rgb(20 22 26 / 0.92); --m-edge: rgb(255 255 255 / 0.07);
-    --m-shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -24px rgb(0 0 0 / 0.8);
-    --m-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.4), 0 28px 56px -24px rgb(0 0 0 / 0.95);
-    --m-shadow-pop: 0 28px 72px -20px rgb(0 0 0 / 0.9), 0 2px 6px rgb(0 0 0 / 0.5);
+    --m-series-muted: #3d3d3d; --m-grid: #262626; --m-axis: #4b4b4b;
+    --m-hatch: rgb(255 255 255 / 0.13); --m-glass: rgb(17 17 17 / 0.92); --m-edge: rgb(255 255 255 / 0.07);
   }
-  /* Everything inside an ember panel reads in dark ink, in both themes: the same parts, other values. */
+  /* Everything inside an ember panel reads in dark ink: the same parts, other values. */
   .m-ember {
     color-scheme: light;
     --m-ink: #1d0b02; --m-ink-muted: #391503; --m-ink-subtle: #451804;
     --m-line: rgb(29 11 2 / 0.16); --m-line-strong: rgb(29 11 2 / 0.4); --m-field: #451804;
     --m-accent: #1d0b02; --m-accent-hover: #391503; --m-accent-wash: rgb(255 255 255 / 0.24); --m-on-accent: #ffe9d6;
-    /* What lies on the ember stays light in both themes, because its text is always dark. */
+    /* What lies on the ember stays light, because its text is always dark. */
     --m-surface: #ffffff; --m-paper: #fff4e8; --m-warning: #7a4a00; --m-warning-wash: #ffefcc; --m-success-wash: #dff5e8; --m-danger-wash: #ffe6ea; --m-info-wash: #ffffff;
-    --m-sunken: rgb(29 11 2 / 0.1); --m-success: #053a20; --m-danger: #5e0217; --m-focus: #1d0b02;
+    --m-sunken: rgb(29 11 2 / 0.1); --m-fill: rgb(29 11 2 / 0.1); --m-fill-hover: rgb(29 11 2 / 0.18); --m-success: #053a20; --m-danger: #5e0217; --m-focus: #1d0b02;
     --m-series-1: #1d0b02; --m-series-muted: rgb(29 11 2 / 0.2); --m-grid: rgb(29 11 2 / 0.12); --m-axis: rgb(29 11 2 / 0.4);
     --m-hatch: rgb(29 11 2 / 0.24); --m-edge: rgb(255 255 255 / 0.4);
   }
 }
 
-/* The light over the day. The dashboard sets data-daypart from the store's own clock; other pages keep the midday light.
-   Pale enough (or deep enough in dark) that text on the page keeps its contrast. */
+/* The light over the dashboard's day. It sets data-daypart from the store's own clock; onboarding and the staff console keep
+   the midday light. Pale enough that text on the page keeps its contrast. */
 :root { --sky-1: #ffc48c; --sky-2: #ffe3b0; --sky-3: #bcdcf5; }
 [data-daypart="morning"] { --sky-1: #ffd98a; --sky-2: #c3e4f8; --sky-3: #ffc7b3; }
 [data-daypart="evening"] { --sky-1: #ffb27f; --sky-2: #ffc0c9; --sky-3: #cdd3f5; }
 [data-daypart="night"] { --sky-1: #b5c8f5; --sky-2: #c5e4ea; --sky-3: #ffcda8; }
-@media screen and (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) { --sky-1: #43200c; --sky-2: #2c1c0c; --sky-3: #0c2733; }
-  :root:where(:not([data-theme="light"])) [data-daypart="morning"] { --sky-1: #3b270a; --sky-2: #0d2a36; --sky-3: #34180f; }
-  :root:where(:not([data-theme="light"])) [data-daypart="evening"] { --sky-1: #4a1f0b; --sky-2: #3a1220; --sky-3: #1d1935; }
-  :root:where(:not([data-theme="light"])) [data-daypart="night"] { --sky-1: #15203f; --sky-2: #0b2730; --sky-3: #38190c; }
-}
-@media screen {
-  :root[data-theme="dark"] { --sky-1: #43200c; --sky-2: #2c1c0c; --sky-3: #0c2733; }
-  :root[data-theme="dark"] [data-daypart="morning"] { --sky-1: #3b270a; --sky-2: #0d2a36; --sky-3: #34180f; }
-  :root[data-theme="dark"] [data-daypart="evening"] { --sky-1: #4a1f0b; --sky-2: #3a1220; --sky-3: #1d1935; }
-  :root[data-theme="dark"] [data-daypart="night"] { --sky-1: #15203f; --sky-2: #0b2730; --sky-3: #38190c; }
-}

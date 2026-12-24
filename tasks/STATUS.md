@@ -63,7 +63,7 @@ run here in containers. Nothing has been deployed.
 
 **Paying from a chat with a saved card (2026-12-23):** built and run in the Stripe sandbox: save, pay, accept, refuse, part refund, declined.
 Tried with a stand-in sign-in and a stand-in chat, not inside Claude or ChatGPT. Off in production. To turn it on: `docs/runbooks/saved-card-payments.md`.
-The whole customer site has one plain look; only the dashboard, onboarding and staff console keep the gradient (`docs/DESIGN.md`).
+The whole customer site has one plain look; only the dashboard, onboarding and staff console keep the gradient. One light theme everywhere, black buttons (`docs/DESIGN.md`).
 
 **Also open:**
 - Legal: Google's terms on kept positions and "inside the zone" answers (DECISIONS-LOG, Maps).

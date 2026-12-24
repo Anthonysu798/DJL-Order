@@ -17,7 +17,7 @@ export function Blank({ icon, title, body, action, page = false }: BlankProps) {
   return (
     <div className={cn("flex flex-col", page ? "items-center py-16 text-center sm:py-24" : "items-start py-6")}>
       {icon ? <Icon icon={icon} size={28} className="mb-4 text-ink-subtle" /> : null}
-      <div className={cn("font-medium text-balance text-ink", page ? "text-[22px] leading-7" : "text-[17px] leading-6")}>{title}</div>
+      <div className={cn("font-bold text-balance text-ink", page ? "text-[28px] leading-8 tracking-[-0.01em]" : "text-xl leading-7")}>{title}</div>
       {body ? <p className="mt-1.5 max-w-[48ch] text-[15px] text-pretty text-ink-muted">{body}</p> : null}
       {action ? <div className="mt-6">{action}</div> : null}
     </div>

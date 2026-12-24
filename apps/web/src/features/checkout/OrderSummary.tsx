@@ -71,8 +71,8 @@ function Amounts({ review }: { readonly review: CheckoutReview }) {
         ))}
         {delivery || q.tip_cents > 0 ? <Amount label={t("common.money.tip")} value={money(q.tip_cents)} /> : null}
         <div className="m-bottom-line mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 text-ink">
-          <dt className="text-[17px] font-medium">{t(range ? "checkout.breakdown.totalUpTo" : "checkout.breakdown.total")}</dt>
-          <dd className="m-tnum ml-auto text-right text-[28px] leading-8 font-medium">{money(q.total_cents)}</dd>
+          <dt className="text-lg font-bold">{t(range ? "checkout.breakdown.totalUpTo" : "checkout.breakdown.total")}</dt>
+          <dd className="m-tnum ml-auto text-right text-[28px] leading-8 font-bold">{money(q.total_cents)}</dd>
         </div>
       </dl>
       <p className="mt-3 text-sm text-ink-subtle">{t("checkout.breakdown.allIn")}</p>

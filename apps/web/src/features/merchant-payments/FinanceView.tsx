@@ -18,12 +18,12 @@ import { usePaymentsReadiness } from "./usePaymentsReadiness.ts";
 const FINANCE: readonly Component[] = ["notification_banner", "payments", "disputes_list"];
 const PAYOUTS: readonly Component[] = ["payouts"];
 
-export function FinanceView({ theme }: { readonly theme: "light" | "dark" | "system" }) {
+export function FinanceView() {
   const t = useT();
   const { store, role } = useStore();
   return (
     <>
-      <MerchantHeader title={t("shell.nav.finance")} theme={theme} />
+      <MerchantHeader title={t("shell.nav.finance")} />
       <PageBody>
         {role === "STAFF" ? <Banner tone="info">{t("shell.errors.roleNotAllowed")}</Banner> : (
           <div key={store.id} className="flex flex-col gap-6">

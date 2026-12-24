@@ -15,10 +15,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page({ searchParams }: { readonly searchParams: Promise<{ stores?: string | string[] }> }) {
-  const [{ theme }, ctx, asked] = await Promise.all([readPreferences(), currentStore("/m/orders"), searchParams]);
+  const [ctx, asked] = await Promise.all([currentStore("/m/orders"), searchParams]);
   if (ctx.kind !== "ready") return null;
   const allStores = asked.stores === "all" && ctx.me.stores.length > 1;
   const query = new URLSearchParams(allStores ? { view: "live" } : { store_id: ctx.store.id, view: "live" });
   const snap = await serverGet<BoardResponse>(`/v1/merchant/orders?${query.toString()}`).catch(() => null);
-  return <OrderBoard key={allStores ? "all" : ctx.store.id} allStores={allStores} theme={theme} initial={snap?.ok ? snap.data : null} serverNowMs={Date.now()} />;
+  return <OrderBoard key={allStores ? "all" : ctx.store.id} allStores={allStores} initial={snap?.ok ? snap.data : null} serverNowMs={Date.now()} />;
 }

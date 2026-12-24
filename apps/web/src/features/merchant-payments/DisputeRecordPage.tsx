@@ -9,12 +9,12 @@ import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
 import { ReceiptSheet } from "../order-tracking/index.ts";
 import { useRead } from "./useRead.ts";
 
-export function DisputeRecordPage({ orderId, theme }: { readonly orderId: string; readonly theme: "light" | "dark" | "system" }) {
+export function DisputeRecordPage({ orderId }: { readonly orderId: string }) {
   const t = useT();
   const { store, role } = useStore();
   return (
     <>
-      <MerchantHeader title={t("shell.nav.finance")} theme={theme} />
+      <MerchantHeader title={t("shell.nav.finance")} />
       <PageBody>
         {role === "STAFF" ? <Banner tone="info">{t("shell.errors.roleNotAllowed")}</Banner> : <Loaded key={store.id} storeId={store.id} orderId={orderId} />}
       </PageBody>

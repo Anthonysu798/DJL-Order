@@ -12,7 +12,7 @@ import { TeamList } from "./TeamList.tsx";
 type Member = TeamResponse["members"][number];
 type Target = { kind: "member"; m: Member } | { kind: "invite"; i: PendingInvite };
 
-export function TeamPage({ theme, initial, meId }: { readonly theme: "light" | "dark" | "system"; readonly initial: TeamResponse; readonly meId: string }) {
+export function TeamPage({ initial, meId }: { readonly initial: TeamResponse; readonly meId: string }) {
   const t = useT();
   const { view, role } = useStore();
   const [team, setTeam] = useState(initial);
@@ -42,7 +42,7 @@ export function TeamPage({ theme, initial, meId }: { readonly theme: "light" | "
 
   return (
     <>
-      <MerchantHeader title={t("team.title")} theme={theme} />
+      <MerchantHeader title={t("team.title")} />
       <PageBody>
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] xl:items-start">
           <Panel title={t("team.members")} description={t("team.membersHint")} bodyClassName="p-0">
