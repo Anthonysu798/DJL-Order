@@ -43,7 +43,7 @@ describe("the organizer's part of the cart page", () => {
   it("a remembered link counts only for this cart on this site", () => {
     const origin = "https://www.djlorder.ca";
     expect(readGroupLink(ID, origin, LINK)).toBe(LINK);
-    for (const bad of [null, "", "x", LINK.replace("www.djlorder.ca", "evil.example"), LINK.replace("#k=", "?k="), LINK.replace("0001#", "0002#"), "javascript:alert(1)"]) expect(readGroupLink(ID, origin, bad), String(bad)).toBeNull();
+    for (const bad of [null, "", "x", LINK.replace("www.djlorder.ca", "evil.example"), LINK.replace("#", "?"), LINK.replace("0001#", "0002#"), "javascript:alert(1)"]) expect(readGroupLink(ID, origin, bad), String(bad)).toBeNull();
   });
   it("offers it only where it is switched on", () => {
     expect(html(<GroupPanel flow={flow({ offered: false })} store="Boba Lab" />)).toBe("");

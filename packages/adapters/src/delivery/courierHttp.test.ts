@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { failure } from "./courierFixtures.test-support.ts";
-import { exchange } from "./courierHttp.ts";
+import { courierFetch, exchange } from "./courierHttp.ts";
 
 let server: Server;
 let base = "";
@@ -27,6 +27,14 @@ afterAll(() => { server.closeAllConnections(); server.close(); });
 const go = (path: string, effect: boolean, signal = AbortSignal.timeout(200)) => exchange((u, i) => fetch(u, i), { method: "POST", url: `${base}${path}`, headers: {}, body: "{}", effect, signal, maxBytes: 1_000 });
 
 describe("courier HTTP", () => {
+  it("SEC-041: keys and addresses go to the courier companies' own hosts and nowhere else", async () => {
+    const before = seen.length;
+    for (const url of [`${base}/ok`, "https://api.uber.com.evil.example/v1", "http://api.uber.com/v1", "https://169.254.169.254/latest"]) {
+      await expect(courierFetch(url, {}), url).rejects.toMatchObject({ kind: "REJECTED", providerCode: "address_not_allowed" });
+    }
+    expect(seen.length).toBe(before);
+  });
+
   it("reads JSON; follows no redirect", async () => {
     expect(await go("/ok", true)).toEqual({ status: 200, json: { a: 1 } });
     seen.length = 0;

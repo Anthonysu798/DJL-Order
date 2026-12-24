@@ -44,11 +44,14 @@ export function createDeliverectHttp(config: DeliverectHttpConfig): DeliverectHt
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await doFetch(new URL(path, base).toString(), {
+      const url = new URL(path, base);
+      if (url.origin !== base) throw new PosAdapterError("REJECTED", "Deliverect path points to another host"); // SEC-041: our keys go to Deliverect only
+      const res = await doFetch(url.toString(), {
         method: "POST", redirect: "error", headers: { accept: "application/json", "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: controller.signal,
       });
       return { res, text: await readLimited(res, MAX_RESPONSE_BYTES) };
-    } catch {
+    } catch (error) {
+      if (error instanceof PosAdapterError) throw error;
       if (controller.signal.aborted) throw new PosAdapterError("TIMEOUT", `Deliverect timed out after ${timeoutMs} ms`, { outcomeUnknown: mutating });
       throw new PosAdapterError("UNAVAILABLE", "Deliverect network error", { outcomeUnknown: mutating });
     } finally {

@@ -4,7 +4,7 @@
 // fields, error codes). The reference page https://developer.uber.com/docs/deliveries/api-reference/daas could not be read
 // without a browser: compare the two before going live.
 import { createHasSettled } from "../courierFacts.ts";
-import { asLookup, CALL_TIMEOUT_MS, exchange, isOk, readReply, replyError, type CourierFetch, type CourierHttpOptions, type CourierReply } from "../courierHttp.ts";
+import { asLookup, CALL_TIMEOUT_MS, courierFetch, exchange, isOk, readReply, replyError, type CourierFetch, type CourierHttpOptions, type CourierReply } from "../courierHttp.ts";
 import {
   DeliveryAdapterError, type CourierAdapterFactory, type DeliveryAdapter, type DeliveryCreateRequest, type DeliveryLookupHint, type DeliveryQuote,
   type DeliveryQuoteRequest, type DeliverySnapshot, type UberDirectAccountRef,
@@ -158,7 +158,7 @@ function checkedId(id: string): string {
 
 /** Call once per process; the returned function gives an adapter for one restaurant's account. */
 export function uberDirectFactory(options: CourierHttpOptions = {}): CourierAdapterFactory<UberDirectAccountRef> {
-  const doFetch: CourierFetch = options.fetch ?? ((input, init) => fetch(input, init));
+  const doFetch: CourierFetch = options.fetch ?? courierFetch;
   const now = options.now ?? (() => new Date());
   const deps: Deps = { fetch: doFetch, now, timeoutMs: options.timeoutMs ?? CALL_TIMEOUT_MS, tokens: createUberTokenCache(doFetch, now) };
   return (account) => {

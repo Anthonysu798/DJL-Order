@@ -1,5 +1,6 @@
 // Order → the till's own ids (02 §10.3). Null = something on it isn't at the till: the kitchen works from the tablet.
 import type { PosAdapter, PosOrderDTO, PosOrderLine } from "@maple/adapters";
+import { toJsonCents } from "@maple/domain";
 import type { Pool } from "pg";
 import type { TicketOrder } from "./submitToPos.ts";
 
@@ -13,7 +14,7 @@ function lineOf(i: ItemRow, ext: ReadonlyMap<string, string>, adapter: PosAdapte
   if (!variation || modifiers.some((m) => !m.externalModifierId)) return null;
   return {
     externalVariationId: variation, quantity: i.quantity, name: i.name,
-    priceCents: Number(i.unit_price_cents) - modifiers.reduce((n, m) => n + m.priceCents * m.quantity, 0), // the order keeps one price for the dish with its choices
+    priceCents: toJsonCents(BigInt(i.unit_price_cents) - modifiers.reduce((n, m) => n + BigInt(m.priceCents) * BigInt(m.quantity), 0n)), // the order keeps one price for the dish with its choices
     modifiers: modifiers.map((m) => ({ ...m, externalModifierId: m.externalModifierId as string })),
   };
 }

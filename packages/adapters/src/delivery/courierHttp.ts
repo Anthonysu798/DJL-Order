@@ -13,6 +13,15 @@ export interface CourierHttpOptions {
   readonly timeoutMs?: number;
 }
 
+/** The only addresses a courier's keys and a customer's address may go to (SEC-041). */
+const COURIER_ORIGINS: ReadonlySet<string> = new Set(["https://api.uber.com", "https://auth.uber.com", "https://openapi.doordash.com"]);
+
+/** The one place that calls out to a courier company. Any other host is refused before anything is sent. */
+export const courierFetch: CourierFetch = async (input, init) => {
+  if (!COURIER_ORIGINS.has(new URL(input).origin)) throw new DeliveryAdapterError("REJECTED", "address_not_allowed");
+  return fetch(input, init);
+};
+
 export const CALL_TIMEOUT_MS = 7_000;
 const MAX_BYTES = 256 * 1024;
 

@@ -1,12 +1,12 @@
 // Deliverect's messages: who may send one, how old it may be, and what it means (02 §10.5, EC-103).
-import { createHmac } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { SYNTHETIC_DELIVERECT_LINK_ID as LINK, syntheticDeliverectMenu } from "./fixtures/menuFixture.ts";
 import { DELIVERECT_SIGNATURE_HEADER, readDeliverectHook, ticketStep } from "./readDeliverectHook.ts";
 import type { DeliverectHook } from "../types.ts";
 
 const NOW = new Date("2027-01-15T17:00:00Z");
-const SECRET = "production-secret-of-our-own";
+const SECRET = randomBytes(32).toString("hex");
 const clock = { now: () => NOW };
 const bytes = (v: unknown) => new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v));
 const sign = (raw: Uint8Array, secret: string) => new Headers({ [DELIVERECT_SIGNATURE_HEADER]: createHmac("sha256", secret).update(raw).digest("hex") });

@@ -9,7 +9,7 @@
 // https://developer.doordash.com/en-US/docs/drive/how_to/quote_deliveries (a quote holds for 5 minutes)
 import { randomUUID } from "node:crypto";
 import { createHasSettled } from "../courierFacts.ts";
-import { asLookup, CALL_TIMEOUT_MS, exchange, isOk, readReply, replyError, type CourierFetch, type CourierHttpOptions, type CourierReply } from "../courierHttp.ts";
+import { asLookup, CALL_TIMEOUT_MS, courierFetch, exchange, isOk, readReply, replyError, type CourierFetch, type CourierHttpOptions, type CourierReply } from "../courierHttp.ts";
 import {
   DeliveryAdapterError, type CourierAdapterFactory, type DeliveryAdapter, type DeliveryCreateRequest, type DeliveryLookupHint, type DeliveryQuote,
   type DeliveryQuoteRequest, type DeliverySnapshot, type DoorDashDriveAccountRef,
@@ -123,7 +123,7 @@ function checkedId(id: string): string {
 
 /** Call once per process; the returned function gives an adapter for one restaurant's account. */
 export function doorDashDriveFactory(options: CourierHttpOptions = {}): CourierAdapterFactory<DoorDashDriveAccountRef> {
-  const deps: Deps = { fetch: options.fetch ?? ((input, init) => fetch(input, init)), now: options.now ?? (() => new Date()), timeoutMs: options.timeoutMs ?? CALL_TIMEOUT_MS };
+  const deps: Deps = { fetch: options.fetch ?? courierFetch, now: options.now ?? (() => new Date()), timeoutMs: options.timeoutMs ?? CALL_TIMEOUT_MS };
   return (account) => {
     if (account.provider !== "DOORDASH_DRIVE" || !account.credentials.signingSecret) throw new DeliveryAdapterError("REJECTED", "invalid_account");
     return new DoorDashDriveAdapter(account, deps);
