@@ -51,11 +51,11 @@ export async function proposePaidOut(deps: AdminDeps, actor: AdminActor, storeId
 
 /** Somebody else, and one of the two is an ADMIN. Both must be allowed today, whatever they were when it was asked: a request by
  *  somebody who left, or who joined that restaurant since, is asked again. */
-async function assertSecondPerson(tx: PoolClient, actor: AdminActor, p: Proposal): Promise<void> {
+async function assertSecondPerson(tx: PoolClient, requireMfa: boolean, actor: AdminActor, p: Proposal): Promise<void> {
   if (p.proposed_by === actor.userId) throw refuse("A second person has to approve this change.", "COSIGN_REQUIRED");
   const { rows: [asker] } = await tx.query<{ role: PlatformRole; own: boolean }>(
     `SELECT r.role, EXISTS (SELECT 1 FROM merchant_members m JOIN stores s ON s.merchant_id = m.merchant_id WHERE s.id = $2 AND m.user_id = r.user_id AND m.revoked_at IS NULL) AS own
-       FROM platform_roles r WHERE r.user_id = $1 AND r.revoked_at IS NULL`, [p.proposed_by, p.store_id]);
+       FROM platform_roles r WHERE r.user_id = $1 AND r.revoked_at IS NULL AND (NOT $3 OR r.mfa_enrolled_at IS NOT NULL)`, [p.proposed_by, p.store_id, requireMfa]);
   if (!asker || !PAYERS.includes(asker.role) || asker.own) throw refuse("The person who asked may not ask for this any more. Turn it down and ask again.", "ASKER_NOT_ALLOWED");
   if (actor.role !== "ADMIN" && asker.role !== "ADMIN") throw refuse("One of the two people has to be an admin.", "ADMIN_REQUIRED");
 }
@@ -91,7 +91,7 @@ export async function decideProposal(deps: AdminDeps, actor: AdminActor, id: str
     const p = (await tx.query<Proposal>("SELECT id, kind, status, terms, terms_seen, store_id, amount_cents, reference, reason, proposed_by FROM growth_proposals WHERE id = $1 FOR UPDATE", [id])).rows[0];
     if (!p) throw new AppError("NOT_FOUND", "Change not found");
     if (p.status !== "PENDING") throw refuse("This change was already decided", "DECIDED");
-    if (input.approve) await assertSecondPerson(tx, actor, p);
+    if (input.approve) await assertSecondPerson(tx, deps.requireMfa, actor, p);
     else if (p.proposed_by !== actor.userId) allowRoles(actor, ["ADMIN"]);
     // Decided first: the email and the entry read an approved row.
     await tx.query("UPDATE growth_proposals SET status = $2, decided_by = $3, decided_at = $4 WHERE id = $1", [id, input.approve ? "APPROVED" : "REJECTED", actor.userId, now]);

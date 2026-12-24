@@ -1,5 +1,5 @@
 // A person looks at an invitation (M11 §4.4, 09 §6.1). SUPPORT writes down what they found; OPS or ADMIN decides. Never somebody who is
-// part of it, or whose own account shares a phone, email or card with either side.
+// part of it, whose own account shares a phone, email or card with either side, or who invited or was invited by one of them.
 import { AppError, type AdminGrowth } from "@maple/contracts";
 import type { PoolClient } from "pg";
 import { writeAudit, type AdminActor, type AdminDeps } from "../admin/index.ts";
@@ -14,7 +14,8 @@ async function connected(tx: PoolClient, actorId: string, people: readonly strin
   const { rows } = await tx.query<{ yes: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM users me JOIN users p ON p.id = ANY ($2::uuid[]) WHERE me.id = $1 AND (me.email_hash = p.email_hash OR me.phone_hash = p.phone_hash))
        OR EXISTS (SELECT 1 FROM growth_identity_shares s WHERE (s.user_id = $1 AND s.owner_id = ANY ($2::uuid[])) OR (s.owner_id = $1 AND s.user_id = ANY ($2::uuid[])))
-       OR EXISTS (SELECT 1 FROM growth_identity_shares a JOIN growth_identity_shares b ON b.owner_id = a.owner_id WHERE a.user_id = $1 AND b.user_id = ANY ($2::uuid[])) AS yes`,
+       OR EXISTS (SELECT 1 FROM growth_identity_shares a JOIN growth_identity_shares b ON b.owner_id = a.owner_id WHERE a.user_id = $1 AND b.user_id = ANY ($2::uuid[]))
+       OR EXISTS (SELECT 1 FROM referrals r WHERE (r.inviter_id = $1 AND r.friend_id = ANY ($2::uuid[])) OR (r.friend_id = $1 AND r.inviter_id = ANY ($2::uuid[]))) AS yes`,
     [actorId, people]);
   return rows[0]?.yes ?? true;
 }

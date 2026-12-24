@@ -251,10 +251,10 @@ describe("tricks", () => {
     expect((await readMyInvite(w.growth, a)).link).toBeNull();
     const seen = (await getAdminGrowth(w.admin, w.ops())).stopped.map((s) => s.user_id);
     expect(seen).toEqual(expect.arrayContaining([a, b]));
-    // Neither the person nor somebody with their phone decides that.
+    // Neither the person, nor the friend they invited, nor somebody with their phone decides that.
     const flatmate = await w.person();
     await w.db.owner.query("UPDATE users SET phone_hash = decode(repeat('ab', 32), 'hex'), version = version + 1 WHERE id = ANY ($1::uuid[])", [[a, flatmate]]);
-    for (const userId of [a, flatmate]) await expect(allowEarningAgain(w.admin, { ...w.ops("OPS"), userId }, a, "it was honest")).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
+    for (const userId of [a, b, flatmate]) await expect(allowEarningAgain(w.admin, { ...w.ops("OPS"), userId }, a, "it was honest")).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
     await allowEarningAgain(w.admin, w.ops(), a, "the restaurant forgot the drinks");
     expect((await readMyInvite(w.growth, a)).link).not.toBeNull();
     expect(await w.balance(a)).toEqual([0, 0]);

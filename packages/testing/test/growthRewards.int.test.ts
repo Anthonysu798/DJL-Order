@@ -222,7 +222,9 @@ describe("the staff page", () => {
     const finnIs = (set: string) => w.db.owner.query(`UPDATE platform_roles SET ${set} WHERE user_id = $1`, [finn.userId]);
     await finnIs("revoked_at = now()"); await refused();
     await finnIs("revoked_at = NULL, role = 'SUPPORT'"); await refused();
-    await finnIs("role = 'FINANCE'");
+    await finnIs("role = 'FINANCE', mfa_enrolled_at = NULL");
+    await expect(decideProposal({ ...w.admin, requireMfa: true }, ada, old?.proposal_id ?? "", { approve: true, note: "x" })).rejects.toMatchObject({ details: { reason: "ASKER_NOT_ALLOWED" } });
+    await finnIs("mfa_enrolled_at = now()");
     await w.db.owner.query("INSERT INTO merchant_members (merchant_id, user_id, role) SELECT merchant_id, $2, 'STAFF' FROM stores WHERE id = $1", [STORE, finn.userId]);
     await refused();
     await w.db.owner.query("DELETE FROM merchant_members WHERE user_id = $1", [finn.userId]);
