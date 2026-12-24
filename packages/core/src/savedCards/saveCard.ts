@@ -6,6 +6,7 @@ import { uuidv7, withActor } from "@maple/db";
 import type { ClientBase } from "pg";
 import type { CommerceDeps } from "../cart/index.ts";
 import { hitSharedLimit, type SharedLimit } from "../limits/index.ts";
+import { enqueueEffect } from "../outbox/index.ts";
 import { asProviderError } from "../payments/index.ts";
 import { assertRecentSignIn, cardNotice, cardsView, chatPaymentOn, CHAT_TEXT_VERSION, dropCard, own, recordChatConsent, type CardOwner } from "./manageCards.ts";
 import { MAX_SAVED_CARDS, readSavedCards } from "./savedCardRows.ts";
@@ -13,6 +14,8 @@ import { MAX_SAVED_CARDS, readSavedCards } from "./savedCardRows.ts";
 type Deps = Pick<CommerceDeps, "pool" | "clock" | "payments">;
 /** Every card tried counts, accepted or not: the bank is only ever asked by our server. */
 const TRY_LIMIT: SharedLimit = { name: "cards.try", max: 10, windowMs: 86_400_000 };
+
+const TIDY_AFTER_MS = 10 * 60_000;
 
 async function ask<T>(run: () => Promise<T>): Promise<T> {
   try {
@@ -87,6 +90,11 @@ export async function saveCard(deps: Deps, owner: CardOwner, body: SaveCardBody,
   const retry = await hitSharedLimit(deps, TRY_LIMIT, `user:${owner.userId}`);
   if (retry !== null) throw new AppError("RATE_LIMITED", "Too many cards tried today. Try again tomorrow.", { retry_after_s: retry });
   const customerId = await customerFor(deps, owner.userId);
+  // Written down before the bank is asked, so nothing that goes wrong afterwards leaves a card at the provider nobody can see.
+  await withActor(deps.pool, own(owner.userId), (tx) => enqueueEffect(tx, {
+    topic: "card.tidy", aggregateId: owner.userId, effectKey: `card-tidy:${owner.userId}:${idempotencyKey}`, payload: { user_id: owner.userId },
+    availableAt: new Date(deps.clock.now().getTime() + TIDY_AFTER_MS),
+  }));
   const result = await ask(() => deps.payments.saveCard(customerId, body.card_token, `card-save:${owner.userId}:${idempotencyKey}`));
   if (result.kind === "REFUSED") throw new AppError("VALIDATION_FAILED", "The bank didn't accept this card", { reason: result.reason === "BANK_CHECK" ? "CARD_NEEDS_BANK" : "CARD_REFUSED" });
   if (result.card.customerId !== customerId) throw new AppError("NOT_FOUND", "Card not found");

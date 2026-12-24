@@ -12,6 +12,8 @@ export interface McpServices {
   readonly resolveUser: (subject: string) => Promise<LinkedUser | null>;
   readonly limiter: Limiter;
   readonly savedPayClients: SavedPayClients;
+  /** Told about an app that could pay but is not on the list, so somebody can add it. */
+  readonly onUnlistedApp?: (app: ChatApp, clientId: string) => void;
   /** Widget HTML by resource name; empty when apps/widgets has not been built. */
   readonly widgets: ReadonlyMap<string, string>;
 }

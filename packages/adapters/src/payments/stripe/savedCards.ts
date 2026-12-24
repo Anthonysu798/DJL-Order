@@ -77,6 +77,17 @@ async function gone(run: () => Promise<unknown>): Promise<void> {
   }
 }
 
+/** https://docs.stripe.com/api/payment_methods/customer_list. A person keeps five; a hundred is far beyond what can pile up. */
+export async function listCards(client: StripeClientLike, customerId: string): Promise<{ methodId: string; createdAt: Date }[]> {
+  try {
+    const page = await callStripe("paymentMethods.list", () => client.paymentMethods.list({ customer: customerId, type: "card", limit: 100 }, {}));
+    return page.data.map((pm) => ({ methodId: pm.id, createdAt: new Date(pm.created * 1000) }));
+  } catch (error) {
+    if (error instanceof PaymentsProviderError && error.kind === "NOT_FOUND") return [];
+    throw error;
+  }
+}
+
 /** Stripe answers a card without a customer with a plain 400, so read it back before calling that a failure. */
 export async function detachCard(client: StripeClientLike, methodId: string): Promise<void> {
   await gone(async () => {

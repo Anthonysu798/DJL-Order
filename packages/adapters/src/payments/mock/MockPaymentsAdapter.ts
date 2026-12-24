@@ -15,7 +15,7 @@ import { confirmMockSession, createMockSession, expireMockSession, findMockSessi
 import { accountThinEvent, readSnapshotEvent, readThinEvent, sessionObject, snapshotEvent, type MockStripeEvent, type MockThinEvent } from "./mockEvents.ts";
 import { cancelMockIntent, captureMockIntent, findMockIntent, listMockFees, listMockRefunds, refundMockFee, refundMockIntent, toIntentState } from "./mockIntents.ts";
 import type { SavedCardCharge } from "../savedCards.ts";
-import { chargeMockCard, createMockCustomer, deleteMockCustomer, detachMockCard, saveMockCard } from "./mockSavedCards.ts";
+import { chargeMockCard, createMockCustomer, deleteMockCustomer, detachMockCard, listMockCards, saveMockCard } from "./mockSavedCards.ts";
 import { signMockPayload, verifyMockSignature, type SignedPayload } from "./mockSigning.ts";
 import { mockError, nextMockId, resolveMockAccount } from "./mockState.ts";
 import { InMemoryMockPaymentsStore, type MockPaymentsStore } from "./mockStore.ts";
@@ -119,6 +119,7 @@ export class MockPaymentsAdapter implements PaymentsAdapter {
   async createCardCustomer(userId: string, key: string) { return this.store.transact((s) => createMockCustomer(s, userId, key)); }
   async saveCard(customerId: string, cardToken: string, key: string) { return this.store.transact((s) => saveMockCard(s, customerId, cardToken, key, this.#now())); }
   async chargeSavedCard(req: SavedCardCharge, key: string) { return this.store.transact((s) => chargeMockCard(s, req, key)); }
+  async listCards(customerId: string) { return listMockCards(this.store.read(), customerId); }
   async detachCard(methodId: string) { this.store.transact((s) => { detachMockCard(s, methodId); }); }
   async deleteCardCustomer(customerId: string) { this.store.transact((s) => { deleteMockCustomer(s, customerId); }); }
 

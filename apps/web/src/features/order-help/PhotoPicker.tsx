@@ -41,7 +41,7 @@ export function PhotoPicker({ photos, disabled, onChange }: { readonly photos: r
         </ul>
       ) : null}
       {photos.length < MAX_PHOTOS ? (
-        <label className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 m-press rounded-full border border-line bg-surface px-4 text-[15px] font-medium text-ink hover:border-line-strong has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:ring-2 has-focus-visible:ring-focus">
+        <label className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-sm border border-line-strong bg-surface px-5 text-[15px] font-medium text-ink transition-colors duration-150 hover:border-ink hover:bg-sunken has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:ring-2 has-focus-visible:ring-focus">
           <Icon icon={PhotoIcon} size={20} />{t("track.issue.photos.add")}
           <input type="file" accept={PHOTO_TYPES} multiple disabled={disabled} aria-describedby={problem ? "issue-photos-error issue-photos-hint" : "issue-photos-hint"} className="sr-only"
             onChange={(e) => { choose([...(e.target.files ?? [])]); e.target.value = ""; }} />

@@ -134,6 +134,7 @@ export interface StripeClientLike {
     create(params: Stripe.PaymentMethodCreateParams, options: Opts): Promise<StripePaymentMethodLike>;
     retrieve(id: string, params: Stripe.PaymentMethodRetrieveParams, options: Opts): Promise<StripePaymentMethodLike>;
     detach(id: string, params: Stripe.PaymentMethodDetachParams, options: Opts): Promise<StripePaymentMethodLike>;
+    list(params: Stripe.PaymentMethodListParams, options: Opts): Promise<{ readonly data: readonly { readonly id: string; readonly created: number }[] }>;
   };
   readonly refunds: {
     create(params: Stripe.RefundCreateParams, options: Opts): Promise<StripeRefundLike>;

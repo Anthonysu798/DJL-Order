@@ -11,7 +11,9 @@ export function chatApp(ctx: ToolContext): ChatApp | null {
   const { channel, showsCards } = ctx.request;
   if (!showsCards || (channel !== "CLAUDE" && channel !== "CHATGPT") || ctx.caller.kind !== "linked") return null;
   const known = ctx.services.savedPayClients;
-  return known === "ANY" || known[channel].has(ctx.caller.clientId) ? channel : null;
+  if (known === "ANY" || known[channel].has(ctx.caller.clientId)) return channel;
+  if (ctx.caller.scopes.includes("payments:use_saved")) ctx.services.onUnlistedApp?.(channel, ctx.caller.clientId);
+  return null;
 }
 
 /** For the total's `_meta` only. Null: the total comes with the payment link, as always. */

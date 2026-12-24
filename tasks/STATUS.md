@@ -61,6 +61,10 @@ tested; no model has been run yet.
 **Deployment files (2026-12-23):** images, Fly and Vercel settings, readiness checks, `pnpm smoke` and `docs/runbooks/deploy.md`. Built and
 run here in containers. Nothing has been deployed.
 
+**Paying from a chat with a saved card (2026-12-23):** built and run in the Stripe sandbox: save, pay, accept, refuse, part refund, declined.
+Tried with a stand-in sign-in and a stand-in chat, not inside Claude or ChatGPT. Off in production. To turn it on: `docs/runbooks/saved-card-payments.md`.
+Checkout, saved cards, the order page, its receipt and help share one plain look (`docs/DESIGN.md`, Payment pages).
+
 **Also open:**
 - Legal: Google's terms on kept positions and "inside the zone" answers (DECISIONS-LOG, Maps).
 - Try order updates in Firefox and Edge: their push addresses are assumed, not confirmed.

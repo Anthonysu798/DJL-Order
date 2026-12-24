@@ -76,7 +76,7 @@ export interface MockSavedCard {
   readonly customerId: string | null;
   readonly last4: string;
   readonly kind: "works" | "declines" | "bank_check";
-  readonly expYear: number;
+  readonly expYear: number; readonly createdAt?: string;
 }
 
 export interface MockPaymentsState {

@@ -107,7 +107,7 @@ Breakpoints 600, 1024 and 1280px. Everything sits on a 4px grid. Cards are 16px 
 
 ## Payment pages
 
-Checkout (`/c/…`), the order page and its receipt (`/o/…`) and saved cards (`/account/payment-methods`) don't use Service light. A person about to pay looks for the price and for anything odd, so these pages are one flat sheet.
+Checkout (`/c/…`), the order page and its receipt (`/o/…`), help with an order (`/help/orders/…`) and saved cards (`/account/payment-methods`) don't use Service light. A person about to pay looks for the price and for anything odd, so these pages are one flat sheet.
 
 - **Character.** Exact, unhurried, neighbourly. **World.** The counter of a takeaway: the bill and the card machine.
 - **Moment.** The bill. Its total is the largest number on the page. **Signature.** The bottom line of a guest check: one rule above the total, two below (`m-bottom-line`). Only checkout, the order page and the receipt use it.

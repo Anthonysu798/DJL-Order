@@ -134,11 +134,13 @@ describe("paying from a chat with a saved card", () => {
     await keepCard();
     const t = await total();
     const known = w.services;
-    w.services = () => ({ ...known(), savedPayClients: { CLAUDE: new Set(["the-real-claude"]), CHATGPT: new Set() } });
+    const unlisted: string[] = [];
+    w.services = () => ({ ...known(), savedPayClients: { CLAUDE: new Set(["the-real-claude"]), CHATGPT: new Set() }, onUnlistedApp: (app, id) => { unlisted.push(`${app} ${id}`); } });
     const fake = await connected(w, CLAUDE);
     w.services = known;
     expect((await total(fake)).offer).toBeUndefined();
     expect(errorCode(await pay(t.tap, fake))).toBe("CONFIRMATION_REQUIRED");
+    expect(unlisted[0]).toBe("CLAUDE test-client"); // so its id can be found and, if it is the real one, added
   });
 
   it("double tap and repeats: one charge, one order", async () => {

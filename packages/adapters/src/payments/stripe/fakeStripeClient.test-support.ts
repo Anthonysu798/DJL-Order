@@ -51,6 +51,7 @@ export function fakeStripeClient() {
     paymentMethods: {
       create: vi.fn<StripeClientLike["paymentMethods"]["create"]>(async () => ({ ...PM, id: "pm_copy_1", customer: null })),
       retrieve: vi.fn<StripeClientLike["paymentMethods"]["retrieve"]>(async () => PM),
+      list: vi.fn<StripeClientLike["paymentMethods"]["list"]>(async () => ({ data: [{ id: "pm_test_1", created: 1_798_000_000 }] })),
       detach: vi.fn<StripeClientLike["paymentMethods"]["detach"]>(async () => ({ ...PM, customer: null })),
     },
     refunds: {

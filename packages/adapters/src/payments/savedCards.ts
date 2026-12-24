@@ -46,6 +46,8 @@ export interface SavedCardsPort {
   saveCard(customerId: string, cardToken: string, idempotencyKey: string): Promise<CardSaveResult>;
   /** Same key, same answer: asking again after a timeout never holds the money twice. */
   chargeSavedCard(req: SavedCardCharge, idempotencyKey: string): Promise<SavedCardChargeResult>;
+  /** Every card the provider keeps for this customer, whether we know it or not. A customer that is gone has none. */
+  listCards(customerId: string): Promise<readonly { readonly methodId: string; readonly createdAt: Date }[]>;
   /** Forgets the card. A card that is already gone counts as done. */
   detachCard(methodId: string): Promise<void>;
   /** Forgets the person and every card with them. Already gone counts as done. */

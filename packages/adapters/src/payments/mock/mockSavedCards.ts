@@ -21,7 +21,7 @@ export function saveMockCard(s: MockPaymentsState, customerId: string, token: st
     if (kind === "refused") return { kind: "REFUSED", reason: "DECLINED" };
     if (kind === "check_now") return { kind: "REFUSED", reason: "BANK_CHECK" };
     if (!isCardKind(kind)) throw mockError("INVALID_REQUEST", "No such confirmation token", "resource_missing");
-    const card: MockSavedCard = { id: nextMockId(s, "pm"), customerId, last4: LAST4[kind], kind, expYear: now.getUTCFullYear() + 3 };
+    const card: MockSavedCard = { id: nextMockId(s, "pm"), customerId, last4: LAST4[kind], kind, expYear: now.getUTCFullYear() + 3, createdAt: now.toISOString() };
     s.savedCards = { ...s.savedCards, [card.id]: card };
     return {
       kind: "SAVED", livemode: false, checkedAt: now,
@@ -46,6 +46,10 @@ export function chargeMockCard(s: MockPaymentsState, req: SavedCardCharge, key: 
     s.intents[intent.id] = intent;
     return { kind: "INTENT", intent: toIntentState(intent) };
   });
+}
+
+export function listMockCards(s: MockPaymentsState, customerId: string): { methodId: string; createdAt: Date }[] {
+  return Object.values(s.savedCards ?? {}).filter((c) => c.customerId === customerId).map((c) => ({ methodId: c.id, createdAt: new Date(c.createdAt ?? 0) }));
 }
 
 export function detachMockCard(s: MockPaymentsState, methodId: string): void {

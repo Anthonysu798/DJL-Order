@@ -1,7 +1,7 @@
 // Payment effects and sweeps (specs/04 §5–7, §11). Outbox topics run through outbox.dispatch; the sweeps catch what a
 // lost webhook or a crashed request left behind: unanswered checkouts every 2 min, stale checkouts and carts every 5.
 import {
-  capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, sweepReportPhotos, sweepSharedLimits, sweepWaitlist, sweepFollowers, expireCheckouts, expireUnaccepted, processPaymentEvent, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
+  capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, tidyCards, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, sweepReportPhotos, sweepSharedLimits, sweepWaitlist, sweepFollowers, expireCheckouts, expireUnaccepted, processPaymentEvent, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
   submitRefund, voidPayment, warnStoresWithoutDevice, type AuthorizedDeps, type OutboxHandlers, type SweepReport,
 } from "@maple/core";
 import type { Job } from "../schedule.ts";
@@ -14,6 +14,7 @@ export function paymentHandlers(sys: SavedChargeDeps): OutboxHandlers {
     "payment.void": (row) => voidPayment(sys, row),
     "payment.refund": (row) => submitRefund(sys, row),
     "appfee.refund": (row) => refundPlatformFee(sys, row),
+    "card.tidy": (row) => tidyCards(sys, row),
     "card.detach": (row) => detachRemovedCard(sys, row),
     "card.forget_customer": (row) => forgetCardCustomer(sys, row),
     "order.deadline_timer": (row) => expireUnaccepted(sys, row),

@@ -182,6 +182,7 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
   createCardCustomer(userId: string, idempotencyKey: string) { return cards.createCardCustomer(this.#client, userId, idempotencyKey); }
   saveCard(customerId: string, cardToken: string, key: string) { return cards.saveCard(this.#client, customerId, cardToken, key); }
   chargeSavedCard(req: SavedCardCharge, key: string) { return cards.chargeSavedCard(this.#client, req, key); }
+  listCards(customerId: string) { return cards.listCards(this.#client, customerId); }
   detachCard(methodId: string) { return cards.detachCard(this.#client, methodId); }
   deleteCardCustomer(customerId: string) { return cards.deleteCardCustomer(this.#client, customerId); }
 

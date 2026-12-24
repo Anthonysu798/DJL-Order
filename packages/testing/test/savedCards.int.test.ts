@@ -1,7 +1,7 @@
 // Saving a card for paying from a chat, over HTTP (04 §9, 07 §8.4): only after a fresh sign-in, only what the payment
 // company confirmed, only the owner's, with proof of consent and an email; removing works at once.
 import { buildApp, buildServices, loadConfig } from "@maple/app-api/testkit";
-import { detachRemovedCard, eraseAccounts, exportAccount, forgetCardCustomer, sendCardNotice } from "@maple/core";
+import { detachRemovedCard, tidyCards, eraseAccounts, exportAccount, forgetCardCustomer, sendCardNotice } from "@maple/core";
 import { seedProfile } from "@maple/db/seed";
 import { memoryLogger } from "@maple/observability";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -24,6 +24,7 @@ beforeAll(async () => {
   await seedProfile(db.owner, "dev");
   h = harness(db);
   const handlers = h.handlers as Record<string, unknown>;
+  handlers["card.tidy"] = (row: never) => tidyCards(h.sys, row);
   handlers["card.detach"] = (row: never) => detachRemovedCard(h.sys, row);
   handlers["card.forget_customer"] = (row: never) => forgetCardCustomer(h.sys, row);
   handlers["account.card_notice"] = (row: never) => sendCardNotice({
@@ -142,6 +143,21 @@ describe("saved cards (04 §9)", () => {
     expect(again.cards).toEqual([expect.objectContaining({ last4: "4242", chat_allowed: true })]);
     await drain(h);
     expect(mails.map((m) => m.template)).toEqual(["account.card_chat_on"]);
+  });
+
+  it("a card the bank accepted but we could not keep is forgotten at the payment company too; the kept ones stay", async () => {
+    const owner = await signIn("staff@chatime.test");
+    const { rows: [who] } = await db.owner.query("SELECT u.id, c.provider_customer_id AS customer FROM users u JOIN payment_customers c ON c.user_id = u.id WHERE u.email = 'staff@chatime.test'");
+    // Four other cards already, five with their own: the next one is one too many.
+    await db.owner.query(`INSERT INTO payment_methods_saved (id, user_id, provider, livemode, provider_customer_id, provider_method_id, brand, last4, exp_month, exp_year, fingerprint, created_at, checked_at)
+      SELECT gen_random_uuid(), $1, 'mock', false, $2, 'pm_other_' || n, 'visa', '100' || n, 12, 2030, 'other_' || n, $3, $3 FROM generate_series(1, 4) n`, [who.id, who.customer, h.clock.now()]);
+    const mine = () => Object.values(h.mock.store.read().savedCards ?? {}).filter((c) => c.customerId === who.customer).map((c) => c.last4).sort();
+    expect(await reason(await save(owner, "declines"))).toBe("TOO_MANY_CARDS");
+    expect(mine()).toContain("0341"); // the provider has it already
+    h.clock.advance(11 * 60_000);
+    await drain(h);
+    expect(mine()).toEqual(["4242"]);
+    expect((await list(await signIn("staff@chatime.test"))).cards).toHaveLength(5);
   });
 
   it("removing works at once, also at the payment company, and the same request can't bring it back", async () => {

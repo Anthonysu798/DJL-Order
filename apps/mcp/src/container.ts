@@ -8,6 +8,7 @@ import { loadConfig, type McpConfig } from "./config.ts";
 import type { AppDeps } from "./http/index.ts";
 import { loadPaymentsEnv } from "./paymentsConfig.ts";
 import { loadWidgets } from "./widgets/index.ts";
+import { reportUnlistedApps } from "./unlistedApps.ts";
 
 export function createContainer(env: Record<string, string | undefined>): AppDeps & { config: McpConfig; close: () => Promise<void> } {
   const config = loadConfig(env);
@@ -38,6 +39,7 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     resolveUser: (subject: string) => resolveLinkedUser({ pool, clock }, subject),
     // 06 §10 limits shared by every instance (Postgres windows, 0019); a counter failure refuses briefly (fail closed).
     savedPayClients: config.savedPayClients,
+    onUnlistedApp: reportUnlistedApps((line) => console.error(line)),
     limiter: {
       hit: (limit: SharedLimit, subject: string) =>
         // Fixed line only: driver errors can echo connection details, never the key (subjects are hashes/ids anyway).

@@ -42,6 +42,14 @@ describe("saved cards on the platform account", () => {
     await expect(pay.saveCard("cus_test_1", "ctoken_1", "d")).rejects.toMatchObject({ kind: "INVALID_STATE" });
   });
 
+  it("lists what Stripe keeps for a customer; a customer that is gone has nothing", async () => {
+    const { client, pay } = setup();
+    expect(await pay.listCards("cus_test_1")).toEqual([{ methodId: "pm_test_1", createdAt: new Date(1_798_000_000_000) }]);
+    expect(client.paymentMethods.list).toHaveBeenCalledWith({ customer: "cus_test_1", type: "card", limit: 100 }, {});
+    client.paymentMethods.list.mockRejectedValueOnce(new Stripe.errors.StripeInvalidRequestError({ message: "x", type: "invalid_request_error", code: "resource_missing", statusCode: 404 } as never));
+    expect(await pay.listCards("cus_gone")).toEqual([]);
+  });
+
   it("removing a card twice is fine; a card Stripe still holds is not called removed", async () => {
     const { client, pay } = setup();
     client.paymentMethods.detach.mockRejectedValue(notAttached());
