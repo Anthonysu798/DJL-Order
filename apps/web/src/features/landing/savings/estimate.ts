@@ -32,5 +32,5 @@ export function dollars(cents: number, locale: string): string {
  * server's text must be the browser's. */
 export function thousands(cents: number, locale: string): string {
   const text = dollars(Math.round(cents / 1000), locale);
-  return text.endsWith("$") ? text.replace("$", "k$") : `${text}K`;
+  return text.endsWith("$") ? `${text.slice(0, -1)}k$` : `${text}K`;
 }
