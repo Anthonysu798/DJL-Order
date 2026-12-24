@@ -84,6 +84,14 @@ describe("carts", () => {
     expect(status.filter((r: { status: string }) => r.status === "ABANDONED").map((r: { id: string }) => r.id)).toEqual([carts[0]?.cart_id]);
   });
 
+  it("CART-002: a cart past its time is not handed back, even before the clean-up job has run", async () => {
+    const mine = () => createCart(h.deps, { body: { store_slug: BOBA_SLUG, fulfillment: "PICKUP" }, channel: "WEB", userId: ALICE });
+    const first = (await mine()).cart;
+    expect((await mine()).cart.cart_id).toBe(first.cart_id);
+    await db.owner.query("UPDATE carts SET expires_at = $2 WHERE id = $1", [first.cart_id, h.clock.now()]);
+    expect((await mine()).cart.cart_id).not.toBe(first.cart_id);
+  });
+
   it("EC-040: an old price can't be paid; a new quote for the same cart can", async () => {
     const c = await guestCart();
     const cart = await add(c, milkTea());

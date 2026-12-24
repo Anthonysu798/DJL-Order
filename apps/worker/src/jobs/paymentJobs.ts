@@ -1,14 +1,15 @@
 // Payment effects and sweeps (specs/04 §5–7, §11). Outbox topics run through outbox.dispatch; the sweeps catch what a
 // lost webhook or a crashed request left behind: unanswered checkouts every 2 min, stale checkouts and carts every 5.
 import {
-  capturePayment, closeCardSetup, detachRemovedCard, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, sweepReportPhotos, sweepSharedLimits, sweepWaitlist, sweepFollowers, expireCheckouts, expireUnaccepted, processPaymentEvent, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
+  capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, closeCardSetup, detachRemovedCard, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, sweepReportPhotos, sweepSharedLimits, sweepWaitlist, sweepFollowers, expireCheckouts, expireUnaccepted, processPaymentEvent, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
   submitRefund, voidPayment, warnStoresWithoutDevice, type AuthorizedDeps, type OutboxHandlers, type SweepReport,
 } from "@maple/core";
 import type { Job } from "../schedule.ts";
 
-export function paymentHandlers(sys: AuthorizedDeps): OutboxHandlers {
+export function paymentHandlers(sys: SavedChargeDeps): OutboxHandlers {
   return {
     "webhook.process": (row) => processPaymentEvent(sys, row),
+    "payment.saved_charge": (row) => chargeSavedCard(sys, row),
     "payment.capture": (row) => capturePayment(sys, row),
     "payment.void": (row) => voidPayment(sys, row),
     "payment.refund": (row) => submitRefund(sys, row),
@@ -30,9 +31,10 @@ function sweep(name: string, everyMs: number, sys: AuthorizedDeps, run: () => Pr
   };
 }
 
-export function paymentSweepJobs(sys: AuthorizedDeps, webOrigin: string): Job[] {
+export function paymentSweepJobs(sys: SavedChargeDeps, webOrigin: string): Job[] {
   return [
     sweep("reconcile.checkouts", 120_000, sys, () => reconcileCheckouts(sys)),
+    sweep("saved_pay.settle", 60_000, sys, () => settleSavedCharges(sys)), // 06 §5.9b: paid from a chat, no answer yet
     sweep("checkouts.expire", 300_000, sys, () => expireCheckouts(sys)),
     sweep("carts.expire", 300_000, sys, () => expireCarts(sys)),
     sweep("devices.watch", 60_000, sys, () => warnStoresWithoutDevice(sys)), // MRC-017: open, and no screen receiving

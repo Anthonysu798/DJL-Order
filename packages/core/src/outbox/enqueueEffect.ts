@@ -4,7 +4,7 @@
 import type { ClientBase } from "pg";
 
 export type OutboxTopic =
-  | "payment.capture" | "payment.void" | "payment.refund" | "appfee.refund"
+  | "payment.saved_charge" | "payment.capture" | "payment.void" | "payment.refund" | "appfee.refund"
   | "pos.submit" | "delivery.create" | "delivery.cancel" | "notify.send" | "webhook.process"
   | "merchant.notify" | "customer.receipt" | "order.deadline_timer" | "order.auto_accept" | "checkout.expire_session" | "order.cancel_approved" | "order.pickup_instead" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "order.unwatched" | "account.farewell" | "account.passkey_added" | "account.card_notice" | "card.close_setup" | "card.detach" | "card.forget_customer" | "waitlist.invite";
 

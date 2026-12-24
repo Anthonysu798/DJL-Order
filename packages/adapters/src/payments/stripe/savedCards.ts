@@ -1,9 +1,10 @@
 // Saved cards on the platform account (04 §9): Customer + SetupIntent, no stripeAccount header.
 // Docs: https://docs.stripe.com/payments/save-and-reuse · https://docs.stripe.com/api/setup_intents/create
 //       https://docs.stripe.com/api/payment_methods/detach · https://docs.stripe.com/api/customers/delete
-import type { CardSetupState } from "../savedCards.ts";
+import type { CardSetupState, SavedCardCharge, SavedCardChargeResult } from "../savedCards.ts";
 import { PaymentsProviderError } from "../types.ts";
 import { callStripe } from "./mapErrors.ts";
+import { mapPaymentIntent } from "./mapObjects.ts";
 import type { StripeClientLike, StripeSetupIntentLike } from "./stripeClient.ts";
 
 export async function createCardCustomer(client: StripeClientLike, userId: string, idempotencyKey: string): Promise<{ customerId: string; livemode: boolean }> {
@@ -45,6 +46,33 @@ export async function closeCardSetup(client: StripeClientLike, setupId: string):
     await callStripe("setupIntents.cancel", () => client.setupIntents.cancel(setupId, { cancellation_reason: "abandoned" }, {}));
   } catch (error) {
     if (!(error instanceof PaymentsProviderError) || (error.kind !== "INVALID_STATE" && error.kind !== "NOT_FOUND")) throw error;
+  }
+}
+
+/** What Stripe says when the bank wants the person to confirm (seen in the sandbox with card 3220, 2026-12-23). */
+const BANK_CHECK_CODES: ReadonlySet<string> = new Set(["authentication_required", "authentication_not_handled"]);
+
+/**
+ * Copies the card to the restaurant's account, then holds the amount there. No `off_session`: the person is in the chat
+ * and has just tapped Pay. A bank check fails the payment at once (`error_on_requires_action`), so nothing stays open.
+ * Docs: https://docs.stripe.com/connect/direct-charges-multiple-accounts
+ *       https://docs.stripe.com/payments/mobile/save-card-without-authentication
+ */
+export async function chargeSavedCard(client: StripeClientLike, req: SavedCardCharge, idempotencyKey: string): Promise<SavedCardChargeResult> {
+  const stripeAccount = req.accountId;
+  try {
+    const copy = await callStripe("paymentMethods.create", () =>
+      client.paymentMethods.create({ customer: req.customerId, payment_method: req.methodId }, { stripeAccount, idempotencyKey: `${idempotencyKey}:card` }));
+    const pi = await callStripe("paymentIntents.create", () => client.paymentIntents.create({
+      amount: req.amountCents, currency: "cad", payment_method: copy.id, allowed_payment_method_types: ["card"],
+      confirm: true, error_on_requires_action: true, capture_method: "manual", application_fee_amount: req.applicationFeeCents,
+      ...(req.statementDescriptorSuffix !== null ? { statement_descriptor_suffix: req.statementDescriptorSuffix } : {}),
+      metadata: { checkout_id: req.checkoutId, quote_id: req.quoteId, store_id: req.storeId, env: req.env }, expand: ["latest_charge"],
+    }, { stripeAccount, idempotencyKey }));
+    return { kind: "INTENT", intent: mapPaymentIntent(pi, stripeAccount) };
+  } catch (error) {
+    if (!(error instanceof PaymentsProviderError) || error.kind !== "DECLINED") throw error;
+    return { kind: "REFUSED", reason: BANK_CHECK_CODES.has(error.providerCode ?? "") ? "BANK_CHECK" : "DECLINED", code: error.providerCode };
   }
 }
 

@@ -28,6 +28,8 @@ export type WorkerPaymentsSettings =
   | { readonly provider: "stripe"; readonly apiKey: string; readonly publishableKey: string };
 
 export interface WorkerPaymentsEnv {
+  /** Goes into the metadata of payments the worker starts. */
+  readonly env: string;
   readonly adapter: WorkerPaymentsSettings;
   readonly piiKey: Uint8Array;
 }
@@ -40,7 +42,7 @@ export function loadWorkerPaymentsEnv(raw: Record<string, string | undefined>): 
     throw new Error("Outside local development, set PAYMENTS_ADAPTER=stripe and PII_KEY_HEX");
   }
   const piiKey = piiRing(e.PII_KEY_HEX ?? DEV_PII_KEY_HEX, e.PII_KEY_PREVIOUS_HEX);
-  if (e.PAYMENTS_ADAPTER === "mock") return { piiKey, adapter: { provider: "mock", storeDir: e.MOCK_PAYMENTS_DIR } };
+  if (e.PAYMENTS_ADAPTER === "mock") return { piiKey, env: mapleEnv, adapter: { provider: "mock", storeDir: e.MOCK_PAYMENTS_DIR } };
   if (!e.STRIPE_RK_WORKER || !e.STRIPE_PUBLISHABLE_KEY) throw new Error("PAYMENTS_ADAPTER=stripe needs STRIPE_RK_WORKER and STRIPE_PUBLISHABLE_KEY");
-  return { piiKey, adapter: { provider: "stripe", apiKey: e.STRIPE_RK_WORKER, publishableKey: e.STRIPE_PUBLISHABLE_KEY } };
+  return { piiKey, env: mapleEnv, adapter: { provider: "stripe", apiKey: e.STRIPE_RK_WORKER, publishableKey: e.STRIPE_PUBLISHABLE_KEY } };
 }

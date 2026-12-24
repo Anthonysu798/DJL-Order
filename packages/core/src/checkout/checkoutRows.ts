@@ -28,24 +28,26 @@ export interface CheckoutRecord {
   /** Whether a phone was given (the value itself stays encrypted and is read only by the worker). */
   readonly contactPhoneEnc: Buffer | null;
   readonly lastPaymentError: string | null;
+  /** The payment from a chat that holds this checkout right now (0052). */
+  readonly savedAttemptId: string | null;
 }
 
 interface CheckoutRowDb {
   id: string; cart_id: string; quote_id: string; user_id: string | null; status: CheckoutStatus; version: number; payment_attempt: number; expires_at: Date;
   livemode: boolean; stripe_account_id: string | null; stripe_checkout_session_id: string | null; payment_provider: "stripe" | "mock" | null;
   payment_started_at: Date | null; contact_email_enc: Buffer | null; contact_email_masked: string | null; contact_first_name: string | null;
-  contact_last_initial: string | null; contact_phone_enc: Buffer | null; last_payment_error: string | null;
+  contact_last_initial: string | null; contact_phone_enc: Buffer | null; last_payment_error: string | null; saved_attempt_id: string | null;
 }
 
 export const CHECKOUT_COLUMNS = `id, cart_id, quote_id, user_id, status, version, payment_attempt, expires_at, livemode, stripe_account_id, stripe_checkout_session_id,
-  payment_provider, payment_started_at, contact_email_enc, contact_email_masked, contact_first_name, contact_last_initial, contact_phone_enc, last_payment_error`;
+  payment_provider, payment_started_at, contact_email_enc, contact_email_masked, contact_first_name, contact_last_initial, contact_phone_enc, last_payment_error, saved_attempt_id`;
 
 export function toCheckoutRecord(r: CheckoutRowDb): CheckoutRecord {
   return {
     id: r.id, cartId: r.cart_id, quoteId: r.quote_id, userId: r.user_id, status: r.status, version: r.version, paymentAttempt: r.payment_attempt, expiresAt: r.expires_at,
     livemode: r.livemode, stripeAccountId: r.stripe_account_id, sessionId: r.stripe_checkout_session_id, provider: r.payment_provider,
     paymentStartedAt: r.payment_started_at, contactEmailEnc: r.contact_email_enc, contactEmailMasked: r.contact_email_masked,
-    contactFirstName: r.contact_first_name, contactLastInitial: r.contact_last_initial, contactPhoneEnc: r.contact_phone_enc, lastPaymentError: r.last_payment_error,
+    contactFirstName: r.contact_first_name, contactLastInitial: r.contact_last_initial, contactPhoneEnc: r.contact_phone_enc, lastPaymentError: r.last_payment_error, savedAttemptId: r.saved_attempt_id,
   };
 }
 

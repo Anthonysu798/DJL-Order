@@ -420,7 +420,9 @@ CREATE TABLE checkouts (
   locale          text CHECK (locale IN ('en-CA','fr-CA','zh-Hans','zh-Hant')),  -- 0023 (M8): language the order is placed in; receipts and the light user follow it. NULL → account locale
   expires_at      timestamptz NOT NULL,
   created_at      timestamptz NOT NULL DEFAULT now(),
-  version         int NOT NULL DEFAULT 0
+  version         int NOT NULL DEFAULT 0,
+  saved_attempt_id uuid REFERENCES saved_payment_attempts(id),  -- 0052: the payment from a chat that holds this checkout
+  CHECK (saved_attempt_id IS NULL OR stripe_checkout_session_id IS NULL)  -- never a page and a chat payment at once
 );
 
 -- ───────────── Orders ─────────────
@@ -900,6 +902,7 @@ RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (
 | 0049 | `schema_has_migration(version)` | Readiness check (`13` §4) |
 | 0050 | `store_search_doc_refresh` reads the whole menu and its category names; `popular_dishes(store, now)`; index `order_items(order_id)` | EC-238, EC-239. The function returns dish keys, never a count |
 | 0051 | `payment_customers`, `payment_methods_saved`, `saved_payment_confirmations` (hash of a one-time code), `saved_payment_attempts` (RLS `own`; app_rw can add a QUEUED attempt and never write its outcome) · `erase_person` forgets the cards and queues `card.forget_customer` | Paying from a chat with a saved card (`06` §5.9b, `04` §9) |
+| 0052 | `checkouts.saved_attempt_id` and a check that it never stands next to a page session | A payment from a chat holds its checkout; every path that opens, replaces, expires or reconciles a payment looks at it (`06` §5.9b) |
 
 The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
 

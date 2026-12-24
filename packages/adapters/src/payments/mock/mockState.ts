@@ -30,7 +30,9 @@ export interface MockSession {
 export interface MockIntent {
   readonly id: string;
   readonly accountId: string;
-  readonly sessionId: string;
+  /** Null for a payment with a kept card: there is no page behind it. */
+  readonly sessionId: string | null;
+  readonly cardLast4?: string;
   readonly status: StripePaymentIntentStatus;
   readonly amount: number;
   readonly amountCapturable: number;

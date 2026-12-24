@@ -37,6 +37,7 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     search: { pool, clock, geocoder: area },
     resolveUser: (subject: string) => resolveLinkedUser({ pool, clock }, subject),
     // 06 §10 limits shared by every instance (Postgres windows, 0019); a counter failure refuses briefly (fail closed).
+    savedPayClients: config.savedPayClients,
     limiter: {
       hit: (limit: SharedLimit, subject: string) =>
         // Fixed line only: driver errors can echo connection details, never the key (subjects are hashes/ids anyway).

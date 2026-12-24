@@ -20,7 +20,7 @@ export function createContainer(env: Record<string, string | undefined>): {
   const deps = { pool, logger, clock: systemClock };
   const pay = loadWorkerPaymentsEnv(env);
   const note = loadWorkerNotifyEnv(env);
-  const sys = { ...deps, payments: countedPayments(createPaymentsAdapter(pay.adapter), pool), piiKey: pay.piiKey };
+  const sys = { ...deps, payments: countedPayments(createPaymentsAdapter(pay.adapter), pool), piiKey: pay.piiKey, env: pay.env };
   // Configured providers first; in local/ci the rest falls back to Mailpit (texts as mail to sms-<last 4>@phone.maple.test).
   const senders: NotificationSender[] = [];
   if (note.postmark) senders.push(postmarkNotifier(note.postmark));

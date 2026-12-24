@@ -233,7 +233,7 @@ Rules: quote must be unexpired and its hash must match (prevents the model from 
 ### 5.9b `pay_with_saved_method` (built, OFF by default)
 Pays with a card the customer saved on our website, after they tap "Pay $16.93 with Visa ••4242" on the order card. No link. The tool is for our card, not for the model: `_meta.ui.visibility: ["app"]`.
 
-**Switches:** `mcp.saved_method_pay` and the app's own `saved_pay.claude` or `saved_pay.chatgpt` must both be on. Any other app always gets the link. ChatGPT stays off until OpenAI confirms it in writing: its monetization page describes paying with a saved method, its submission guideline 5.3 asks for external checkout.
+**Switches:** `mcp.saved_method_pay` and the app's own `saved_pay.claude` or `saved_pay.chatgpt` must both be on. Any other app always gets the link. The app is known by the client id in its verified token (`SAVED_PAY_CLAUDE_CLIENT_IDS`, `SAVED_PAY_CHATGPT_CLIENT_IDS`), not by its User-Agent; empty means off. Claude in a terminal has no cards, so it gets the link. ChatGPT stays off until OpenAI confirms it in writing: its monetization page describes paying with a saved method, its submission guideline 5.3 asks for external checkout.
 
 Safeguards (all required):
 1. Linked account with `orders:write` + `payments:use_saved`, and "Allow payment from chat" ticked for that card.
@@ -246,6 +246,8 @@ input  = { cart_id, quote_id, quote_hash, payment_method_ref, confirm_nonce? }
 output = { state: 'SENDING'|'PLACED'|'PAY_ON_PAGE', charged, total_cents, order?: { order_id, short_code }, reason?: 'DECLINED'|'BANK_CHECK'|'NOT_SENT', message }
 ```
 Calling again with the same code reads how that payment is going and never pays twice. `PAY_ON_PAGE` means nothing is held: the card offers `create_checkout_link`.
+
+What happens after the tap: the checkout belongs to that payment (`checkouts.saved_attempt_id`), so no link or page payment can start next to it, and a page left open is closed first. Name and phone come from the person's own last order, the email from their account; a delivery without a known phone gets the link. The worker checks once more that the card, its permission and the switch still stand before it sends the charge.
 
 ### 5.10 `get_order_status`
 *Use this when the user asks about an order. Report only what this returns; never say an order is placed, ready or delivered unless the status says so.*

@@ -50,7 +50,7 @@ export function actorKey(actor: CustomerActor): string {
   return actor.kind === "user" ? `user:${actor.userId}` : `guest:${actor.cartId}`;
 }
 
-export type TokenPurpose = "cart" | "checkout_link" | "checkout_page";
+export type TokenPurpose = "cart" | "checkout_link" | "checkout_page" | "saved_pay";
 
 /** Domain-separated HMAC: a value valid for one purpose can never be replayed as another. */
 export function tokenHash(pepper: Uint8Array, purpose: TokenPurpose, token: string): Buffer {

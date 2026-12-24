@@ -45,7 +45,7 @@ async function bind(tx: PoolClient, existing: CheckoutRecord | null, row: {
   if (existing.status === "OPEN" && existing.quoteId !== row.quote.id) await mappingDomainErrors(async () => supersedeCheckout(existing.status, true));
   await tx.query(
     `UPDATE checkouts SET quote_id = $2, link_token_hash = $3, link_token_used_at = NULL, status = 'OPEN', livemode = $4, expires_at = $5,
-       stripe_checkout_session_id = NULL, stripe_payment_intent_id = NULL, payment_started_at = NULL, last_payment_error = NULL,
+       stripe_checkout_session_id = NULL, saved_attempt_id = NULL, stripe_payment_intent_id = NULL, payment_started_at = NULL, last_payment_error = NULL,
        page_session_hash = NULL, page_session_expires_at = NULL, -- a new link signs the old page out (review L2)
        payment_attempt = payment_attempt + 1, version = version + 1, locale = COALESCE($6, locale)
      WHERE id = $1`,
@@ -53,40 +53,48 @@ async function bind(tx: PoolClient, existing: CheckoutRecord | null, row: {
   return existing.id;
 }
 
-export async function createCheckout(deps: CommerceDeps, actor: CustomerActor, body: CreateCheckoutBody): Promise<CreateCheckoutResponse> {
-  const ctx = customerDbContext(actor);
-  // Step 1 (no transaction held during the provider call): expire an unpaid session from an earlier version.
-  const stale = await withActor(deps.pool, ctx, async (tx) => {
-    const quote = await loadQuote(tx, body.quote_id);
+/** Step 1 (no transaction held during the provider call): expire an unpaid session from an earlier version. */
+export async function expireStalePayment(deps: CommerceDeps, actor: CustomerActor, quoteId: string): Promise<void> {
+  const stale = await withActor(deps.pool, customerDbContext(actor), async (tx) => {
+    const quote = await loadQuote(tx, quoteId);
     const existing = await checkoutByCart(tx, quote.cartId);
     return existing && existing.status === "AWAITING_PAYMENT" ? existing : null;
   });
   if (stale) await expireOpenSession(deps, actor, stale);
+}
 
+/** Step 2: locks the cart and gives it an OPEN checkout for exactly this quote, with a new link key. */
+export async function bindCheckout(deps: CommerceDeps, tx: PoolClient, body: CreateCheckoutBody, now: Date) {
+  const quote = await loadQuote(tx, body.quote_id);
+  assertQuoteHash(quote, body.quote_hash);
+  if (quote.expiresAt <= now) throw new AppError("QUOTE_EXPIRED", "This price has expired; get a new quote");
+  const cart = await loadCart(tx, quote.cartId, true);
+  assertCartLive(cart, now);
+  if (cart.revision !== quote.cartRevision) throw new AppError("QUOTE_MISMATCH", "The cart changed after this quote");
+  const existing = await checkoutByCart(tx, cart.id);
+  if (existing?.status === "COMPLETED") throw new AppError("CART_LOCKED", "This cart has already been paid for");
+  if (existing?.status === "AWAITING_PAYMENT") { // a payment started after step 1
+    throw new AppError("CART_LOCKED", "A payment is in progress for this cart", { reason: "PAYMENT_IN_PROGRESS" });
+  }
+  if (cart.status === "OPEN") await setCartStatus(tx, cart.id, await mappingDomainErrors(async () => lockCart(cart.status)), now);
+  else if (cart.status !== "LOCKED") throw new AppError("CART_LOCKED", "This cart can no longer be checked out", { status: cart.status });
+  const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
+  await assertCheckoutsOpen(tx, store);
+  const orderable = await assertOrderable(tx, store, quote.body.fulfillment, cart.channel, now);
+  const key = newToken();
+  const expiresAt = checkoutExpiry(quote, now);
+  const id = await bind(tx, existing, {
+    id: uuidv7(now.getTime()), cartId: cart.id, quote, keyHash: tokenHash(deps.tokenPepper, "checkout_link", key),
+    livemode: orderable.account.livemode, expiresAt, userId: cart.userId, now, locale: body.locale ?? null,
+  });
+  return { id, key, expiresAt, store, quote };
+}
+
+export async function createCheckout(deps: CommerceDeps, actor: CustomerActor, body: CreateCheckoutBody): Promise<CreateCheckoutResponse> {
+  await expireStalePayment(deps, actor, body.quote_id);
   const now = deps.clock.now();
-  return withActor(deps.pool, ctx, async (tx) => {
-    const quote = await loadQuote(tx, body.quote_id);
-    assertQuoteHash(quote, body.quote_hash);
-    if (quote.expiresAt <= now) throw new AppError("QUOTE_EXPIRED", "This price has expired; get a new quote");
-    const cart = await loadCart(tx, quote.cartId, true);
-    assertCartLive(cart, now);
-    if (cart.revision !== quote.cartRevision) throw new AppError("QUOTE_MISMATCH", "The cart changed after this quote");
-    const existing = await checkoutByCart(tx, cart.id);
-    if (existing?.status === "COMPLETED") throw new AppError("CART_LOCKED", "This cart has already been paid for");
-    if (existing?.status === "AWAITING_PAYMENT") { // a payment started after step 1
-      throw new AppError("CART_LOCKED", "A payment is in progress for this cart", { reason: "PAYMENT_IN_PROGRESS" });
-    }
-    if (cart.status === "OPEN") await setCartStatus(tx, cart.id, await mappingDomainErrors(async () => lockCart(cart.status)), now);
-    else if (cart.status !== "LOCKED") throw new AppError("CART_LOCKED", "This cart can no longer be checked out", { status: cart.status });
-    const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
-    await assertCheckoutsOpen(tx, store);
-    const orderable = await assertOrderable(tx, store, quote.body.fulfillment, cart.channel, now);
-    const key = newToken();
-    const expiresAt = checkoutExpiry(quote, now);
-    const id = await bind(tx, existing, {
-      id: uuidv7(now.getTime()), cartId: cart.id, quote, keyHash: tokenHash(deps.tokenPepper, "checkout_link", key),
-      livemode: orderable.account.livemode, expiresAt, userId: cart.userId, now, locale: body.locale ?? null,
-    });
+  return withActor(deps.pool, customerDbContext(actor), async (tx) => {
+    const { id, key, expiresAt, store, quote } = await bindCheckout(deps, tx, body, now);
     // 07 §8: the link opens in the conversation's language; the key stays in the fragment (03 §5.1).
     const prefix = body.locale && body.locale !== "en-CA" ? `/${LOCALE_URL_PREFIX[body.locale]}` : "";
     return {

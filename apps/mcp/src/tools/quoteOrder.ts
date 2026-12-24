@@ -8,6 +8,7 @@ import { getTranslator } from "@maple/i18n/server";
 import { mcpCart } from "./cartView.ts";
 import { defineTool } from "./defineTool.ts";
 import { enforce } from "./limits.ts";
+import { savedPayOffer } from "./savedPay.ts";
 import { quoteOutput, quoteSummary } from "./quoteView.ts";
 import { userLocale } from "./userLocale.ts";
 
@@ -38,12 +39,13 @@ export const quoteOrder = defineTool({
     });
     const view = await coreGetCart(deps, actor, input.cart_id);
     const cart = mcpCart(view);
+    const offer = await savedPayOffer(ctx, actor, q.quote_id); // for our card only: never in data or text
     const locale = userLocale(ctx, input.locale);
     const data = quoteOutput(q, locale, view.store.timezone);
     const ready = data.ready_at_local ? ` ${getTranslator(locale)("agent.quote.ready", { time: data.ready_at_local })}.` : "";
     return {
       ok: true, data, text: `${quoteSummary(q, locale, deps.clock.now())}${ready}\n${data.display_text}`,
-      meta: { "maple/cart": cart, ...(input.cart_token ? { "maple/cart_token": input.cart_token } : {}) },
+      meta: { "maple/cart": cart, ...(offer ? { "maple/saved_pay": offer } : {}), ...(input.cart_token ? { "maple/cart_token": input.cart_token } : {}) },
     };
   },
 });

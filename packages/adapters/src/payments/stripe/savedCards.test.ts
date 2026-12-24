@@ -48,3 +48,28 @@ describe("saved cards on the platform account", () => {
     await expect(pay.detachCard("pm_test_1")).rejects.toMatchObject({ kind: "INVALID_REQUEST" });
   });
 });
+
+describe("paying with a kept card", () => {
+  const req = { accountId: "acct_1", customerId: "cus_test_1", methodId: "pm_test_1", checkoutId: "chk_1", quoteId: "qte_1", storeId: "str_1", amountCents: 1514, applicationFeeCents: 100, statementDescriptorSuffix: null, env: "ci" };
+  const refused = (code: string, decline_code: string) => new Stripe.errors.StripeCardError({ message: "x", type: "card_error", code, decline_code, statusCode: 402 } as never);
+
+  it("copies the card to the restaurant's account and holds the amount there, both with keys made from one key", async () => {
+    const { client, pay } = setup();
+    expect(await pay.chargeSavedCard(req, "k1")).toMatchObject({ kind: "INTENT", intent: { status: "requires_capture", amountCents: 1514 } });
+    expect(client.paymentMethods.create).toHaveBeenCalledWith({ customer: "cus_test_1", payment_method: "pm_test_1" }, { stripeAccount: "acct_1", idempotencyKey: "k1:card" });
+    expect(client.paymentIntents.create).toHaveBeenCalledWith({
+      amount: 1514, currency: "cad", payment_method: "pm_copy_1", allowed_payment_method_types: ["card"], confirm: true, error_on_requires_action: true,
+      capture_method: "manual", application_fee_amount: 100, metadata: { checkout_id: "chk_1", quote_id: "qte_1", store_id: "str_1", env: "ci" }, expand: ["latest_charge"],
+    }, { stripeAccount: "acct_1", idempotencyKey: "k1" });
+  });
+
+  it("tells a bank check from a refusal, and lets an unknown outcome through as unknown", async () => {
+    const { client, pay } = setup();
+    client.paymentIntents.create.mockRejectedValueOnce(refused("authentication_required", "authentication_not_handled"));
+    expect(await pay.chargeSavedCard(req, "k1")).toEqual({ kind: "REFUSED", reason: "BANK_CHECK", code: "authentication_not_handled" });
+    client.paymentIntents.create.mockRejectedValueOnce(refused("card_declined", "insufficient_funds"));
+    expect(await pay.chargeSavedCard(req, "k2")).toEqual({ kind: "REFUSED", reason: "DECLINED", code: "insufficient_funds" });
+    client.paymentIntents.create.mockRejectedValueOnce(new Stripe.errors.StripeConnectionError({ message: "x" } as never));
+    await expect(pay.chargeSavedCard(req, "k3")).rejects.toMatchObject({ kind: "UNKNOWN_OUTCOME" });
+  });
+});

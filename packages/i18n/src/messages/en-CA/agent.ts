@@ -45,6 +45,14 @@ export const agent = {
     instructions: "Open the link to pay. Your order goes to the restaurant after payment is authorized.",
     notCharged: "Not charged yet", pay: "Pay securely on DJL Order", expires: "Link expires in {minutes} min",
   },
+  savedPay: {
+    sending: "Sending your order. This takes a few seconds.",
+    waiting: "Still waiting for the bank. Please don't pay again; this updates by itself.",
+    placed: "Your order is with the restaurant. Your card is charged only when they accept.",
+    DECLINED: "Your bank declined this card. Nothing was charged. Use another way to pay.",
+    BANK_CHECK: "Your bank wants to check that it's you. Nothing was charged. Finish on the payment page.",
+    NOT_SENT: "The payment didn't go through and nothing was charged. Use the payment page.",
+  },
   issue: {
     next: "We've opened case {ref}. Our team replies within a few hours.",
     allergy: "If symptoms are severe, call 911 now. We've marked this urgent and a person will contact you.",

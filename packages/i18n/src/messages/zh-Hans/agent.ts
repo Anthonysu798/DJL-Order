@@ -44,6 +44,14 @@ export const agent = {
     instructions: "打开链接付款。付款授权后，订单才会发送给餐厅。",
     notCharged: "尚未扣款", pay: "在 DJL Order 安全付款", expires: "链接 {minutes} 分钟后失效",
   },
+  savedPay: {
+    sending: "正在发送订单，需要几秒钟。",
+    waiting: "还在等银行回复。请不要重复付款，这里会自动更新。",
+    placed: "餐厅已收到订单，接单后才会扣款。",
+    DECLINED: "银行拒绝了这张卡，没有扣款。请换一种方式付款。",
+    BANK_CHECK: "银行需要确认是您本人，没有扣款。请在付款页面完成。",
+    NOT_SENT: "付款没有成功，也没有扣款。请使用付款页面。",
+  },
   issue: {
     next: "我们已创建工单 {ref}，团队会在几小时内回复。",
     allergy: "如果症状严重，请立即拨打 911。我们已将此标为紧急，工作人员会联系您。",

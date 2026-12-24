@@ -44,6 +44,14 @@ export const agent = {
     instructions: "Ouvrez le lien pour payer. La commande part au restaurant une fois le paiement autorisé.",
     notCharged: "Pas encore débité", pay: "Payer en toute sécurité sur DJL Order", expires: "Le lien expire dans {minutes} min",
   },
+  savedPay: {
+    sending: "Envoi de votre commande. Cela prend quelques secondes.",
+    waiting: "Toujours en attente de la banque. Ne payez pas une deuxième fois; la mise à jour est automatique.",
+    placed: "Votre commande est au restaurant. Votre carte est débitée seulement s'il accepte.",
+    DECLINED: "Votre banque a refusé cette carte. Rien n'a été débité. Utilisez un autre moyen de payer.",
+    BANK_CHECK: "Votre banque veut vérifier que c'est bien vous. Rien n'a été débité. Terminez sur la page de paiement.",
+    NOT_SENT: "Le paiement n'a pas fonctionné et rien n'a été débité. Utilisez la page de paiement.",
+  },
   issue: {
     next: "Nous avons ouvert le dossier {ref}. Notre équipe répond en quelques heures.",
     allergy: "Si les symptômes sont graves, appelez le 911. Ce dossier est urgent et une personne vous contactera.",

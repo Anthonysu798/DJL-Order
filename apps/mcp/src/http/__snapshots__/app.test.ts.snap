@@ -111,6 +111,18 @@ exports[`MCP server skeleton > descriptor snapshot (RT-105: tool descriptions ch
     "title": "Get the payment link",
   },
   {
+    "access": "payments:use_saved",
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Use this only from the Pay button on the DJL Order card, never as the assistant. It needs the one-time code of that button; without it the answer is CONFIRMATION_REQUIRED and nothing is paid. To let the user pay, call quote_order and let them tap Pay on the card, or call create_checkout_link.",
+    "name": "pay_with_saved_method",
+    "title": "Pay with the saved card",
+  },
+  {
     "access": "guest_or:orders:write",
     "annotations": {
       "destructiveHint": false,

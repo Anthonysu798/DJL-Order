@@ -23,7 +23,7 @@ const TEST_ACCEPT_DELAY_MS = 20_000;
 /** With the worker's own pace this keeps the text within 30 s of the order (MRC-013). */
 const UNWATCHED_CHECK_MS = 20_000;
 
-type Outcome = "CREATED" | "DUPLICATE" | "NOT_AUTHORIZED" | "MISMATCH" | "STRAY" | "UNKNOWN_CHECKOUT";
+type Outcome = "CREATED" | "DUPLICATE" | "NOT_AUTHORIZED" | "MISMATCH" | "STRAY" | "UNKNOWN_CHECKOUT" | "WAIT";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -31,12 +31,12 @@ interface CheckoutJoin {
   id: string; cart_id: string; quote_id: string; status: string; stripe_account_id: string | null; stripe_checkout_session_id: string | null; livemode: boolean; user_id: string | null;
   contact_email_enc: Buffer | null; contact_email_hash: Buffer | null; contact_phone_enc: Buffer | null; contact_first_name: string | null; locale: string | null;
   contact_last_initial: string | null; channel: string; notes_for_kitchen: string | null; store_id: string; merchant_id: string;
-  accept_timeout_seconds: number; test_auto_accept: boolean; body: QuoteBody; cart_user_id: string | null; marketing_consent_at: Date | null;
+  saved_attempt_id: string | null; accept_timeout_seconds: number; test_auto_accept: boolean; body: QuoteBody; cart_user_id: string | null; marketing_consent_at: Date | null;
 }
 
 async function loadForOrder(tx: PoolClient, checkoutId: string): Promise<CheckoutJoin | null> {
   const { rows } = await tx.query<CheckoutJoin>(
-    `SELECT c.id, c.cart_id, c.quote_id, c.status, c.stripe_account_id, c.stripe_checkout_session_id, c.livemode, c.user_id, c.contact_email_enc, c.contact_email_hash,
+    `SELECT c.id, c.cart_id, c.quote_id, c.status, c.stripe_account_id, c.stripe_checkout_session_id, c.saved_attempt_id, c.livemode, c.user_id, c.contact_email_enc, c.contact_email_hash,
        c.contact_phone_enc, c.contact_first_name, c.contact_last_initial, c.locale, c.marketing_consent_at, k.channel, k.notes_for_kitchen, k.user_id AS cart_user_id,
        s.id AS store_id, s.merchant_id, s.accept_timeout_seconds,
        s.review_only AND s.auto_accept AND NOT c.livemode AS test_auto_accept, q.body
@@ -67,6 +67,16 @@ async function boundSession(deps: AuthorizedDeps, checkoutId: string, piId: stri
   if (!sessionId) return null;
   const session = await deps.payments.retrieveCheckoutSession(sessionId, accountId);
   return session.paymentIntentId === piId ? sessionId : null;
+}
+
+/**
+ * A payment from a chat has no page session. It is ours only if the worker wrote this PaymentIntent on the attempt that
+ * holds the checkout; a webhook that arrives before that waits instead of deciding (06 §5.9b).
+ */
+async function boundAttempt(tx: PoolClient, attemptId: string, piId: string): Promise<"OURS" | "WAIT" | "STRAY"> {
+  const { rows } = await tx.query<{ pi: string | null }>("SELECT provider_payment_intent_id AS pi FROM saved_payment_attempts WHERE id = $1", [attemptId]);
+  const known = rows[0]?.pi ?? null;
+  return known === null ? "WAIT" : known === piId ? "OURS" : "STRAY";
 }
 
 async function strayHold(tx: PoolClient, c: CheckoutJoin, piId: string, reason: string, now: Date): Promise<Outcome> {
@@ -145,6 +155,11 @@ export async function onAuthorized(deps: AuthorizedDeps, paymentIntentId: string
       "SELECT p.payment_intent_id FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.checkout_id = $1", [c.id]);
     if (existing.rows[0]) {
       return existing.rows[0].payment_intent_id === pi.id ? "DUPLICATE" : strayHold(tx, c, pi.id, "second authorization for a paid checkout", now);
+    }
+    if (c.saved_attempt_id !== null) {
+      const whose = await boundAttempt(tx, c.saved_attempt_id, pi.id);
+      if (whose === "WAIT") return "WAIT";
+      return whose === "OURS" ? placeOrder(deps, tx, c, pi, now) : strayHold(tx, c, pi.id, "authorization other than the chat payment's own", now);
     }
     if (!bound || bound !== c.stripe_checkout_session_id) return strayHold(tx, c, pi.id, "authorization from a session the checkout no longer uses", now);
     return placeOrder(deps, tx, c, pi, now);

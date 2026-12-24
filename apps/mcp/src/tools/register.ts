@@ -67,6 +67,11 @@ async function run(tool: ToolDefinition, args: unknown, ctx: ToolContext): Promi
   }
 }
 
+function descriptorMeta(tool: ToolDefinition, uri: string | null) {
+  const ui = { ...(uri ? { resourceUri: uri } : {}), ...(tool.visibility ? { visibility: [...tool.visibility] } : {}) };
+  return Object.keys(ui).length > 0 ? { _meta: { ui, ...(uri ? { "openai/outputTemplate": uri } : {}) } } : {};
+}
+
 export function registerTools(server: McpServer, tools: readonly ToolDefinition[], ctx: ToolContext): void {
   for (const tool of tools) {
     const scoped = tool.access !== "public" && tool.access !== "guest_or:orders:write";
@@ -80,7 +85,7 @@ export function registerTools(server: McpServer, tools: readonly ToolDefinition[
         outputSchema: tool.output,
         annotations: { title: tool.title, ...tool.annotations },
         // MCP Apps (ext-apps spec) + the OpenAI compatibility alias for the same template.
-        ...(uri ? { _meta: { ui: { resourceUri: uri }, "openai/outputTemplate": uri } } : {}),
+        ...descriptorMeta(tool, uri),
         ...(scoped ? { scopeChallenge: requireScopes(tool.access) } : {}),
       },
       async (args: unknown, call: CallContext) => toResult(await run(tool, args, withCallMeta(ctx, call)), uri),

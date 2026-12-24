@@ -4,7 +4,7 @@ import { createMcpHandler, oauthMetadataResponse } from "@modelcontextprotocol/s
 import { Hono, type Context } from "hono";
 import { timeout } from "hono/timeout";
 import { SCOPES } from "@maple/auth";
-import { callerFromAuthInfo, channelFromUserAgent, type BearerCheck, type RequestMeta } from "../auth/index.ts";
+import { callerFromAuthInfo, channelFromUserAgent, showsCards, type BearerCheck, type RequestMeta } from "../auth/index.ts";
 import type { McpConfig } from "../config.ts";
 import { createServer } from "../server.ts";
 import type { McpServices } from "../services.ts";
@@ -41,13 +41,15 @@ const metadataFor = (config: McpConfig, resource: URL) => ({
   },
 });
 
+const hostOf = (userAgent: string | null) => ({ channel: channelFromUserAgent(userAgent), showsCards: showsCards(userAgent) });
+
 function mountEndpoint(app: Hono, deps: AppDeps, endpoint: McpEndpoint): void {
   const { config } = deps;
   const bearer = deps.bearer(endpoint.url);
   // Request facts reach the per-request server keyed by the Request object the handler is given (no headers to spoof).
   const metaOf = new WeakMap<Request, RequestMeta>();
   const handler = createMcpHandler(({ authInfo, requestInfo }) => {
-    const request = (requestInfo && metaOf.get(requestInfo)) ?? { channel: channelFromUserAgent(requestInfo?.headers.get("user-agent") ?? null), ip: "unknown" };
+    const request = (requestInfo && metaOf.get(requestInfo)) ?? { ...hostOf(requestInfo?.headers.get("user-agent") ?? null), ip: "unknown" };
     return createServer({
       version: config.version, caller: callerFromAuthInfo(authInfo), services: deps.services, tools: deps.tools,
       request, widgetDomain: endpoint.widgetDomain(request.channel),
@@ -56,7 +58,7 @@ function mountEndpoint(app: Hono, deps: AppDeps, endpoint: McpEndpoint): void {
   app.all(endpoint.url.pathname, timeout(10_000), async (c) => {
     const auth = await bearer(c.req.raw);
     if (auth instanceof Response) return auth;
-    metaOf.set(c.req.raw, { channel: channelFromUserAgent(c.req.header("user-agent") ?? null), ip: clientIp(c, config.clientIpHeader) });
+    metaOf.set(c.req.raw, { ...hostOf(c.req.header("user-agent") ?? null), ip: clientIp(c, config.clientIpHeader) });
     return handler.fetch(c.req.raw, { ...(auth ? { authInfo: auth } : {}), parsedBody: parsedBody(c) });
   });
 }

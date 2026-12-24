@@ -20,6 +20,7 @@ import { listApplicationFees } from "./applicationFees.ts";
 import { ACCOUNT_INCLUDE, accountReadiness, accountSessionComponents, connectedAccountParams } from "./accounts.ts";
 import { checkoutSessionParams } from "./checkoutSessionParams.ts";
 import { callStripe } from "./mapErrors.ts";
+import type { SavedCardCharge } from "../savedCards.ts";
 import * as cards from "./savedCards.ts";
 import { mapPaymentIntent, mapRefund, mapSession } from "./mapObjects.ts";
 import { createStripeClient, type StripeClientLike, type StripeRefundLike } from "./stripeClient.ts";
@@ -182,6 +183,7 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
   startCardSetup(customerId: string, idempotencyKey: string) { return cards.startCardSetup(this.#client, customerId, idempotencyKey); }
   retrieveCardSetup(setupId: string) { return cards.retrieveCardSetup(this.#client, setupId); }
   closeCardSetup(setupId: string) { return cards.closeCardSetup(this.#client, setupId); }
+  chargeSavedCard(req: SavedCardCharge, key: string) { return cards.chargeSavedCard(this.#client, req, key); }
   detachCard(methodId: string) { return cards.detachCard(this.#client, methodId); }
   deleteCardCustomer(customerId: string) { return cards.deleteCardCustomer(this.#client, customerId); }
 

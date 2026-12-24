@@ -36,6 +36,7 @@ export function fakeStripeClient() {
       },
     },
     paymentIntents: {
+      create: vi.fn<StripeClientLike["paymentIntents"]["create"]>(async () => PI),
       retrieve: vi.fn<StripeClientLike["paymentIntents"]["retrieve"]>(async () => PI),
       capture: vi.fn<StripeClientLike["paymentIntents"]["capture"]>(async () => ({ ...PI, status: "succeeded", amount_capturable: 0, amount_received: 1514 })),
       cancel: vi.fn<StripeClientLike["paymentIntents"]["cancel"]>(async () => ({ ...PI, status: "canceled", amount_capturable: 0 })),
@@ -50,6 +51,7 @@ export function fakeStripeClient() {
       cancel: vi.fn<StripeClientLike["setupIntents"]["cancel"]>(async () => ({ ...SETUP, status: "canceled" })),
     },
     paymentMethods: {
+      create: vi.fn<StripeClientLike["paymentMethods"]["create"]>(async () => ({ ...PM, id: "pm_copy_1", customer: null })),
       retrieve: vi.fn<StripeClientLike["paymentMethods"]["retrieve"]>(async () => PM),
       detach: vi.fn<StripeClientLike["paymentMethods"]["detach"]>(async () => ({ ...PM, customer: null })),
     },

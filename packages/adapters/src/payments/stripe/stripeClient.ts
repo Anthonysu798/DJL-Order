@@ -118,6 +118,7 @@ export interface StripeClientLike {
     };
   };
   readonly paymentIntents: {
+    create(params: Stripe.PaymentIntentCreateParams, options: Opts): Promise<StripePaymentIntentLike>;
     retrieve(id: string, params: Stripe.PaymentIntentRetrieveParams, options: Opts): Promise<StripePaymentIntentLike>;
     capture(id: string, params: Stripe.PaymentIntentCaptureParams, options: Opts): Promise<StripePaymentIntentLike>;
     cancel(id: string, params: Stripe.PaymentIntentCancelParams, options: Opts): Promise<StripePaymentIntentLike>;
@@ -132,6 +133,7 @@ export interface StripeClientLike {
     cancel(id: string, params: Stripe.SetupIntentCancelParams, options: Opts): Promise<StripeSetupIntentLike>;
   };
   readonly paymentMethods: {
+    create(params: Stripe.PaymentMethodCreateParams, options: Opts): Promise<StripePaymentMethodLike>;
     retrieve(id: string, params: Stripe.PaymentMethodRetrieveParams, options: Opts): Promise<StripePaymentMethodLike>;
     detach(id: string, params: Stripe.PaymentMethodDetachParams, options: Opts): Promise<StripePaymentMethodLike>;
   };

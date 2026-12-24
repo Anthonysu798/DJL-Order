@@ -18,7 +18,7 @@ export function stubServices(): McpServices {
   };
   const commerce = new Proxy({}, { get: fail }) as McpServices["commerce"];
   const search = new Proxy({}, { get: fail }) as McpServices["search"];
-  return { commerce, search, resolveUser: async () => null, limiter: new RateLimiter(() => Date.now()), widgets: new Map() };
+  return { commerce, search, resolveUser: async () => null, savedPayClients: "ANY", limiter: new RateLimiter(() => Date.now()), widgets: new Map() };
 }
 
 export interface HarnessOptions {

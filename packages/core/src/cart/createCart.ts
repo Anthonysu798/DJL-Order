@@ -35,7 +35,7 @@ async function insertCart(tx: ClientBase, row: {
 /** CART-003: keep at most three OPEN carts per user; abandon the stalest. Returns true when one was replaced. */
 async function enforceStoreLimit(tx: ClientBase, userId: string, now: Date): Promise<boolean> {
   const { rows } = await tx.query<{ id: string }>(
-    "SELECT id FROM carts WHERE user_id = $1 AND status = 'OPEN' ORDER BY updated_at ASC FOR UPDATE", [userId]);
+    "SELECT id FROM carts WHERE user_id = $1 AND status = 'OPEN' AND expires_at > $2 ORDER BY updated_at ASC FOR UPDATE", [userId, now]);
   if (rows.length < MAX_OPEN_STORES) return false;
   const stale = rows.slice(0, rows.length - MAX_OPEN_STORES + 1).map((r) => r.id);
   await tx.query("UPDATE carts SET status = 'ABANDONED', updated_at = $2 WHERE id = ANY ($1::uuid[])", [stale, now]);
@@ -54,9 +54,10 @@ export async function createCart(deps: CommerceDeps, input: CreateCartInput): Pr
     const { menu } = await loadCartMenu(tx, store, now);
     const draft: CartDraft = { lines: [], fulfillment: input.body.fulfillment ?? null, kitchenNote: null };
     if (input.userId) {
+      // An expired cart stays OPEN until the job runs; every other call already answers "not found" for it.
       const existing = await tx.query<{ id: string }>(
-        "SELECT id FROM carts WHERE user_id = $1 AND store_id = $2 AND status = 'OPEN' ORDER BY updated_at DESC LIMIT 1",
-        [input.userId, store.id]);
+        "SELECT id FROM carts WHERE user_id = $1 AND store_id = $2 AND status = 'OPEN' AND expires_at > $3 ORDER BY updated_at DESC LIMIT 1",
+        [input.userId, store.id, now]);
       const found = existing.rows[0];
       if (found) return { cart: cartView(await loadCart(tx, found.id), store, menu) };
       const replaced = await enforceStoreLimit(tx, input.userId, now);
