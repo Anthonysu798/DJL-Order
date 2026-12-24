@@ -38,7 +38,7 @@ export function TryOrder() {
             {run.stage === "fly" ? <div aria-hidden className="fly absolute top-[380px] left-[178px] z-3 rounded-[10px] bg-sun px-4.5 py-3 text-[24px] leading-none font-semibold text-coal">{order.code}</div> : null}
             <BoardTablet order={order} run={run} sound={{ on, toggle }} onNext={advance} onAgain={() => { start((run.order + 1) % SAMPLE_ORDERS.length); }} />
           </div>
-          <p className="-mt-2 text-right text-[16px] text-ash">{t("landing.sample.madeUp")}</p>
+          <p className="relative z-1 -mt-2 text-right text-[16px] text-ash @max-[1140px]/page:mt-5 @max-[720px]/page:text-left">{t("landing.sample.madeUp")}</p>
         </div>
       </div>
     </section>

@@ -22,9 +22,12 @@ function useGrowOnce() {
 
 export function SavingsChart({ sums, orders, rate }: { readonly sums: Estimate; readonly orders: number; readonly rate: number }) {
   const t = useT(), locale = useLocale(), { ref, flat } = useGrowOnce(), [month, setMonth] = useState<number>(12);
-  const top = chartTop(sums, orders), under = (cents: number) => `${(100 - (flat ? 0 : (cents / top) * 100)).toFixed(2)}%`;
+  const top = chartTop(sums, orders), share = (kept: number) => (flat ? 0 : Math.round((kept * 10_000) / top) / 100);
+  /** How much of a column stays empty above a bar. */
+  const above = (kept: number) => `${100 - share(kept)}%`;
   const sum = (m: number) => t(sums.monthly >= 0 ? "landing.keep.sumMore" : "landing.keep.sumLess", { amount: dollars(Math.abs(sums.monthly * m), locale) });
-  const foot = (m: number) => (flat ? "0%" : `${Math.max(0, (Math.min(sums.there, sums.here) * orders * m * 100) / top - 2.5).toFixed(2)}%`);
+  // The yellow bar starts a little under the top of the grey one, so no gap shows between their round corners.
+  const foot = (m: number) => `${Math.max(0, share(Math.min(sums.there, sums.here) * orders * m) - 2.5)}%`;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-[18px] tabular-nums"><span>{t("landing.keep.after", { months: month })}</span><b className="font-semibold text-sun">{sum(month)}</b></div>
@@ -35,8 +38,8 @@ export function SavingsChart({ sums, orders, rate }: { readonly sums: Estimate; 
             const pick = () => { setMonth(m); }, wait = { transitionDelay: `${(m - 1) * 24}ms` };
             return (
               <button key={m} type="button" onMouseEnter={pick} onFocus={pick} onClick={pick} aria-label={t("landing.keep.month", { n: m, sum: sum(m) })} className={cn("col relative min-w-0 flex-1", m === month || month === 12 ? "" : "opacity-45")}>
-                <span className="bar absolute inset-0 bg-sun" style={{ clipPath: `inset(${under(sums.here * orders * m)} 0 ${foot(m)} 0 round 5px)`, ...wait }} />
-                <span className="bar absolute inset-0 bg-wire" style={{ clipPath: `inset(${under(sums.there * orders * m)} 0 0 0 round 5px)`, ...wait }} />
+                <span className="bar absolute inset-0 bg-sun" style={{ clipPath: `inset(${above(sums.here * orders * m)} 0 ${foot(m)} 0 round 5px)`, ...wait }} />
+                <span className="bar absolute inset-0 bg-wire" style={{ clipPath: `inset(${above(sums.there * orders * m)} 0 0 0 round 5px)`, ...wait }} />
               </button>
             );
           })}
