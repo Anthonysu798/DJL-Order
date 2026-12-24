@@ -22,6 +22,7 @@ import { passkeys } from "./passkeys.ts";
 import { access } from "./access.ts";
 import { waitlist, waitlistConsole } from "./waitlist.ts";
 import { shop } from "./shop.ts";
+import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
 
 export const zhHans = {
@@ -106,6 +107,6 @@ export const zhHans = {
   waitlist,
   waitlistConsole,
   shop,
-  legal,
+  landing, legal,
   account,
 } as const satisfies CatalogShape<Catalog>;
