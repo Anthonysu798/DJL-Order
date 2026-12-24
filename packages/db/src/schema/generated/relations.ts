@@ -107,7 +107,14 @@ export const checkoutsRelations = relations(checkouts, ({one, many}) => ({
 		fields: [checkouts.quoteId],
 		references: [quotes.id]
 	}),
-	savedPaymentAttempts: many(savedPaymentAttempts),
+	savedPaymentAttempt: one(savedPaymentAttempts, {
+		fields: [checkouts.savedAttemptId],
+		references: [savedPaymentAttempts.id],
+		relationName: "checkouts_savedAttemptId_savedPaymentAttempts_id"
+	}),
+	savedPaymentAttempts: many(savedPaymentAttempts, {
+		relationName: "savedPaymentAttempts_checkoutId_checkouts_id"
+	}),
 	user: one(users, {
 		fields: [checkouts.userId],
 		references: [users.id]
@@ -616,10 +623,14 @@ export const reviewsRelations = relations(reviews, ({one}) => ({
 	}),
 }));
 
-export const savedPaymentAttemptsRelations = relations(savedPaymentAttempts, ({one}) => ({
+export const savedPaymentAttemptsRelations = relations(savedPaymentAttempts, ({one, many}) => ({
 	checkout: one(checkouts, {
 		fields: [savedPaymentAttempts.checkoutId],
-		references: [checkouts.id]
+		references: [checkouts.id],
+		relationName: "savedPaymentAttempts_checkoutId_checkouts_id"
+	}),
+	checkouts: many(checkouts, {
+		relationName: "checkouts_savedAttemptId_savedPaymentAttempts_id"
 	}),
 	paymentMethodsSaved: one(paymentMethodsSaved, {
 		fields: [savedPaymentAttempts.savedMethodId],
