@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@maple/ui/styles.css";
+@import "../src/features/landing/styles/theme.css";
 
 /* Tailwind scans the shared UI kit too. */
 @source "../../../packages/ui/src";
