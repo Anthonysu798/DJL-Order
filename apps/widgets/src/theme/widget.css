@@ -59,6 +59,7 @@ fieldset { border: 0; min-width: 0; }
 .w-btn--danger { background: var(--m-danger); border-color: transparent; color: var(--c-surface); }
 .w-btn--block { width: 100%; }
 .w-link { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--c-line-strong); border-radius: var(--r-control); background: var(--c-surface); font-size: 16px; text-overflow: ellipsis; }
+.w-link:focus-visible { outline: 1px solid var(--m-focus); outline-offset: -1px; }
 .w-btn--icon { width: 44px; padding: 0; flex: none; }
 .w-btn--edge { margin: -10px -13px -10px 0; }
 @media (hover: hover) {
