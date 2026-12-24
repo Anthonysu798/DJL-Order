@@ -2,7 +2,7 @@
 // on it, so this can't be used to find out.
 "use client";
 import { useT } from "@maple/i18n";
-import { Banner, Button, CheckCircleIcon, EmptyState, Field } from "@maple/ui";
+import { Blank, Button, CheckCircleIcon, Field, Notice } from "@maple/ui";
 import { useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
 
@@ -27,13 +27,13 @@ export function LeaveWaitlistForm() {
     setBusy(false);
   };
 
-  if (done) return <div role="status"><EmptyState icon={CheckCircleIcon} title={t("waitlist.leave.doneTitle")} body={t("waitlist.leave.done")} /></div>;
+  if (done) return <div role="status"><Blank icon={CheckCircleIcon} title={t("waitlist.leave.doneTitle")} body={t("waitlist.leave.done")} /></div>;
   return (
-    <form noValidate method="post" className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      {problem === "busy" ? <Banner tone="danger">{t("waitlist.leave.busy")}</Banner> : problem === "failed" ? <Banner tone="danger">{t("waitlist.problem.failed")}</Banner> : null}
+    <form noValidate method="post" className="flex max-w-[600px] flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+      {problem === "busy" ? <Notice tone="danger">{t("waitlist.leave.busy")}</Notice> : problem === "failed" ? <Notice tone="danger">{t("waitlist.problem.failed")}</Notice> : null}
       <Field label={t("waitlist.email")} type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}
         error={problem === "email" ? t("waitlist.problem.email") : undefined} />
-      <Button type="submit" variant="primary" size="lg" busy={busy}>{t("waitlist.leave.submit")}</Button>
+      <Button type="submit" variant="primary" size="lg" shape="key" busy={busy} className="w-fit">{t("waitlist.leave.submit")}</Button>
     </form>
   );
 }

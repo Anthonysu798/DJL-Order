@@ -1,10 +1,10 @@
 // HTTP surface of the MCP edge (specs/06 §3): POST /mcp, OAuth discovery documents, health probes.
 import { createMcpHonoApp } from "@modelcontextprotocol/hono";
 import { createMcpHandler, oauthMetadataResponse } from "@modelcontextprotocol/server";
-import type { Context, Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { timeout } from "hono/timeout";
 import { SCOPES } from "@maple/auth";
-import { callerFromAuthInfo, channelFromUserAgent, type BearerCheck, type RequestMeta } from "../auth/index.ts";
+import { callerFromAuthInfo, channelFromUserAgent, showsCards, type BearerCheck, type RequestMeta } from "../auth/index.ts";
 import type { McpConfig } from "../config.ts";
 import { createServer } from "../server.ts";
 import type { McpServices } from "../services.ts";
@@ -41,13 +41,15 @@ const metadataFor = (config: McpConfig, resource: URL) => ({
   },
 });
 
+const hostOf = (userAgent: string | null) => ({ channel: channelFromUserAgent(userAgent), showsCards: showsCards(userAgent) });
+
 function mountEndpoint(app: Hono, deps: AppDeps, endpoint: McpEndpoint): void {
   const { config } = deps;
   const bearer = deps.bearer(endpoint.url);
   // Request facts reach the per-request server keyed by the Request object the handler is given (no headers to spoof).
   const metaOf = new WeakMap<Request, RequestMeta>();
   const handler = createMcpHandler(({ authInfo, requestInfo }) => {
-    const request = (requestInfo && metaOf.get(requestInfo)) ?? { channel: channelFromUserAgent(requestInfo?.headers.get("user-agent") ?? null), ip: "unknown" };
+    const request = (requestInfo && metaOf.get(requestInfo)) ?? { ...hostOf(requestInfo?.headers.get("user-agent") ?? null), ip: "unknown" };
     return createServer({
       version: config.version, caller: callerFromAuthInfo(authInfo), services: deps.services, tools: deps.tools,
       request, widgetDomain: endpoint.widgetDomain(request.channel),
@@ -56,7 +58,7 @@ function mountEndpoint(app: Hono, deps: AppDeps, endpoint: McpEndpoint): void {
   app.all(endpoint.url.pathname, timeout(10_000), async (c) => {
     const auth = await bearer(c.req.raw);
     if (auth instanceof Response) return auth;
-    metaOf.set(c.req.raw, { channel: channelFromUserAgent(c.req.header("user-agent") ?? null), ip: clientIp(c, config.clientIpHeader) });
+    metaOf.set(c.req.raw, { ...hostOf(c.req.header("user-agent") ?? null), ip: clientIp(c, config.clientIpHeader) });
     return handler.fetch(c.req.raw, { ...(auth ? { authInfo: auth } : {}), parsedBody: parsedBody(c) });
   });
 }
@@ -66,8 +68,6 @@ export function buildApp(deps: AppDeps): Hono {
   const endpoints = mcpEndpoints(config.publicUrl, deps.webOrigin);
   // Host/Origin validation (DNS rebinding) and a 64 KB JSON body cap, both from the SDK adapter.
   const app = createMcpHonoApp({ host: config.bindHost, allowedHosts: config.allowedHosts, maxRequestBodySize: MAX_BODY_BYTES });
-  app.get("/healthz", (c) => c.json({ ok: true, version: config.version }));
-  app.get("/readyz", async (c) => ((await deps.ready()) ? c.json({ ok: true }) : c.json({ ok: false }, 503)));
   app.all("/.well-known/*", (c) => {
     // The path names the resource; the general endpoint also answers the path-less authorization server document.
     for (const e of [...endpoints].reverse()) {
@@ -77,7 +77,12 @@ export function buildApp(deps: AppDeps): Hono {
     return c.json({ error: "not_found" }, 404);
   });
   for (const e of endpoints) mountEndpoint(app, deps, e);
-  app.notFound((c) => c.json({ error: "not_found" }, 404));
-  app.onError((_error, c) => c.json({ error: "internal_error" }, 500));
-  return app;
+  // The health answers come before the Host check: the platform asks by private address, and they say nothing private.
+  const outer = new Hono();
+  outer.get("/healthz", (c) => c.json({ ok: true, version: config.version }));
+  outer.get("/readyz", async (c) => ((await deps.ready()) ? c.json({ ok: true }) : c.json({ ok: false }, 503)));
+  outer.route("/", app);
+  outer.notFound((c) => c.json({ error: "not_found" }, 404));
+  outer.onError((_error, c) => c.json({ error: "internal_error" }, 500));
+  return outer;
 }

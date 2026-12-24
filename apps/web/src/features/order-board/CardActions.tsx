@@ -6,18 +6,20 @@ import { useT } from "@maple/i18n";
 import { Button } from "@maple/ui";
 import type { BoardAction } from "./boardApi.ts";
 import { MAX_PREP_ADJUSTMENTS } from "./boardModel.ts";
-import { AssignButton, CloseDeliveryButton } from "./DeliveryPart.tsx";
+import { AssignButton, BookAnywayButton, CloseDeliveryButton } from "./DeliveryPart.tsx";
 
-export type SheetKind = "accept" | "changes" | "reject" | "prep" | "pickup" | "cancel" | "refund" | "driver" | "closeDelivery";
+export type SheetKind = "accept" | "changes" | "reject" | "prep" | "pickup" | "cancel" | "refund" | "driver" | "bookCourier" | "closeDelivery";
 
 export interface CardActionsProps {
   readonly order: BoardOrder;
   readonly busy: boolean;
   readonly onOpen: (kind: SheetKind) => void;
   readonly onRun: (action: BoardAction) => void;
+  /** Manager or owner: may agree to a higher courier price. */
+  readonly manager?: boolean;
 }
 
-export function CancelRequestActions({ busy, onOpen, onRun }: Omit<CardActionsProps, "order">) {
+export function CancelRequestActions({ busy, onOpen, onRun }: Omit<CardActionsProps, "order" | "manager">) {
   const t = useT();
   return (
     <div className="flex flex-wrap gap-2">
@@ -34,7 +36,7 @@ export function RefundButton({ order, busy, onOpen }: Omit<CardActionsProps, "on
   return <Button variant="ghost" flush="start" size="sm" className="w-fit" disabled={busy} onClick={() => onOpen("refund")}>{t("refund.openBoard")}</Button>;
 }
 
-export function CardActions({ order, busy, onOpen, onRun }: CardActionsProps) {
+export function CardActions({ order, busy, onOpen, onRun, manager = false }: CardActionsProps) {
   const t = useT();
   const primary = "min-w-36 flex-1";
   switch (order.status) {
@@ -62,13 +64,14 @@ export function CardActions({ order, busy, onOpen, onRun }: CardActionsProps) {
             </Button>
           </div>
           <AssignButton order={order} busy={busy} onOpen={onOpen} />
+          {manager ? <BookAnywayButton order={order} busy={busy} onOpen={onOpen} /> : null}
         </div>
       );
     case "READY":
       if (order.fulfillment_type === "PICKUP") {
         return <Button variant="primary" size="lg" className="w-full" disabled={busy} onClick={() => onOpen("pickup")}>{t("board.actions.verifyCode")}</Button>;
       }
-      return <AssignButton order={order} busy={busy} onOpen={onOpen} />;
+      return <div className="flex flex-wrap gap-2"><AssignButton order={order} busy={busy} onOpen={onOpen} />{manager ? <BookAnywayButton order={order} busy={busy} onOpen={onOpen} /> : null}</div>;
     case "OUT_FOR_DELIVERY":
       return <CloseDeliveryButton order={order} busy={busy} onOpen={onOpen} />;
     default:

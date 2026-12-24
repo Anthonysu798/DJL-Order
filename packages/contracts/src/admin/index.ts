@@ -4,7 +4,7 @@ export {
   RequeryResult, RevealPiiBody, RevealPiiResult, TimelineEvent,
 } from "./exceptions.ts";
 export {
-  AdminStoreAction, AdminStoreDetail, AdminStoreList, AdminStoreQuery, AdminStoreRow, ReviewCheckKey,
+  AdminStoreAction, AdminStoreDetail, AdminStoreList, AdminStoreQuery, AdminStoreRow, JoinedVia, ReviewCheckKey,
 } from "./stores.ts";
 export {
   CAPABILITY_KEYS, CapabilityChange, CapabilityImpact, CapabilityImpactQuery, CapabilityKey, CapabilityList, CapabilityScopeKind, CapabilityState, CapabilitySwitch,
@@ -18,3 +18,6 @@ export {
   SupportStatus, SupportThread,
 } from "./support.ts";
 export { PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequestRow, PrivacyRequests } from "./privacy.ts";
+export {
+  Area, AREA_CHECKS, AreaChange, AreaCheck, AreaCheckChange, AreaCheckKey, areaChecksFor, AreaCity, AreaCityChange, AreaImpact, AreaImpactQuery, AreaList, CityRule, PlaceStatus,
+} from "./areas.ts";

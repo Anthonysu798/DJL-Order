@@ -17,7 +17,7 @@ const button = "m-press grid size-11 shrink-0 place-items-center rounded-full te
 
 export function Stepper({ value, min, max, onChange, decreaseLabel, increaseLabel, disabled = false, className }: StepperProps) {
   return (
-    <div className={cn("inline-flex w-fit items-center rounded-full border border-line-strong bg-surface", className)}>
+    <div className={cn("inline-flex w-fit items-center rounded-full border border-line-strong bg-surface in-[.m-plain]:border-transparent in-[.m-plain]:bg-fill", className)}>
       <button type="button" className={button} aria-label={decreaseLabel} disabled={disabled || value <= min} onClick={() => onChange(value - 1)}><Icon icon={RemoveIcon} size={16} /></button>
       <output aria-live="polite" className="m-tnum min-w-7 text-center font-display text-[17px] font-medium text-ink">{value}</output>
       <button type="button" className={button} aria-label={increaseLabel} disabled={disabled || value >= max} onClick={() => onChange(value + 1)}><Icon icon={AddIcon} size={16} /></button>

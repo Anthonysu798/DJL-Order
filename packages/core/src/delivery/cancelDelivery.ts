@@ -6,7 +6,7 @@ import { isActiveDelivery, type DeliveryStatus } from "@maple/domain";
 import { enqueueEffect, type Outcome, type OutboxRow } from "../outbox/index.ts";
 import { inSystemTx, openException } from "../payments/index.ts";
 import { applyDeliverySnapshot } from "./applySnapshot.ts";
-import { deliveryErrorKind, lockAttempt, type DeliveryDeps, type DeliveryRow } from "./deliveryDeps.ts";
+import { courierOf, deliveryErrorKind, DELIVERY_COLUMNS, hintOf, lockAttempt, type DeliveryDeps, type DeliveryRow } from "./deliveryDeps.ts";
 import { withProviderTimeout } from "./providerTimeout.ts";
 
 /** A create call may still be on its way to the provider: "no such delivery" proves nothing until it must have ended. */
@@ -48,8 +48,8 @@ async function callOffDriver(deps: DeliveryDeps, d: DeliveryRow & { readonly dri
 }
 
 export async function cancelDelivery(deps: DeliveryDeps, row: OutboxRow): Promise<Outcome> {
-  const { rows } = await deps.pool.query<DeliveryRow & { readonly created_at: Date; readonly provider: string; readonly driver_id: string | null }>(
-    `SELECT d.id, d.order_id, o.store_id, d.attempt, d.status, d.external_delivery_id, d.created_at, d.provider, d.driver_id FROM deliveries d JOIN orders o ON o.id = d.order_id
+  const { rows } = await deps.pool.query<DeliveryRow & { readonly driver_id: string | null }>(
+    `SELECT ${DELIVERY_COLUMNS}, d.driver_id FROM deliveries d JOIN orders o ON o.id = d.order_id
      WHERE d.order_id = $1 AND o.fulfillment_status = 'CANCELED' AND d.status NOT IN ('DELIVERED','CANCELED','FAILED','RETURNED')`, [String(row.payload["order_id"])]);
   const d = rows[0];
   if (!d) return { kind: "DONE" }; // no courier was asked, or it already ended
@@ -57,21 +57,22 @@ export async function cancelDelivery(deps: DeliveryDeps, row: OutboxRow): Promis
     await callOffDriver(deps, d);
     return { kind: "DONE" };
   }
-  const adapter = deps.delivery;
+  const adapter = await courierOf(deps, d);
   if (!adapter) return { kind: "DEAD", error: "no delivery provider configured" };
+  const hint = hintOf(d);
   try {
-    const known = await withProviderTimeout(adapter.get(d.external_delivery_id));
-    if (!known && deps.clock.now().getTime() - d.created_at.getTime() < CREATE_SETTLES_MS) return { kind: "RETRY", error: "dispatch may be in flight" };
+    const known = await withProviderTimeout(adapter.get(d.external_delivery_id, hint));
+    if (!known && deps.clock.now().getTime() - d.requested_at.getTime() < CREATE_SETTLES_MS) return { kind: "RETRY", error: "dispatch may be in flight" };
     if (!known) { await save(deps, d, null, false); return { kind: "DONE" }; }
     if (!isActiveDelivery(known.status)) { await save(deps, d, known, false); return { kind: "DONE" }; }
     if (LEFT_THE_KITCHEN.includes(known.status)) { await save(deps, d, known, true); return { kind: "DONE" }; }
-    await save(deps, d, await withProviderTimeout(adapter.cancel(d.external_delivery_id, "order_canceled")), false);
+    await save(deps, d, await withProviderTimeout(adapter.cancel(d.external_delivery_id, "order_canceled", { ...hint, providerDeliveryId: known.providerDeliveryId })), false);
     return { kind: "DONE" };
   } catch (error) {
     const kind = deliveryErrorKind(error);
     if (kind === null) throw error;
     if (kind !== "REJECTED") return { kind: "RETRY", error: kind }; // looked up again before the next try
-    const last = await withProviderTimeout(adapter.get(d.external_delivery_id));
+    const last = await withProviderTimeout(adapter.get(d.external_delivery_id, hint));
     await save(deps, d, last, last !== null && isActiveDelivery(last.status));
     return { kind: "DONE" };
   }

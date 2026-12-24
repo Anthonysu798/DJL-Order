@@ -2,6 +2,9 @@
 // TODO(legal): counsel must review before launch: PIPEDA, Law 25, CASL, provincial consumer law, limitation of liability.
 export const legal = {
   draft: "This is a draft. It has not been reviewed by a lawyer yet and may change before launch.",
+  version: "Version {version}",
+  older: "This is version {version}, which has been replaced. It is the text you agreed to if your receipt names it.",
+  olderGone: "Version {version} is an older version, and its text is no longer here. Below is the current text.",
   terms: {
     title: "Terms of use", lead: "The short version: you buy from the restaurant, and DJL Order takes the order.",
     seller: { title: "Who you buy from", body: "The restaurant sells you the food and takes your payment. It is the merchant of record, and its name appears on your receipt." },
@@ -23,7 +26,7 @@ export const legal = {
     share: { title: "Who receives it", body: "The restaurant you order from, Stripe for payment, the services that send our emails and texts, and a courier company for delivery orders. We don't sell personal information." },
     keep: { title: "How long we keep it", body: "We keep order records as long as tax law requires, and delete or anonymize the rest when it's no longer needed. Contact details and addresses are encrypted." },
     choices: { title: "What you can ask for", body: "You can ask to see, correct or delete your information, or take back a consent. Some order records have to stay for tax reasons." },
-    cookies: { title: "Cookies", body: "We use only the cookies the site needs: your language, your theme, your sign-in and an open checkout. Your cart is kept in your own browser. There are no advertising trackers." },
+    cookies: { title: "Cookies", body: "We use only the cookies the site needs: your language, your sign-in and an open checkout. Your cart is kept in your own browser. There are no advertising trackers." },
     contact: { title: "Contact", body: "Write to {email} with privacy questions or requests." },
   },
   refunds: {

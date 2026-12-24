@@ -10,7 +10,7 @@ import { useStore } from "./StoreContext.tsx";
 import { StoreScope } from "./StoreScope.tsx";
 import { useOnline } from "./useOnline.ts";
 
-export function MerchantHeader({ title, subtitle, theme }: { readonly title: ReactNode; readonly subtitle?: ReactNode; readonly theme: "light" | "dark" | "system" }) {
+export function MerchantHeader({ title, subtitle }: { readonly title: ReactNode; readonly subtitle?: ReactNode }) {
   const t = useT();
   const { status } = useStore();
   const online = useOnline();
@@ -29,7 +29,7 @@ export function MerchantHeader({ title, subtitle, theme }: { readonly title: Rea
             className="hidden min-h-11 items-center gap-2 rounded-sm px-3 text-sm text-ink-subtle transition-colors hover:bg-sunken hover:text-ink md:inline-flex">
             <Icon icon={SearchIcon} size={17} /><Kbd>⌘K</Kbd>
           </button>
-          <PreferencesMenu theme={theme} />
+          <PreferencesMenu />
         </>
       }
     />

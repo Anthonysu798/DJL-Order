@@ -19,11 +19,17 @@ export type BoardAction =
   | { readonly kind: "handover-override"; readonly reason: string }
   | { readonly kind: "cancel-request"; readonly approve: boolean }
   | { readonly kind: "assign-driver"; readonly driver_id: string }
+  | { readonly kind: "book-courier"; readonly price_rise_cents: number }
   | { readonly kind: "delivery-result"; readonly result: "DELIVERED" | "NOT_DELIVERED" };
 
 export function fetchBoard(scope: BoardScope, view: BoardView): Promise<BoardResponse> {
   const q = new URLSearchParams(scope === ALL_STORES ? { view } : { store_id: scope, view });
   return apiData<BoardResponse>("GET", `/v1/merchant/orders?${q.toString()}`);
+}
+
+/** The ticket of an order that is off was canceled by hand at the till. */
+export function markCanceledAtTill(orderId: string): Promise<{ order_id: string }> {
+  return apiData<{ order_id: string }>("POST", `/v1/merchant/orders/${orderId}/pos-canceled`);
 }
 
 export function postAction(order: Pick<BoardOrder, "order_id" | "version">, action: BoardAction, idempotencyKey: string): Promise<BoardOrder> {

@@ -63,8 +63,10 @@ export const board = {
   sound: { on: "Son activé", off: "Son coupé", toggle: "Son des nouvelles commandes", prompt: "Touchez le tableau pour que les nouvelles commandes sonnent.", enable: "Activer le son" },
   courier: { someone: "Le livreur", WAITING: "Recherche d’un livreur.", ASSIGNED: "{name} vient chercher la commande.", ARRIVED: "{name} est arrivé pour la commande.", ON_THE_WAY: "{name} est en route vers le client.", DELIVERED: "{name} a livré la commande.", NOT_DELIVERED: "Non livrée.", here: "Ici vers {time}", there: "Chez le client vers {time}" },
   stores: { all: "Tous les restaurants", one: "Seulement {name}" },
+  kitchen: { cutlery: "Avec ustensiles", noCutlery: "Sans ustensiles", optionAllergens: "{name} : contient {list}", optionNotStated: "Allergènes non précisés : {list}" },
   ticket: { print: "Imprimer le bon", title: "COMMANDE DJL ORDER", PICKUP: "CUEILLETTE", DELIVERY: "LIVRAISON", ready: "Prête {time}", note: "NOTE", allergy: "NOTE D’ALLERGIE", paid: "PAYÉ — DJL Order (ne pas facturer)", placed: "Passée {time}", accepted: "Acceptée {time}", test: "COMMANDE TEST" },
   done: { accepted: "Commande {code} acceptée", rejected: "Commande {code} refusée", ready: "Commande {code} prête", handedOver: "Commande {code} remise", canceled: "Commande {code} annulée", updated: "Commande {code} mise à jour" },
+  cancelAtTill: { body: "La commande {code} est annulée, mais nous n'avons pas pu l'annuler dans votre caisse. Annulez-la aussi dans votre caisse.", done: "C'est fait", failed: "Impossible d'enregistrer. Réessayez." },
   notices: {
     acceptedBy: "{name} a déjà accepté la commande {code}.",
     changed: "La commande {code} a changé sur un autre écran. La carte montre maintenant son état le plus récent.",

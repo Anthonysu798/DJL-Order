@@ -1,0 +1,49 @@
+# REST api (specs/13 §4). Deploy from the repository root, see docs/runbooks/deploy.md.
+app = "maple-api"
+primary_region = "yyz"
+kill_signal = "SIGTERM"
+kill_timeout = 30
+
+[build.args]
+  APP = "api"
+
+[env]
+  # MAPLE_ENV is not set here: without it the server takes itself for production, the strictest tier. Staging sets it.
+  API_BIND_HOST = "0.0.0.0"
+  API_PORT = "8080"
+  PAYMENTS_ADAPTER = "stripe"
+  # For calls that reach Fly directly. Calls through the website carry the visitor's address with EDGE_PROXY_SECRET (a
+  # secret, set with `fly secrets`). Behind Cloudflare use cf-connecting-ip, and only once nothing else can
+  # reach this app: otherwise anyone can write that header and get round the limits per visitor.
+  TRUSTED_IP_HEADER = "fly-client-ip"
+
+[deploy]
+  strategy = "rolling"
+  max_unavailable = 1
+  wait_timeout = "5m"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Restaurant screens hold a connection open all day, so machines are never stopped for being quiet.
+  auto_stop_machines = "off"
+  auto_start_machines = false
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 50
+    hard_limit = 250
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "10s"
+    timeout = "4s"
+    method = "GET"
+    path = "/readyz"
+
+[[restart]]
+  policy = "always"
+
+[[vm]]
+  size = "shared-cpu-2x"
+  memory = "1gb"

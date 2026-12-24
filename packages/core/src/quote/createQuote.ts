@@ -9,8 +9,9 @@ import {
 } from "@maple/domain";
 import type { PoolClient } from "pg";
 import {
-  assertCartLive, customerDbContext, loadCart, loadCartMenu, loadStore, mappingDomainErrors, type CommerceDeps, type CustomerActor, type StoreFacts,
+  assertCartLive, customerDbContext, loadCart, loadCartMenu, loadSellingStore, mappingDomainErrors, type CommerceDeps, type CustomerActor, type StoreFacts,
 } from "../cart/index.ts";
+import { priceWithCredit } from "../credits/index.ts";
 import { cartFoodCents, deliveryForQuote, type QuoteDelivery } from "../fulfillment/index.ts";
 import { assertOrderable } from "./orderable.ts";
 import { insertQuote, liveQuotesFor, quotesInLastMinute, quoteView, type QuoteRecord } from "./quoteRows.ts";
@@ -38,7 +39,7 @@ function toDomainTip(tip: TipInput | undefined): DomainTip | undefined {
 
 /** QUOTE-006: inputs that change the price. Expiry and ready time are allowed to differ between reuses. */
 function sameInputs(a: QuoteBody, b: QuoteBody): boolean {
-  const pick = (q: QuoteBody) => JSON.stringify([q.fulfillment, q.fee_policy_id, q.menu_version_id, q.delivery_quote_id, q.tip_cents, q.total_cents]);
+  const pick = (q: QuoteBody) => JSON.stringify([q.fulfillment, q.fee_policy_id, q.menu_version_id, q.delivery_quote_id, q.tip_cents, q.credit_cents ?? 0, q.total_cents]);
   return pick(a) === pick(b);
 }
 
@@ -69,7 +70,7 @@ export async function priceCartAsQuote(
   const allowed = options.forCheckout ? cart.status === "LOCKED" : cart.status === "OPEN";
   if (!allowed) throw new AppError("CART_LOCKED", "This cart is already in checkout", { status: cart.status });
   if (cart.revision !== body.expected_revision) throw new AppError("REVISION_CONFLICT", "The cart changed; read it again", { revision: cart.revision });
-  const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
+  const store = await loadSellingStore(tx, cart, now);
   const orderable = await assertOrderable(tx, store, body.fulfillment, cart.channel, now);
   if ((await quotesInLastMinute(tx, cart.id, now)) >= QUOTES_PER_MINUTE) {
     throw new AppError("RATE_LIMITED", "Too many price checks for this cart; wait a minute", { retry_after_s: 60 });
@@ -88,11 +89,11 @@ export async function priceCartAsQuote(
   const quoteBody = await mappingDomainErrors(async () => {
     const lines = quoteLines(menu, cart.draft.lines);
     const tip = toDomainTip(body.tip);
-    const priced = priceCart({
+    const priced = await priceWithCredit(tx, cart, store, priceCart({
       lines: lines.priced, feePolicy: fee.policy, taxRules: taxRulesAt(now), province: store.province as Province, fulfillment: body.fulfillment,
       ...(tip ? { tip } : {}),
-      ...(delivery ? { delivery: { customerFeeCents: delivery.customerFeeCents, mode: delivery.way, restaurantSubsidyCents: delivery.parts.restaurantSubsidyCents } } : {}),
-    });
+      ...(delivery ? { delivery: { customerFeeCents: delivery.customerFeeCents, mode: delivery.way, billedTo: delivery.billedTo, restaurantSubsidyCents: delivery.parts.restaurantSubsidyCents } } : {}),
+    }));
     const prep = store.prepMinutes + store.busyExtraMinutes;
     const expiry = quoteExpiry({ now, closesAt: orderable.closesAt, prepMinutes: prep, deliveryQuoteExpiresAt: delivery?.row.expiresAt ?? null });
     if (expiry.closingSoon) throw new AppError("STORE_CLOSED", "This restaurant is about to close", { reason: "STORE_CLOSING_SOON" });

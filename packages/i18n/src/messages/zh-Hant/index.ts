@@ -11,18 +11,25 @@ import { onboarding } from "./onboarding.ts";
 import { team } from "./team.ts";
 import { checkout } from "./checkout.ts";
 import { payments } from "./payments.ts";
+import { pos } from "./pos.ts";
 import { agent } from "./agent.ts";
 import { board } from "./board.ts";
 import { notify } from "./notify.ts";
 import { refund } from "./refund.ts";
 import { driver } from "./driver.ts";
+import { couriers } from "./couriers.ts";
 import { account } from "./account.ts";
+import { cards } from "./cards.ts";
 import { track } from "./track.ts";
 import { tools } from "./tools.ts";
+import { safety } from "./safety.ts";
 import { passkeys } from "./passkeys.ts";
 import { access } from "./access.ts";
+import { areas } from "./areas.ts";
 import { waitlist, waitlistConsole } from "./waitlist.ts";
 import { shop } from "./shop.ts";
+import { group } from "./group.ts";
+import { growth, growthConsole } from "./growth.ts";
 import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
 
@@ -37,7 +44,7 @@ export const zhHant = {
       errorTitle: "操作沒有成功", errorBody: "沒有任何變更。請重試；如果問題持續發生，請聯絡 DJL Order 客服。",
       emptyTitle: "目前沒有內容", saved: "已儲存", comingIn: "此頁面將在 {milestone} 階段完成。", stale: "顯示的是 {time} 的資料，正在重新整理…",
     },
-    money: { total: "合計", subtotal: "小計", serviceFee: "服務費", delivery: "外送費", tax: "稅", tip: "小費", discount: "折扣" },
+    money: { total: "合計", subtotal: "小計", serviceFee: "服務費", delivery: "外送費", tax: "稅", tip: "小費", discount: "折扣", credit: "DJL 折抵金" },
     messages: "訊息",
     charts: { viewTable: "以表格檢視" },
     machineDrafted: "此語言為機器翻譯，正在審核中。", notFound: { title: "找不到頁面", body: "連結可能已過期或輸入有誤。沒有任何變更。", home: "前往 DJL Order" }, chartSegment: "{label}：{value} {unit}，{share}",
@@ -61,7 +68,7 @@ export const zhHant = {
     errors: { roleNotAllowed: "您的角色無權執行此操作，請洽經理。", actionFailed: "操作沒有成功，沒有任何變更。請重試。" },
     preferences: "偏好設定",
     sampleStore: "範例門市",
-    account: { signOut: "登出", language: "語言", theme: "外觀", themeLight: "淺色", themeDark: "深色", themeSystem: "跟隨裝置" },
+    account: { signOut: "登出", language: "語言" },
   },
   orders: {
     lanes: { new: "新訂單", preparing: "製作中", ready: "待取餐", outForDelivery: "外送中" },
@@ -80,7 +87,7 @@ export const zhHant = {
     service: { title: "目前出餐", waiting: "等待接單", preparing: "製作中", ready: "待取餐", outForDelivery: "外送中", missed: "今日錯過" },
     figures: "今日數據", loadFailed: "無法載入今日數據。恢復連線後會自動顯示。",
     needsYou: { more: "看板上還有 {count} 張", title: "需要您處理", none: "目前沒有待處理的訂單。新訂單會伴隨提示音出現在這裡和訂單看板上。", openBoard: "開啟訂單看板", waiting: "{count, plural, one {# 張訂單等待接單} other {# 張訂單等待接單}}" },
-    kpi: { orders: "訂單", sales: "餐點銷售額", acceptTime: "平均接單時間", acceptance: "接單率", refunds: "退款", net: "實收金額", vsLastWeek: "對比上{day}", refundsLine: "退款 {amount} · 對比上{day} {delta}", netHint: "未扣除刷卡手續費" },
+    kpi: { orders: "訂單", quiet: "今天還沒有訂單。有訂單後，這裡會按小時顯示。", sales: "餐點銷售額", acceptTime: "平均接單時間", acceptance: "接單率", refunds: "退款", net: "實收金額", vsLastWeek: "對比上{day}", refundsLine: "退款 {amount} · 對比上{day} {delta}", netHint: "未扣除刷卡手續費" },
     charts: {
       perHour: "每小時訂單", perHourHint: "今天，門市時間", ordersUnit: "張", lastWeek: "上{day}：{count}",
       channels: "訂單來源", channelsHint: "今日訂單占比",
@@ -97,17 +104,21 @@ export const zhHant = {
   onboarding,
   checkout,
   payments,
+  pos,
   agent,
   board,
-  notify, refund, driver,
+  notify, refund, driver, couriers,
   track,
   admin,
   tools,
+  safety,
   passkeys,
   access,
+  areas,
   waitlist,
   waitlistConsole,
   shop,
+  group, growth, growthConsole,
   landing, legal,
-  account,
+  account, cards,
 } as const satisfies CatalogShape<Catalog>;

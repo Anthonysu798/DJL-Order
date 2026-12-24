@@ -7,6 +7,7 @@ import { withActor } from "@maple/db";
 import { customerDbContext, type CommerceDeps, type CustomerActor } from "../cart/index.ts";
 import { similarOpenStores } from "../search/index.ts";
 import { hasNoCourier, itemsOf, itemsSummary, orderByCart, orderById, ordersOfUser, paidCardOf, type CustomerOrderRow } from "./customerOrderRows.ts";
+import { unpaidCheckout } from "./unpaidCheckout.ts";
 
 /** One word made of letters. Restaurants and courier companies write this field, so isPersonName reads it too (AGENTS §5). */
 const ONE_WORD = /^[\p{L}\p{M}][\p{L}\p{M}'’-]{0,29}\.?$/u;
@@ -80,7 +81,10 @@ async function statusIn(tx: Tx, deps: CommerceDeps, actor: CustomerActor, lookup
 }
 
 export async function getOrderStatus(deps: CommerceDeps, actor: CustomerActor, lookup: OrderLookup): Promise<OrderStatusOutput> {
-  return withActor(deps.pool, customerDbContext(actor), async (tx) => (await statusIn(tx, deps, actor, lookup)).status);
+  return withActor(deps.pool, customerDbContext(actor), async (tx) => {
+    const unpaid = "cartId" in lookup && !(await orderByCart(tx, lookup.cartId)) ? await unpaidCheckout(tx, lookup.cartId, deps.clock.now(), deps.webOrigin) : null; // EC-240
+    return unpaid ?? (await statusIn(tx, deps, actor, lookup)).status;
+  });
 }
 
 /** The website's version also names the card once it is charged. Assistants don't get it (10 §6.1: only when the user asks). */
@@ -88,7 +92,8 @@ export async function getTrackedOrder(deps: CommerceDeps, actor: CustomerActor, 
   return withActor(deps.pool, customerDbContext(actor), async (tx) => {
     const { orderId, status } = await statusIn(tx, deps, actor, lookup);
     const card = status.charged === "AUTHORIZED_HOLD" || status.charged === "NOT_CHARGED" ? null : await paidCardOf(tx, orderId);
-    return { ...status, ...(card ? { card } : {}) };
+    const credit = (await tx.query<{ cents: number }>("SELECT credit_cents AS cents FROM orders WHERE id = $1", [orderId])).rows[0]?.cents ?? 0;
+    return { ...status, ...(card ? { card } : {}), ...(credit > 0 ? { credit_cents: credit } : {}) };
   });
 }
 

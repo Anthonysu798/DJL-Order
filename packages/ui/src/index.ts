@@ -3,5 +3,6 @@ export * from "./charts/index.ts";
 export * from "./feedback/index.ts";
 export * from "./figures/index.ts";
 export * from "./icons/index.ts";
+export * from "./marks/index.ts";
 export * from "./primitives/index.ts";
 export * from "./shell/index.ts";

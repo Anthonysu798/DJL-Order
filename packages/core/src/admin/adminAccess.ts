@@ -47,6 +47,13 @@ export function allowRoles(actor: AdminActor, roles: readonly PlatformRole[]): v
   if (!roles.includes(actor.role)) throw new AppError("ROLE_NOT_ALLOWED", "Your role cannot do this");
 }
 
+/** Nobody decides about a business they belong to, whatever their staff role (checking its licence, lifting its stop). */
+export async function assertNotOwnBusiness(tx: PoolClient, actor: AdminActor, storeId: string): Promise<void> {
+  const { rowCount } = await tx.query(
+    "SELECT 1 FROM merchant_members mm JOIN stores s ON s.merchant_id = mm.merchant_id WHERE s.id = $1 AND mm.user_id = $2 AND mm.revoked_at IS NULL", [storeId, actor.userId]);
+  if (rowCount) throw new AppError("INVALID_TRANSITION", "You belong to this restaurant. Someone else has to decide.", { reason: "COSIGN_REQUIRED" });
+}
+
 export const ADMIN_WRITES_PER_MINUTE = 60;
 
 /** Every admin write is audited in the same transaction as the change (09 §1). `before`/`after` hold no PII. Over the

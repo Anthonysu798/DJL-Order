@@ -7,7 +7,7 @@ import { WidgetFrame } from "./WidgetFrame.tsx";
 
 afterEach(cleanup);
 
-const base: HostSnapshot = { phase: "waiting", result: null, locale: "en-CA", theme: null, timeZone: undefined, bridge: createDetachedBridge() };
+const base: HostSnapshot = { phase: "waiting", result: null, locale: "en-CA", timeZone: undefined, bridge: createDetachedBridge() };
 
 describe("widget frame", () => {
   it("shows the skeleton until a tool result arrives (and outside a host)", () => {
@@ -31,10 +31,10 @@ describe("widget frame", () => {
     expect(screen.getByRole("alert").textContent).toBe("Something went wrong. Try again.");
   });
 
-  it("renders the widget in the host's locale and theme", () => {
-    render(<WidgetFrame snapshot={{ ...base, phase: "ready", result: ok({}), locale: "zh-Hans", theme: "dark" }} render={({ locale }) => <p>{locale}</p>} />);
+  it("renders the widget in the host's locale, always in the light theme", () => {
+    render(<WidgetFrame snapshot={{ ...base, phase: "ready", result: ok({}), locale: "zh-Hans" }} render={({ locale }) => <p>{locale}</p>} />);
     expect(screen.getByText("zh-Hans")).toBeTruthy();
     expect(document.documentElement.lang).toBe("zh-Hans");
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset["theme"]).toBeUndefined();
   });
 });

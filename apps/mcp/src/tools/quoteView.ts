@@ -1,7 +1,7 @@
 // QuoteView (core) → quote_order output (06 §5.8). display_text is the breakdown the agent must show verbatim; every
 // amount is a server value formatted with @maple/i18n, never recomputed here.
 import type { McpLocale, QuoteOrderOutput, QuoteView } from "@maple/contracts";
-import { formatCents, getTranslator } from "@maple/i18n/server";
+import { formatCents, formatClock, getTranslator } from "@maple/i18n/server";
 
 const percent = (ppm: number): string => String(Math.round(ppm / 100) / 100);
 
@@ -26,19 +26,21 @@ export function displayText(q: QuoteView, locale: McpLocale): string {
   else if (q.delivery_fee_cents > 0) rows.push(`${t("agent.quote.delivery")}   ${money(q.delivery_fee_cents)}`);
   rows.push(`${taxLabel(q, locale)}   ${money(q.tax_cents)}`);
   if (q.tip_cents > 0) rows.push(`${t("agent.quote.tip")}   ${money(q.tip_cents)}`);
+  if (q.credit_cents) rows.push(`${t("agent.quote.credit")}   -${money(q.credit_cents)}`);
   rows.push(`${t(range ? "agent.quote.totalUpTo" : "agent.quote.total")}   ${money(q.total_cents)} CAD`); // 06 §5.8: PROVISIONAL
   return rows.join("\n").slice(0, 2_000);
 }
 
-export function quoteOutput(q: QuoteView, locale: McpLocale): QuoteOrderOutput {
+export function quoteOutput(q: QuoteView, locale: McpLocale, timeZone?: string): QuoteOrderOutput {
   return {
     quote_id: q.quote_id, quote_hash: q.quote_hash, quote_kind: q.quote_kind, expires_at: q.expires_at,
     lines: q.lines.map((l) => ({ name: l.name, quantity: l.quantity, options_text: l.options_text, amount_cents: l.amount_cents })),
     subtotal_cents: q.subtotal_cents, discount_cents: q.discount_cents, service_fee_cents: q.service_fee_cents,
     service_fee_payer: q.service_fee_payer, delivery_fee_cents: q.delivery_fee_cents,
     ...(q.delivery_fee_range_cents ? { delivery_fee_range_cents: q.delivery_fee_range_cents } : {}), tax_cents: q.tax_cents,
-    tax_label: taxLabel(q, locale), tip_cents: q.tip_cents, total_cents: q.total_cents, currency: "CAD",
-    estimated_ready_at: q.estimated_ready_at, price_promise: getTranslator(locale)("agent.quote.pricePromise"),
+    tax_label: taxLabel(q, locale), tip_cents: q.tip_cents, ...(q.credit_cents ? { credit_cents: q.credit_cents } : {}), total_cents: q.total_cents, currency: "CAD",
+    estimated_ready_at: q.estimated_ready_at,
+    ...(q.estimated_ready_at && timeZone ? { ready_at_local: formatClock(q.estimated_ready_at, locale, timeZone) } : {}), price_promise: getTranslator(locale)("agent.quote.pricePromise"),
     display_text: displayText(q, locale),
   };
 }

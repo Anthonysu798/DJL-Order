@@ -1,7 +1,7 @@
 // Order-board effects (08 §6, 02 §10, EC-163): customer and restaurant notifications, the POS ticket, and a
 // restaurant-approved cancellation (cancel → refund). Text comes from @maple/i18n; nothing here logs PII.
 import {
-  alertUnwatchedOrder, autoAcceptTestOrder, cancelApproved, pickupInstead, openCaseItem, sendAdminAlert, sendCustomerNotification, sendDriverText, sendFarewell, sendMerchantNotification, sendPasskeyNotice, sendWaitlistInvite, sendTeamInvite, submitToPos,
+  alertUnwatchedOrder, autoAcceptTestOrder, cancelApproved, pickupInstead, openCaseItem, sendAdminAlert, sendCustomerNotification, sendDriverText, sendFarewell, sendMerchantNotification, sendCardNotice, sendPasskeyNotice, sendWaitlistInvite, sendTeamInvite, resumeStoreOrders, stopStoreOrders, submitToPos, withdrawTicket,
   type AuthorizedDeps, type NotifyDeps, type OutboxHandlers, type PosDeps, type RenderNotification,
 } from "@maple/core";
 import { formatCents, formatDay, getTranslator, type MessageKey } from "@maple/i18n/server";
@@ -10,9 +10,10 @@ import { formatCents, formatDay, getTranslator, type MessageKey } from "@maple/i
  *  browsers `.push` when present. */
 export const renderNotification: RenderNotification = (who, template, locale, channel, raw) => {
   const t = getTranslator(locale);
-  const { amount_cents: cents, starts_at: starts, ...rest } = raw;
+  const { amount_cents: cents, starts_at: starts, blockers, ...rest } = raw;
   const vars = {
     ...rest, ...(cents === undefined ? {} : { amount: formatCents(Number.parseInt(String(cents), 10), locale) }),
+    ...(blockers === undefined ? {} : { missing: String(blockers).split(",").map((b) => `- ${t(`onboarding.blocker.${b}` as MessageKey)}`).join("\n") }),
     ...(starts === undefined ? {} : { date: formatDay(starts, locale, "America/Toronto") }), // fee changes start on DJL Order's own day
   };
   const id = template.replaceAll(".", "_");
@@ -35,12 +36,16 @@ export function orderHandlers(sys: AuthorizedDeps, notify: NotifyDeps, pos: PosD
     "admin.alert": (row) => sendAdminAlert(notify, row),
     "account.farewell": (row) => sendFarewell(notify, row),
     "account.passkey_added": (row) => sendPasskeyNotice(notify, row),
+    "account.card_notice": (row) => sendCardNotice(notify, row),
     "waitlist.invite": (row) => sendWaitlistInvite(notify, row),
     "support.case": (row) => openCaseItem(sys, row),
     "pos.submit": (row) => submitToPos(pos, row),
+    "pos.cancel": (row) => withdrawTicket(pos, row), // 02 §10.9
     "order.unwatched": (row) => alertUnwatchedOrder(sys, row),
     "order.auto_accept": (row) => autoAcceptTestOrder(sys, row),
     "order.cancel_approved": (row) => cancelApproved(sys, row),
+    "store.stop_orders": (row) => stopStoreOrders(sys, row), // EC-243
+    "store.resume_orders": (row) => resumeStoreOrders(sys, row),
     "order.pickup_instead": (row) => pickupInstead(sys, row),
   };
 }

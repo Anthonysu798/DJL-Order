@@ -4,7 +4,7 @@ import { useT } from "@maple/i18n";
 import { Button, CloseIcon, cx, EmptyState, Icon } from "@maple/ui";
 import type { Override } from "./hoursModel.ts";
 
-const inputCls = "min-h-11 rounded-sm border border-line bg-surface px-2.5 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60";
+const inputCls = "min-h-11 rounded-sm border border-line bg-surface px-2.5 text-[15px] text-ink hover:border-line-strong disabled:opacity-60";
 
 interface Props {
   readonly overrides: readonly Override[];

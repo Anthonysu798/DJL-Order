@@ -5,7 +5,7 @@ import {
   AccountAddresses, AccountOrders, AccountOrdersQuery, AccountView, AddAddressBody, AddAddressResult, AppError, DeletionResult, SetMarketingBody, WebReorderResult,
 } from "@maple/contracts";
 import {
-  addToAddressBook, editAddress, exportAccount, getAccount, isReviewer, listAddressBook, listMyOrders, makeDefaultAddress, removeFromAddressBook, reorder, requestDeletion, setMarketingConsent, type ActiveSession,
+  addToAddressBook, editAddress, exportAccount, getAccount, isReviewer, listAddressBook, listMyOrders, makeDefaultAddress, readMyCredits, readMyInvite, removeFromAddressBook, reorder, requestDeletion, setMarketingConsent, type ActiveSession,
 } from "@maple/core";
 import type { ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
@@ -17,7 +17,7 @@ const tags = ["account"];
 const PAGE_SIZE = 10;
 const byId = z.object({ id: z.uuid() });
 
-function person(c: { get(k: "session"): ApiVariables["session"] }): ActiveSession {
+export function person(c: { get(k: "session"): ApiVariables["session"] }): ActiveSession {
   const session = c.get("session");
   if (!session || session.kind === "DEVICE") throw new AppError("SIGN_IN_REQUIRED", "Sign in to continue");
   return session;
@@ -86,7 +86,9 @@ export function accountRoutes(app: App, services: ApiServices): void {
     responses: { 200: { description: "A copy of their data", ...json(z.record(z.string(), z.unknown())) } } }),
   async (c) => {
     const s = person(c);
-    return c.json(await exportAccount(deps, s.userId, s.recentAuthAt), 200);
+    const copy = await exportAccount(deps, s.userId, s.recentAuthAt); // refuses first when the sign-in is old
+    const g = services.growth;
+    return c.json({ ...copy, ...(g ? { credits: await readMyCredits(g, s.userId), invitations: await readMyInvite(g, s.userId) } : {}) }, 200);
   });
 
   app.openapi(createRoute({ method: "post", path: "/v1/me/deletion", tags,

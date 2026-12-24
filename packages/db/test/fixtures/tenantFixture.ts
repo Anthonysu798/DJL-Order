@@ -12,6 +12,42 @@ export function tenantIds(t: Tenant) {
   };
 }
 
+/** Group order, credits, referral and rewards (0057, 0058). */
+function growthSql(t: Tenant): string {
+  const x = tenantIds(t);
+  const n = (k: number): string => `'${tid(t, 100 + k)}'`;
+  const terms = "(SELECT id FROM growth_terms ORDER BY effective_from LIMIT 1)";
+  return `
+INSERT INTO group_carts (cart_id, join_key_hash, organizer_name, closes_at, created_at) VALUES ('${x.cart}', sha256('join-${t}'), 'Alex ${t}', now() + interval '1 hour', now());
+INSERT INTO group_members (id, cart_id, name, token_hash, joined_at) VALUES (${n(30)}, '${x.cart}', 'Mei ${t}', sha256('member-${t}'), now());
+INSERT INTO credit_accounts (user_id) VALUES ('${x.customer}');
+INSERT INTO credit_entries (user_id, kind, available_delta_cents, reserved_delta_cents, source, source_id, effect_key, created_at)
+  VALUES ('${x.customer}', 'EARN', 500, 0, 'STAFF', ${n(31)}, 'earn-${t}', now());
+INSERT INTO order_credits (checkout_id, user_id, store_id, reserved_cents, created_at, updated_at) VALUES ('${x.checkout}', '${x.customer}', '${x.store}', 500, now(), now());
+INSERT INTO store_credit_accounts (store_id) VALUES ('${x.store}');
+INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, effect_key, created_at) VALUES ('${x.store}', 'OWED', 387, '${x.order}', 'owed-${t}', now());
+INSERT INTO referral_codes (user_id, code, created_at) VALUES ('${x.customer}', '${t === "a" ? "AAAA2222" : "BBBB2222"}', now());
+INSERT INTO referrals (id, inviter_id, friend_id, terms_id, joined_at) VALUES (${n(32)}, '${x.customer}', '${x.merchantUser}', ${terms}, now());
+INSERT INTO growth_identities (kind, hash, user_id, first_at) VALUES ('PHONE', sha256('phone-${t}'), '${x.customer}', now());
+INSERT INTO reward_stamps (order_id, user_id, store_id, terms_id, day, counts_at) VALUES ('${x.order}', '${x.customer}', '${x.store}', ${terms}, '2026-12-24', now());
+INSERT INTO rewards (id, user_id, terms_id, amount_cents, status, created_at) VALUES (${n(33)}, '${x.customer}', ${terms}, 300, 'QUEUED', now());
+`;
+}
+
+/** The restaurant's own accounts and payouts (0059). */
+function connectionsSql(t: Tenant): string {
+  const x = tenantIds(t);
+  const n = (k: number): string => `'${tid(t, 100 + k)}'`;
+  return `
+INSERT INTO provider_credentials (id, store_id, provider, sealed, key_version, created_by, created_at) VALUES (${n(34)}, '${x.store}', 'UBER_DIRECT', '\\x0a', 1, '${x.merchantUser}', now());
+INSERT INTO courier_accounts (id, store_id, provider, external_customer_id, setup, credentials_id, status, livemode, connected_by, connected_at)
+  VALUES (${n(35)}, '${x.store}', 'UBER_DIRECT', 'cust-${t}', 'OWN_KEYS', ${n(34)}, 'ACTIVE', false, '${x.merchantUser}', now());
+INSERT INTO provider_connect_states (state_hash, store_id, user_id, provider, expires_at) VALUES (sha256('state-${t}'), '${x.store}', '${x.merchantUser}', 'SQUARE', now() + interval '10 minutes');
+INSERT INTO merchant_payouts (id, merchant_id, stripe_account_id, payout_ref, amount_cents, status, livemode, created_at, updated_at)
+  VALUES (${n(36)}, '${x.merchant}', 'acct_${t}', 'po_${t}', 10000, 'paid', false, now(), now());
+`;
+}
+
 /** People around the store: consent, requests, apps, push, drivers, devices, invites. */
 function peopleSql(t: Tenant): string {
   const x = tenantIds(t);
@@ -38,7 +74,19 @@ INSERT INTO passkeys (id, user_id, scope, credential_id, public_key, label, crea
   VALUES (${n(21)}, '${x.customer}', 'SIGN_IN', 'credential-customer-${t}', '\\x09', 'Phone', now()),
          (${n(22)}, '${x.merchantUser}', 'SIGN_IN', 'credential-merchant-${t}', '\\x09', 'Laptop', now()),
          (${n(23)}, '${x.merchantUser}', 'STAFF', 'credential-staffkey-${t}', '\\x09', 'Console', now());
-`;
+INSERT INTO payment_customers (user_id, provider, livemode, provider_customer_id, created_at) VALUES ('${x.customer}', 'mock', false, 'cus_${t}', now());
+INSERT INTO payment_methods_saved (id, user_id, provider, livemode, provider_customer_id, provider_method_id, brand, last4, exp_month, exp_year, created_at, checked_at)
+  VALUES (${n(24)}, '${x.customer}', 'mock', false, 'cus_${t}', 'pm_${t}', 'visa', '4242', 12, 2030, now(), now());
+INSERT INTO saved_payment_confirmations (id, code_hash, user_id, channel, cart_id, quote_id, saved_method_id, amount_cents, created_at, expires_at)
+  VALUES (${n(25)}, sha256('code-${t}'), '${x.customer}', 'CLAUDE', '${x.cart}', '${x.quote}', ${n(24)}, 1808, now(), now() + interval '10 minutes');
+INSERT INTO saved_payment_attempts (id, checkout_id, payment_attempt, user_id, saved_method_id, confirmation_id, amount_cents, created_at, updated_at)
+  VALUES (${n(26)}, '${x.checkout}', 0, '${x.customer}', ${n(24)}, ${n(25)}, 1808, now(), now());
+INSERT INTO store_permits (id, store_id, kind, number, issuer, expires_on, submitted_by, submitted_at)
+  VALUES (${n(27)}, '${x.store}', 'FOOD_PREMISES', 'permit-${t}', 'Toronto Public Health', '2030-01-01', '${x.merchantUser}', now());
+INSERT INTO safety_incidents (id, store_id, opened_kind, opened_by, note, orders_since, opened_at)
+  VALUES (${n(28)}, '${x.store}', 'RESTAURANT', '${x.merchantUser}', 'Fridge failed overnight', now() - interval '1 day', now());
+INSERT INTO safety_order_reviews (incident_id, order_id, outcome, reviewed_by, reviewed_at) VALUES (${n(28)}, '${x.order}', 'CONTACTED', '${x.merchantUser}', now());
+${growthSql(t)}${connectionsSql(t)}`;
 }
 
 /** SQL that creates one tenant. Run as the table owner (bypasses RLS). */

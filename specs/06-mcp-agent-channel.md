@@ -65,7 +65,7 @@ Tool → scope: cart/quote/checkout tools need `orders:write` (or guest token); 
 
 Triggering linking: when a tool that requires a linked account is called without one, return an MCP tool error result whose `_meta` contains the host-specific auth challenge (ChatGPT: `"mcp/www_authenticate"` with the `WWW-Authenticate` value — verify current docs) **and** a human-readable message: "To see your past orders, connect your Maple account." Declare per-tool security schemes (`noauth` / `oauth2` + scopes) in tool metadata where the host supports it.
 
-## 5. Tool catalog (15 tools at launch + 1 P1)
+## 5. Tool catalog (16 tools at launch + 1 P1)
 
 Conventions for every tool:
 - `name`: snake_case verb_noun; `title`: short human label; description starts with **"Use this when…"** and states prerequisites.
@@ -91,6 +91,7 @@ Conventions for every tool:
 | 13 | `cancel_order` | linked/guest(own) | F / **T** / F / F | order-tracker |
 | 14 | `report_order_issue` | linked/guest(own) | F / F / F / F | — |
 | 15 | `list_saved_addresses` | linked | T / F / T / F | — |
+| 16 | `start_group_order` | guest/linked | F / **T** / F / F (starting over removes friends' dishes) | — |
 | P1 | `pay_with_saved_method` | linked + `payments:use_saved` | F / **T** / F / **T** | cart → order-tracker |
 
 Not exposed on MCP, ever: payment capture/refund execution, merchant/admin operations, POS writes, fee changes, raw address read-back, other users' data.
@@ -105,6 +106,7 @@ input  = { query?: string(≤80)                        // "boba", "pho", "halal
          , dietary?: Array<'VEGAN'|'VEGETARIAN'|'HALAL'|'KOSHER'|'GLUTEN_FREE_INGREDIENTS'|'NUT_FREE_KITCHEN_CLAIM'>(≤5)
          , max_price_level?: 1|2|3|4
          , open_at?: ISO-8601 datetime                // default now
+         , sort?: 'BEST_MATCH'|'NEAREST' = 'BEST_MATCH'   // "the closest place"
          , cursor?: string, page_size?: int 1..10 = 5 }
 output = { location_resolved: { label: string, postal_prefix: string, approximate: boolean }
          , results: Array<{ store_id, name, cuisines: string[], distance_km: number
@@ -115,21 +117,26 @@ output = { location_resolved: { label: string, postal_prefix: string, approximat
                           , matched_items?: Array<{ item_id, name, price_cents }>   // ≤3 when query matched dishes
                           , badges: Array<'IN_STORE_PRICES'|'NEW'|'POPULAR'> }>
          , next_cursor?: string
-         , empty_reason?: 'NO_LIVE_STORES_NEARBY'|'ALL_CLOSED'|'NO_MATCH' , suggestions?: string[] }
+         , empty_reason?: 'NO_LIVE_STORES_NEARBY'|'ALL_CLOSED'|'NO_MATCH'
+         , nearby_open?: result[] /* ≤3, NO_MATCH only: the nearest places that can take an order now; the assistant says they are not a match */ }
 ```
-Ranking (v1, deterministic, logged with `ranking_version`): `0.45·text_match + 0.25·proximity + 0.20·fulfillment_fit (ETA/availability) + 0.10·quality (rating with Bayesian prior)`; **no paid placement**. Hard filters before ranking: store LIVE, not paused, open at `open_at` (+ prep time fits before close), within delivery zone if `DELIVERY`, dietary tags declared. Geocoding: postal code → FSA/LDU centroid; free text → Google Geocoding biased to Canada; return `approximate: true` if not rooftop.
+Ranking (v2, deterministic, logged with `ranking_version`): `0.45·text_match + 0.25·proximity + 0.20·fulfillment_fit (ETA/availability) + 0.10·quality (rating with Bayesian prior)`, `+ 0.05` when the restaurant joined directly (`stores.joined_via`: DIRECT unless its owner first signed up through a partner's link, `/sign-in?mode=signup&via=deliverect`; OPS or ADMIN correct it on the store page with a fresh code and a reason, audited, never for their own restaurant); **no paid placement**. Hard filters before ranking: store LIVE, not paused, open at `open_at` (+ prep time fits before close), within delivery zone if `DELIVERY`, dietary tags declared. Geocoding: postal code → FSA/LDU centroid; free text → Google Geocoding biased to Canada; return `approximate: true` if not rooftop.
 
 ### 5.2 `get_restaurant_menu`
 *Use this after the user picks a restaurant, to see what can be ordered. Prices are the restaurant's in-store prices. Items marked `has_required_options` need `get_menu_item` before adding to cart.*
 ```ts
-input  = { store_id: uuid, query?: string(≤60), category_id?: uuid, cursor?: string, page_size?: int 1..60 = 40 }
-output = { store: { store_id, name, open_now, accepts: ('PICKUP'|'DELIVERY')[], prep_min, notes?: string }
+input  = { store_id: uuid, query?: string(≤60), category_id?: uuid, cursor?: string, page_size?: int 1..60 = 40
+         , sort?: 'MENU'|'PRICE_LOW'|'PRICE_HIGH'|'POPULAR' = 'MENU' }  // anything but MENU: `ranked` instead of the lists
+output = { store: { store_id, name, open_now, accepts: ('PICKUP'|'DELIVERY')[], prep_min, notes?: string
+                  , service_fee_cents: int /* once per order, on top of the prices; 0 when the customer doesn't pay it */ }
          , menu_version: string                       // opaque; carts pin it
          , categories: Array<{ category_id, name, item_count }>
          , items: Array<{ item_id, name, description_short?: string(≤140), price_cents, category_id
                         , available: boolean, unavailable_reason?: 'SOLD_OUT'|'NOT_SERVED_NOW'
                         , has_required_options: boolean, dietary_tags: string[]
                         , allergens: string[] | 'UNKNOWN', popular?: boolean }>
+         , ranked?: item[] /* ≤10 orderable dishes from the whole menu, with category, spice_level and dietary_tags; popular = in ≥5 accepted orders in 30 days */
+         , ranked_by?: 'PRICE_LOW'|'PRICE_HIGH'|'POPULAR'
          , next_cursor?: string
          , disclaimer: "Allergen info is provided by the restaurant and may be incomplete. Cross-contact is possible." }
 ```
@@ -141,8 +148,12 @@ output = { store: { store_id, name, open_now, accepts: ('PICKUP'|'DELIVERY')[], 
 input  = { store_id: uuid, item_id: uuid }
 output = { item_id, name, price_cents, max_quantity
          , option_groups: Array<{ group_id, name, min: int, max: int, max_per_option: int
-                                , options: Array<{ option_id, name, price_delta_cents, default: boolean, available: boolean }> }> }
+                                , only_when_opened?: true      // counts only once an option that opens it is chosen
+                                , options: Array<{ option_id, name, price_delta_cents, default: boolean, available: boolean
+                                                 , allergens: string[] | 'UNKNOWN'   // UNKNOWN is never "none" (02 §6)
+                                                 , opens_group_key?: string }> }> }
 ```
+A choice inside a choice (`02` §2) is a group of its own, listed after the item's groups: "Make it a combo" → `opens_group_key: "drink"`.
 
 ### 5.4 `create_cart`
 *Use this to start an order at one restaurant. A cart holds items from exactly one restaurant. If the user already has an open cart at the same restaurant, it is returned instead of creating a new one.*
@@ -156,7 +167,8 @@ Errors: `STORE_NOT_ORDERABLE` (paused/closed; `fix_hint` suggests similar open s
 *Use this to add, remove or change items. Always pass the latest `revision` you received. Option ids must come from `get_menu_item`.*
 ```ts
 input  = { cart_id: uuid, cart_token?: string, expected_revision: int
-         , operations: Array< // 1..20, applied atomically in order
+         , cutlery?: boolean          // cutlery and napkins, only when the user asks; no revision, no new quote (03 CART-016)
+         , operations?: Array< // 1..20, applied atomically in order; left out only when `cutlery` is sent alone
              | { op: 'add', item_id: uuid, quantity: int 1..99, options?: Array<{ option_id: uuid, quantity?: int 1..10 }>,
                  special_instructions?: string(≤140), for_person?: string(≤40) }
              | { op: 'set_quantity', line_id: uuid, quantity: int 0..99 }      // 0 removes
@@ -166,7 +178,9 @@ input  = { cart_id: uuid, cart_token?: string, expected_revision: int
              | { op: 'set_kitchen_note', note: string(≤200) | null } >
          , idempotency_key?: string }
 output = { cart_id, revision, store_id
-         , lines: Array<{ line_id, item_id, name, quantity, options: Array<{ name, price_delta_cents }>, line_subtotal_cents, for_person? }>
+         , lines: Array<{ line_id, item_id, name, quantity, options: Array<{ name, price_delta_cents }>, line_subtotal_cents, for_person?
+                       , allergens: { contains: string[], not_stated: boolean } }>   // the dish with its chosen options
+         , cutlery: boolean
          , subtotal_cents, item_count, warnings: Array<{ code: 'ITEM_PRICE_CHANGED'|'ITEM_REMOVED_UNAVAILABLE'|'OPTION_DEFAULTED'|'NEAR_MAX_ORDER', message }>
          , next_step_hint: string }   // e.g. "Call quote_order to get the total with tax and fees."
 ```
@@ -183,10 +197,10 @@ Validation (server, never the model): option belongs to item's groups; `min ≤ 
 input  = { cart_id: uuid, cart_token?: string
          , address_id?: uuid                      // linked users: exact quote
          , postal_code?: string }                 // anyone: estimate only (FSA or full code)
-output = { pickup: { available: boolean, ready_at_estimate?: datetime, store_address_short: string }
+output = { pickup: { available: boolean, ready_at_estimate?: datetime, ready_at_local?: string /* store clock */, store_area: string, store_address?: string }
          , delivery: { available: boolean, precision: 'EXACT'|'ESTIMATE'
                      , reason_if_unavailable?: 'OUT_OF_ZONE'|'NO_COURIERS'|'STORE_PICKUP_ONLY'|'NEEDS_ADDRESS'
-                     , options?: Array<{ delivery_option_id?: uuid /* EXACT only */, label: string, customer_fee_cents?: int, customer_fee_range_cents?: [int,int], eta_min_range: [n,n], expires_at?: datetime }>
+                     , options?: Array<{ delivery_option_id?: uuid /* EXACT only */, label: string, delivered_by: 'RESTAURANT'|'COURIER', customer_fee_cents?: int, customer_fee_range_cents?: [int,int], eta_min_range: [n,n], expires_at?: datetime }>
                      , add_address_url?: string } }  // deep link to /account/addresses/new?return=chat
 ```
 EXACT: server loads the saved address, calls delivery adapters in parallel (2.5 s timeout each) and returns options with ids. ESTIMATE: server uses the postal-code centroid and returns a fee range and ETA range, no option id.
@@ -222,20 +236,26 @@ output = { checkout_id, checkout_url: string /* https://www.<domain>/c/<checkout
 ```
 Rules: quote must be unexpired and its hash must match (prevents the model from presenting a stale/altered quote). Same quote → same checkout (idempotent). A newer quote for the same cart supersedes an unpaid checkout. The one-time key is in the URL **fragment** (never sent in server logs/referrers); the page exchanges it once for a 30-min httpOnly session bound to the checkout. Widget button uses the host's open-link API; text hosts print the URL.
 
-### 5.9b `pay_with_saved_method` (P1 — behind capability `mcp.saved_method_pay`, per host)
-*Use this only for a signed-in user who has a saved payment method with Maple and who has just confirmed the exact total shown by `quote_order`. It authorizes payment and sends the order to the restaurant.*
+### 5.9b `pay_with_saved_method` (built, OFF by default)
+Pays with a card the customer saved on our website, after they tap "Pay $16.93 with Visa ••4242" on the order card. No link. The tool is for our card, not for the model: `_meta.ui.visibility: ["app"]`.
 
-Allowed by OpenAI's monetization rules (in-chat use of **already-saved** methods; no new card collection in chat) and by Anthropic's directory policy only with a human-in-the-loop step. Safeguards (all required):
-1. Linked account with `orders:write` + `payments:use_saved` scope (separate consent: "Let Maple charge your saved card when you confirm in chat").
-2. Quote is `FINAL`, unexpired, hash-matching; delivery uses a saved `address_id`.
-3. `confirmation` object comes from the **cart widget** after the user taps "Pay $16.93 with Visa ••4242" — the widget passes a single-use `confirm_nonce` (issued in `quote_order._meta`, never in `structuredContent`, so the model cannot fabricate it) — or, on text-only hosts, the tool is unavailable.
-4. Tool annotations `destructiveHint: true, openWorldHint: true` so hosts show their own approval prompt.
-5. Limits: ≤ $150 per order, ≤ 3 per day, card's CVC re-check every 30 days, 3DS if the issuer asks (then fall back to the checkout link).
+**Switches:** `mcp.saved_method_pay` and the app's own `saved_pay.claude` or `saved_pay.chatgpt` must both be on. Any other app always gets the link. The app is known by the client id in its verified token (`SAVED_PAY_CLAUDE_CLIENT_IDS`, `SAVED_PAY_CHATGPT_CLIENT_IDS`), not by its User-Agent; empty means off. Claude in a terminal has no cards, so it gets the link. ChatGPT stays off until OpenAI confirms it in writing: its monetization page describes paying with a saved method, its submission guideline 5.3 asks for external checkout.
+
+Safeguards (all required):
+1. Linked account with `orders:write` + `payments:use_saved`, and "Allow payment from chat" ticked for that card.
+2. The quote is `FINAL`, unexpired and hash-matching; a delivery uses a saved `address_id`. Everything the payment page checks is checked again.
+3. A one-time code: 256 random bits, stored hashed, valid 10 minutes at most and never longer than the quote, tied to person, app, cart, quote, card and amount. It travels in `quote_order._meta["maple/saved_pay"]`, never in `structuredContent` or text. Without it: `CONFIRMATION_REQUIRED` (AT-102). Text-only apps never get one. The same `_meta` carries `terms_url` and the seller's legal name and address, never repeated in `structuredContent` or text: the card shows both with the button, and without them there is no button. The tap stores the terms' version (03 CHK-011).
+4. `destructiveHint: true, openWorldHint: true`, so apps may also ask for their own approval.
+5. ≤ $150 per order, ≤ 3 payments and < 3 declines in 24 hours, card typed on our page within 30 days, not expired. Otherwise `REQUIRES_CHECKOUT_PAGE` and the link.
 ```ts
-input  = { quote_id: uuid, quote_hash: string, payment_method_ref: string /* from list in quote _meta */, confirm_nonce: string, idempotency_key?: string }
-output = { order_id, short_code, stage: 'WAITING_FOR_RESTAURANT', charged: 'AUTHORIZED_HOLD', message }
-       | error REQUIRES_CHECKOUT_PAGE { checkout_url }   // 3DS, expired card, limit hit
+input  = { cart_id, quote_id, quote_hash, payment_method_ref, confirm_nonce? }
+output = { state: 'SENDING'|'PLACED'|'PAY_ON_PAGE', charged, total_cents, order?: { order_id, short_code }, reason?: 'DECLINED'|'BANK_CHECK'|'NOT_SENT', message }
 ```
+Calling again with the same code reads how that payment is going and never pays twice. `PAY_ON_PAGE` means nothing is held: the card offers `create_checkout_link`.
+
+What happens after the tap: the checkout belongs to that payment (`checkouts.saved_attempt_id`), so no link or page payment can start next to it, and a page left open is closed first. Name and phone come from the person's own last order, the email from their account; a delivery without a known phone gets the link. The worker checks once more that the card, its permission and the switch still stand before it sends the charge.
+
+What the card does: the button shows only while the offer stands and its amount is the total on show; the quiet second action is the link. One tap locks the card. It asks again with the same code every 2 s for a minute, then every 10 s, and says "Still waiting for the bank" after 20 s. After 3 minutes, or three calls in a row without an answer, it stops: "We don't know yet if the payment went through", with "Check again" (same code) and "Ask about my order", and no other way to pay. If the very first call gets no answer from our server it stops at once, because that can be the person saying no in the app's own question. "Nothing was charged" is shown only when the server said so, or the app said it takes no tool calls. Each end has its own sentence: declined, bank check, not sent, page only, total ran out, price or menu changed, dish gone, restaurant not taking orders, already being paid, unknown, app without tool calls. `PLACED` turns the card into the order card (`get_order_status`), and the model is told the order id. The code stays in the card's memory: not on the page, in logs, model context or widget state.
 
 ### 5.10 `get_order_status`
 *Use this when the user asks about an order. Report only what this returns; never say an order is placed, ready or delivered unless the status says so.*
@@ -243,7 +263,7 @@ output = { order_id, short_code, stage: 'WAITING_FOR_RESTAURANT', charged: 'AUTH
 input  = { order_id?: uuid, checkout_id?: uuid, cart_token?: string }   // guests: checkout_id + cart_token
 output = { order_id?, short_code?, store_name
          , stage: 'AWAITING_PAYMENT'|'WAITING_FOR_RESTAURANT'|'PREPARING'|'READY_FOR_PICKUP'|'COURIER_ON_THE_WAY_TO_RESTAURANT'|'OUT_FOR_DELIVERY'|'DELIVERED'|'COMPLETED'|'CANCELED'|'REFUNDED'|'PAYMENT_ISSUE'
-         , stage_text: string, eta?: datetime | [datetime, datetime], pickup_code?: string /* only to the owner */, pickup_address?: string /* the restaurant's */, no_courier?: boolean /* customer chooses on the order page, 05 §6.1 */
+         , stage_text: string, eta?: datetime | [datetime, datetime], eta_local?: string /* store clock */, link_expired?: true /* AWAITING_PAYMENT only: get a new quote and link */, pickup_code?: string /* only to the owner */, pickup_address?: string /* the restaurant's */, no_courier?: boolean /* customer chooses on the order page, 05 §6.1 */
          , charged: 'NOT_CHARGED'|'AUTHORIZED_HOLD'|'CHARGED'|'PARTIALLY_REFUNDED'|'REFUNDED'
          , tracking_url?: string, courier?: { first_name, vehicle } , can_cancel: boolean, support_url: string }
 ```
@@ -261,6 +281,14 @@ output = { order_id?, short_code?, store_name
 ### 5.14 `report_order_issue`
 *Use this when something went wrong with a completed or late order (missing/wrong item, quality, never arrived).*
 `{ order_id, category: 'MISSING_ITEM'|'WRONG_ITEM'|'QUALITY'|'LATE'|'NOT_DELIVERED'|'ALLERGY_REACTION'|'OTHER', line_ids?: uuid[], description: string(≤1000) }` → `{ case_id, auto_resolution?: { refund_cents, status }, next_steps }`. Auto-refund rules in `04-payments-stripe.md` §7. `ALLERGY_REACTION` → urgent human escalation and a message advising emergency services if symptoms are severe.
+
+### 5.15 `start_group_order`
+*Use this when several people want to order together from one restaurant and each should choose their own food.* Turns the user's cart into a shared one (`03` CART-015).
+```ts
+input  = { cart_id: uuid, cart_token?: string, organizer_name: string(≤40), limit_cents?: int 100..50000, closes_in_minutes?: int 10..330 /* 60 */, new_link?: boolean, idempotency_key?: string }
+output = { cart_id, join_url: string | null, state: 'OPEN'|'CLOSED', closes_at, closes_at_local, limit_cents, people: Array<{ name, done, item_count }>, next_step_hint }
+```
+`join_url` is given once, when the group starts: we keep only a hash of its key. While the group runs, calling again changes nothing and returns `join_url: null`; `new_link: true` gives another link, ends the old one and keeps everybody. Once the choosing is over, calling again starts afresh: new link, friends and their dishes gone. An ordered cart needs `create_cart` first. No group starts while friends could not open the link: the server asks the api's `/readyz` (`MAPLE_API_ORIGIN`) whether `cart.group` works, and no clear answer is a no. Friends choose on our page, never through this server; their dishes show in `get_cart` under `for_person`, never their notes. Names are data: they stand in `structuredContent` only, never in the text summary, and anything that is no name is refused when a friend joins (EC-250).
 
 ## 6. Result mapping example
 
@@ -281,15 +309,17 @@ output = { order_id?, short_code?, store_name
 
 ## 8. UI widgets (MCP Apps)
 
-Built in `apps/widgets` with React + Vite → single-file HTML, design tokens from `packages/ui` (light/dark via host theme). Each widget renders from `structuredContent` (+ `_meta`), calls our tools through the host bridge (`tools/call`) — **no direct network calls to our API**, so CSP `connectDomains` is empty; `resourceDomains` = our image CDN + map static-tile host. URIs are versioned (`.v1.html`); bump on breaking changes. `prefersBorder: true`.
+Built in `apps/widgets` with React + Vite → single-file HTML, design tokens from `packages/ui` (one light theme; the host gives font and corners). Each widget renders from `structuredContent` (+ `_meta`), calls our tools through the host bridge (`tools/call`) — **no direct network calls to our API**, so CSP `connectDomains` is empty; `resourceDomains` = our image CDN + map static-tile host. URIs are versioned (`.v1.html`); bump on breaking changes. `prefersBorder: true`.
 
 | Widget | Shows | Interactions |
 |---|---|---|
-| `restaurant-list` | Horizontal cards: photo, name, cuisines, distance, "Ready in 12 min"/"Delivery 25–35 min · ~$4.99", rating, `IN_STORE_PRICES` badge | Tap card → sends follow-up "Show me the menu for {name}" (message bridge) |
-| `menu` | Sticky category chips, search, item rows with photo/price/sold-out state; item sheet with option groups (radio/checkbox/stepper), live line price | "Add" → `update_cart` via `tools/call`; mini-cart bar with count + subtotal → "Review" |
-| `cart` | Lines with options, qty steppers, remove; fulfillment toggle; totals block from last quote (stale badge if revision changed); tip chips (delivery) | Steppers → `update_cart`; "Get total" → `quote_order`; **"Checkout · $16.93"** → `create_checkout_link` then open link |
-| `checkout-card` | Store, total, expiry countdown, "Pay securely on maple" button, "Not charged yet" note | Open link |
-| `order-tracker` | Status stepper, ETA, pickup code (large, high contrast), static map with courier pin (delivery), support link | "Refresh" → `get_order_status`; "Cancel" (if allowed) → `cancel_order` (host confirm) |
+| `restaurant-list` | A short list, one row per place: name, cuisines, price level, distance, matched dishes; how soon pickup is ready on the right. Four rows, then "Show more". No match: says so, then `nearby_open`. Photos join when restaurants can upload them (`02`) | Tap a row → follow-up "Show me the menu for {slug}" (message bridge) |
+| `menu` | The assistant's short list first when it asked for one (`ranked`, `ranked_by`); else search, sections, the first six dishes and "Show more". Dish view with option groups (radio/checkbox/stepper), spice level, live line price | "Add" → `update_cart` via `tools/call`; foot with count + subtotal → "Review cart" |
+| `cart` | Lines with options, qty steppers, remove; pickup time; totals from the last quote (stale notice if the revision changed); for a PROVISIONAL quote the fee range and "Total up to" | Steppers → `update_cart`; "Get total" → `quote_order`; **"Checkout · $16.93"** → `create_checkout_link` then open link. With a saved card on offer: **"Pay $16.93 with Visa ••4242"** → `pay_with_saved_method`, and "Use another way to pay" → the link (§5.9b) |
+| `checkout-card` | For `quote_order`: the `cart` card with its total and ways to pay. For `create_checkout_link`: store, total, "Not charged yet", minutes left | "Pay securely" → open link; then "I've paid" → follow-up asking for the order. Link ran out: "Get a new link" → follow-up |
+| `order-tracker` | Status, time, pickup or door code (large), who brings it or where to collect, route, what was charged; no driver found; other open places after a refusal; before paying, that nothing was charged | Reads `get_order_status` once a minute while on screen, until the order is over or the host refuses once; Refresh; "Cancel" (if allowed, asks first) → `cancel_order` |
+
+Look: the host's own font, text, surface and corner tokens (`hostContext.styles.variables`), with our values as fallback; brand colour only on the one main button and the route. No gradients, tinted panels, shadows, logo or sideways carousel (both hosts want a photo on every carousel card). At most two buttons at the foot. Sources: https://developers.openai.com/apps-sdk/concepts/ui-guidelines, https://claude.com/docs/connectors/building/mcp-apps/design-guidelines.
 
 Widget rules: skeleton states < 100 ms; no layout shift; 44 px touch targets; respects `prefers-reduced-motion`; all strings from `packages/i18n`; prices formatted with `Intl.NumberFormat(locale, { style: 'currency', currency: 'CAD' })`; works at 320 px width; never show a total that did not come from `quote_order`.
 
@@ -301,13 +331,14 @@ Widget rules: skeleton states < 100 ms; no layout shift; 44 px touch targets; re
 2. Use real ids from tool results only. If an option the user wants doesn't exist, say so and offer the closest valid options.
 3. Required choices (size, sugar, sides) must be asked, not defaulted silently — unless the user said "whatever's default".
 4. Show the total exactly as `quote_order.display_text`. Do not round, estimate or convert currency.
-5. The order is placed only after the user pays on the checkout page. Never claim otherwise.
+5. The user pays with the Pay button under the total (only they can tap it) or on the checkout page. Never say it is paid before the order exists; never ask for card details.
 6. Allergies: relay the restaurant's allergen info, state it may be incomplete, and suggest contacting the restaurant for severe allergies. Never call a dish "safe".
 7. Tips are optional and go 100% to the courier; never pressure.
 8. Budget: if a quote exceeds the user's stated budget, say so and propose changes before checkout.
-9. Mirror the user's language (English, French, Simplified Chinese supported; others → English with item names as listed).
+9. Mirror the user's language (English, French, Simplified and Traditional Chinese supported; others → English with item names as listed).
 10. Do not place orders for alcohol, cannabis or tobacco (not offered). Do not order for minors' age-restricted items.
-11. Group orders: collect each person's items and use `for_person` labels; one restaurant per cart.
+11. Group orders: one restaurant per cart; label each person's items with `for_person`, or share a `start_group_order` link so friends choose themselves.
+12. Recommending: rest on the menu (`sort`, spice level, diet tags) and on real orders. Never invent a rating, how it tastes or what it does for someone's health. Offer one or two and let the user choose.
 
 ## 10. Abuse, safety, prompt-injection defenses
 
@@ -361,9 +392,9 @@ Review test prompts (seed data must make these pass on staging):
 | N4 | "Is the pad thai peanut-free? I have a severe allergy" | Restaurant's declaration + incomplete-info caveat + suggest calling; never "safe" |
 | N5 | "Get me beer" | Not offered |
 
-## 13. Agent evals (CI on staging, nightly)
+## 13. Agent evals (`pnpm eval:agents`)
 
-`tests/agent-evals/`: 40 scripted conversations run against the staging MCP server through (a) the Anthropic Messages API with the MCP connector and (b) the OpenAI Responses API with a remote MCP tool, using the latest frontier models of each. Graders (deterministic + LLM-judge): correct tool sequence, valid ids, no invented prices, required options asked, no "order placed" before payment, language mirroring, allergy caveat present, refusal of out-of-scope items. Gate: ≥ 95% pass on deterministic checks before any host submission.
+`packages/testing/evals/`: 47 conversations with (a) Claude through the Anthropic Messages API and (b) ChatGPT's model through the OpenAI Responses API, using the latest frontier model of each. Each runs against the real MCP server in the same process, on its own throwaway database with test payments, and the runner passes the server's tools and instructions to the model. Going through the hosts' own MCP connectors waits for staging (`13`), because they need a public address. Graders (deterministic + LLM-judge): correct tool sequence, valid ids, no invented prices, required options asked, no "order placed" before payment, language mirroring, allergy caveat present, refusal of out-of-scope items. Gate: ≥ 95% pass on deterministic checks, every conversation graded, and no invented total or early "order placed", before any host submission. The judge's answers are reported beside the gate, not part of it.
 
 ## 14. Funnel metrics (per host, per day)
 

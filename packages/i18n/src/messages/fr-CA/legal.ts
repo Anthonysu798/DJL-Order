@@ -3,6 +3,9 @@
 // TODO(legal): counsel must review before launch: PIPEDA, Law 25, CASL, provincial consumer law, limitation of liability.
 export const legal = {
   draft: "Ceci est une ébauche. Elle n'a pas encore été révisée par un juriste et peut changer avant le lancement.",
+  version: "Version {version}",
+  older: "Voici la version {version}, qui a été remplacée. C'est le texte que vous avez accepté si votre reçu l'indique.",
+  olderGone: "La version {version} est une ancienne version, et son texte n'est plus ici. Voici le texte actuel.",
   terms: {
     title: "Conditions d'utilisation", lead: "En bref : vous achetez au restaurant, et DJL Order transmet la commande.",
     seller: { title: "À qui vous achetez", body: "Le restaurant vous vend la nourriture et encaisse le paiement. Il est le commerçant officiel, et son nom figure sur votre reçu." },
@@ -24,7 +27,7 @@ export const legal = {
     share: { title: "Qui le reçoit", body: "Le restaurant choisi, Stripe pour le paiement, les services qui envoient nos courriels et textos, et une entreprise de livraison au besoin. Nous ne vendons pas de renseignements personnels." },
     keep: { title: "Combien de temps", body: "Nous gardons les commandes aussi longtemps que la loi fiscale l'exige, et supprimons ou anonymisons le reste quand il n'est plus utile. Les coordonnées et adresses sont chiffrées." },
     choices: { title: "Ce que vous pouvez demander", body: "Vous pouvez demander à voir, corriger ou supprimer vos renseignements, ou retirer un consentement. Certaines commandes doivent être conservées pour des raisons fiscales." },
-    cookies: { title: "Témoins", body: "Nous utilisons seulement les témoins nécessaires : langue, thème, connexion et paiement en cours. Votre panier reste dans votre navigateur. Il n'y a aucun traceur publicitaire." },
+    cookies: { title: "Témoins", body: "Nous utilisons seulement les témoins nécessaires : langue, connexion et paiement en cours. Votre panier reste dans votre navigateur. Il n'y a aucun traceur publicitaire." },
     contact: { title: "Nous joindre", body: "Écrivez à {email} pour toute question ou demande sur la confidentialité." },
   },
   refunds: {

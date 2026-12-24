@@ -29,8 +29,8 @@ export function WidgetFrame({ snapshot, render, skeletonRows = 3 }: {
   readonly render: RenderWidget;
   readonly skeletonRows?: number;
 }) {
-  const { locale, theme } = snapshot;
-  useEffect(() => applyDocument(locale, theme), [locale, theme]);
+  const { locale } = snapshot;
+  useEffect(() => applyDocument(locale), [locale]);
   return (
     <I18nProvider locale={locale}>
       <Body snapshot={snapshot} render={render} skeletonRows={skeletonRows} />

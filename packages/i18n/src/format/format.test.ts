@@ -18,6 +18,8 @@ describe("formatting", () => {
     expect(formatClock(at, "en-CA", "America/Toronto")).toMatch(/6:30\sp\.m\./);
     expect(formatClock(at, "en-CA", "America/Regina")).toMatch(/5:30\sp\.m\./);
     expect(formatClock("not a date", "en-CA", "America/Toronto")).toBe("—");
+    expect(formatDay("2035-12-31T12:00:00Z", "en-CA", "UTC", true)).toBe("Dec 31, 2035");
+    expect(formatDay("2035-12-31T12:00:00Z", "zh-Hans", "UTC", true)).toBe("2035年12月31日");
     expect(formatDay(new Date(Number.NaN), "fr-CA", "America/Toronto")).toBe("—");
     expect(formatClock(at, "en-CA", "Mars/Olympus_Mons")).toBe(formatClock(at, "en-CA", "America/Toronto"));
     expect(formatScheduled(at, "en-CA", "America/Toronto")).toMatch(/EST/);

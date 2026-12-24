@@ -39,7 +39,8 @@ export const track = {
     REFUNDED: "此订单已全额退款。",
     PAYMENT_ISSUE: "此订单的付款没有成功。请获取帮助，我们会为您处理。",
   },
-  eta: { pickup: "预计 {time} 左右做好", delivery: "预计 {time} 左右送达" },
+  sent: "已下单",
+  eta: { pickup: "预计取餐时间", delivery: "预计送达时间" },
   ended: { CANCELED: "已取消", REFUNDED: "已退款", PAYMENT_ISSUE: "付款问题" },
   pickupPlace: { title: "取餐地址", directions: "查看路线" },
   pickupCode: { title: "取餐码", hint: "请在柜台出示此取餐码。" },
@@ -80,6 +81,8 @@ export const track = {
     gst: "GST/HST 税号 {number}", qst: "QST 税号 {number}", removed: "{quantity} 份无法供应，未收费", taxes: "{type} {rate}",
     refund: "{date} 退款", charged: "已从银行卡扣款", chargedTo: "已从 {card} 扣款", held: "银行卡已预授权，尚未扣款", notCharged: "未扣款",
     collects: "餐厅为销售方，并代收税款。",
+    phone: "电话 {number}",
+    terms: "使用条款，版本 {version}",
   },
   updates: {
     title: "在此设备上接收通知",
@@ -99,7 +102,6 @@ export const track = {
     reason: { CHANGED_MIND: "我改主意了", ORDERED_BY_MISTAKE: "我下错单了", TOO_SLOW: "等待时间太长", OTHER: "其他原因" },
     confirm: "取消订单",
     keep: "保留订单",
-    close: "关闭",
     result: {
       CANCELED_NOT_CHARGED: "订单已取消，没有向您扣款。",
       CANCEL_REQUESTED: "我们已请 {store} 取消。餐厅已开始制作，由餐厅决定。此页面会更新。",

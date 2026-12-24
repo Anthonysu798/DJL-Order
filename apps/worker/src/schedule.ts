@@ -16,19 +16,24 @@ export interface Timers {
 export interface Scheduler {
   start(): void;
   stop(): Promise<void>;
+  /** Jobs whose current run started more than `ms` ago. */
+  stuck(ms: number): string[];
 }
 
-export function createScheduler(jobs: readonly Job[], logger: Logger, timers: Timers = globalThis as unknown as Timers): Scheduler {
+export function createScheduler(jobs: readonly Job[], logger: Logger, timers: Timers = globalThis as unknown as Timers, now: () => number = () => performance.now()): Scheduler {
   let stopped = true;
   const handles = new Map<string, unknown>();
   const running = new Set<Promise<void>>();
+  const since = new Map<string, number>();
 
   const tick = (job: Job): void => {
     if (stopped) return;
+    since.set(job.name, now());
     const p = job.run()
       .catch((error: unknown) => logger.error("job.failed", { job: job.name, err: error }))
       .finally(() => {
         running.delete(p);
+        since.delete(job.name);
         if (!stopped) handles.set(job.name, timers.setTimeout(() => tick(job), job.everyMs));
       });
     running.add(p);
@@ -41,6 +46,7 @@ export function createScheduler(jobs: readonly Job[], logger: Logger, timers: Ti
       for (const job of jobs) handles.set(job.name, timers.setTimeout(() => tick(job), 0));
       logger.info("scheduler.started", { jobs: jobs.map((j) => j.name) });
     },
+    stuck: (ms) => [...since].filter(([, started]) => now() - started > ms).map(([name]) => name),
     async stop() {
       stopped = true;
       for (const h of handles.values()) timers.clearTimeout(h);

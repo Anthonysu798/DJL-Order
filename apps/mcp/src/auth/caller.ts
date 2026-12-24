@@ -12,6 +12,8 @@ export type AgentChannel = "CHATGPT" | "CLAUDE" | "OTHER_MCP";
 export interface RequestMeta {
   readonly channel: AgentChannel;
   readonly ip: string;
+  /** The app draws our cards, so a person can tap a button on them. Claude in a terminal does not. */
+  readonly showsCards: boolean;
 }
 
 export function callerFromAuthInfo(authInfo: AuthInfo | undefined): Caller {
@@ -30,3 +32,5 @@ export function channelFromUserAgent(userAgent: string | null): AgentChannel {
   if (userAgent && /claude|anthropic/i.test(userAgent)) return "CLAUDE";
   return "OTHER_MCP";
 }
+
+export const showsCards = (userAgent: string | null): boolean => channelFromUserAgent(userAgent) !== "OTHER_MCP" && !/claude-code/i.test(userAgent ?? "");

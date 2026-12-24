@@ -5,7 +5,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { expectAccessible, projectLocale } from "./a11y.ts";
 import { freshStack } from "./localStack.ts";
-import { checkoutReady } from "./placeOrder.ts";
+import { checkoutReady, chooseMilkTea } from "./placeOrder.ts";
 
 test.beforeAll(freshStack);
 
@@ -18,18 +18,6 @@ const shot = (page: Page, name: string, project: string, fullPage = true) => pag
 async function findFood(page: Page, t: T, place: string): Promise<void> {
   await page.getByLabel(t("shop.place.label"), { exact: true }).fill(place);
   await page.getByRole("button", { name: t("shop.place.find") }).click();
-}
-
-async function chooseMilkTea(page: Page, t: T): Promise<void> {
-  await page.getByRole("button", { name: "Classic Milk Tea", exact: true }).click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet).toBeVisible();
-  for (const name of await sheet.getByRole("group").all()) {
-    const radio = name.getByRole("radio").first();
-    if (await radio.count()) await radio.check();
-  }
-  await sheet.getByRole("button", { name: new RegExp(t("shop.item.add", { price: "" }).trim().slice(0, 2)) }).last().click();
-  await expect(sheet).toBeHidden();
 }
 
 test("a guest finds a restaurant, builds a cart and pays", async ({ page }, info) => {

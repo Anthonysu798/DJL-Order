@@ -5,10 +5,12 @@ import { ApiFailure } from "../api/index.ts";
 const COPY: Readonly<Record<string, MessageKey>> = {
   STORE_PAUSED: "shop.errors.paused", STORE_CLOSED: "shop.errors.closed", ORDERING_PAUSED: "shop.errors.ordering", ORDERING_DISABLED: "shop.errors.ordering",
   MERCHANT_PAYMENTS_UNAVAILABLE: "shop.errors.payments", ITEM_UNAVAILABLE: "shop.errors.unavailable", REQUIRED_OPTIONS_MISSING: "shop.errors.options",
-  FULFILLMENT_UNAVAILABLE: "shop.errors.fulfillment", RATE_LIMITED: "shop.errors.rate", OFFLINE: "shop.errors.offline", CART_LOCKED: "shop.errors.locked", CART_LIMIT: "shop.errors.limit",
+  FULFILLMENT_UNAVAILABLE: "shop.errors.fulfillment", RATE_LIMITED: "shop.errors.rate", OFFLINE: "shop.errors.offline", CART_LOCKED: "shop.errors.locked", CART_LIMIT: "shop.errors.limit", REVISION_CONFLICT: "shop.errors.moved",
 };
 
 export interface CartProblem { readonly code: string; readonly key: MessageKey; readonly minCents: number | null }
+/** Asking again gives the same answer, so there is no "Try again" beside it. */
+export const isFinal = (p: CartProblem | null) => p?.code === "ORDERING_PAUSED";
 
 export function cartProblem(e: unknown): CartProblem {
   const code = e instanceof ApiFailure ? e.code : "INTERNAL";

@@ -16,21 +16,33 @@ export async function seedProfile(c: ClientBase, profile: SeedProfile): Promise<
   await seedBobaLab(c);
   if (profile === "review") {
     await seedStore(c, MAPLE_TEST_KITCHEN);
+    await seedPermits(c);
     return;
   }
   await seedStore(c, PHO_LINH);
-  await seedPhoLinhOwner(c);
+  await seedOwner(c, PHO_LINH.merchant.id, SEED.phoOwner, "owner@pholinh.test", "Linh");
   await seedStore(c, SLICE_HOUSE);
   await seedSliceHousePos(c);
+  await seedOwner(c, SLICE_HOUSE.merchant.id, SEED.sliceOwner, "owner@slicehouse.test", "Marco");
   for (const store of SMALL_STORES) await seedStore(c, store);
   await seedSoldOut(c);
+  await seedPermits(c);
 }
 
-/** Someone to sign in as at the store with its own drivers (05 §5). */
-async function seedPhoLinhOwner(c: ClientBase): Promise<void> {
+/** Every seeded store has a checked food licence, and insurance where its own drivers deliver (09 §2, 05 §5). */
+async function seedPermits(c: ClientBase): Promise<void> {
   await c.query(
-    `INSERT INTO users (id, auth_subject, email, display_name) VALUES ($1, 'seed|owner@pholinh.test', 'owner@pholinh.test', 'Linh') ON CONFLICT DO NOTHING`, [SEED.phoOwner]);
-  await c.query("INSERT INTO merchant_members (merchant_id, user_id, role) VALUES ($1, $2, 'OWNER') ON CONFLICT DO NOTHING", [PHO_LINH.merchant.id, SEED.phoOwner]);
+    `INSERT INTO store_permits (id, store_id, kind, number, issuer, expires_on, status, submitted_by, submitted_at, reviewed_by, reviewed_at)
+     SELECT gen_random_uuid(), s.id, k.kind, 'SEED-' || s.slug, 'Seed data', DATE '2035-12-31', 'VERIFIED', $1, now(), $2, now()
+       FROM stores s CROSS JOIN (VALUES ('FOOD_PREMISES'), ('DRIVER_INSURANCE')) k(kind)
+      WHERE (k.kind = 'FOOD_PREMISES' OR s.delivery_mode IN ('MERCHANT_DRIVERS', 'BOTH'))
+     ON CONFLICT DO NOTHING`, [SEED.owner, SEED.admin]);
+}
+
+/** Someone to sign in as at a store, so its orders can be accepted: Pho Linh has its own drivers (05 §5), Slice House a POS. */
+async function seedOwner(c: ClientBase, merchantId: string, userId: string, email: string, name: string): Promise<void> {
+  await c.query("INSERT INTO users (id, auth_subject, email, display_name) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", [userId, `seed|${email}`, email, name]);
+  await c.query("INSERT INTO merchant_members (merchant_id, user_id, role) VALUES ($1, $2, 'OWNER') ON CONFLICT DO NOTHING", [merchantId, userId]);
 }
 
 // `soldout-sushi`: one item until 18:00 store-local today, one indefinitely, one option (02 §4).

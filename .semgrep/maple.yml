@@ -85,8 +85,10 @@ rules:
     paths:
       exclude:
         - "**/*.test.ts"
-        # The only files that may call fetch with a variable address. Each one can reach a single host:
+        # The only files that may call fetch with a variable address. Each one can reach only its own fixed hosts:
         - "packages/adapters/src/pos/square/squareHttp.ts" # Square's two addresses; refuses any other host
+        - "packages/adapters/src/pos/deliverect/deliverectHttp.ts" # Deliverect's two addresses; refuses any other host
+        - "packages/adapters/src/delivery/courierHttp.ts" # Uber's two addresses and DoorDash's one; refuses any other host
         - "apps/web/src/features/server-api/serverGet.ts" # our API, path typed /v1/…
         - "apps/web/src/features/api/clientApi.ts" # browser, our own site, path typed /v1/…
         - "apps/web/src/features/api/files.ts" # browser, our own site, path typed /v1/…

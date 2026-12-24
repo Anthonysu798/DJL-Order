@@ -38,9 +38,17 @@ export const payments = {
         paid: "顾客实付",
         refunded: "已退款",
         fee: "DJL Order 费用",
+        credit: "由 DJL 抵扣金支付",
         feeReturned: "退还给您的 DJL Order 费用",
         net: "您的所得",
       },
+    },
+    payout: {
+      title: "转到您银行的款项", hint: "Stripe 已转到您银行账户的钱，以及接下来的一笔。", failed: "无法加载结算记录。请重试。",
+      none: "还没有结算。第一笔付款订单之后会显示在这里。", first: "第一笔结算通常在首个订单后 7 至 14 天到账。之后 Stripe 会按固定时间付款给您。",
+      next: "下一笔结算", arrives: "预计 {date} 到账", created: "{date} 转出", taken: "从您的银行收取",
+      status: { pending: "转账中", in_transit: "转账中", paid: "已到账", failed: "失败", canceled: "已取消" },
+      failedHelp: "您的银行拒绝了一笔结算。这笔钱仍安全地留在您的 Stripe 余额里。请在 Stripe 核对银行账户。", stripe: "打开 Stripe",
     },
     statements: {
       title: "月结单",

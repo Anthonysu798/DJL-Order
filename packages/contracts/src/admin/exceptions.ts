@@ -1,17 +1,20 @@
 // Admin exception queue and order timeline (specs/09 §4, §12). Masked by design: no customer name, phone, email or
 // address appears in any admin read model here; revealing PII is a separate audited call (09 §12, not in M5).
 import { z } from "zod";
+import { OwnCourierBill } from "../merchantOrders/index.ts";
 import { IsoInstant, Uuid } from "../auth/index.ts";
 
 export const ExceptionType = z.enum([
   "PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "POS_UNKNOWN", "POS_FAILED", "POS_PRICE_MISMATCH", "DELIVERY_NO_COURIER",
   "DELIVERY_FAILED", "DELIVERY_UNKNOWN", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "LATE_ORDER", "ALLERGY_REPORT", "CUSTOMER_REPORT",
+  "SAFETY_STOP", "WEBHOOK_CONFLICT", "DELIVERY_PRICE", "CREDIT_MISMATCH", "CREDIT_REPEAT",
 ]);
 export const ExceptionStatus = z.enum(["OPEN", "IN_PROGRESS", "RESOLVED"]);
 
 export const ExceptionRow = z.strictObject({
   id: Uuid, type: ExceptionType, severity: z.enum(["P0", "P1", "P2", "P3"]), status: ExceptionStatus,
-  order_id: Uuid.nullable(), short_code: z.string().max(12).nullable(), store_id: Uuid, store_name: z.string().max(120),
+  order_id: Uuid.nullable(), short_code: z.string().max(12).nullable(), /** Null when a payment event belongs to no restaurant of ours (WEBHOOK_CONFLICT). */
+  store_id: Uuid.nullable(), store_name: z.string().max(120),
   created_at: IsoInstant, sla_due_at: IsoInstant, overdue: z.boolean(), assigned_to_me: z.boolean(), assigned: z.boolean(),
   /** Machine facts only (ids, provider states, reasons) — never PII. */
   details: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
@@ -39,6 +42,8 @@ export const OrderTimeline = z.strictObject({
   total_cents: z.number().int(), captured_cents: z.number().int(), refunded_cents: z.number().int(),
   placed_at: IsoInstant, events: z.array(TimelineEvent).max(500), exceptions: z.array(ExceptionRow).max(50),
   reports: z.array(CustomerReport).max(50),
+  /** Set when the restaurant's own courier account was used: its bill, not ours. */
+  own_bill: OwnCourierBill.nullable(),
 });
 export type OrderTimeline = z.infer<typeof OrderTimeline>;
 

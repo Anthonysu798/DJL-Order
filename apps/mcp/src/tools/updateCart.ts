@@ -16,7 +16,8 @@ export const updateCart = defineTool({
   description:
     "Use this to add, change or remove items. Send all changes in one call as operations, with expected_revision from " +
     "the last cart result. add needs item_key and the option choices from get_menu_item (group_key, option_key). " +
-    "Ask the user before choosing required options. On REVISION_CONFLICT call get_cart and repeat with the new revision.",
+    "Ask the user before choosing required options. cutlery: true adds cutlery and napkins, only when " +
+    "the user asks; it never changes the price and can be sent without operations. On REVISION_CONFLICT call get_cart and repeat with the new revision.",
   input: UpdateCartInput,
   output: McpCart,
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -28,7 +29,10 @@ export const updateCart = defineTool({
     const key = toolIdempotencyKey(input.idempotency_key, actorLabel(actor), "update_cart", input, input.expected_revision);
     const view = await coreUpdateCart(ctx.services.commerce, actor, {
       cartId: input.cart_id, idempotencyKey: key,
-      body: { expected_revision: input.expected_revision, operations: input.operations },
+      body: {
+        expected_revision: input.expected_revision, ...(input.operations ? { operations: input.operations } : {}),
+        ...(input.cutlery === undefined ? {} : { cutlery: input.cutlery }),
+      },
     });
     const cart = mcpCart(view);
     return { ok: true, data: cart, text: cartText(cart), meta: cartMeta(input.cart_token, cart) };

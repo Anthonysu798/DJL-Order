@@ -9,3 +9,9 @@ export function toE164(input: string): string | null {
   if (digits.length === 11 && digits.startsWith("1") && /^[2-9]/.test(digits.slice(1))) return `+${digits}`;
   return null;
 }
+
+/** For reading: +14165550199 → (416) 555-0199. Anything else stays as it is. */
+export function displayPhone(e164: string): string {
+  const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(e164);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : e164;
+}

@@ -11,11 +11,12 @@ import { cartFoodCents, deliveryWays } from "./deliveryFee.ts";
 import type { DeliveryWay } from "./deliveryQuoteRows.ts";
 import type { DropoffSnapshot } from "./dropoff.ts";
 import { estimateDelivery } from "./estimate.ts";
-import { quoteExactOptions } from "./exactOptions.ts";
+import { quoteExactOptions, type ExactOption } from "./exactOptions.ts";
 
 type DeliveryView = FulfillmentOptionsOutput["delivery"];
 /** 05 §3.3: a courier is not branded with the provider before dispatch; the restaurant's own drivers carry its name. */
 const label = (way: DeliveryWay, store: string) => (way === "MERCHANT_DRIVERS" ? `Delivery by ${store}`.slice(0, 80) : "Courier delivery");
+const by = (way: DeliveryWay) => (way === "MERCHANT_DRIVERS" ? "RESTAURANT" as const : "COURIER" as const);
 
 export interface DeliveryOptionsInput {
   readonly cartId: string;
@@ -51,35 +52,41 @@ async function savedDropoff(deps: CommerceDeps, actor: CustomerActor, addressId:
 
 const cents = (v: bigint) => toJsonCents(v);
 
+async function exactView(deps: CommerceDeps, actor: CustomerActor, cartId: string, options: readonly ExactOption[], now: Date): Promise<DeliveryView> {
+  const store = await withActor(deps.pool, customerDbContext(actor), async (tx) => loadStore(tx, { id: (await loadCart(tx, cartId)).storeId }, now, "ANY"));
+  return {
+    available: true, precision: "EXACT",
+    options: options.map((o) => ({
+      delivery_option_id: o.row.id, label: label(o.way, store.name), delivered_by: by(o.way), customer_fee_cents: cents(o.customerFeeCents),
+      eta_min_range: [...o.etaMinRange] as [number, number], expires_at: o.row.expiresAt.toISOString(),
+    })),
+  };
+}
+
 export async function getDeliveryOptions(deps: CommerceDeps, actor: CustomerActor, input: DeliveryOptionsInput): Promise<DeliveryView> {
   const now = deps.clock.now();
   const courier = deps.fulfillment?.courier ?? null;
+  let near: { lat: number; lng: number } | null = null;
   if (input.addressId) {
     const dropoff = await savedDropoff(deps, actor, input.addressId);
     if (dropoff) {
       const r = await quoteExactOptions(deps, actor, input.cartId, dropoff);
-      if (!r.ok) return { available: false, precision: "EXACT", reason_if_unavailable: r.reason };
-      const store = await withActor(deps.pool, customerDbContext(actor), async (tx) => loadStore(tx, { id: (await loadCart(tx, input.cartId)).storeId }, now, "ANY"));
-      return {
-        available: true, precision: "EXACT",
-        options: r.options.map((o) => ({
-          delivery_option_id: o.row.id, label: label(o.way, store.name), customer_fee_cents: cents(o.customerFeeCents),
-          eta_min_range: [...o.etaMinRange] as [number, number], expires_at: o.row.expiresAt.toISOString(),
-        })),
-      };
+      if (!r.ok && !r.unasked) return { available: false, precision: "EXACT", reason_if_unavailable: r.reason };
+      if (!r.ok) near = dropoff; // the restaurant's own courier account: a range here, the exact price on the checkout page
+      else return exactView(deps, actor, input.cartId, r.options, now);
     }
   }
-  const point = input.postalCode && deps.fulfillment?.resolvePostal ? await deps.fulfillment.resolvePostal(input.postalCode) : null;
+  const point = near ?? (input.postalCode && deps.fulfillment?.resolvePostal ? await deps.fulfillment.resolvePostal(input.postalCode) : null);
   return withActor(deps.pool, customerDbContext(actor), async (tx): Promise<DeliveryView> => {
     const cart = await loadCart(tx, input.cartId);
     const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
-    const facts = await loadDeliveryFacts(tx, store.id);
+    const facts = await loadDeliveryFacts(tx, store.id, now);
     const ways = await deliveryWays(tx, facts, courier?.provider ?? null);
     if (typeof ways === "string") return { available: false, precision: "ESTIMATE", reason_if_unavailable: ways };
     const est = await estimateDelivery(tx, facts, ways, await cartFoodCents(tx, cart, store, now), store.prepMinutes + store.busyExtraMinutes, point);
     if (!est.ok) return { available: false, precision: "ESTIMATE", reason_if_unavailable: est.reason };
     const options = est.estimates.map((e) => ({
-      label: label(e.way, store.name), customer_fee_range_cents: [cents(e.customerRange[0]), cents(e.customerRange[1])] as [number, number],
+      label: label(e.way, store.name), delivered_by: by(e.way), customer_fee_range_cents: [cents(e.customerRange[0]), cents(e.customerRange[1])] as [number, number],
       eta_min_range: [...e.etaMinRange] as [number, number],
     }));
     return { available: true, precision: "ESTIMATE", options, ...(point ? {} : { reason_if_unavailable: "NEEDS_ADDRESS" as const }) };

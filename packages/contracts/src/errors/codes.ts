@@ -56,6 +56,10 @@ export const ERROR_CODES = {
   DELIVERY_OUTCOME_UNKNOWN: { http: 409, retryable: true },
   /** EC-002: a place we cannot use, e.g. a US ZIP code. */
   INVALID_LOCATION: { http: 422, retryable: false },
+  /** AT-102: a saved card is charged only with the one-time code from the Pay button the person tapped. */
+  CONFIRMATION_REQUIRED: { http: 409, retryable: false },
+  /** 06 §5.9b: this order can't use the saved card (limit, old card, address); details.reason says why. The link works. */
+  REQUIRES_CHECKOUT_PAGE: { http: 422, retryable: false },
   /** EC-223: our database is out of reach for a moment; the same request may work shortly. */
   RETRYABLE: { http: 503, retryable: true },
   INTERNAL: { http: 500, retryable: true },

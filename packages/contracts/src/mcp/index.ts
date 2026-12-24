@@ -1,5 +1,5 @@
 // Public surface of the MCP tool contracts (specs/06 §5).
-export { CartTokenInput, ChargedState, IdempotencyKeyInput, McpToolError, OrderRef, OrderStage, StoreSlug } from "./common.ts";
+export { CardBrand, CartTokenInput, ChargedState, IdempotencyKeyInput, McpToolError, OrderRef, OrderStage, StoreSlug } from "./common.ts";
 export {
   GetMenuInput, GetMenuItemInput, GetMenuItemOutput, GetMenuOutput, MenuEntry, RestaurantCard, SearchRestaurantsInput, SearchRestaurantsOutput,
 } from "./catalog.ts";
@@ -12,3 +12,4 @@ export {
   ListSavedAddressesOutput, OrderStatusInput, OrderStatusOutput, OrderSummary, ReorderChange, ReorderInput, ReorderOutput,
   ReportIssueInput, ReportIssueOutput,
 } from "./orders.ts";
+export { ConfirmNonce, PayWithSavedMethodInput, PayWithSavedMethodOutput, SavedPayOffer, SavedPayPageReason } from "./savedPay.ts";

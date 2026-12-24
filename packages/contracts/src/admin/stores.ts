@@ -2,6 +2,8 @@
 import { z } from "zod";
 import { IsoInstant, StoreStatusWire, Uuid } from "../auth/index.ts";
 import { LiveBlockerWire } from "../merchant/index.ts";
+import { StorePermits } from "../permits/index.ts";
+import { SafetyIncident } from "../safety/index.ts";
 
 /** Manual reviewer ticks: #4 address on the map (only without a rooftop geocode), #6 prices, #8 zones, #9 photos. */
 export const ReviewCheckKey = z.enum(["ADDRESS", "PRICES", "PHOTOS", "ZONES"]);
@@ -18,7 +20,12 @@ export const AdminStoreQuery = z.strictObject({ status: z.enum(["READY_FOR_REVIE
 export const AdminStoreList = z.strictObject({ stores: z.array(AdminStoreRow).max(200) });
 export type AdminStoreList = z.infer<typeof AdminStoreList>;
 
+export const JoinedVia = z.enum(["DIRECT", "PARTNER"]);
+export type JoinedVia = z.infer<typeof JoinedVia>;
+
 export const AdminStoreDetail = AdminStoreRow.extend({
+  /** How it came to us. DIRECT ranks first when equally good (06 §5.1); no money can change it. */
+  joined_via: JoinedVia,
   slug: z.string(), address_line1: z.string().max(200), postal_code: z.string().max(10), order_source: z.enum(["DIRECT", "POS"]),
   accepts_pickup: z.boolean(), accepts_delivery: z.boolean(), pickup_instructions: z.string().max(400).nullable(),
   item_count: z.number().int(), items_without_allergens: z.number().int(),
@@ -26,8 +33,9 @@ export const AdminStoreDetail = AdminStoreRow.extend({
   sample_items: z.array(z.strictObject({ name: z.string().max(200), price_cents: z.number().int() })).max(5),
   checks: z.record(ReviewCheckKey, z.boolean()), needs_address_check: z.boolean(),
   approval: z.strictObject({ by_me: z.boolean(), requested_at: IsoInstant }).nullable(),
-  /** EC-165: only while suspended for food safety; orders of the last 7 days whose customers should hear from us. */
-  affected_orders: z.array(z.strictObject({ id: Uuid, short_code: z.string().max(12), status: z.string().max(30), placed_at: IsoInstant, reported: z.boolean() })).max(200),
+  /** EC-165, EC-244: food-safety stops that are still open. The store sells again when the last one is closed. */
+  stops: z.array(SafetyIncident).max(20),
+  permits: StorePermits,
   pause_reason: z.string().max(40).nullable(), review_note: z.string().max(1000).nullable(),
 });
 export type AdminStoreDetail = z.infer<typeof AdminStoreDetail>;
@@ -45,5 +53,6 @@ export const AdminStoreAction = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("resume"), expected_version: version, reason }),
   z.strictObject({ action: z.literal("suspend"), expected_version: version, reason, cause: z.enum(["FOOD_SAFETY", "OTHER"]).default("OTHER") }),
   z.strictObject({ action: z.literal("reinstate"), expected_version: version, reason }),
+  z.strictObject({ action: z.literal("set_joined"), expected_version: version, via: JoinedVia, reason }),
 ]);
 export type AdminStoreAction = z.infer<typeof AdminStoreAction>;

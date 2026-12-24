@@ -10,18 +10,25 @@ import { onboarding } from "./onboarding.ts";
 import { team } from "./team.ts";
 import { checkout } from "./checkout.ts";
 import { payments } from "./payments.ts";
+import { pos } from "./pos.ts";
 import { agent } from "./agent.ts";
 import { board } from "./board.ts";
 import { notify } from "./notify.ts";
 import { refund } from "./refund.ts";
 import { driver } from "./driver.ts";
+import { couriers } from "./couriers.ts";
 import { account } from "./account.ts";
+import { cards } from "./cards.ts";
 import { track } from "./track.ts";
 import { tools } from "./tools.ts";
+import { safety } from "./safety.ts";
 import { passkeys } from "./passkeys.ts";
 import { access } from "./access.ts";
+import { areas } from "./areas.ts";
 import { waitlist, waitlistConsole } from "./waitlist.ts";
 import { shop } from "./shop.ts";
+import { group } from "./group.ts";
+import { growth, growthConsole } from "./growth.ts";
 import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
 
@@ -36,7 +43,7 @@ export const zhHans = {
       errorTitle: "操作没有成功", errorBody: "没有任何更改。请重试；如果一直出现，请联系 DJL Order 客服。",
       emptyTitle: "暂无内容", saved: "已保存", comingIn: "此页面将在 {milestone} 阶段完成。", stale: "显示的是 {time} 的数据，正在刷新…",
     },
-    money: { total: "合计", subtotal: "小计", serviceFee: "服务费", delivery: "配送费", tax: "税", tip: "小费", discount: "折扣" },
+    money: { total: "合计", subtotal: "小计", serviceFee: "服务费", delivery: "配送费", tax: "税", tip: "小费", discount: "折扣", credit: "DJL 抵扣金" },
     messages: "消息",
     charts: { viewTable: "以表格查看" },
     machineDrafted: "此语言为机器翻译，正在审核中。", notFound: { title: "找不到页面", body: "链接可能已过期或输入有误。没有任何更改。", home: "前往 DJL Order" }, chartSegment: "{label}：{value} {unit}，{share}",
@@ -60,7 +67,7 @@ export const zhHans = {
     errors: { roleNotAllowed: "您的角色无权执行此操作，请联系经理。", actionFailed: "操作没有成功，没有任何更改。请重试。" },
     preferences: "偏好设置",
     sampleStore: "示例门店",
-    account: { signOut: "退出登录", language: "语言", theme: "外观", themeLight: "浅色", themeDark: "深色", themeSystem: "跟随设备" },
+    account: { signOut: "退出登录", language: "语言" },
   },
   orders: {
     lanes: { new: "新订单", preparing: "制作中", ready: "待取餐", outForDelivery: "配送中" },
@@ -79,7 +86,7 @@ export const zhHans = {
     service: { title: "当前出餐", waiting: "等待接单", preparing: "制作中", ready: "待取餐", outForDelivery: "配送中", missed: "今日错过" },
     figures: "今日数据", loadFailed: "无法加载今日数据。恢复连接后会自动显示。",
     needsYou: { more: "看板上还有 {count} 个", title: "需要您处理", none: "暂无待处理订单。新订单会伴随提示音出现在这里和订单看板上。", openBoard: "打开订单看板", waiting: "{count} 个订单等待接单" },
-    kpi: { orders: "订单", sales: "菜品销售额", acceptTime: "平均接单用时", acceptance: "接单率", refunds: "退款", net: "到账金额", vsLastWeek: "对比上{day}", refundsLine: "退款 {amount} · 对比上{day} {delta}", netHint: "未扣除刷卡手续费" },
+    kpi: { orders: "订单", quiet: "今天还没有订单。有订单后，这里会按小时显示。", sales: "菜品销售额", acceptTime: "平均接单用时", acceptance: "接单率", refunds: "退款", net: "到账金额", vsLastWeek: "对比上{day}", refundsLine: "退款 {amount} · 对比上{day} {delta}", netHint: "未扣除刷卡手续费" },
     charts: {
       perHour: "每小时订单", perHourHint: "今天，门店时间", ordersUnit: "单", lastWeek: "上{day}：{count}",
       channels: "订单来源", channelsHint: "今日订单占比",
@@ -96,17 +103,21 @@ export const zhHans = {
   onboarding,
   checkout,
   payments,
+  pos,
   agent,
   board,
-  notify, refund, driver,
+  notify, refund, driver, couriers,
   track,
   admin,
   tools,
+  safety,
   passkeys,
   access,
+  areas,
   waitlist,
   waitlistConsole,
   shop,
+  group, growth, growthConsole,
   landing, legal,
-  account,
+  account, cards,
 } as const satisfies CatalogShape<Catalog>;

@@ -8,9 +8,9 @@ const clock = { now: () => new Date("2026-12-21T18:00:00Z") };
 const conn: PosConnectionRef = { id: "conn_mock", provider: "MOCK", externalMerchantId: "M", externalLocationId: SYNTHETIC_SQUARE_LOCATION_ID, accessToken: "unused" };
 const order: PosOrderDTO = {
   shortCode: "K7P-2QX",
-  lines: [{ externalVariationId: "SYNTH_VAR_BS_REGULAR", quantity: 1, modifiers: [] }],
+  lines: [{ externalVariationId: "SYNTH_VAR_BS_REGULAR", quantity: 1, modifiers: [], name: "Brown sugar milk", priceCents: 595 }],
   fulfillment: { type: "PICKUP", recipientFirstName: "Maria", readyAt: null, prepTimeMinutes: 10 },
-  foodSubtotalCents: 595,
+  foodSubtotalCents: 595, foodTaxCents: 77, placedAt: clock.now(), cutlery: false, hasNotes: false,
 };
 
 describe("MockPosAdapter", () => {
@@ -62,9 +62,9 @@ describe("MockPosAdapter", () => {
     const pos = new MockPosAdapter({ clock, posPriceDeltaCents: 100 });
     expect(await pos.validateOrder(conn, order)).toEqual({ posSubtotalCents: 695, matches: false });
     const { externalOrderId } = await pos.submitOrder(conn, order, "pos:o4:1");
-    await pos.cancelOrder(conn, externalOrderId, "rejected");
+    await pos.cancelOrder(conn, { externalOrderId, shortCode: "K7P-2QX" });
     expect((await pos.lookupOrder(conn, "pos:o4:1"))?.state).toBe("CANCELED");
-    await expect(pos.cancelOrder(conn, "nope", "x")).rejects.toMatchObject({ kind: "REJECTED" });
+    await expect(pos.cancelOrder(conn, { externalOrderId: "nope", shortCode: "K7P-2QX" })).rejects.toMatchObject({ kind: "REJECTED" });
     pos.markUnavailable("ITEM", "sq:ITEM:SYNTH_ITEM_TARO");
     expect((await pos.fetchAvailability(conn)).unavailable).toEqual([{ kind: "ITEM", stableKey: "sq:ITEM:SYNTH_ITEM_TARO", until: null }]);
   });

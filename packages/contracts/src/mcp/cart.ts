@@ -3,7 +3,7 @@ import { z } from "zod";
 import { LocaleCode } from "../locale/index.ts";
 import { IsoInstant, Uuid } from "../auth/index.ts";
 import { StableKey } from "../catalog/index.ts";
-import { CartOperation, CartWarningCode, FulfillmentWire, QuoteHash, TipInput } from "../cart/index.ts";
+import { CartOperation, CartWarningCode, FulfillmentWire, LineAllergens, QuoteHash, TipInput } from "../cart/index.ts";
 import { CartTokenInput, IdempotencyKeyInput, StoreSlug } from "./common.ts";
 
 export const McpLocale = LocaleCode;
@@ -25,7 +25,7 @@ export const CreateCartInput = z.strictObject({
 export const McpCartLine = z.strictObject({
   line_id: Uuid, item_key: StableKey, name: z.string().max(120), quantity: z.number().int(),
   options: z.array(z.strictObject({ name: z.string().max(120), price_delta_cents: z.number().int() })).max(30),
-  line_subtotal_cents: z.number().int(), for_person: z.string().max(40).optional(), available: z.boolean(),
+  line_subtotal_cents: z.number().int(), for_person: z.string().max(40).optional(), allergens: LineAllergens, available: z.boolean(),
 });
 
 export const McpCart = z.strictObject({
@@ -35,6 +35,7 @@ export const McpCart = z.strictObject({
   status: z.enum(["OPEN", "LOCKED", "CONVERTED", "ABANDONED", "EXPIRED"]),
   revision: z.number().int(),
   fulfillment: FulfillmentWire.nullable(),
+  cutlery: z.boolean(),
   lines: z.array(McpCartLine).max(50),
   subtotal_cents: z.number().int(),
   item_count: z.number().int(),
@@ -53,7 +54,9 @@ export const CreateCartOutput = McpCart.extend({
 export const UpdateCartInput = z.strictObject({
   ...CartRef,
   expected_revision: z.number().int().min(0),
-  operations: z.array(CartOperation).min(1).max(20),
+  operations: z.array(CartOperation).min(1).max(20).optional(),
+  /** Include cutlery and napkins. Off unless the user asks; never changes the price. */
+  cutlery: z.boolean().optional(),
   idempotency_key: IdempotencyKeyInput.optional(),
 });
 
@@ -68,7 +71,10 @@ export const FulfillmentOptionsInput = z.strictObject({
 });
 
 export const FulfillmentOptionsOutput = z.strictObject({
-  pickup: z.strictObject({ available: z.boolean(), ready_at_estimate: IsoInstant.optional(), store_area: z.string().max(120) }),
+  pickup: z.strictObject({ available: z.boolean(), ready_at_estimate: IsoInstant.optional(),
+    /** The same moment on the restaurant's clock, in the user's language: say this one. */
+    ready_at_local: z.string().max(20).optional(),
+    store_area: z.string().max(120), store_address: z.string().max(200).optional() }),
   delivery: z.strictObject({
     available: z.boolean(),
     precision: z.enum(["EXACT", "ESTIMATE"]),
@@ -76,7 +82,9 @@ export const FulfillmentOptionsOutput = z.strictObject({
     /** At most 2 (05 §3.3). EXACT options carry an id for quote_order; ESTIMATE options carry a fee range. */
     options: z.array(z.strictObject({
       delivery_option_id: Uuid.optional(),
-      label: z.string().max(60),
+      label: z.string().max(80),
+      /** RESTAURANT: its own driver. COURIER: a delivery company. */
+      delivered_by: z.enum(["RESTAURANT", "COURIER"]),
       customer_fee_cents: z.number().int().min(0).optional(),
       customer_fee_range_cents: IntRange.optional(),
       eta_min_range: IntRange,
@@ -117,9 +125,13 @@ export const QuoteOrderOutput = z.strictObject({
   tax_cents: z.number().int(),
   tax_label: z.string().max(40),
   tip_cents: z.number().int(),
+  /** The person's DJL credit, taken off the full price; absent when none is used. total_cents is what is left to pay. */
+  credit_cents: z.number().int().optional(),
   total_cents: z.number().int(),
   currency: z.literal("CAD"),
   estimated_ready_at: IsoInstant.nullable(),
+  /** The same moment on the restaurant's clock, in the user's language. */
+  ready_at_local: z.string().max(20).optional(),
   price_promise: z.string().max(120),
   /** Pre-formatted breakdown in the requested locale: show it verbatim. */
   display_text: z.string().max(2_000),

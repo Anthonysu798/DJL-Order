@@ -3,58 +3,23 @@
 // clicks and retries send the same idempotency key, so there is only ever one session — and one PaymentIntent — per version.
 import { AppError, type PayCheckoutResponse } from "@maple/contracts";
 import { withActor } from "@maple/db";
-import { DomainError, quoteKind, quoteLines, startPayment } from "@maple/domain";
+import { DomainError, startPayment } from "@maple/domain";
 import type { PoolClient } from "pg";
-import {
-  customerDbContext, loadCart, loadCartMenu, loadStore, mappingDomainErrors, type CommerceDeps, type CustomerActor,
-} from "../cart/index.ts";
-import { assertDeliveryStillOffered } from "../fulfillment/index.ts";
+import { customerDbContext, loadCart, loadSellingStore, mappingDomainErrors, type CommerceDeps, type CustomerActor } from "../cart/index.ts";
 import { asProviderError } from "../payments/index.ts";
-import { assertCheckoutsOpen, assertOrderable, loadQuote, quoteHash, storePaymentsAccount } from "../quote/index.ts";
-import { loadCheckout, needsContact, type CheckoutRecord } from "./checkoutRows.ts";
+import { storePaymentsAccount } from "../quote/index.ts";
+import { loadCheckout } from "./checkoutRows.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { decryptPii } from "../pii/index.ts";
 import { hitSharedLimit, type SharedLimit } from "../limits/index.ts";
+import { reserveCredit } from "../credits/index.ts";
 import { buildSessionRequest, sessionIdempotencyKey } from "./sessionRequest.ts";
+import { assertStillPayable } from "./stillPayable.ts";
 
 const READINESS_CACHE_MS = 60_000;
-/** CHK-008 (first gate): a checkout re-priced or restarted this often is treated as abuse. Velocity gates land in M6. */
-const MAX_PAYMENT_ATTEMPTS = 20;
-
-function assertPayable(c: CheckoutRecord, now: Date): void {
-  if (c.status === "COMPLETED") throw new AppError("CART_LOCKED", "This order is already paid", { reason: "PAID" });
-  if (c.status !== "OPEN" && c.status !== "AWAITING_PAYMENT") throw new AppError("INVALID_TRANSITION", "This checkout is closed", { status: c.status });
-  if (c.expiresAt <= now) throw new AppError("CHECKOUT_EXPIRED", "This checkout has expired. Ask the assistant for a new link.");
-  if (c.paymentAttempt >= MAX_PAYMENT_ATTEMPTS) throw new AppError("RATE_LIMITED", "Too many attempts on this checkout; start a new one");
-}
-
-/** Everything QUOTE-004 checks, plus: quote unexpired, stored hash still matches the stored body, cart unchanged. */
 async function prepare(deps: CommerceDeps, tx: PoolClient, checkoutId: string, now: Date) {
   const checkout = await loadCheckout(tx, checkoutId, true);
-  assertPayable(checkout, now);
-  const quote = await loadQuote(tx, checkout.quoteId);
-  if (!quoteHash(quote.body).equals(quote.hash)) throw new AppError("QUOTE_MISMATCH", "This price could not be verified; refresh it");
-  if (quote.expiresAt <= now) throw new AppError("QUOTE_EXPIRED", "This price has expired; refresh it");
-  const delivery = quote.body.fulfillment === "DELIVERY";
-  // 06 §5.7: a PROVISIONAL (no address) quote is never payable; the page collects the address first.
-  if (delivery && quoteKind(quote.body) !== "FINAL") throw new AppError("ADDRESS_REQUIRED", "Add the delivery address first");
-  if (needsContact(checkout, delivery)) {
-    throw new AppError("VALIDATION_FAILED", "Add your contact details first", { reason: delivery ? "PHONE_REQUIRED" : "CONTACT_REQUIRED" });
-  }
-  const cart = await loadCart(tx, checkout.cartId);
-  if (cart.status !== "LOCKED" || cart.revision !== quote.cartRevision) throw new AppError("QUOTE_MISMATCH", "The cart changed after this price");
-  const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
-  await assertCheckoutsOpen(tx, store);
-  const { account } = await assertOrderable(tx, store, quote.body.fulfillment, cart.channel, now);
-  if (delivery) {
-    await assertDeliveryStillOffered(tx, {
-      quoteId: quote.id, cartId: cart.id, storeId: store.id, deliveryQuoteId: quote.body.delivery_quote_id,
-      provider: deps.fulfillment?.courier?.provider ?? null, piiKey: deps.piiKey,
-    });
-  }
-  if (account.provider !== deps.payments.provider) throw new AppError("MERCHANT_PAYMENTS_UNAVAILABLE", "Payments are not set up for this restaurant");
-  const { menu } = await loadCartMenu(tx, store, now);
-  await mappingDomainErrors(async () => quoteLines(menu, cart.draft.lines)); // CHK-005: sold out since the quote → refuse
+  const { quote, account, store } = await assertStillPayable(deps, tx, checkout, now);
   let startedAt = checkout.paymentStartedAt;
   if (checkout.status === "OPEN" || !startedAt) {
     if (checkout.status === "OPEN") await mappingDomainErrors(async () => startPayment(checkout.status));
@@ -64,6 +29,9 @@ async function prepare(deps: CommerceDeps, tx: PoolClient, checkoutId: string, n
          version = version + 1 WHERE id = $1`,
       [checkout.id, now, account.accountId, account.provider]);
   }
+  await reserveCredit(tx, checkout.id, quote.body.credit_cents, store, now); // EC-251: in the same transaction as the start
+  // S6: the terms in force at this tap. Every tap counts, also one that gets the same payment form again.
+  await tx.query("UPDATE checkouts SET terms_version = $2, version = version + 1 WHERE id = $1 AND terms_version IS DISTINCT FROM $2", [checkout.id, deps.termsVersion]);
   const email = checkout.contactEmailEnc ? decryptPii(deps.piiKey, checkout.contactEmailEnc) : null;
   const request = buildSessionRequest({
     checkoutId: checkout.id, accountId: account.accountId, quote, customerEmail: email, paymentStartedAt: startedAt,
@@ -75,11 +43,15 @@ async function prepare(deps: CommerceDeps, tx: PoolClient, checkoutId: string, n
 const noCards = () => new AppError("MERCHANT_PAYMENTS_UNAVAILABLE", "This restaurant cannot take card payments right now");
 
 /** The restaurant's payment account, read as this customer: somebody else's checkout is NOT_FOUND here. */
-async function payingAccount(deps: CommerceDeps, actor: CustomerActor, checkoutId: string) {
+async function payingAccount(deps: CommerceDeps, actor: CustomerActor, checkoutId: string, now: Date) {
   return withActor(deps.pool, customerDbContext(actor), async (tx) => {
     const checkout = await loadCheckout(tx, checkoutId);
     const cart = await loadCart(tx, checkout.cartId);
-    return storePaymentsAccount(tx, cart.storeId);
+    const account = await storePaymentsAccount(tx, cart.storeId);
+    if (account) return account;
+    if (checkout.status === "COMPLETED") throw new AppError("CART_LOCKED", "This order is already paid", { reason: "PAID" });
+    await loadSellingStore(tx, cart, now); // a stopped store hides its account too: say paused, not "card payments" (EC-243)
+    return null;
   });
 }
 
@@ -102,7 +74,7 @@ async function sessionFailed(deps: CommerceDeps, actor: CustomerActor, checkoutI
     await tx.query(
       `UPDATE checkouts SET status = 'OPEN', payment_started_at = NULL, stripe_checkout_session_id = NULL,
          payment_attempt = payment_attempt + 1, version = version + 1
-       WHERE id = $1 AND payment_attempt = $2 AND status = 'AWAITING_PAYMENT' AND stripe_checkout_session_id IS NULL`, [checkoutId, version]);
+       WHERE id = $1 AND payment_attempt = $2 AND status = 'AWAITING_PAYMENT' AND stripe_checkout_session_id IS NULL AND saved_attempt_id IS NULL`, [checkoutId, version]);
   });
   if (provider.kind === "AUTH" || provider.kind === "NOT_FOUND") return new AppError("MERCHANT_PAYMENTS_UNAVAILABLE", "Payments are not set up for this restaurant");
   return new AppError("PROVIDER_UNAVAILABLE", "We couldn't start the payment; try again", { provider_code: provider.providerCode });
@@ -123,7 +95,7 @@ const PAY_LIMIT: SharedLimit = { name: "checkout.pay", max: 12, windowMs: 60_000
 
 export async function payCheckout(deps: CommerceDeps, actor: CustomerActor, checkoutId: string): Promise<PayCheckoutResponse> {
   const now = deps.clock.now();
-  const account = await payingAccount(deps, actor, checkoutId); // RLS proves the checkout is the actor's
+  const account = await payingAccount(deps, actor, checkoutId, now); // RLS proves the checkout is the actor's
   const retry = await hitSharedLimit({ pool: deps.pool }, PAY_LIMIT, checkoutId); // before any call to the payment company
   if (retry !== null) throw new AppError("RATE_LIMITED", "Too many tries. Wait a moment and try again.", { retry_after_s: retry });
   await assertAccountReady(deps, account, now);

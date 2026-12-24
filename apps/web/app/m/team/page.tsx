@@ -10,12 +10,12 @@ import { TeamPage } from "@/features/team/index.ts";
 export const generateMetadata = localizedTitle("shell.nav.team");
 
 export default async function Page() {
-  const [{ theme, locale }, ctx] = await Promise.all([readPreferences(), currentStore("/m/team")]);
+  const [{ locale }, ctx] = await Promise.all([readPreferences(), currentStore("/m/team")]);
   if (ctx.kind !== "ready") return null;
   const team = await serverGet<TeamResponse>(`/v1/merchant/stores/${ctx.store.id}/members`);
   if (!team.ok) {
     if (team.status >= 500) throw new Error(`team read failed: ${team.code}`);
     return <PageBody><Banner tone="info">{getTranslator(locale)("shell.errors.roleNotAllowed")}</Banner></PageBody>;
   }
-  return <TeamPage theme={theme} initial={team.data} meId={ctx.me.user.id} />;
+  return <TeamPage initial={team.data} meId={ctx.me.user.id} />;
 }

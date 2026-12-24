@@ -13,14 +13,18 @@ import { assertRestrictedKey } from "../restrictedKey.ts";
 import {
   PaymentsProviderError, type AccountReadiness, type ApplicationFeeRecord, type ApplicationFeeRefundRequest, type CancelRequest, type CaptureRequest,
   type CheckoutSessionRequest, type CheckoutSessionResult, type CheckoutSessionState, type DisputeState, type CheckoutSessionStatus,
-  type CreateConnectedAccountInput, type EmbeddedComponentName, type PaymentIntentState, type PaymentsAdapter, type RefundRequest,
+  type CreateConnectedAccountInput, type EmbeddedComponentName, type PaymentIntentState, type PaymentsAdapter, type PayoutState, type RefundRequest,
   type RefundResult, type VerifiedPaymentEvent, type VerifiedThinEvent,
 } from "../types.ts";
 import { listApplicationFees } from "./applicationFees.ts";
 import { ACCOUNT_INCLUDE, accountReadiness, accountSessionComponents, connectedAccountParams } from "./accounts.ts";
 import { checkoutSessionParams } from "./checkoutSessionParams.ts";
+import { feeParam } from "./feeParam.ts";
 import { callStripe } from "./mapErrors.ts";
+import type { SavedCardCharge } from "../savedCards.ts";
+import * as cards from "./savedCards.ts";
 import { mapPaymentIntent, mapRefund, mapSession } from "./mapObjects.ts";
+import { retrievePayout } from "./payouts.ts";
 import { createStripeClient, type StripeClientLike, type StripeRefundLike } from "./stripeClient.ts";
 import { verifySnapshotEvent, verifyThinEventNotification } from "./webhooks.ts";
 
@@ -118,7 +122,7 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
   async capture(req: CaptureRequest, idempotencyKey: string): Promise<PaymentIntentState> {
     const params = {
       ...(req.amountCents !== undefined ? { amount_to_capture: req.amountCents } : {}),
-      ...(req.applicationFeeCents !== undefined ? { application_fee_amount: req.applicationFeeCents } : {}),
+      ...feeParam(req.applicationFeeCents),
       expand: PI_EXPAND,
     };
     const pi = await callStripe("paymentIntents.capture", () =>
@@ -141,6 +145,10 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
     };
     const refund = await callStripe("refunds.create", () => this.#client.refunds.create(params, { stripeAccount: req.accountId, idempotencyKey }));
     return mapRefund(refund);
+  }
+
+  retrievePayout(payoutId: string, accountId: string): Promise<PayoutState> {
+    return retrievePayout(this.#client, payoutId, accountId);
   }
 
   async retrieveDispute(disputeId: string, accountId: string): Promise<DisputeState> {
@@ -176,6 +184,13 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
   async listApplicationFees(range: { readonly from: Date; readonly to: Date }): Promise<readonly ApplicationFeeRecord[]> {
     return listApplicationFees(this.#client, range);
   }
+
+  createCardCustomer(userId: string, idempotencyKey: string) { return cards.createCardCustomer(this.#client, userId, idempotencyKey); }
+  saveCard(customerId: string, cardToken: string, key: string) { return cards.saveCard(this.#client, customerId, cardToken, key); }
+  chargeSavedCard(req: SavedCardCharge, key: string) { return cards.chargeSavedCard(this.#client, req, key); }
+  listCards(customerId: string) { return cards.listCards(this.#client, customerId); }
+  detachCard(methodId: string) { return cards.detachCard(this.#client, methodId); }
+  deleteCardCustomer(customerId: string) { return cards.deleteCardCustomer(this.#client, customerId); }
 
   verifyWebhook(rawBody: string, signatureHeader: string): VerifiedPaymentEvent {
     return verifySnapshotEvent(this.#client, requireSecret(this.#config.webhookSecret), rawBody, signatureHeader);

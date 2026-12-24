@@ -17,21 +17,26 @@ function screened(field: MerchantTextField, value: string, path: string): string
   return r.text;
 }
 
-interface StoreValues { name: string; description: string | null; place: StorePlace }
+/** One spelling per city, so its switch finds the restaurant (09 §3.4): "Toronto , ON" and "St. John’s" are Toronto and St. John's. */
+export const tidyCity = (city: string, province: string): string =>
+  city.normalize("NFC").replace(/[’‘`]/g, "'").replace(/\s+/g, " ")
+    .replace(/[ ,]+([a-z]{2})$/i, (all, code: string) => (code.toUpperCase() === province ? "" : all)).replace(/[ ,.]+$/, "").trim() || city.trim();
+
+interface StoreValues { name: string; city: string; description: string | null; place: StorePlace }
 
 async function insertStore(tx: PoolClient, input: StoreStep, v: StoreValues, now: Date): Promise<string> {
   const id = uuidv7(now.getTime());
-  const base = input.slug ?? proposeSlug(v.name, input.city);
+  const base = input.slug ?? proposeSlug(v.name, v.city);
   for (let attempt = 0; attempt < 4; attempt++) {
     const slug = attempt === 0 ? base : slugVariant(base);
     await tx.query("SAVEPOINT store_slug");
     try {
       await tx.query(
         `INSERT INTO stores (id, merchant_id, slug, name, description, cuisine_tags, phone_e164, address_line1, city, province, postal_code,
-           location, geocode_quality, timezone, order_source, onboarding_steps, created_at, located_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, ST_SetSRID(ST_MakePoint($12, $13), 4326)::geography, $14, $15, $16, '{3}', $17, $17)`,
-        [id, input.merchant_id, slug, v.name, v.description, input.cuisine_tags, input.phone_e164, input.address_line1, input.city, input.province,
-          v.place.postalCode, v.place.lng, v.place.lat, v.place.geocodeQuality, v.place.timezone, input.province === "QC" ? "POS" : "DIRECT", now]);
+           location, geocode_quality, timezone, order_source, onboarding_steps, created_at, located_at, joined_via)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, ST_SetSRID(ST_MakePoint($12, $13), 4326)::geography, $14, $15, $16, '{3}', $17, $17, $18)`,
+        [id, input.merchant_id, slug, v.name, v.description, input.cuisine_tags, input.phone_e164, input.address_line1, v.city, input.province,
+          v.place.postalCode, v.place.lng, v.place.lat, v.place.geocodeQuality, v.place.timezone, input.province === "QC" ? "POS" : "DIRECT", now, input.via ? "PARTNER" : "DIRECT"]);
       await tx.query("RELEASE SAVEPOINT store_slug");
       return id;
     } catch (error) {
@@ -53,7 +58,7 @@ async function updateStore(tx: PoolClient, input: StoreStep, storeId: string, v:
          city = $8, province = $9, postal_code = $10, location = ST_SetSRID(ST_MakePoint($11, $12), 4326)::geography, geocode_quality = $13,
          timezone = $14, order_source = CASE WHEN $9 = 'QC' THEN 'POS' ELSE order_source END, located_at = $15, version = version + 1
        WHERE id = $1`,
-      [storeId, input.slug ?? null, v.name, v.description, input.cuisine_tags, input.phone_e164, input.address_line1, input.city,
+      [storeId, input.slug ?? null, v.name, v.description, input.cuisine_tags, input.phone_e164, input.address_line1, v.city,
         input.province, v.place.postalCode, v.place.lng, v.place.lat, v.place.geocodeQuality, v.place.timezone, now]);
   } catch (error) {
     await tx.query("ROLLBACK TO SAVEPOINT store_slug");
@@ -74,10 +79,12 @@ export async function saveStore(
   } else if (!actor.merchantIds.includes(input.merchant_id)) {
     throw new AppError("NOT_FOUND", "Business not found");
   }
+  const city = tidyCity(input.city, input.province);
   const values: StoreValues = {
+    city,
     name: screened("STORE_NAME", input.name, "name"),
     description: input.description === null ? null : screened("STORE_DESCRIPTION", input.description, "description"),
-    place: await resolveStorePlace(deps, { line1: input.address_line1, city: input.city, province: input.province, postalCode: input.postal_code }),
+    place: await resolveStorePlace(deps, { line1: input.address_line1, city, province: input.province, postalCode: input.postal_code }),
   };
   const ctx = { ...ownerDbContext(actor), userId: actor.userId, actorKey: `user:${actor.userId}` };
   return runStep(deps, ctx, { operation: "store", request: input, options }, async (tx, now) => {

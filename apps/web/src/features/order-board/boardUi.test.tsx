@@ -119,6 +119,20 @@ describe("Board card", () => {
     expect(out).toContain("!! ALLERGY NOTE: no peanuts");
     expect(out).toContain("extra spicy please");
   });
+  it("S3: the ticket names an option's allergens, and says which options have no answer", () => {
+    const order = testOrder({ items: testOrder({}).items.slice(0, 1).map((i) => ({ ...i, options: ["Peanut topping", "Mint", "Pearls"], option_allergens: [["PEANUTS"], [], "UNKNOWN"] })) });
+    for (const out of [text(html(<Ticket order={order} timeZone={TZ} />)), text(card({ items: order.items }))]) {
+      expect(out).toContain("Peanut topping: contains Peanuts");
+      expect(out).toContain("Allergens not stated: Pearls");
+      expect(out).not.toContain("Mint: contains");
+    }
+  });
+  it("S7: the ticket says whether cutlery was asked for, either way", () => {
+    expect(text(html(<Ticket order={testOrder({ cutlery: false })} timeZone={TZ} />))).toContain("No cutlery");
+    const yes = text(html(<Ticket order={testOrder({ cutlery: true })} timeZone={TZ} />));
+    expect(yes).toContain("Cutlery");
+    expect(yes).not.toContain("No cutlery");
+  });
   it("shows test orders, the channel and the accept actions for a new order", () => {
     const out = text(card({ test_order: true, channel: "CLAUDE" }));
     for (const s of ["Test order", "Claude", "Accept", "Accept with changes", "Reject", "Alex M.", "Paid $23.40"]) expect(out).toContain(s);
@@ -151,5 +165,12 @@ describe("Who delivers (05 §5)", () => {
   it("courier: nothing to press unless no courier took it", () => {
     expect(card({ status: "READY", delivery: { ...own, by: "COURIER", can_assign: false } })).not.toContain("Assign driver");
     expect(card({ status: "READY", delivery: { ...own, by: "COURIER" } })).toMatch(/No courier took this order.*Assign driver/);
+  });
+  it("M11 §4.6: a courier that costs more is a manager's question, with the amount; staff read who can answer", () => {
+    const order = testOrder({ fulfillment_type: "DELIVERY", status: "READY", delivery: { ...own, by: "COURIER", price_rise_cents: 250 } });
+    const seenBy = (mayRefund: boolean) => text(html(<BoardCard order={order} nowMs={deadlineMs} timeZone={TZ} busy={false} pulse={false} onOpen={noop} onRun={noop} mayRefund={mayRefund} />));
+    expect(seenBy(true)).toMatch(/\$2\.50 more than the order paid.*Assign driver.*Book anyway, \+\$2\.50/);
+    expect(seenBy(false)).toContain("A manager can book it.");
+    expect(seenBy(false)).not.toContain("Book anyway");
   });
 });

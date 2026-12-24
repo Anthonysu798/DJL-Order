@@ -56,7 +56,12 @@ describe("price drift at dispatch (EC-121, DLV-011/012)", () => {
   it("absorbs up to $1.00, refuses more, never charges a decrease", () => {
     expect(absorbDrift(699n, 780n)).toEqual({ ok: true, absorbedCents: 81n });
     expect(absorbDrift(699n, 799n)).toEqual({ ok: true, absorbedCents: 100n });
-    expect(absorbDrift(699n, 800n)).toEqual({ ok: false });
+    expect(absorbDrift(699n, 800n)).toEqual({ ok: false, riseCents: 101n });
     expect(absorbDrift(699n, 650n)).toEqual({ ok: true, absorbedCents: 0n });
+  });
+  it("M11 §4.6: a rise the restaurant agreed to books, anything above it asks again", () => {
+    expect(absorbDrift(699n, 949n, 250n)).toEqual({ ok: true, absorbedCents: 250n });
+    expect(absorbDrift(699n, 950n, 250n)).toEqual({ ok: false, riseCents: 251n });
+    expect(absorbDrift(699n, 799n, 50n)).toEqual({ ok: true, absorbedCents: 100n }); // $1.00 needs no question
   });
 });

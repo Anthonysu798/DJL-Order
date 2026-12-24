@@ -39,6 +39,8 @@ export interface CatalogMappingContext {
   readonly taxMapping: Readonly<Record<string, MenuTaxCategory>>;
   /** Owner fixes from the dashboard: provider item id → category. Wins over taxMapping. */
   readonly itemTaxOverrides?: Readonly<Record<string, ItemTaxCategory>>;
+  /** The owner's answer for dishes the provider puts no tax on. Absent → those stay without a category. */
+  readonly untaxedCategory?: MenuTaxCategory;
   /** Time is an input (AGENTS §7); used for time-bounded provider flags. */
   readonly now: Date;
 }
@@ -67,7 +69,12 @@ export interface MappingWarning {
   readonly message: string;
 }
 
+/** Off at the till now. `externalId` is the till's own id or, for one that comes in several forms, the id they share. */
+export interface PosSoldOut { readonly externalId: string; readonly until: string | null }
+
 export interface CatalogMappingResult {
+  /** Only from a till that says so with its menu: everything that is off there. Absent = the menu says nothing about it. */
+  readonly soldOut?: readonly PosSoldOut[];
   readonly content: MenuContent;
   readonly mappings: readonly ExternalMapping[];
   readonly variationTargets: readonly VariationTarget[];
@@ -82,12 +89,18 @@ export interface AvailabilitySnapshot {
 export interface PosOrderModifier {
   readonly externalModifierId: string;
   readonly quantity: number;
+  /** As on the order: what the customer chose and paid for one. */
+  readonly name: string;
+  readonly priceCents: number;
 }
 
 export interface PosOrderLine {
   readonly externalVariationId: string;
   readonly quantity: number;
   readonly modifiers: readonly PosOrderModifier[];
+  readonly name: string;
+  /** One of them, without its modifiers. */
+  readonly priceCents: number;
 }
 
 /** PII rule: recipient first name only — no phone, email, address or last name ever reaches the POS. */
@@ -107,6 +120,12 @@ export interface PosOrderDTO {
   readonly fulfillment: PosFulfillment;
   /** Our food subtotal for the lines (before fees/tax), compared against the POS price (02 §10.3 price check). */
   readonly foodSubtotalCents: number;
+  /** The tax on that food, from the order. */
+  readonly foodTaxCents: number;
+  readonly placedAt: Date;
+  readonly cutlery: boolean;
+  /** The customer wrote something. The words stay on the tablet: they can hold a phone number or say who is ill. */
+  readonly hasNotes: boolean;
 }
 
 export type PosOrderState = "OPEN" | "COMPLETED" | "CANCELED" | "DRAFT";
@@ -124,6 +143,41 @@ export interface PosOrderStatus {
   readonly paidExternally: boolean;
 }
 
+/** An order read back by its provider id. `effectKey` is ours, from the order's metadata; null = not an order we sent. */
+export interface PosOrderRead extends PosOrderStatus {
+  readonly effectKey: string | null;
+}
+
+/** Where a restaurant sells. Shown to its owner to choose from; the name is the owner's own text, treated as data. */
+export interface PosLocation {
+  readonly id: string;
+  readonly name: string;
+  readonly city: string | null;
+  readonly active: boolean;
+  readonly country: string | null;
+  readonly currency: string | null;
+}
+
+export interface PosTax { readonly id: string; readonly name: string; readonly percentage: string | null }
+
+/** What an owner's yes gave us. Goes straight into core/credentials; never logged, never returned. */
+export interface PosTokens {
+  readonly accessToken: string;
+  readonly refreshToken: string;
+  readonly expiresAt: Date;
+  readonly externalMerchantId: string;
+}
+
+/** The provider's "let DJL Order in" page and the tokens behind it. Errors are PosAdapterError, as for the adapter. */
+export interface PosOAuth {
+  authorizeUrl(i: { readonly state: string; readonly codeChallenge: string; readonly french: boolean }): string;
+  exchangeCode(code: string, codeVerifier: string): Promise<PosTokens>;
+  /** Single use: the answer carries the next refresh token. `outcomeUnknown` means the old one may be spent. */
+  refresh(refreshToken: string): Promise<PosTokens>;
+  /** `wholeSeller`: end every permission this seller gave us, not only this token. */
+  revoke(accessToken: string, wholeSeller: boolean): Promise<void>;
+}
+
 export interface PosSubmitResult {
   readonly externalOrderId: string;
   readonly status: PosOrderStatus;
@@ -133,6 +187,16 @@ export interface PosOrderValidation {
   /** What the POS would charge for the lines at menu prices (before tax), integer cents. */
   readonly posSubtotalCents: number;
   readonly matches: boolean;
+}
+
+export interface PosCancelRequest {
+  readonly externalOrderId: string;
+  readonly shortCode: string;
+}
+
+export interface PosCancelResult {
+  /** True: the till has taken the ticket back. False: it was asked, and says yes or no later (STATUS_EVENTS). */
+  readonly confirmed: boolean;
 }
 
 export interface PosLookupHint {
@@ -150,6 +214,19 @@ export interface PosWebhookEvent {
   readonly data: unknown;
 }
 
+/** The addresses Deliverect calls, one per kind of message. */
+export type DeliverectHook = "REGISTER" | "MENU" | "STATUS" | "SNOOZE" | "BUSY";
+/** What a status means for the ticket. RECEIVED and HELD are not a yes. CANCELED: a person at the till said no. */
+export type PosTicketStep = "RECEIVED" | "HELD" | "CONFIRMED" | "READY" | "CANCELED" | "FAILED" | "CANCEL_REFUSED";
+
+/** A checked message from Deliverect. Everything in it is data. */
+export type DeliverectEvent =
+  | { readonly kind: "REGISTER"; readonly linkId: string; readonly locationId: string; readonly status: "register" | "active" | "inactive"; readonly code: string }
+  | { readonly kind: "MENU"; readonly linkId: string; readonly menus: readonly unknown[] }
+  | { readonly kind: "STATUS"; readonly linkId: string; readonly orderId: string; readonly step: PosTicketStep; readonly status: number; readonly eventId: string }
+  | { readonly kind: "SNOOZE"; readonly linkId: string; readonly changes: readonly (PosSoldOut & { readonly off: boolean })[]; readonly all: readonly PosSoldOut[] | null }
+  | { readonly kind: "BUSY"; readonly linkId: string; readonly status: "PAUSED" | "BUSY" | "ONLINE"; readonly delayMinutes: number };
+
 export interface PosAdapter {
   readonly provider: PosProvider;
   capabilities(): ReadonlySet<Capability>;
@@ -157,6 +234,8 @@ export interface PosAdapter {
   fetchCatalog(conn: PosConnectionRef, cursor?: string | null): Promise<CatalogPage>;
   /** Pure mapping of the raw objects of all pages into our menu value. */
   mapCatalog(objects: readonly unknown[], ctx: CatalogMappingContext): CatalogMappingResult;
+  /** True for a choice that is itself what the till sells (a size): its mapped id replaces the dish's, it isn't a modifier. */
+  isVariationOption(optionStableKey: string): boolean;
   /** AVAILABILITY — throws PosAdapterError UNSUPPORTED when the capability is absent. */
   fetchAvailability(conn: PosConnectionRef): Promise<AvailabilitySnapshot>;
   /** VALIDATE_ORDER — POS price for the lines, for the 02 §10.3 price check. Read-only. */
@@ -165,7 +244,17 @@ export interface PosAdapter {
   submitOrder(conn: PosConnectionRef, order: PosOrderDTO, effectKey: string): Promise<PosSubmitResult>;
   /** LOOKUP_ORDER — null only when the order is proven absent; inconclusive searches throw. */
   lookupOrder(conn: PosConnectionRef, effectKey: string, hint?: PosLookupHint): Promise<PosOrderStatus | null>;
-  cancelOrder(conn: PosConnectionRef, externalOrderId: string, reason: string): Promise<void>;
+  /** Reads one order by its provider id; null = no such order. */
+  readOrder(conn: PosConnectionRef, externalOrderId: string): Promise<PosOrderRead | null>;
+  /** Also the cheapest way to ask "does this token still work?" (UNAUTHORIZED when it doesn't). */
+  listLocations(accessToken: string): Promise<readonly PosLocation[]>;
+  listTaxes(conn: PosConnectionRef): Promise<readonly PosTax[]>;
+  /** Only for a provider that sends us its menu: the taxes in it. Then fetchCatalog and listTaxes are never called. */
+  pushedTaxes?(menus: readonly unknown[]): readonly PosTax[];
+  /** The id its "sold out" messages use for one of our mapped rows; left out: the mapped id itself. */
+  soldOutId?(entity: "ITEM" | "MODIFIER_OPTION", externalId: string): string | null;
+  /** CANCEL_ORDER: takes the ticket back. Asking twice is the same as once. REJECTED: too late, or the till can't. */
+  cancelOrder(conn: PosConnectionRef, request: PosCancelRequest): Promise<PosCancelResult>;
   /** Throws PosAdapterError BAD_SIGNATURE on a bad or stale signature. */
   verifyWebhook(rawBody: Uint8Array, headers: Headers): PosWebhookEvent;
 }

@@ -3,9 +3,10 @@
 "use client";
 import type { NoCourierChoice } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, Panel, Sheet } from "@maple/ui";
+import { Button, ConfirmDialog, Section } from "@maple/ui";
 import { useState } from "react";
 import { ApiFailure } from "../api/index.ts";
+import { PART } from "../plain-page/index.ts";
 import { trackingApi } from "./trackingApi.ts";
 
 export interface NoCourierPanelProps {
@@ -43,21 +44,15 @@ export function NoCourierPanel({ orderId, token, storeName, onDone, onGone }: No
   };
 
   return (
-    <Panel title={t("track.noCourier.choose")} description={t("track.noCourier.lead", { store: storeName })}>
+    <Section className={PART} title={t("track.noCourier.choose")} description={t("track.noCourier.lead", { store: storeName })}>
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => ask("PICKUP")}>{t("track.noCourier.pickup")}</Button>
-        <Button onClick={() => ask("CANCEL")}>{t("track.noCourier.cancel")}</Button>
+        <Button variant="primary" shape="key" onClick={() => ask("PICKUP")}>{t("track.noCourier.pickup")}</Button>
+        <Button shape="key" onClick={() => ask("CANCEL")}>{t("track.noCourier.cancel")}</Button>
       </div>
-      <Sheet open={open} onOpenChange={(next) => { if (!busy) setOpen(next); }} side="center" closeLabel={t("track.cancel.close")}
-        title={t(`track.noCourier.confirm.${choice}.title`)} description={t(`track.noCourier.confirm.${choice}.body`, { store: storeName })}
-        footer={(
-          <>
-            <Button onClick={() => setOpen(false)} disabled={busy}>{t("track.noCourier.back")}</Button>
-            <Button variant="primary" busy={busy} onClick={() => void send()}>{t(`track.noCourier.confirm.${choice}.yes`)}</Button>
-          </>
-        )}>
+      <ConfirmDialog open={open} onOpenChange={setOpen} title={t(`track.noCourier.confirm.${choice}.title`)} body={t(`track.noCourier.confirm.${choice}.body`, { store: storeName })}
+        keepLabel={t("track.noCourier.back")} actionLabel={t(`track.noCourier.confirm.${choice}.yes`)} action={choice === "PICKUP" ? "primary" : "danger"} busy={busy} onAction={() => void send()}>
         {failure ? <p role="alert" className="m-fault">{t(`track.noCourier.${failure}`)}</p> : null}
-      </Sheet>
-    </Panel>
+      </ConfirmDialog>
+    </Section>
   );
 }

@@ -4,6 +4,7 @@ import type { OnboardingStatus, OnboardingStepKey } from "@maple/contracts";
 import { useT } from "@maple/i18n";
 import { useRouter } from "next/navigation";
 import { useState, type ComponentType } from "react";
+import { forgetPartner } from "../sign-up-partner/index.ts";
 import { ApiFailure, apiCall } from "../api/index.ts";
 import { StepRail } from "./StepRail.tsx";
 import { AgreementForm } from "./steps/AgreementForm.tsx";
@@ -66,6 +67,7 @@ export function OnboardingWizard({ initial, storeNames }: { readonly initial: On
       const next = await apiCall<OnboardingStatus>("POST", `/v1/merchant/onboarding/${key}`, body);
       // Saved answers stay in this tab's session so going Back shows them; they're dropped once the store is submitted.
       if (key === "submit") clearDrafts();
+      if (key === "store") forgetPartner(); // it is on the store now
       setStatus(next);
       if (key === "submit" || key === "store") router.refresh();
       if (key !== "submit") advance();

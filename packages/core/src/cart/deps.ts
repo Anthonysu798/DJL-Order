@@ -20,6 +20,8 @@ export interface CommerceDeps {
   readonly emailHash: (normalized: string) => Buffer;
   /** Public origin of the web app, e.g. https://www.maple.test (checkout links). */
   readonly webOrigin: string;
+  /** The terms a customer agrees to by tapping Pay (S6): TERMS_VERSION, kept next to the legal text in packages/i18n. */
+  readonly termsVersion: string;
   /** "local" | "ci" | "staging" | "production" (Stripe metadata). */
   readonly env: string;
   /** Delivery (05 §3). Absent or null parts = delivery unavailable (fail closed). */
@@ -27,8 +29,14 @@ export interface CommerceDeps {
 }
 
 export interface FulfillmentDeps {
-  /** One courier provider for now (mock in dev; Uber Direct / DoorDash Drive when keys exist). */
+  /** The courier on DJL Order's own account: the practice one in local development, none elsewhere. */
   readonly courier: DeliveryAdapter | null;
+  /** The restaurant's own courier account (M11 §4.6): opens it for a price, and hears when the company refused it. Absent
+   *  where no keys may be (the chat server): prices are then estimates and the page asks for the exact one. */
+  readonly ownCourier?: {
+    open(storeId: string, accountId: string): Promise<DeliveryAdapter | null>;
+    refused(r: { readonly storeId: string; readonly accountId: string; readonly adapter: DeliveryAdapter; readonly error: unknown }): Promise<unknown>;
+  } | null;
   /** Street address → point + quality (05 §3.2). */
   readonly geocodeAddress: ((q: AddressQuery) => Promise<GeocodedAddress | null>) | null;
   /** Postal code / FSA → centroid, for ESTIMATE options (06 §5.7). */
@@ -50,7 +58,7 @@ export function actorKey(actor: CustomerActor): string {
   return actor.kind === "user" ? `user:${actor.userId}` : `guest:${actor.cartId}`;
 }
 
-export type TokenPurpose = "cart" | "checkout_link" | "checkout_page";
+export type TokenPurpose = "cart" | "checkout_link" | "checkout_page" | "saved_pay" | "group_join" | "group_member";
 
 /** Domain-separated HMAC: a value valid for one purpose can never be replayed as another. */
 export function tokenHash(pepper: Uint8Array, purpose: TokenPurpose, token: string): Buffer {

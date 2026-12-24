@@ -5,6 +5,7 @@ import { AddAlertPhoneBody, AlertPhoneCodeSent, AlertPhoneId, AlertPhones, BusyR
 import { confirmAlertPhone, getDeliverySettings, getStore, listAlertPhones, pauseStore, removeAlertPhone, replaceHours, resumeStore, sendAlertPhoneCode, setBusy, updateDeliverySettings, updateStoreSettings } from "@maple/core";
 import { requireMerchant, type ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
+import { storeSafetyRoutes } from "./storeSafety.ts";
 
 type App = OpenAPIHono<{ Variables: ApiVariables }>;
 const json = <T>(schema: T) => ({ content: { "application/json": { schema } } });
@@ -54,6 +55,7 @@ export function merchantStoreRoutes(app: App, services: ApiServices): void {
     async (c) => c.json(await updateDeliverySettings(services, c.get("merchant").actor, c.req.valid("param").id, c.req.valid("json")), 200));
 
   alertPhoneRoutes(app, services);
+  storeSafetyRoutes(app, services);
 }
 
 /** Who gets the store's urgent texts (08 §6, MRC-009). MANAGER+; numbers come back as their last four digits. */

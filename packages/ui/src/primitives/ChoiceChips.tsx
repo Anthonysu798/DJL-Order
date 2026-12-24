@@ -27,7 +27,7 @@ export function ChoiceChips<V extends string>({ label, choices, value, onChange,
         {choices.map((c) => (
           <RadioGroup.Item key={c.value} value={c.value}
             className={cn(
-              "m-tnum inline-flex min-h-14 items-center m-press rounded-full border bg-surface px-5 text-base font-medium focus-visible:rounded-full",
+              "m-tnum inline-flex min-h-14 items-center m-press rounded-full border bg-surface px-5 text-base font-medium focus-visible:rounded-full in-[.m-plain]:rounded-sm in-[.m-plain]:not-data-[state=checked]:border-transparent in-[.m-plain]:not-data-[state=checked]:bg-fill",
               layout === "row" ? "min-w-20 justify-center" : "w-full justify-start rounded-md text-left whitespace-normal",
               "border-line-strong text-ink hover:border-ink disabled:opacity-50",
               "data-[state=checked]:border-ink data-[state=checked]:bg-ink data-[state=checked]:text-bg",

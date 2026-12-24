@@ -41,7 +41,7 @@ export function ItemList(p: Props) {
           <Icon icon={SearchIcon} size={17} className="pointer-events-none absolute left-4 text-ink-subtle" />
           <span className="sr-only">{t("menu.items.search")}</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("menu.items.search")}
-            className="min-h-12 w-full rounded-full border border-field bg-surface pr-4 pl-11 text-[15px] text-ink placeholder:text-ink-subtle focus-visible:border-ink focus-visible:outline-none" />
+            className="min-h-12 w-full rounded-full border border-field bg-surface pr-4 pl-11 text-[15px] text-ink placeholder:text-ink-subtle" />
         </label>
         {p.canEdit ? <Button variant="secondary" icon={AddIcon} onClick={p.onAdd}>{t("menu.actions.addItem")}</Button> : null}
       </div>

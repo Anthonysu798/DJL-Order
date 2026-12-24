@@ -12,7 +12,7 @@ import { checkHours, copyDay, sameHours, weekdayKey, WEEKDAYS, windowsFor, type 
 
 const fromView = (v: StoreView) => ({ weekly: v.hours, overrides: v.overrides });
 
-export function HoursEditor({ theme, todayLocal }: { readonly theme: "light" | "dark" | "system"; readonly todayLocal: string }) {
+export function HoursEditor({ todayLocal }: { readonly todayLocal: string }) {
   const t = useT();
   const locale = useLocale();
   const { view, role, apply } = useStore();
@@ -53,7 +53,7 @@ export function HoursEditor({ theme, todayLocal }: { readonly theme: "light" | "
 
   return (
     <>
-      <MerchantHeader title={t("hours.title")} theme={theme} />
+      <MerchantHeader title={t("hours.title")} />
       <PageBody>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="inline-flex items-center gap-2 text-[15px] text-ink-muted"><Icon icon={ClockIcon} size={18} />{status} · {view.timezone}</p>

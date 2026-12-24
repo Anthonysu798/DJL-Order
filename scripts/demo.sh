@@ -51,12 +51,13 @@ listen() { # name, then the options of stripe listen. The tool prints its secret
 }
 
 STRIPE_PROJECT=djl-order
-ORDER_EVENTS=checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,payment_intent.amount_capturable_updated,payment_intent.canceled,payment_intent.payment_failed,payment_intent.succeeded,refund.created,refund.updated,refund.failed,charge.dispute.created,charge.dispute.updated,charge.dispute.closed
+ORDER_EVENTS=checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,payment_intent.amount_capturable_updated,payment_intent.canceled,payment_intent.payment_failed,payment_intent.succeeded,refund.created,refund.updated,refund.failed,charge.dispute.created,charge.dispute.updated,charge.dispute.closed,payout.created,payout.updated,payout.paid,payout.failed,payout.canceled
 ACCOUNT_EVENTS='v2.core.account[configuration.merchant].capability_status_updated,v2.core.account[requirements].updated'
 ALL="web worker mcp api stripe-orders stripe-accounts"
 
 case "${1:-}" in
   start)
+    export MAPLE_ENV="${MAPLE_ENV:-local}" # the servers take the public development keys only when told they are local
     if use_stripe; then STRIPE=1; else STRIPE=; fi
     if ! docker compose up -d --no-recreate postgres mailpit >/dev/null 2>&1; then echo "Start Docker, then try again."; exit 1; fi
     if [ -n "$STRIPE" ]; then

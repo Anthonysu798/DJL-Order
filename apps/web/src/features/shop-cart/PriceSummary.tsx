@@ -2,7 +2,7 @@
 "use client";
 import type { CartView, QuoteView } from "@maple/contracts";
 import { formatCents, formatPercent, useLocale, useT } from "@maple/i18n";
-import { AmountRow, Panel } from "@maple/ui";
+import { AmountRow, Section } from "@maple/ui";
 import type { ReactNode } from "react";
 
 function QuoteRows({ quote }: { readonly quote: QuoteView }) {
@@ -19,7 +19,8 @@ function QuoteRows({ quote }: { readonly quote: QuoteView }) {
       {quote.tax_breakdown.map((x) => (
         <AmountRow key={`${x.type}-${x.rate_ppm}`} label={t("checkout.breakdown.taxLabel", { type: x.type, rate: formatPercent(x.rate_ppm / 1_000_000, locale, x.rate_ppm % 10_000 === 0 ? 0 : 3) })} value={money(x.tax_cents)} />
       ))}
-      <AmountRow strong label={t(range ? "shop.cart.totalUpTo" : "shop.cart.total")} value={money(quote.total_cents)} />
+      {quote.credit_cents ? <AmountRow label={t("common.money.credit")} value={formatCents(-quote.credit_cents, locale, { signed: true })} /> : null}
+      <AmountRow strong className="m-bottom-line mt-3" label={t(range ? "shop.cart.totalUpTo" : "shop.cart.total")} value={money(quote.total_cents)} />
     </>
   );
 }
@@ -28,10 +29,10 @@ export function PriceSummary({ cart, quote, pricing, children }: { readonly cart
   const t = useT();
   const locale = useLocale();
   return (
-    <Panel paper title={t("shop.cart.price")}>
+    <Section title={t("shop.cart.price")}>
       <dl><AmountRow label={t("common.money.subtotal")} value={formatCents(quote?.subtotal_cents ?? cart.subtotal_cents, locale)} />{quote ? <QuoteRows quote={quote} /> : null}</dl>
-      <p role="status" className="min-h-5 text-sm text-ink-subtle">{quote ? "" : t(pricing ? "shop.cart.pricing" : "shop.cart.priceWait")}</p>
+      <p role="status" className="mt-2 min-h-5 text-sm text-ink-subtle">{quote ? "" : t(pricing ? "shop.cart.pricing" : "shop.cart.priceWait")}</p>
       {children}
-    </Panel>
+    </Section>
   );
 }

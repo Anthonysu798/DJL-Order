@@ -14,6 +14,7 @@ export const LIMITS = {
   cartWrites: { name: "cart.write", max: 60, windowMs: 60_000 },
   quotes: { name: "quote", max: 20, windowMs: 60_000 },
   checkoutLinks: { name: "checkout", max: 5, windowMs: 600_000 },
+  savedPay: { name: "saved.pay", max: 40, windowMs: 60_000 }, // one tap, then the card asks how it went every 2 s
   guestCarts: { name: "guest.cart", max: 10, windowMs: 3_600_000 },
   orderWrites: { name: "order.write", max: 10, windowMs: 600_000 },
   cartLookupFailures: { name: "cart.miss", max: 30, windowMs: 600_000 },

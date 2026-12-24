@@ -111,6 +111,8 @@ Allergy notes come from the customer's free-text kitchen note only when it match
 
 - **Busy mode:** `+10 / +20 / +30 min` → `stores.busy_extra_minutes`; shown to customers as later ready time; auto-clears after 60 min unless renewed (prompt at 55 min).
 - **Pause:** `15 min / 30 min / 1 hour / rest of day / until I resume` → `PAUSED` with `paused_until`; search hides the store; open orders continue. Resume button always visible on the top bar while paused.
+- **Food-safety stop (EC-243):** red button on the order board, MANAGER+. Asks since when the food may be affected (last hour, 24 hours, 7 days) and what happened. The store becomes `SUSPENDED`/`FOOD_SAFETY` at once; orders not accepted yet are canceled and their holds released; accepting is refused; orders in the kitchen become a P0 item for our staff, and no food leaves: mark ready and hand over (code or override) are refused; canceling and refunding still work, and a held order never ends as "not collected". The restaurant can't lift it: two different staff do, each with a fresh sign-in (09 §2); a store that was paused before goes back to that pause. A pause is for being busy, a stop is for unsafe food.
+- **No orders although live (EC-242, EC-245):** without a valid licence, or in a closed place, a red banner on every dashboard page says why, with a link to the licence form for the owner; the status pill says "Not taking orders". The owner gets one email each time it starts.
 - **Sold out (86):** quick screen with search + toggles per item and per option (e.g. "Tapioca pearls"); default "until end of day", long-press for "until…" or "indefinitely". Bulk "Reset all at end of day" setting on by default.
 
 ## 6. Menu editor (`/m/menu`, desktop-first, works on tablet)
@@ -125,6 +127,7 @@ Allergy notes come from the customer's free-text kitchen note only when it match
 - **Store profile:** photos, description, cuisine tags, phone (re-verify on change), pickup instructions, social links (P1).
 - **Hours & holidays:** weekly grid, overrides calendar, statutory-holiday prompts.
 - **Ordering:** accept timer, auto-accept (POS stores only, OWNER), min/max order, prep time default, scheduled orders (P1).
+- **Licence and insurance (EC-245):** the OWNER sends number, issuer and last valid day of the food licence, and of the insurance when own drivers deliver (also in the last onboarding step). Our staff check it; nobody checks their own. A new one replaces the old one when it is checked. Email 30, 7 and 0 days before the end, once each. No valid licence: `FOOD_PERMIT` blocks going live and no new orders come in.
 - **Delivery:** mode, zones map, own-driver fee/ETA, drivers list (invite by phone, deactivate).
 - **POS:** connection status, last sync, "Sync now", disconnect, request route switch.
 - **Notifications:** store phone (voice escalation on/off), SMS recipients (≤ 3), email recipients, daily summary email on/off.
@@ -155,6 +158,10 @@ Allergy notes come from the customer's free-text kitchen note only when it match
 | Payments restricted | Email + banner | "Stripe needs more information to keep payments on. Update it in Maple → Finance." |
 | POS disconnected | Email + SMS | "Your Square connection was disconnected. New orders are paused until you reconnect." |
 | Dispute opened | Email | "A customer disputed order K7P-2QX ($31.20). Respond by {date} in Maple → Finance → Disputes." |
+| Licence or insurance about to run out · refused | Email (owners) | "{store}: your food licence ends on {date}" · "We couldn't accept your food licence" with our note |
+| Live but no orders: licence missing or place closed | Email (owners), once each time it starts | "{store} is not getting any orders: licence needed" |
+| Food-safety stop lifted, checklist still red | Email (owners) | What is missing, in a list |
+| Food-safety stop | Email (owners); our admins too when the restaurant started it | "Urgent: {store} is suspended over food safety" |
 | Weekly summary | Email | Orders, sales, savings vs 25% commission ("You kept $412 you'd have paid in commission") |
 
 ## 10. API surface (merchant REST; cookie session, CSRF token, `Idempotency-Key` on every write)
@@ -176,6 +183,8 @@ Allergy notes come from the customer's free-text kitchen note only when it match
 | POST | `/v1/merchant/orders/{id}/assign-driver` | STAFF+ | `{driver_id}` (05 §5) |
 | POST | `/v1/merchant/orders/{id}/refunds` | MANAGER+ | `{lines? , amount_cents?, reason}`; role limits (§2) |
 | PUT | `/v1/merchant/stores/{id}/busy` · `/pause` · `/resume` | STAFF+ / MANAGER+ | §5 |
+| GET/POST | `/v1/merchant/stores/{id}/stop` | STAFF+ / MANAGER+ | food-safety stop (§5): `{note, hours_back}`, counted on the server's clock |
+| GET/POST | `/v1/merchant/stores/{id}/permits` | MANAGER+ / OWNER | licence and insurance (§7): `{kind, number, issuer, expires_on}` |
 | POST | `/v1/merchant/devices` · `/devices/{id}/heartbeat` | STAFF+ | heartbeat every 15 s while board open |
 | GET/POST/DELETE | `/v1/merchant/stores/{id}/members` · `/drivers` | MANAGER+ / OWNER | invites by email or phone |
 | POST | `/v1/merchant/stripe/account-session` | OWNER (recent auth) | returns Stripe Connect embedded `client_secret` for the requested components |

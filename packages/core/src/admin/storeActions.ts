@@ -8,15 +8,23 @@ import type { PoolClient } from "pg";
 import { readLiveFacts } from "../onboarding/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { inSystemTx } from "../payments/index.ts";
-import { allowRoles, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
+import { openStop } from "../safety/index.ts";
+import { allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
+import { leaveStop } from "./leaveStop.ts";
 import { lockAdminStore, readAdminStore, type AdminStoreDbRow } from "./storeQueue.ts";
 
 export const REAPPLY_AFTER_MS = 30 * 86_400_000;
+/** A suspension over food safety that names no start looks at the last week. */
+const AFFECTED_DAYS_MS = 7 * 86_400_000;
 type Of<A extends AdminStoreAction["action"]> = Extract<AdminStoreAction, { action: A }>;
 interface Ctx { readonly tx: PoolClient; readonly deps: AdminDeps; readonly actor: AdminActor; readonly s: AdminStoreDbRow; readonly now: Date }
 
 /** Machine refusals become 409 with the reason; nothing here writes a status the machine did not allow. */
 async function move(c: Ctx, to: StoreStatus): Promise<void> {
+  // EC-244: no other action puts a store back while a food-safety stop is open (admin/safetyStops.ts lifts those).
+  if (to === "LIVE" && (await c.tx.query<{ stopped: boolean }>("SELECT store_safety_stopped($1) AS stopped", [c.s.id])).rows[0]?.stopped) {
+    throw new AppError("INVALID_TRANSITION", "A food-safety stop is still open on this store.", { reason: "SAFETY_STOP" });
+  }
   const liveFacts = to === "LIVE" && c.s.status !== "PAUSED" ? (await readLiveFacts(c.tx, c.s.id, c.s.merchant_id, c.now)).facts : undefined;
   if (liveFacts) {
     const blockers = liveBlockers(liveFacts);
@@ -99,21 +107,40 @@ async function resume(c: Ctx, a: Of<"resume">): Promise<void> {
   await audit(c, "resume", { status: "LIVE" }, a.reason);
 }
 
-/** EC-165: the restaurant hears why at once, and the store page lists the orders whose customers need a message. */
+/** Food safety opens a stop: its orders are looked at one by one and two people lift it (EC-165, EC-243). */
 async function suspend(c: Ctx, a: Of<"suspend">): Promise<void> {
-  const foodSafety = a.cause === "FOOD_SAFETY";
-  await move(c, "SUSPENDED");
-  await c.tx.query("UPDATE stores SET status = 'SUSPENDED', pause_reason = $2, paused_until = NULL, version = version + 1 WHERE id = $1", [c.s.id, foodSafety ? "FOOD_SAFETY" : null]);
-  await tellOwners(c, foodSafety ? "store.suspended_food_safety" : "store.suspended");
+  if (a.cause === "FOOD_SAFETY") {
+    if (c.s.status === "SUSPENDED") await move(c, "SUSPENDED"); // refused: a second stop is started as one, not as a suspension
+    await openStop(c.tx, { storeId: c.s.id, openedKind: "STAFF", actor: "ADMIN", userId: c.actor.userId, note: a.reason, ordersSince: new Date(c.now.getTime() - AFFECTED_DAYS_MS), now: c.now });
+  } else {
+    await move(c, "SUSPENDED");
+    await c.tx.query("UPDATE stores SET status = 'SUSPENDED', pause_reason = NULL, paused_until = NULL, version = version + 1 WHERE id = $1", [c.s.id]);
+    await tellOwners(c, "store.suspended");
+  }
   await audit(c, "suspend", { status: "SUSPENDED", cause: a.cause }, a.reason);
 }
 
 async function reinstate(c: Ctx, a: Of<"reinstate">): Promise<void> {
   if (c.s.status !== "SUSPENDED") throw new AppError("INVALID_TRANSITION", "This store is not suspended");
-  await move(c, "LIVE");
-  await c.tx.query("UPDATE stores SET status = 'LIVE', pause_reason = NULL, version = version + 1 WHERE id = $1", [c.s.id]);
-  await tellOwners(c, "store.live");
-  await audit(c, "reinstate", { status: "LIVE" }, a.reason);
+  await move(c, "LIVE"); // no stop open, checklist green
+  let status: StoreStatus = "LIVE";
+  if (c.s.pause_reason === "FOOD_SAFETY") { // its last stop was closed while a check was still red
+    status = await leaveStop(c.tx, c.s, (await readLiveFacts(c.tx, c.s.id, c.s.merchant_id, c.now)).facts, c.now);
+  } else {
+    await c.tx.query("UPDATE stores SET status = 'LIVE', pause_reason = NULL, version = version + 1 WHERE id = $1", [c.s.id]);
+    await tellOwners(c, "store.live");
+  }
+  await audit(c, "reinstate", { status }, a.reason);
+}
+
+/** How the store came to us decides who is first of two equally good ones (06 §5.1), so it takes a reason and a fresh
+ *  sign-in, and nobody sets it for their own restaurant. It is never something a restaurant can buy. */
+async function setJoined(c: Ctx, a: Of<"set_joined">): Promise<void> {
+  assertRecentAdminAuth(c.actor, c.now);
+  await assertNotOwnBusiness(c.tx, c.actor, c.s.id);
+  if (a.via === c.s.joined_via) return;
+  await c.tx.query("UPDATE stores SET joined_via = $2, version = version + 1 WHERE id = $1", [c.s.id, a.via]);
+  await writeAudit(c.tx, c.actor, { action: "store.set_joined", targetKind: "store", targetId: c.s.id, before: { joined_via: c.s.joined_via }, after: { joined_via: a.via }, reason: a.reason, now: c.now });
 }
 
 async function apply(c: Ctx, a: AdminStoreAction): Promise<void> {
@@ -126,6 +153,7 @@ async function apply(c: Ctx, a: AdminStoreAction): Promise<void> {
     case "resume": return resume(c, a);
     case "suspend": return suspend(c, a);
     case "reinstate": return reinstate(c, a);
+    case "set_joined": return setJoined(c, a);
   }
 }
 

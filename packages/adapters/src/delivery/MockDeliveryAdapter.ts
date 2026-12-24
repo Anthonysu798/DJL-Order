@@ -32,9 +32,15 @@ export class MockDeliveryAdapter implements DeliveryAdapter {
   readonly #quotes = new Map<string, DeliveryQuote>();
   /** Added to every quote from now on: drives price drift at dispatch (EC-121). */
   priceDriftCents = 0;
+  /** The restaurant's account was closed or its keys changed (EC-260). */
+  refuseKeys = false;
 
   constructor(options: { readonly clock?: () => Date } = {}) {
     this.#now = options.clock ?? (() => new Date());
+  }
+
+  async check(): Promise<void> {
+    if (this.refuseKeys) throw new DeliveryAdapterError("REJECTED", "customer_suspended");
   }
 
   /** The next create call fails this way (queued, one per call). */
@@ -73,7 +79,7 @@ export class MockDeliveryAdapter implements DeliveryAdapter {
     const now = this.#now();
     const snap: DeliverySnapshot = {
       externalId: req.externalId, providerDeliveryId: `dlv_mock_${++this.#seq}`, status: "REQUESTED", eventId: `evt_mock_${++this.#seq}`,
-      courierFirstName: null, courierVehicle: null, trackingUrl: null, costCents: (req.quoteId ? this.#quotes.get(req.quoteId)?.feeCents : undefined) ?? 799,
+      courierFirstName: null, courierVehicle: null, trackingUrl: null, costCents: req.quoteId ? this.#quotes.get(req.quoteId)?.feeCents ?? null : 799, // a quote from another process: not known here
       pickupEta: req.pickupReadyAt, dropoffEta: new Date(Math.max(req.pickupReadyAt.getTime(), now.getTime()) + 20 * 60_000),
     };
     this.#byExternal.set(req.externalId, snap);

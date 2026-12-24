@@ -2,6 +2,7 @@
 // Money crosses this seam as integer cents (number, safe-integer checked by the caller). Never log request bodies:
 // they carry customer email. Never put secrets in errors.
 import type { StripePaymentIntentStatus } from "@maple/domain";
+import type { SavedCardsPort } from "./savedCards.ts";
 
 export type PaymentProvider = "stripe" | "mock";
 
@@ -85,6 +86,9 @@ export interface PaymentIntentState {
   /** Null when nothing was charged or held yet, or the customer paid with something other than a card. */
   readonly card: CardUsed | null;
   readonly applicationFeeId: string | null;
+  /** The same for one card number on every restaurant's account; hashed at once and never logged. Absent for a wallet, whose
+   *  number may be the phone's own, and for anything that isn't a card. */
+  readonly cardFingerprint?: string;
   /** Decline code or last error code for the page; never the raw message. */
   readonly lastErrorCode: string | null;
 }
@@ -140,6 +144,24 @@ export interface DisputeState {
   readonly evidenceDueBy: Date | null;
 }
 
+/** pending → in_transit → paid, or failed / canceled. A payout can still go from paid to failed days later. */
+export type PayoutStatus = "pending" | "in_transit" | "paid" | "failed" | "canceled";
+
+/** A payout as the provider reports it (04 §11). Without the bank account: that never leaves the provider. */
+export interface PayoutState {
+  readonly id: string;
+  /** Negative: the provider took money back from the restaurant's bank account. */
+  readonly amountCents: number;
+  readonly currency: string;
+  readonly status: PayoutStatus;
+  /** Calendar day (YYYY-MM-DD) it should be in the bank. */
+  readonly arrivalOn: string | null;
+  /** A code such as "account_closed"; never the message, which may name the bank. */
+  readonly failureCode: string | null;
+  readonly livemode: boolean;
+  readonly createdAt: Date;
+}
+
 /** A verified snapshot event (Connect scope). The processor re-retrieves `objectId` before acting (04 §5 step 4). */
 export interface VerifiedPaymentEvent {
   readonly id: string;
@@ -173,7 +195,7 @@ export interface ApplicationFeeRecord {
   readonly livemode: boolean;
 }
 
-export interface PaymentsAdapter {
+export interface PaymentsAdapter extends SavedCardsPort {
   readonly provider: PaymentProvider;
   /** Publishable key for Stripe.js / Connect.js; null for the mock. */
   readonly publishableKey: string | null;
@@ -197,6 +219,7 @@ export interface PaymentsAdapter {
   refundApplicationFee(req: ApplicationFeeRefundRequest, idempotencyKey: string): Promise<{ id: string }>;
   /** Platform application fees created in [from, to) across all connected accounts (04 §11 finance.daily). Read-only. */
   listApplicationFees(range: { readonly from: Date; readonly to: Date }): Promise<readonly ApplicationFeeRecord[]>;
+  retrievePayout(payoutId: string, accountId: string): Promise<PayoutState>;
   retrieveDispute(disputeId: string, accountId: string): Promise<DisputeState>;
 
   /** Verifies a snapshot webhook (raw body, signature header, 5 min tolerance). Throws PaymentsProviderError("SIGNATURE"). */

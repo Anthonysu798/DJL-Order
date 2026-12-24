@@ -9,7 +9,7 @@ const port = process.env.MCP_PORT ?? "4199";
 const url = `http://localhost:${port}/mcp`;
 const cwd = fileURLToPath(new URL("..", import.meta.url));
 const server = spawn("node", ["src/main.ts"], {
-  cwd, env: { ...process.env, MCP_PORT: port, MCP_PUBLIC_URL: url }, stdio: ["ignore", "inherit", "inherit"],
+  cwd, env: { MAPLE_ENV: "local", ...process.env, MCP_PORT: port, MCP_PUBLIC_URL: url }, stdio: ["ignore", "inherit", "inherit"],
 });
 
 async function waitForHealth() {

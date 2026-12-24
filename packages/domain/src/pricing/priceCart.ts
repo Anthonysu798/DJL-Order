@@ -72,6 +72,7 @@ export function priceCart(input: PriceCartInput): PricedQuote {
       serviceFeeCents: serviceFee,
       serviceFeeTaxCents: serviceFeeTax,
       deliveryMode: delivery?.mode,
+      courierBilledTo: delivery?.billedTo,
       deliveryFeeCents: deliveryFee,
       deliveryTaxCents: deliveryTax,
       tipCents: tip,

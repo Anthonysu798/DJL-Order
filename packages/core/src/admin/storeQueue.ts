@@ -4,6 +4,8 @@ import { AppError, type AdminStoreDetail, type AdminStoreRow } from "@maple/cont
 import type { PoolClient } from "pg";
 import { readLiveFacts, type LiveCheck } from "../onboarding/index.ts";
 import { inSystemTx } from "../payments/index.ts";
+import { readPermits } from "../permits/index.ts";
+import { openIncidents } from "../safety/index.ts";
 import { allowRoles, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -13,11 +15,11 @@ export interface AdminStoreDbRow {
   id: string; merchant_id: string; name: string; merchant_name: string; city: string; province: string; status: AdminStoreRow["status"];
   submitted_at: Date | null; version: number; slug: string; address_line1: string; postal_code: string; order_source: "DIRECT" | "POS";
   accepts_pickup: boolean; accepts_delivery: boolean; pickup_instructions: string | null; pause_reason: string | null; review_note: string | null;
-  menu_id: string | null; live_at: Date | null; approval_by: string | null; approval_at: Date | null;
+  joined_via: "DIRECT" | "PARTNER"; menu_id: string | null; live_at: Date | null; approval_by: string | null; approval_at: Date | null;
 }
 
 const SELECT = `SELECT s.id, s.merchant_id, s.name, m.operating_name AS merchant_name, s.city, s.province, s.status, s.submitted_at, s.version, s.slug,
-    s.address_line1, s.postal_code, s.order_source, s.accepts_pickup, s.accepts_delivery, s.pickup_instructions, s.pause_reason, s.review_note,
+    s.address_line1, s.postal_code, s.order_source, s.accepts_pickup, s.accepts_delivery, s.pickup_instructions, s.pause_reason, s.review_note, s.joined_via,
     s.active_menu_version_id AS menu_id, s.live_at, a.requested_by AS approval_by, a.created_at AS approval_at
   FROM stores s JOIN merchants m ON m.id = s.merchant_id
   LEFT JOIN LATERAL (SELECT requested_by, created_at FROM approval_requests WHERE kind = 'STORE_LIVE' AND target_id = s.id AND status = 'PENDING'
@@ -60,16 +62,6 @@ async function menuSample(tx: PoolClient, menuId: string | null) {
   };
 }
 
-/** EC-165: who ate from here in the last week. Staff open the order to reach the customer; `reported` ones first. */
-async function recentOrders(tx: PoolClient, storeId: string, now: Date): Promise<AdminStoreDetail["affected_orders"]> {
-  const { rows } = await tx.query<{ id: string; short_code: string; status: string; placed_at: Date; reported: boolean }>(
-    `SELECT o.id, o.short_code, o.fulfillment_status AS status, o.placed_at,
-       EXISTS (SELECT 1 FROM support_cases c WHERE c.order_id = o.id AND c.category IN ('ALLERGY', 'QUALITY')) AS reported
-     FROM orders o WHERE o.store_id = $1 AND o.placed_at > $2::timestamptz - interval '7 days' AND o.fulfillment_status NOT IN ('REJECTED', 'EXPIRED', 'CANCELED')
-     ORDER BY reported DESC, o.placed_at DESC LIMIT 200`, [storeId, now]);
-  return rows.map((r) => ({ ...r, placed_at: r.placed_at.toISOString() }));
-}
-
 export async function readAdminStore(tx: PoolClient, deps: AdminDeps, actor: AdminActor, id: string): Promise<AdminStoreDetail> {
   if (!UUID.test(id)) throw new AppError("NOT_FOUND", "Store not found");
   const s = (await tx.query<AdminStoreDbRow>(`${SELECT} WHERE s.id = $1`, [id])).rows[0];
@@ -77,13 +69,13 @@ export async function readAdminStore(tx: PoolClient, deps: AdminDeps, actor: Adm
   const check = await readLiveFacts(tx, s.id, s.merchant_id, deps.clock.now());
   const ticked = (k: string) => check.reviewChecks.includes(k);
   return {
-    ...rowView(s, check), slug: s.slug, address_line1: s.address_line1, postal_code: s.postal_code, order_source: s.order_source,
+    ...rowView(s, check), joined_via: s.joined_via, slug: s.slug, address_line1: s.address_line1, postal_code: s.postal_code, order_source: s.order_source,
     accepts_pickup: s.accepts_pickup, accepts_delivery: s.accepts_delivery, pickup_instructions: s.pickup_instructions,
     ...await menuSample(tx, s.menu_id),
     checks: { ADDRESS: ticked("ADDRESS"), PRICES: ticked("PRICES"), PHOTOS: ticked("PHOTOS"), ZONES: ticked("ZONES") },
     needs_address_check: !check.geocodeRooftop,
     approval: s.approval_by && s.approval_at ? { by_me: s.approval_by === actor.userId, requested_at: s.approval_at.toISOString() } : null,
-    affected_orders: s.status === "SUSPENDED" && s.pause_reason === "FOOD_SAFETY" ? await recentOrders(tx, s.id, deps.clock.now()) : [],
+    stops: await openIncidents(tx, s.id, actor.userId), permits: await readPermits(tx, s.id, deps.clock.now()),
     pause_reason: s.pause_reason, review_note: s.review_note,
   };
 }

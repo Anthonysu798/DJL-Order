@@ -19,10 +19,10 @@ const MINUTE = 60_000;
 const ID = "00000000-0000-7000-8000-00000000f1e1";
 
 function practiceOrder(now: number, words: { customer: string; drink: string; option: string; snack: string }): BoardOrder {
-  const item = (n: number, name: string, options: string[]) => ({ order_item_id: `00000000-0000-7000-8000-00000000f1e${n}`, name, quantity: 1, options, instructions: null, for_person: null });
+  const item = (n: number, name: string, options: string[]) => ({ order_item_id: `00000000-0000-7000-8000-00000000f1e${n}`, name, quantity: 1, options, option_allergens: options.map(() => []), instructions: null, for_person: null });
   return {
     order_id: ID, store_id: ID, short_code: "TRY-123", version: 0, status: "PLACED", payment_status: "AUTHORIZED", pos_status: "NONE", fulfillment_type: "PICKUP", channel: "CHATGPT",
-    customer_label: words.customer, items: [item(2, words.drink, [words.option]), item(3, words.snack, [])], item_count: 2, kitchen_note: null, allergy_flag: false,
+    customer_label: words.customer, items: [item(2, words.drink, [words.option]), item(3, words.snack, [])], item_count: 2, kitchen_note: null, allergy_flag: false, cutlery: false,
     total_cents: 1693, subtotal_cents: 1398, placed_at: new Date(now).toISOString(), accept_deadline_at: new Date(now + 10 * MINUTE).toISOString(),
     accepted_at: null, promised_ready_at: null, prep_adjustments: 0, cancel_requested: false, test_order: true, delivery: null, messages: 0,
   };

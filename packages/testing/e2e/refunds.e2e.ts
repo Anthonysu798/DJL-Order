@@ -35,6 +35,8 @@ test("a new order reaches an open board within seconds, not at the next 30 s pol
   const id = await payAsGuest(customer, t, `live.${info.project.name}@example.test`);
   const o = await fromBoard(page, id);
   await expect(page.getByRole("article", { name: Array.from(o?.short_code ?? "none").join(" ") })).toBeVisible({ timeout: 6_000 });
+  // The new ticket flashes: its light stays on the ticket and never makes the page wider than the screen.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await customer.context().close();
 });
 

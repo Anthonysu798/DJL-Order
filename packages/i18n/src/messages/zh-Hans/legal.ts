@@ -2,6 +2,9 @@
 // TODO(legal): counsel must review before launch: PIPEDA, Law 25, CASL, provincial consumer law, limitation of liability.
 export const legal = {
   draft: "这是草稿，尚未经过律师审阅，上线前可能修改。",
+  version: "版本 {version}",
+  older: "这是版本 {version}，现已被取代。如果您的收据写的是这个版本，这就是您当时同意的内容。",
+  olderGone: "版本 {version} 是旧版本，原文已不在此处。以下是当前内容。",
   terms: {
     title: "使用条款", lead: "简单说：您向餐厅购买，DJL Order 负责下单。",
     seller: { title: "您向谁购买", body: "餐厅向您出售食物并收款。餐厅是登记商户，收据上显示的是餐厅名称。" },
@@ -23,7 +26,7 @@ export const legal = {
     share: { title: "谁会收到", body: "您下单的餐厅、负责付款的 Stripe、为我们发送邮件和短信的服务，以及配送订单的配送公司。我们不出售个人信息。" },
     keep: { title: "保存多久", body: "订单记录按税法要求保存，其余信息在不再需要时删除或匿名化。联系方式和地址均已加密。" },
     choices: { title: "您可以要求什么", body: "您可以要求查看、更正或删除您的信息，或撤回同意。部分订单记录因税务原因必须保留。" },
-    cookies: { title: "Cookie", body: "我们只使用网站必需的 Cookie：语言、主题、登录和进行中的结账。购物车保存在您自己的浏览器里。没有广告跟踪。" },
+    cookies: { title: "Cookie", body: "我们只使用网站必需的 Cookie：语言、登录和进行中的结账。购物车保存在您自己的浏览器里。没有广告跟踪。" },
     contact: { title: "联系我们", body: "隐私方面的问题或请求，请写信至 {email}。" },
   },
   refunds: {

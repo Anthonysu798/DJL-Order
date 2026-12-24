@@ -13,7 +13,7 @@ import { centsToInput, parsePriceToCents } from "../price-input/index.ts";
 export type EditorTarget = { readonly kind: "existing"; readonly item: MenuItemWire } | { readonly kind: "new"; readonly categoryKey: string };
 type Form = Omit<MenuItemWire, "stable_key" | "sort">;
 
-const selectCls = "min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+const selectCls = "min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink hover:border-line-strong";
 
 function initialForm(target: EditorTarget): Form {
   if (target.kind === "existing") {
@@ -82,7 +82,7 @@ export function ItemEditor({ target, menu, pending, onSave, onClose, frame }: Pr
         <label htmlFor="item-description" className="text-sm font-medium text-ink">{t("menu.editor.description")}</label>
         <textarea id="item-description" rows={3} maxLength={600} value={form.description ?? ""} aria-describedby="item-description-hint"
           onChange={(e) => set("description", e.target.value || null)}
-          className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" />
+          className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong" />
         <p id="item-description-hint" className="text-sm text-ink-subtle">{t("menu.editor.descriptionHint")}</p>
       </div>
       <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3">

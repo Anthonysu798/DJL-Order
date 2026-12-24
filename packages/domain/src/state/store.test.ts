@@ -6,7 +6,7 @@ const ready: LiveFacts = {
   phoneVerified: true, addressRooftop: true, publishedMenuWithAvailableItem: true, menuHasBlockingErrors: false,
   hoursSet: true, acceptsPickup: true, acceptsDelivery: false, pickupInstructionsPresent: true,
   reviewerChecksPassed: true, testOrderCompleted: true, province: "ON", orderSource: "DIRECT", posSrmCertified: false,
-  frenchNamesPresent: false, hasRestrictedItems: false,
+  frenchNamesPresent: false, hasRestrictedItems: false, foodPermitValid: true, placeOpen: true,
 };
 
 describe("store lifecycle (specs/01 §4.8, specs/09 §2)", () => {
@@ -28,11 +28,20 @@ describe("store lifecycle (specs/01 §4.8, specs/09 §2)", () => {
     expect(liveBlockers({ ...ready, gstHstNumberValid: false, unregisteredAllowed: true })).toEqual([]);
   });
 
-  it("pause/resume by the merchant; suspension is admin-only both ways", () => {
+  it("S5, EC-242: no checked food licence or a closed place blocks LIVE", () => {
+    expect(liveBlockers({ ...ready, foodPermitValid: false })).toEqual(["FOOD_PERMIT"]);
+    expect(liveBlockers({ ...ready, placeOpen: false })).toEqual(["AREA_CLOSED"]);
+  });
+
+  it("pause/resume by the merchant; the restaurant can stop itself, only an admin lifts it (EC-243)", () => {
     expect(transitionStore({ from: "LIVE", to: "PAUSED", actor: "MANAGER" })).toBe("PAUSED");
     expect(transitionStore({ from: "PAUSED", to: "LIVE", actor: "SYSTEM" })).toBe("LIVE"); // paused_until passed
-    expect(() => transitionStore({ from: "LIVE", to: "SUSPENDED", actor: "OWNER" })).toThrow(/OWNER may not/);
+    expect(transitionStore({ from: "LIVE", to: "SUSPENDED", actor: "MANAGER" })).toBe("SUSPENDED");
+    expect(() => transitionStore({ from: "LIVE", to: "SUSPENDED", actor: "SYSTEM" })).toThrow(/SYSTEM may not/);
     expect(() => transitionStore({ from: "SUSPENDED", to: "LIVE", actor: "OWNER", liveFacts: ready })).toThrow(/OWNER may not/);
+    expect(transitionStore({ from: "SUSPENDED", to: "PAUSED", actor: "ADMIN", liveFacts: ready })).toBe("PAUSED");
+    expect(() => transitionStore({ from: "SUSPENDED", to: "PAUSED", actor: "ADMIN" })).toThrow(/facts are required/);
+    expect(() => transitionStore({ from: "SUSPENDED", to: "PAUSED", actor: "MANAGER", liveFacts: ready })).toThrow(/MANAGER may not/);
   });
 
   it("retire only with no open orders", () => {

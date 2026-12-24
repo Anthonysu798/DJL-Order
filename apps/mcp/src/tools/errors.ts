@@ -30,7 +30,7 @@ const FIX_HINTS: Readonly<Record<string, string>> = {
   CART_LOCKED: "A checkout link is open or being paid for this cart. Send the user that link instead of changing the cart.",
   CART_EXISTS_OTHER_STORE: "Ask the user whether to keep the other cart or start a new one at this restaurant.",
   CART_STORE_MISMATCH: "Items must come from the cart's restaurant. Start a separate cart for another restaurant.",
-  CART_LIMIT: "Tell the user about the limit and suggest removing items.",
+  CART_LIMIT: "If the cart is empty, add an item with update_cart first. Otherwise tell the user about the limit and suggest removing items.",
   QUOTE_EXPIRED: "Call quote_order again and show the new total before creating a checkout link.",
   QUOTE_MISMATCH: "Call quote_order again and use the quote_id and quote_hash from that result.",
   PRICE_JUMP_UNCONFIRMED: "Show the user the new total from quote_order and get their confirmation first.",
@@ -56,6 +56,8 @@ const FIX_HINTS: Readonly<Record<string, string>> = {
   RATE_LIMITED: "Wait retry_after_s seconds before trying again. Do not retry in a loop.",
   PAYLOAD_TOO_LARGE: "Send fewer operations per call.",
   PROVIDER_UNAVAILABLE: "Wait a minute, then try once more.",
+  CONFIRMATION_REQUIRED: "Only the person can pay, by tapping the Pay button on the order card. Call quote_order to show it again, or offer create_checkout_link.",
+  REQUIRES_CHECKOUT_PAGE: "The saved card can't be used for this order. Call create_checkout_link and give the user the link.",
   UNSAFE_TEXT: "Rephrase the note without links or instructions.",
 };
 

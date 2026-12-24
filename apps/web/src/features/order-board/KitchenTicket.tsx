@@ -6,10 +6,28 @@ import { formatCents, formatClock, useLocale, useT } from "@maple/i18n";
 import { Button, PrinterIcon } from "@maple/ui";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
+import { itemsByPerson } from "./itemsByPerson.ts";
+import { optionAllergenLines } from "./optionAllergens.ts";
 
 const MM_PER_PX = 25.4 / 96;
 const Rule = () => <div aria-hidden className="my-1.5 border-t border-dashed border-black" />;
 const Pair = ({ left, right }: { readonly left: string; readonly right: string }) => <p className="flex justify-between gap-3"><span>{left}</span><span className="text-right">{right}</span></p>;
+
+function TicketItem({ item: i }: { readonly item: BoardOrder["items"][number] }) {
+  const t = useT();
+  const locale = useLocale();
+  return (
+    <li className="flex gap-2">
+      <span className="w-6 shrink-0 text-[13px] font-bold">{i.quantity}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-bold">{i.name}</p>
+        {i.options.map((o, n) => <p key={n}>- {o}</p>)}
+        {optionAllergenLines(i, t, locale).map((line) => <p key={line} className="font-bold">{line}</p>)}
+        {i.instructions ? <p>{t("board.ticket.note")}: {i.instructions}</p> : null}
+      </div>
+    </li>
+  );
+}
 
 export function Ticket({ order, timeZone, ref }: { readonly order: BoardOrder; readonly timeZone: string; readonly ref?: Ref<HTMLDivElement> }) {
   const t = useT();
@@ -24,24 +42,20 @@ export function Ticket({ order, timeZone, ref }: { readonly order: BoardOrder; r
       </p>
       <Pair left={order.customer_label} right={t(`board.channel.${order.channel}`)} />
       <Rule />
-      <ul className="flex flex-col gap-1.5">
-        {order.items.map((i) => (
-          <li key={i.order_item_id} className="flex gap-2">
-            <span className="w-6 shrink-0 text-[13px] font-bold">{i.quantity}</span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-bold">{i.name}</p>
-              {i.options.map((o, n) => <p key={n}>- {o}</p>)}
-              {i.instructions ? <p>{t("board.ticket.note")}: {i.instructions}</p> : null}
-              {i.for_person ? <p>{t("board.card.forPerson", { name: i.for_person })}</p> : null}
-            </div>
-          </li>
+      <div className="flex flex-col gap-2.5">
+        {itemsByPerson(order).map((bag) => (
+          <div key={bag.name ?? ""}>
+            {bag.name ? <p className="mb-1 border-b border-black text-[14px] font-bold">{t("board.card.forPerson", { name: bag.name })}</p> : null}
+            <ul className="flex flex-col gap-1.5">{bag.items.map((i) => <TicketItem key={i.order_item_id} item={i} />)}</ul>
+          </div>
         ))}
-      </ul>
+      </div>
       {order.allergy_flag || order.kitchen_note ? (
         <p className={order.allergy_flag ? "mt-2 border-2 border-black p-1.5 text-[13px] font-bold" : "mt-2"}>
           {order.allergy_flag ? `!! ${t("board.ticket.allergy")}` : t("board.ticket.note")}{order.kitchen_note ? `: ${order.kitchen_note}` : ""}
         </p>
       ) : null}
+      <p className="mt-2 text-[13px] font-bold">{t(order.cutlery ? "board.kitchen.cutlery" : "board.kitchen.noCutlery")}</p>
       <Rule />
       <Pair left={t("board.ticket.paid")} right={formatCents(order.total_cents, locale)} />
       <Pair left={t("board.ticket.placed", { time: clock(order.placed_at) })} right={order.accepted_at ? t("board.ticket.accepted", { time: clock(order.accepted_at) }) : ""} />

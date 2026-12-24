@@ -1,6 +1,7 @@
 // Live order board wire shapes (specs/08 §4, §10). Customer data on the board is the pickup name (first name + last
 // initial) only: no phone, email or address reaches the board (08 §4.8, AGENTS §5 Privacy).
 import { z } from "zod";
+import { PublicAllergens } from "../catalog/index.ts";
 import { IsoInstant, MemberRole, Uuid } from "../auth/index.ts";
 import { DriverProblem } from "../drivers/index.ts";
 
@@ -12,9 +13,15 @@ export const BoardItem = z.strictObject({
   name: z.string().max(120),
   quantity: z.number().int().min(1),
   options: z.array(z.string().max(160)).max(30),
+  /** One answer per entry of `options`, as the menu said when the order was placed; UNKNOWN is not "none" (S3). */
+  option_allergens: z.array(PublicAllergens).max(30),
   instructions: z.string().max(200).nullable(),
   for_person: z.string().max(40).nullable(),
 });
+
+/** The courier company bills the restaurant itself for this delivery (M11 §4.6). `extra_cents`: above what the customer paid for it. */
+export const OwnCourierBill = z.strictObject({ company: z.enum(["UBER_DIRECT", "DOORDASH_DRIVE", "MOCK"]), extra_cents: z.number().int().min(0) });
+export type OwnCourierBill = z.infer<typeof OwnCourierBill>;
 
 /** Who carries a delivery order and how far it is. First name only; no phone, address or code (08 §4.8). */
 export const BoardDelivery = z.strictObject({
@@ -26,6 +33,11 @@ export const BoardDelivery = z.strictObject({
   eta: IsoInstant.nullable(),
   /** An own-driver order before pickup, or a courier order nobody took ("Deliver ourselves"). */
   can_assign: z.boolean(),
+  /** The courier now costs this much more than the order paid, over $1.00, and the restaurant pays the courier itself: it may
+   *  book anyway (M11 §4.6). Absent = no question open. */
+  price_rise_cents: z.number().int().positive().optional(),
+  /** Absent: DJL Order pays the courier, the restaurant's own driver goes, or no courier is booked yet. */
+  own_bill: OwnCourierBill.optional(),
   problems: z.array(DriverProblem).max(4),
 });
 export type BoardDelivery = z.infer<typeof BoardDelivery>;
@@ -46,6 +58,8 @@ export const BoardOrder = z.strictObject({
   kitchen_note: z.string().max(500).nullable(),
   /** True when the kitchen note mentions an allergy keyword (EN/FR/ZH): print it red (08 §4.8). */
   allergy_flag: z.boolean(),
+  /** Cutlery and napkins asked for (S7); the ticket says so either way. */
+  cutlery: z.boolean(),
   total_cents: z.number().int(),
   subtotal_cents: z.number().int(),
   placed_at: IsoInstant,
@@ -74,11 +88,16 @@ export const BoardQuery = z.strictObject({
   view: z.enum(["live", "today", "missed"]).default("live"),
 });
 
+/** An order that is off, but whose ticket we couldn't take back: "Cancel it in your POS too" (02 §10.9). */
+export const TillCancel = z.strictObject({ order_id: Uuid, store_id: Uuid, short_code: z.string().max(12) });
+export type TillCancel = z.infer<typeof TillCancel>;
+
 export const BoardResponse = z.strictObject({
   orders: z.array(BoardOrder).max(200),
   stores: z.array(BoardStore).max(50),
   completed_today: z.strictObject({ count: z.number().int(), total_cents: z.number().int() }),
   missed_today: z.number().int(),
+  cancel_at_till: z.array(TillCancel).max(50),
   last_event_id: z.string().max(20),
   server_time: IsoInstant,
 });

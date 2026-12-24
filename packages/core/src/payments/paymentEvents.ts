@@ -2,6 +2,8 @@
 // running the same event twice, or out of order, converges on the same rows.
 import { DomainError, resolvePaymentFromProvider, type PaymentStatus } from "@maple/domain";
 import { enqueueEffect } from "../outbox/index.ts";
+import { creditAfterDispute } from "../credits/index.ts";
+import { settleOrderCredit } from "./paymentEffects.ts";
 import { disputeRate } from "./disputeRate.ts";
 import { addOrderEvent, CAPTURED_FEE, inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 
@@ -59,6 +61,9 @@ export async function onIntentSettled(deps: SystemPaymentsDeps, paymentIntentId:
          application_fee_cents = CASE WHEN $2 = 'CAPTURED' THEN ${CAPTURED_FEE} ELSE application_fee_cents END, version = version + 1 WHERE id = $1`, [p.id, resolution.status, pi.amountReceivedCents]);
     await tx.query("UPDATE orders SET payment_status = $2, version = version + 1 WHERE id = $1", [p.order_id, resolution.status]);
     await addOrderEvent(tx, { orderId: p.order_id, type: `payment.${resolution.status.toLowerCase()}`, dimension: "PAYMENT", from: p.status, to: resolution.status, now });
+    if (resolution.status === "CAPTURED" || resolution.status === "VOIDED" || resolution.status === "CAPTURE_FAILED") {
+      await settleOrderCredit(tx, { orderId: p.order_id, storeId: p.store_id, to: resolution.status, now });
+    }
     if (resolution.exception) {
       await openException(tx, { orderId: p.order_id, storeId: p.store_id, type: resolution.exception, severity: "P1", slaMinutes: 30, details: { payment_intent_id: pi.id }, now });
     }
@@ -86,6 +91,7 @@ export async function onDispute(deps: SystemPaymentsDeps, disputeId: string, pay
        VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (stripe_dispute_id) DO UPDATE SET status = EXCLUDED.status, evidence_due_by = EXCLUDED.evidence_due_by`,
       [p.id, p.order_id, disputeId, details.reason, details.amountCents, details.status, details.evidenceDueBy, now]);
+    if (details.status === "lost") await creditAfterDispute(tx, { orderId: p.order_id, storeId: p.store_id, now }, disputeId); // EC-254
     if (known.rowCount || SETTLED.has(details.status)) return;
     await openException(tx, { orderId: p.order_id, storeId: p.store_id, type: "DISPUTE_OPENED", severity: "P1", slaMinutes: 24 * 60, details: { dispute_id: disputeId, ...await disputeRate(tx, p.store_id, now) }, now });
     await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: p.order_id, effectKey: `dispute.opened:${disputeId}`, availableAt: now,

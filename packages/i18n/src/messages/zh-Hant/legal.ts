@@ -3,6 +3,9 @@
 // TODO(legal): counsel must review before launch: PIPEDA, Law 25, CASL, provincial consumer law, limitation of liability.
 export const legal = {
   draft: "這是草稿，尚未經過律師審閱，上線前可能修改。",
+  version: "版本 {version}",
+  older: "這是版本 {version}，現已被取代。如果您的收據寫的是這個版本，這就是您當時同意的內容。",
+  olderGone: "版本 {version} 是舊版本，原文已不在此處。以下是目前內容。",
   terms: {
     title: "使用條款", lead: "簡單來說：您向餐廳購買，DJL Order 負責下單。",
     seller: { title: "您向誰購買", body: "餐廳向您出售食物並收款。餐廳是登記商家，收據上顯示的是餐廳名稱。" },
@@ -11,7 +14,7 @@ export const legal = {
     charge: { title: "什麼時候扣款", body: "下單時，我們會在您的卡上預先授權。餐廳接單後才會扣款。如果餐廳拒單或未及時回應，預先授權會釋放。" },
     cancel: { title: "改變主意", body: "餐廳接單前可以免費取消。接單後廚房已經開始製作，請聯絡餐廳或我們。退款頁面說明了後續處理。" },
     delivery: { title: "外送", body: "由獨立外送公司或餐廳自己的司機送達。時間為預估。請確保您填寫的地址和電話能聯絡到人。" },
-    allergens: { title: "過敏原", body: "過敏原資料由餐廳提供，可能不完整。如果過敏嚴重，請先致電餐廳。" },
+    allergens: { title: "過敏原", body: "過敏原資料由餐廳提供，可能不完整。如果過敏嚴重，請在下單前致電餐廳。" },
     assistants: { title: "透過 ChatGPT 或 Claude 訂餐", body: "由助理代您訂餐時，同樣適用這些條款。助理可能出錯，付款前請在我們的頁面上核對餐點和總額。" },
     fairUse: { title: "合理使用", body: "請勿建立虛假訂單、大量複製我們的內容，或繞過安全措施和限制。我們可能停止為這類帳戶服務。" },
     law: { title: "適用法律", body: "適用安大略省法律，以及您所在省份的消費者保護規定。" },
@@ -24,7 +27,7 @@ export const legal = {
     share: { title: "誰會收到", body: "您訂餐的餐廳、負責付款的 Stripe、為我們寄送郵件和簡訊的服務，以及外送公司。我們不出售個人資料。" },
     keep: { title: "保存多久", body: "訂單紀錄按稅法要求保存，其餘資料在不再需要時刪除或匿名化。聯絡方式和地址均已加密。" },
     choices: { title: "您可以要求什麼", body: "您可以要求查看、更正或刪除您的資料，或撤回同意。部分訂單紀錄因稅捐原因必須保留。" },
-    cookies: { title: "Cookie", body: "我們只使用網站必需的 Cookie：語言、主題、登入和進行中的結帳。購物車保存在您自己的瀏覽器裡。沒有廣告追蹤。" },
+    cookies: { title: "Cookie", body: "我們只使用網站必需的 Cookie：語言、登入和進行中的結帳。購物車保存在您自己的瀏覽器裡。沒有廣告追蹤。" },
     contact: { title: "聯絡我們", body: "隱私方面的問題或請求，請寫信至 {email}。" },
   },
   refunds: {

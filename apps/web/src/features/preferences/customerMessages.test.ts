@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CATALOGS } from "@maple/i18n/server";
+import { CATALOGS, messagesForNamespaces } from "@maple/i18n/server";
 import { describe, expect, it } from "vitest";
 import { areaOf, CUSTOMER_NAMESPACES, LANDING_NAMESPACES, SERVER_ONLY_NAMESPACES } from "./areas.ts";
 
@@ -63,5 +63,8 @@ describe("the restaurants page's messages", () => {
     const own = filesOf("landing").filter((f) => f.includes("features/landing"));
     expect(own.length).toBeGreaterThan(20);
     expect(strangers(own, LANDING_NAMESPACES)).toEqual([]);
+  });
+  it("every name in the list really brings words, a single message too", () => {
+    for (const ns of CUSTOMER_NAMESPACES) expect(Object.keys(messagesForNamespaces("fr-CA", [ns])).length, ns).toBeGreaterThan(0);
   });
 });

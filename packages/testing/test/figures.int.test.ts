@@ -74,7 +74,7 @@ describe("restaurant figures", () => {
     expect(before.platform_fee_returned_cents).toBeGreaterThan(0);
     expect(before.net_cents).toBe(before.captured_cents - 500 - before.platform_fee_cents + before.platform_fee_returned_cents);
     const month = "2027-01";
-    expect(await listStatementMonths(h.deps, owner, STORE)).toEqual({ months: [month] });
+    expect(await listStatementMonths(h.deps, owner, STORE)).toEqual({ months: [month], couriers: [] });
     const { csv, orders } = await readStatement(h.deps, owner, STORE, month);
     expect(orders).toBe(2);
     const rows = csv.replace("\uFEFF", "").trim().split("\r\n").map((r) => r.split(","));

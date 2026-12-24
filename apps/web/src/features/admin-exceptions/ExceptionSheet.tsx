@@ -13,7 +13,7 @@ import { apiCall } from "../api/index.ts";
 type Step = "requery_payment" | "mark_pos_confirmed" | "redispatch" | "requery_delivery" | "resolve";
 type Code = Extract<ExceptionAction, { action: "resolve" }>["code"];
 const CODES = ["PROVIDER_CONFIRMED", "CUSTOMER_CONTACTED", "MERCHANT_CONTACTED", "NO_ACTION_NEEDED", "DUPLICATE", "OTHER"] as const satisfies readonly Code[];
-const PAYMENT = new Set<ExceptionRow["type"]>(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED"]);
+const PAYMENT = new Set<ExceptionRow["type"]>(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "WEBHOOK_CONFLICT", "DELIVERY_PRICE", "CREDIT_MISMATCH", "CREDIT_REPEAT"]);
 const REPORTS = new Set<ExceptionRow["type"]>(["ALLERGY_REPORT", "CUSTOMER_REPORT"]);
 /** The one step that fits this kind of item, besides closing it. */
 const OWN_STEP: Partial<Record<ExceptionRow["type"], Step>> = {
@@ -57,9 +57,9 @@ export function ExceptionSheet({ x, onClose, onChanged }: { readonly x: Exceptio
   };
   const facts = Object.entries(x.details).filter(([, v]) => v !== null);
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t(`admin.exceptions.type.${x.type}`)} description={`${x.short_code ?? t("admin.exceptions.noOrder")} · ${x.store_name}`} closeLabel={t("common.actions.close")}
+    <Sheet busy={action.busy} open onOpenChange={(o) => !o && onClose()} title={t(`admin.exceptions.type.${x.type}`)} description={`${x.short_code ?? t("admin.exceptions.noOrder")} · ${x.store_name}`} closeLabel={t("common.actions.close")}
       footer={step ? <>
-        <Button variant="ghost" onClick={() => setStep(null)}>{t("common.actions.back")}</Button>
+        <Button variant="ghost" disabled={action.busy} onClick={() => setStep(null)}>{t("common.actions.back")}</Button>
         <Button variant="primary" busy={action.busy} disabled={text.trim().length < 10} onClick={() => void send()}>{t(STEP_LABEL[step])}</Button>
       </> : undefined}>
       <div className="flex flex-col gap-6">

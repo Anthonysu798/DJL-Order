@@ -32,10 +32,10 @@ export function ChangesSheet({ order, initialPrep, busy, onClose, onRejectInstea
   const canConfirm = changesVerdict(state) === "ok";
   const choices = PREP_CHOICES.map((m) => ({ value: String(m), label: t("board.accept.minutes", { minutes: m }) }));
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("board.changes.title", { code: order.short_code })} description={t("board.changes.hint")}
+    <Sheet busy={busy} open onOpenChange={(o) => !o && onClose()} title={t("board.changes.title", { code: order.short_code })} description={t("board.changes.hint")}
       closeLabel={t("common.actions.close")}
       footer={<>
-        <Button variant="ghost" onClick={onClose}>{t("common.actions.cancel")}</Button>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>{t("common.actions.cancel")}</Button>
         <Button variant="primary" size="lg" busy={busy} disabled={!canConfirm} onClick={() => void onConfirm(prep, list).then((r) => { if (r === "tooLarge") setCapHitFor(wire); })}>{t("board.changes.confirm")}</Button>
       </>}>
       <div className="flex flex-col gap-5">

@@ -6,7 +6,7 @@ import { loadPaymentsEnv } from "./paymentsConfig.ts";
 
 const PEPPER = "a".repeat(64);
 const PII = "b".repeat(64);
-const MAPS = { GOOGLE_MAPS_API_KEY: "m".repeat(39), TRUSTED_IP_HEADER: "fly-client-ip" };
+const MAPS = { GOOGLE_MAPS_API_KEY: "m".repeat(39), TRUSTED_IP_HEADER: "fly-client-ip", EDGE_PROXY_SECRET: "e".repeat(32) };
 
 describe("dev shortcuts", () => {
   it("are on for a local API on loopback (the defaults)", () => {
@@ -32,6 +32,7 @@ describe("dev shortcuts", () => {
 
   it("a deployed API refuses to start without the header its limits per visitor need", () => {
     expect(() => loadConfig({ MAPLE_ENV: "staging", AUTH_PEPPER_HEX: PEPPER, ...MAPS, TRUSTED_IP_HEADER: undefined })).toThrow(/TRUSTED_IP_HEADER/);
+    expect(() => loadConfig({ MAPLE_ENV: "staging", AUTH_PEPPER_HEX: PEPPER, ...MAPS, EDGE_PROXY_SECRET: undefined })).toThrow(/EDGE_PROXY_SECRET/);
   });
 
   it("without them, the mock adapter and the public PII key are refused", () => {
@@ -56,6 +57,13 @@ describe("dev shortcuts", () => {
   });
 
   it("with them, mock is the default and the checkout metadata carries the tier", () => {
-    expect(loadPaymentsEnv({}, { devShortcuts: true, mapleEnv: "ci" })).toMatchObject({ adapter: { provider: "mock" }, env: "ci" });
+    expect(loadPaymentsEnv({ MAPLE_ENV: "ci" }, { devShortcuts: true, mapleEnv: "ci" })).toMatchObject({ adapter: { provider: "mock" }, env: "ci" });
+  });
+
+  it("the public development keys only for a machine that says it is local or ci", () => {
+    expect(() => loadPaymentsEnv({}, loadConfig({}))).toThrow(/PII_KEY_HEX/);
+    expect(loadPaymentsEnv({ PII_KEY_HEX: PII }, loadConfig({})).piiKey).toHaveLength(32);
+    expect(loadConfig({}).credentialsKey).toBeNull();
+    for (const env of ["local", "ci"]) expect(loadConfig({ MAPLE_ENV: env }).credentialsKey).toHaveLength(32);
   });
 });

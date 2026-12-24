@@ -6,12 +6,14 @@ import { useT } from "@maple/i18n";
 import { Field } from "@maple/ui";
 import { useState } from "react";
 import { CuisinePicker } from "../../store-settings/index.ts";
+import { rememberedPartner } from "../../sign-up-partner/index.ts";
 import { slugify, toE164, toPostal } from "../normalize.ts";
+import { PlaceNotice } from "../PlaceNotice.tsx";
 import { StepFrame } from "../StepFrame.tsx";
 import { useStepDraft } from "../useStepDraft.ts";
 import type { StepProps } from "./stepProps.ts";
 
-const selectCls = "min-h-11 rounded-sm border border-line bg-surface px-3 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+const selectCls = "min-h-12 rounded-sm border border-line bg-surface px-3 text-[15px] text-ink hover:border-line-strong";
 type Province = (typeof ProvinceWire.options)[number];
 
 export function StoreForm({ status, busy, error, notices, post, onBack }: StepProps) {
@@ -32,8 +34,9 @@ export function StoreForm({ status, busy, error, notices, post, onBack }: StepPr
     if (slug.length < 3) e["slug"] = t("onboarding.field.invalid");
     setErrors(e);
     if (Object.keys(e).length > 0 || !postal || !phone || !status.merchant_id) return null;
+    const partner = status.store_id ? null : rememberedPartner();
     return {
-      merchant_id: status.merchant_id,
+      merchant_id: status.merchant_id, ...(partner ? { via: partner } : {}),
       ...(status.store_id ? { store_id: status.store_id, expected_version: status.store_version ?? 0 } : {}),
       name: f.name.trim(), slug, address_line1: f.street.trim(), city: f.city.trim(), province: f.province, postal_code: postal,
       phone_e164: phone, cuisine_tags: f.cuisine, description: f.description.trim() || null,
@@ -55,6 +58,7 @@ export function StoreForm({ status, busy, error, notices, post, onBack }: StepPr
         </div>
         <Field label={t("onboarding.store.postal")} autoComplete="postal-code" value={f.postal} error={errors["postal"]} onChange={(e) => set({ postal: e.target.value })} inputClassName="m-tnum uppercase" />
       </div>
+      <PlaceNotice province={f.province} city={f.city} />
       {f.province === "QC" && !notices.includes("QUEBEC_POS_REQUIRED") ? <p className="text-sm text-warning">{t("onboarding.store.quebec")}</p> : null}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t("onboarding.store.phone")} type="tel" value={f.phone} error={errors["phone"]} onChange={(e) => set({ phone: e.target.value })} inputClassName="m-tnum" />
@@ -64,7 +68,7 @@ export function StoreForm({ status, busy, error, notices, post, onBack }: StepPr
       <div className="flex flex-col gap-1.5">
         <label htmlFor="store-desc" className="text-sm font-medium text-ink">{t("onboarding.store.description")}</label>
         <textarea id="store-desc" rows={3} maxLength={300} value={f.description} onChange={(e) => set({ description: e.target.value })} aria-describedby="store-desc-hint"
-          className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" />
+          className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong" />
         <p id="store-desc-hint" className="text-sm text-ink-subtle">{t("settings.profile.descriptionHint")}</p>
       </div>
       <CuisinePicker value={f.cuisine} disabled={busy} onChange={(cuisine) => set({ cuisine })} />

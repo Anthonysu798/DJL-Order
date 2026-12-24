@@ -21,6 +21,7 @@
 | Store approval / suspend / retire | — | ✓ (approve needs ADMIN co-sign in pilot) | — | ✓ |
 | Pause/resume any store | — | ✓ | — | ✓ |
 | Capabilities (kill switches) | — | turn **OFF** only | — | ON/OFF |
+| Places (§3.4) | — | **close** only | — | open/close, tick the checklist |
 | Fee policies | — | — | propose | approve |
 | Reconciliation queue, statements | — | — | ✓ | ✓ |
 | Reviewer (`review_mode`) accounts | — | ✓ | — | ✓ |
@@ -72,7 +73,7 @@ Ongoing: `/admin/stores/:id` shows health (acceptance rate, missed orders, avg a
 | `mcp.saved_method_pay` | OFF (P1) | `pay_with_saved_method` hidden from `tools/list` |
 | `delivery.uber_direct` / `delivery.doordash_drive` | per approval | That provider excluded from quotes and new dispatches (both OFF ⇒ courier delivery unavailable; pickup / own drivers still on). Also written OFF by the system when a provider circuit stays open > 15 min (05 §8) |
 | `delivery.merchant_drivers` | ON | Own-driver delivery unavailable |
-| Geographic rollout | — | Not separate keys: `orders.new` rows at PROVINCE scope (`ON` at pilot; `QC` stays OFF until 02 §10.8 is met) and CITY scope (`toronto` at pilot). Because evaluation is AND, a city is orderable only when GLOBAL, its PROVINCE and its CITY rows are all ON |
+| Geographic rollout | — | Not a capability: provinces and cities open and close at `/admin/areas` (§3.4). An `orders.new` row at PROVINCE or CITY scope still pauses orders there, but restaurants stay visible |
 | `merchant.unregistered_allowed` | OFF | Merchants without GST/HST number can't go LIVE (STORE/merchant scope exception allowed by ADMIN after CPA sign-off) |
 | `ops.ai_assistant` / `ops.ai_auto_actions` | ON / OFF | Suggestions hidden / auto-actions disabled |
 | `notifications.voice_calls` | ON | Twilio voice escalation off |
@@ -80,6 +81,22 @@ Ongoing: `/admin/stores/:id` shows health (acceptance rate, missed orders, avg a
 
 ### 3.3 Change flow
 Toggle → modal with scope picker, mandatory reason, preview "This will pause new orders for 42 stores in Toronto" (computed impact) → re-auth if needed → write row + audit + Slack/email alert to all ADMINs. OPS can only turn OFF. A history tab shows every change with actor and reason. Scheduled toggles (e.g. "turn on Montreal at 09:00") are P1.
+
+### 3.4 Places (`/admin/areas`, S1, EC-242)
+A place is open only when a person opened it. The rule is one SQL function, `place_open(province, city)` (01, migration 0053), read in each request's transaction and never cached: the province must be `OPEN`, and the city must be `OPEN` itself or have no row while the province's `city_rule` is `ALL`. No province row means closed.
+
+| Setting | Values |
+|---|---|
+| Province | `CLOSED` (default) or `OPEN` |
+| `city_rule` | `ALL`: every city, except those closed alone · `LISTED`: only cities opened by name |
+| City | its own `OPEN`/`CLOSED`; without one it follows the province. Other names count as the same city (`city_aliases`: Scarborough is Toronto) |
+
+- **Closed place:** its restaurants are not in search, the menu page answers `NOT_FOUND`, and new carts, quotes, checkout links and payments answer `ORDERING_PAUSED` (`reason: AREA_CLOSED`). An existing cart can still be read. Orders already placed, refunds and support carry on. `review_only` stores are exempt.
+- **Checklist before a province opens:** `LEGAL`, `TAX`, `CITY_LICENCE`, `FOOD_ROLE`; Quebec also `QC_BILLING`, `QC_FRENCH`, `QC_PRIVACY`. Opening with a line unticked → `INVALID_TRANSITION` with `missing`. A tick keeps who and when, needs a note, and can't be taken back while the province is open. BC, SK and MB show "provincial tax not confirmed" (03: we charge only GST there).
+- **Who:** OPS may only make fewer places sell (close, or `ALL` → `LISTED`). Only ADMIN opens and ticks. Every change needs a sign-in ≤ 5 min old and a reason, checks `expected_version`, is audited (`area.province`, `area.city`, `area.check`) and, when a place opens or closes, emails every ADMIN.
+- **Before the change** the console shows how many restaurants would appear or disappear and how many carts are open at them.
+- **Restaurants:** sign-up in a closed place works as a draft, says it can't go live yet and links to the waitlist. Going live needs the place open (blocker `AREA_CLOSED`). The waitlist email goes out only where the place is open.
+- **Selling checks in a quote**, after the pause check: place closed → food-safety stop → no valid food licence. The last two answer `STORE_PAUSED` with `reason: SAFETY_STOP` or `PERMIT`; the words a customer reads never say why.
 
 ## 4. Order exception queue (`/admin/exceptions`)
 
@@ -95,6 +112,9 @@ Created by `core` whenever an order needs human judgment; `orders.exception_stat
 | `DELIVERY_NO_COURIER` | provider can't assign courier within 15 min of dispatch | P1 / 10 min | Re-dispatch other provider (button), ask store to self-deliver, offer customer pickup + refund delivery fee, or cancel + full refund |
 | `DELIVERY_FAILED` | courier reports failed/returned | P1 / 15 min | Attribution (05 §9) → refund per matrix (04 §7.1) → resolve order (`COMPLETED`/`CANCELED`) |
 | `DELIVERY_UNKNOWN` | provider status unknown > 15 min | P2 / 30 min | Re-query provider; contact provider support with `external_delivery_id` |
+| `DELIVERY_PRICE` | on the restaurant's own courier account, the booking cost over $1.00 more than shown or agreed (05 §4.3) | P2 / 24 h | The delivery carries on. Tell the restaurant the amount and delivery number so it can ask the courier company; the customer pays nothing more |
+| `CREDIT_MISMATCH` | the daily check finds credit entries that don't match a balance (M11 §4.3) | P1 / 60 min | New credits are paused. Change nothing by hand; a developer compares the entries |
+| `CREDIT_REPEAT` | an order paid with returned credit is fully refunded again (EC-254) | P2 / 24 h | That credit has ended. Look at both orders and the customer's refunds before giving it back |
 | `REFUND_UNKNOWN` | refund outcome unknown | P2 / 1 h | Re-query by refund metadata; never resubmit with new key |
 | `DISPUTE_OPENED` | Stripe dispute | P3 / 24 h | Notify merchant, generate evidence pack, track deadline |
 | `LATE_ORDER` | ready > 15 min after promised or delivery > 20 min after promised max | P2 / 10 min | Proactive customer message with new ETA; flag attribution |
@@ -124,6 +144,15 @@ Templates (en-CA examples; all with fr-CA and zh-Hans):
 - Create (FINANCE proposes, ADMIN approves): payer (`CUSTOMER|MERCHANT|NONE`), amount (0–500 cents), `effective_from`, optional `effective_to`, reason.
 - Rules: **increases** (or payer change to MERCHANT) require `merchant_notified_at` ≥ 14 days before `effective_from` (system sends the notice email + dashboard banner and blocks approval otherwise); decreases and `NONE` may be immediate; never retroactive; no overlapping ranges (DB exclusion constraint). Quotes reference the policy effective at quote time; a quote stays valid for its 15-minute life even if a new policy starts.
 - No channel-specific fees ever (OpenAI rule and our principle): the UI has no channel selector by design.
+
+### 6.1 Credits (`/admin/growth`, M11 §4.4, §4.5)
+- **Read:** every staff role. This month's money (limit, used, waiting), what people could spend, invitations to check, what each restaurant is owed, people who stopped earning, the offer.
+- **Invitations:** SUPPORT writes down what they found; OPS or ADMIN approves or refuses with a note. Never somebody who is part of it or shares a phone, email or card with either side. Flags: handed over without the code, closed by itself, same address, many at one restaurant, card not compared. That a phone line couldn't be checked is said once for the page (`docs/runbooks/phone-line-check.md`). Approving asks everything again (refund, dispute, both accounts) and pays both or nobody. Nothing can be approved while `growth.earn` is off.
+- **Two people for money** (`growth_proposals`): FINANCE or ADMIN asks, somebody else approves, one of the two is an ADMIN today. Whoever asked may take it back; an ADMIN may turn it down.
+- **Restaurants:** an Interac e-Transfer that was already sent is written down with Interac's reference number, once: at most what is owed when it is asked, never for their own restaurant. If a refund makes our debt smaller before the second person approves, it is still written down as it was sent and the balance goes below zero. Until then fees don't pay the same money back. The owners get an email with the amount and the number. The restaurant reads the note, so names, emails and numbers are refused.
+- **Stopped people:** OPS and ADMIN allow earning again. A credit that was used before its order was refunded is shown as owed; the next credits cover it before they can be spent, also after earning is allowed again. Nobody is asked for money.
+- **Offer:** two people. A new row from now on; invitations and stamp cards already started keep theirs. This month's limit follows, never below what is promised.
+- **Daily check** (`growth.check`): balances and what people owe = Σ entries, reserved credits have a live payment, charged orders have a spent credit, owed = Σ entries, month used = Σ paid and set aside, every earned credit has its invitation or reward. A difference opens `CREDIT_MISMATCH`, switches `growth.earn` off and emails the ADMINs. It repairs nothing.
 
 ## 7. Finance & reconciliation (`/admin/finance`)
 
@@ -177,6 +206,8 @@ Live board (`/admin`): orders in flight by stage, per-store accept time & missed
 | POST | `/v1/admin/stores/{id}/actions` `{action}`: `approve`, `request_changes`, `reject`, `pause`, `suspend`, … | OPS / ADMIN |
 | POST | `/v1/admin/stores/{id}/route-switch` | ADMIN (02 §10.6) |
 | GET/PUT | `/v1/admin/capabilities` · `/capabilities/{key}` | read OPS+, write per §3.3 |
+| GET | `/v1/admin/areas` · `/areas/impact?province=&city=&status=&city_rule=` | OPS+ (§3.4) |
+| PUT | `/v1/admin/areas/{province}` · `/areas/{province}/cities` · `/areas/{province}/checklist` | close: OPS, open and tick: ADMIN (§3.4) |
 | GET | `/v1/admin/exceptions?status=OPEN` · `/exceptions/{id}` | SUPPORT+ |
 | POST | `/v1/admin/exceptions/{id}/actions` `{action}` | per runbook (§4); actions: `requery_payment`, `requery_pos`, `requery_delivery`, `redispatch`, `mark_pos_confirmed`, `cancel_order`, `resolve` |
 | GET/POST | `/v1/admin/support/cases` · `/cases/{id}/messages` | SUPPORT+ |
@@ -193,7 +224,7 @@ Admin API is never exposed through MCP, never callable with consumer or merchant
 ## 13. Launch-day runbook (pilot city)
 
 1. T−7 d: all pilot stores LIVE-approved in staging with test orders; reviewer accounts rotated; on-call schedule set for the first 14 days (07:00–02:00 coverage).
-2. T−1 d: production capabilities: GLOBAL `orders.new`, `payments.new_checkouts`, `channel.chatgpt`, `channel.claude`, `mcp.write_tools`, `mcp.guest_carts`, `delivery.merchant_drivers` ON; `orders.new` ON at PROVINCE `ON` and CITY `toronto`; courier providers ON only if production access is granted. Everything else OFF.
+2. T−1 d: production capabilities: GLOBAL `orders.new`, `payments.new_checkouts`, `channel.chatgpt`, `channel.claude`, `mcp.write_tools`, `mcp.guest_carts`, `delivery.merchant_drivers` ON; the pilot province OPEN at `/admin/areas` with its checklist ticked (§3.4); courier providers ON only if production access is granted. Everything else OFF.
 3. T−1 d: Stripe live webhooks verified (test event), Apple Pay domains registered for every pilot store, Postmark/Twilio sender verification done, alert routing test page fired.
 4. T 0: each pilot store places one real $5 order (staff card) end-to-end, then refunds it via `/m` (verifies capture + refund + statement line).
 5. T+1 h, T+4 h, T+24 h: review funnel (06 §14), exceptions, missed orders, accept time; any P1 open > SLA ⇒ pause new stores' onboarding.

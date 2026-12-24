@@ -1,7 +1,7 @@
 // Waitlist (EC-003) and whether restaurants can sign up now (09 §3). Joining and
 // leaving always answer 204: they never say who is on it.
 import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
-import { SignUpOpen, WaitlistInvite, WaitlistJoin, WaitlistLeave, WaitlistPlaces } from "@maple/contracts";
+import { SignUpOpen, SignUpQuery, WaitlistInvite, WaitlistJoin, WaitlistLeave, WaitlistPlaces } from "@maple/contracts";
 import { inviteWaitlist, joinWaitlist, leaveWaitlist, listWaitlist, restaurantSignUpOpen, type AdminDeps } from "@maple/core";
 import type { Context } from "hono";
 import type { ActorOf } from "../http/adminActor.ts";
@@ -19,8 +19,12 @@ export function waitlistRoutes(app: App, services: ApiServices, trustedIpHeader:
     async (c) => { await joinWaitlist(services, c.req.valid("json"), ipOf(c)); return c.body(null, 204); });
   app.openapi(createRoute({ method: "post", path: "/v1/waitlist/leave", tags: ["waitlist"], request: { body: json(WaitlistLeave) }, responses: { 204: { description: "Not on the list any more" } } }),
     async (c) => { await leaveWaitlist(services, c.req.valid("json"), ipOf(c)); return c.body(null, 204); });
-  app.openapi(createRoute({ method: "get", path: "/v1/restaurant-sign-up", tags: ["waitlist"], responses: { 200: { description: "Whether new restaurants can sign up", ...json(SignUpOpen) } } }),
-    async (c) => c.json({ open: await restaurantSignUpOpen(services.pool) }, 200));
+  app.openapi(createRoute({ method: "get", path: "/v1/restaurant-sign-up", tags: ["waitlist"], request: { query: SignUpQuery },
+    responses: { 200: { description: "Whether new restaurants can sign up, and go live in a place", ...json(SignUpOpen) } } }),
+  async (c) => {
+    const { province, city } = c.req.valid("query");
+    return c.json(await restaurantSignUpOpen(services.pool, province && city ? { province, city } : undefined), 200);
+  });
 }
 
 export function adminWaitlistRoutes(app: App, deps: AdminDeps, actorOf: ActorOf): void {

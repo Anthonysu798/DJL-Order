@@ -19,6 +19,8 @@ export const SearchStoresRequest = z.strictObject({
   dietary: z.array(DietaryFilter).max(5).optional(),
   max_price_level: z.number().int().min(1).max(4).optional(),
   open_at: z.iso.datetime({ offset: true }).optional(),
+  /** NEAREST: "the closest place", whatever ranks best. */
+  sort: z.enum(["BEST_MATCH", "NEAREST"]).optional(),
   cursor: z.string().max(200).optional(),
   page_size: z.number().int().min(1).max(10).default(5),
 });
@@ -35,6 +37,8 @@ export const SearchResult = z.strictObject({
     eta_min_range: z.tuple([z.number().int(), z.number().int()]).optional(),
     fee_estimate_cents_range: z.tuple([z.number().int(), z.number().int()]).optional(),
   }),
+  /** DJL Order's fee per order that the customer pays; 0 when the restaurant pays it (S4). Not in any dish price. */
+  service_fee_cents: z.number().int().min(0),
   price_level: z.number().int().min(1).max(4).optional(),
   rating: z.strictObject({ avg: z.number(), count: z.number().int() }).optional(),
   matched_items: z.array(z.strictObject({ item_id: z.uuid(), name: z.string(), price_cents: z.number().int() })).max(3).optional(),
@@ -47,6 +51,8 @@ export const SearchStoresResponse = z.strictObject({
   results: z.array(SearchResult),
   next_cursor: z.string().optional(),
   empty_reason: z.enum(["NO_LIVE_STORES_NEARBY", "ALL_CLOSED", "NO_MATCH"]).optional(),
+  /** NO_MATCH only: the nearest places that can take an order now, so the user has somewhere to go (06 §5.1). */
+  nearby_open: z.array(SearchResult).max(3).optional(),
   ranking_version: z.string(),
 });
 export type SearchStoresResponse = z.infer<typeof SearchStoresResponse>;

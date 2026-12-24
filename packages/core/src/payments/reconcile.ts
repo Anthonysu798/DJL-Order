@@ -12,12 +12,13 @@ const ORPHANED_START_MS = 10 * MINUTE_MS;
 
 export interface SweepReport { readonly checked: number; readonly changed: number; readonly failed: number }
 
-/** reconcile.checkouts (every 2 min): AWAITING_PAYMENT checkouts whose webhook has not arrived. */
+/** reconcile.checkouts (every 2 min): AWAITING_PAYMENT checkouts whose webhook has not arrived. Payments from a chat
+ *  have their own sweep (savedCards/chargeSavedCard). */
 export async function reconcileCheckouts(deps: AuthorizedDeps, limit = 50): Promise<SweepReport> {
   const now = deps.clock.now();
   const { rows } = await deps.pool.query<{ id: string; session: string | null; account: string | null; started: Date | null }>(
     `SELECT id, stripe_checkout_session_id AS session, stripe_account_id AS account, payment_started_at AS started
-     FROM checkouts WHERE status = 'AWAITING_PAYMENT' AND payment_provider = $1 AND payment_started_at < $2
+     FROM checkouts WHERE status = 'AWAITING_PAYMENT' AND saved_attempt_id IS NULL AND payment_provider = $1 AND payment_started_at < $2
      ORDER BY payment_started_at LIMIT $3`,
     [deps.payments.provider, new Date(now.getTime() - RECONCILE_AFTER_MS), limit]);
   let changed = 0;
@@ -49,7 +50,7 @@ async function reopenOrphaned(deps: SystemPaymentsDeps, checkoutId: string): Pro
   return inSystemTx(deps.pool, async (tx) => {
     const res = await tx.query(
       `UPDATE checkouts SET status = 'OPEN', payment_attempt = payment_attempt + 1, version = version + 1, payment_started_at = NULL, last_payment_error = 'SESSION_NOT_CREATED'
-       WHERE id = $1 AND status = 'AWAITING_PAYMENT' AND stripe_checkout_session_id IS NULL`, [checkoutId]);
+       WHERE id = $1 AND status = 'AWAITING_PAYMENT' AND stripe_checkout_session_id IS NULL AND saved_attempt_id IS NULL`, [checkoutId]);
     return res.rowCount ?? 0;
   });
 }

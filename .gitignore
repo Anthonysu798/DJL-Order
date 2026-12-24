@@ -12,6 +12,7 @@ coverage/
 .speed-results/
 .lighthouseci/
 packages/testing/speed/targets.json
+packages/testing/evals/results/
 .demo/
 # Local tools: paths on one machine, and caches
 .claude/launch.json

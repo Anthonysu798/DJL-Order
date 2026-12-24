@@ -6,6 +6,21 @@ import pg from "pg";
 export const E2E_STORE_ID = "00000000-0000-7000-8000-000000000101"; // Boba Lab King St (dev seed)
 
 export const OWN_DRIVER_SLUG = "pho-linh-spadina"; // delivers with its own drivers (dev seed)
+/** Orders that other files or a broken-off run left in the kitchen: a food-safety stop rightly waits for each of them. */
+export const finishLeftovers = (slug: string) => onLocalDb(async (client) => {
+  const mine = "store_id = (SELECT id FROM stores WHERE slug = $1) AND payment_status = 'CAPTURED' AND fulfillment_status IN ('ACCEPTED', 'PREPARING', 'READY')";
+  for (const [type, status, event] of [["PICKUP", "COMPLETED", "order.completed"], ["DELIVERY", "DELIVERED", "order.delivered"]] as const) {
+    await client.query( // with the order's event, as freshStack does (INV-7)
+      `WITH was AS (SELECT id, fulfillment_status AS was FROM orders WHERE ${mine} AND fulfillment_type = '${type}'),
+            done AS (UPDATE orders SET fulfillment_status = '${status}', completed_at = now(), version = version + 1 WHERE ${mine} AND fulfillment_type = '${type}' RETURNING id)
+       INSERT INTO order_events (order_id, type, dimension, from_status, to_status, actor_kind) SELECT id, '${event}', 'FULFILLMENT', was, '${status}', 'SYSTEM' FROM done JOIN was USING (id)`, [slug]);
+  }
+});
+/** Provinces and cities as the dev seed leaves them: Ontario and Quebec open, nothing else touched. */
+export const freshPlaces = () => onLocalDb(async (client) => {
+  await client.query("DELETE FROM service_areas WHERE city_key <> ''");
+  await client.query("UPDATE service_areas SET status = 'CLOSED', city_rule = 'ALL', checklist = '{}', version = version + 1 WHERE province = 'PE'");
+});
 
 async function onLocalDb(work: (client: pg.Client) => Promise<void>): Promise<void> {
   const url = process.env["DATABASE_URL"] ?? "postgres://maple:maple@localhost:54320/maple";
@@ -111,7 +126,9 @@ export async function freshStack(): Promise<void> {
     await client.query("DELETE FROM waitlist_entries");
     // The place the "paused" page is checked on. Databases seeded earlier gave it a pause that ends by itself.
     await client.query("UPDATE stores SET status = 'PAUSED', pause_reason = 'MANUAL', paused_until = NULL, version = version + 1 WHERE slug = 'paused-poutine' AND status = 'LIVE'");
-    // The food-safety test suspends this one; a real reinstatement needs checks a seeded store can't pass.
-    await client.query("UPDATE stores SET status = 'LIVE', pause_reason = NULL, version = version + 1 WHERE slug = 'soldout-sushi' AND status = 'SUSPENDED'");
+    // Stores the food-safety tests stopped; a real reinstatement needs checks a seeded store can't pass.
+    await client.query("DELETE FROM safety_order_reviews");
+    await client.query("DELETE FROM safety_incidents");
+    await client.query("UPDATE stores SET status = 'LIVE', pause_reason = NULL, version = version + 1 WHERE status = 'SUSPENDED' AND pause_reason = 'FOOD_SAFETY'");
   });
 }

@@ -1,7 +1,7 @@
 // Public surface of the state-machine module (specs/01 §4).
 export { transitionOrder, TERMINAL_STATUSES } from "./orderTransitions.ts";
 export type { OrderStatus, Actor, SideEffect, TransitionRequest, TransitionResult } from "./orderTransitions.ts";
-export { canTransition, isTerminal, type Machine } from "./machine.ts";
+export { assertTransition, canTransition, defineMachine, isTerminal, type Machine } from "./machine.ts";
 export {
   PAYMENT_MACHINE, assertCaptureAmount, resolvePaymentFromProvider, transitionPayment,
   type ExpectedPayment, type PaymentStatus, type ProviderObservation, type Resolution, type StripePaymentIntentStatus,

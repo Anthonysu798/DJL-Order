@@ -9,6 +9,7 @@
 // (Stripe default: not collected).
 import type Stripe from "stripe";
 import type { CheckoutSessionRequest } from "../types.ts";
+import { feeParam } from "./feeParam.ts";
 
 /**
  * Groups our sessions in Stripe's analytics: "maple_checkout_" + 8 letters, drawn at random once and fixed here. It must
@@ -20,7 +21,7 @@ export const INTEGRATION_IDENTIFIER = "maple_checkout_qhvtrnkd";
 export function checkoutSessionParams(req: CheckoutSessionRequest): Stripe.Checkout.SessionCreateParams {
   const paymentIntentData: Stripe.Checkout.SessionCreateParams.PaymentIntentData = {
     capture_method: "manual", // ADR-007: authorize now, capture when the restaurant accepts
-    application_fee_amount: req.applicationFeeCents,
+    ...feeParam(req.applicationFeeCents),
     ...(req.statementDescriptorSuffix !== null ? { statement_descriptor_suffix: req.statementDescriptorSuffix } : {}),
     metadata: { checkout_id: req.checkoutId, quote_id: req.quoteId, store_id: req.storeId, env: req.env },
   };

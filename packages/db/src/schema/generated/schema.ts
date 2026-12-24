@@ -121,7 +121,7 @@ export const authChallenges = pgTable("auth_challenges", {
 }, (table) => [
 	check("auth_challenges_attempts_check", sql`(attempts >= 0) AND (attempts <= 5)`),
 	check("auth_challenges_channel_check", sql`channel = ANY (ARRAY['EMAIL'::text, 'SMS'::text])`),
-	check("auth_challenges_purpose_check", sql`purpose = ANY (ARRAY['SIGN_IN'::text, 'STEP_UP'::text, 'SIGN_UP'::text, 'STORE_PHONE'::text, 'DRIVER_PHONE'::text, 'ALERT_PHONE'::text])`),
+	check("auth_challenges_purpose_check", sql`purpose = ANY (ARRAY['SIGN_IN'::text, 'STEP_UP'::text, 'SIGN_UP'::text, 'STORE_PHONE'::text, 'DRIVER_PHONE'::text, 'ALERT_PHONE'::text, 'FRIEND_PHONE'::text])`),
 	index("auth_challenges_destination").using("btree", table.destinationHash.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
 ]);
 
@@ -151,11 +151,13 @@ export const cartItems = pgTable("cart_items", {
 	forPerson: text("for_person"),
 	sort: smallint().notNull(),
 	seenUnitCents: integer("seen_unit_cents"),
+	groupMemberId: uuid("group_member_id"),
 }, (table) => [
 	check("cart_items_for_person_check", sql`char_length(for_person) <= 40`),
 	check("cart_items_quantity_check", sql`(quantity >= 1) AND (quantity <= 99)`),
 	check("cart_items_seen_unit_cents_check", sql`seen_unit_cents >= 0`),
 	check("cart_items_special_instructions_check", sql`char_length(special_instructions) <= 140`),
+	index("cart_items_group_member").using("btree", table.groupMemberId.asc().nullsLast().op("uuid_ops")).where(sql`(group_member_id IS NOT NULL)`),
 ]);
 
 export const carts = pgTable("carts", {
@@ -177,6 +179,7 @@ export const carts = pgTable("carts", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	claimedAt: timestamp("claimed_at", { withTimezone: true, mode: 'string' }),
+	cutlery: boolean().default(false).notNull(),
 }, (table) => [
 	check("carts_channel_check", sql`channel = ANY (ARRAY['CHATGPT'::text, 'CLAUDE'::text, 'OTHER_MCP'::text, 'WEB'::text, 'APP'::text])`),
 	check("carts_check", sql`(user_id IS NOT NULL) OR (guest_token_hash IS NOT NULL)`),
@@ -217,20 +220,33 @@ export const checkouts = pgTable("checkouts", {
 	lastPaymentError: text("last_payment_error"),
 	paymentAttempt: integer("payment_attempt").default(0).notNull(),
 	locale: text(),
+	savedAttemptId: uuid("saved_attempt_id"),
+	termsVersion: text("terms_version"),
 }, (table) => [
 	check("checkouts_contact_email_masked_check", sql`char_length(contact_email_masked) <= 80`),
 	check("checkouts_contact_first_name_check", sql`char_length(contact_first_name) <= 40`),
 	check("checkouts_contact_last_initial_check", sql`char_length(contact_last_initial) <= 2`),
 	check("checkouts_last_payment_error_check", sql`char_length(last_payment_error) <= 64`),
 	check("checkouts_locale_check", sql`locale = ANY (ARRAY['en-CA'::text, 'fr-CA'::text, 'zh-Hans'::text, 'zh-Hant'::text])`),
+	check("checkouts_one_way_to_pay", sql`(saved_attempt_id IS NULL) OR (stripe_checkout_session_id IS NULL)`),
 	check("checkouts_payment_attempt_check", sql`(payment_attempt >= 0) AND (payment_attempt <= 1000)`),
 	check("checkouts_payment_provider_check", sql`payment_provider = ANY (ARRAY['stripe'::text, 'mock'::text])`),
 	check("checkouts_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'AWAITING_PAYMENT'::text, 'COMPLETED'::text, 'EXPIRED'::text, 'ABANDONED'::text, 'SUPERSEDED'::text])`),
+	check("checkouts_terms_version_check", sql`char_length(terms_version) <= 20`),
 	index("checkouts_awaiting").using("btree", table.paymentStartedAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'AWAITING_PAYMENT'::text)`),
 	index("checkouts_open_expiry").using("btree", table.expiresAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = ANY (ARRAY['OPEN'::text, 'AWAITING_PAYMENT'::text]))`),
 	unique("checkouts_cart_id_key").on(table.cartId),
 	unique("checkouts_quote_id_key").on(table.quoteId),
 	unique("checkouts_stripe_checkout_session_id_key").on(table.stripeCheckoutSessionId),
+]);
+
+export const cityAliases = pgTable("city_aliases", {
+	province: text().notNull(),
+	aliasKey: text("alias_key").notNull(),
+	cityKey: text("city_key").notNull(),
+}, (table) => [
+	check("city_aliases_check", sql`alias_key <> city_key`),
+	primaryKey({ columns: [table.province, table.aliasKey], name: "city_aliases_pkey"}),
 ]);
 
 export const consentRecords = pgTable("consent_records", {
@@ -249,6 +265,73 @@ export const consentRecords = pgTable("consent_records", {
 }, (table) => [
 	check("consent_records_method_check", sql`method = ANY (ARRAY['CHECKBOX_WEB'::text, 'CHECKBOX_CHECKOUT'::text, 'ACCOUNT_SETTINGS'::text, 'UNSUBSCRIBE_LINK'::text, 'SMS_STOP'::text, 'OAUTH_CONSENT'::text])`),
 	check("consent_records_purpose_check", sql`purpose = ANY (ARRAY['MARKETING_EMAIL'::text, 'MARKETING_SMS'::text, 'ANALYTICS_PROFILING'::text, 'SAVED_PAYMENT_IN_CHAT'::text])`),
+]);
+
+export const courierAccounts = pgTable("courier_accounts", {
+	id: uuid().primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	provider: text().notNull(),
+	externalCustomerId: text("external_customer_id").notNull(),
+	externalStoreId: text("external_store_id"),
+	setup: text().notNull(),
+	credentialsId: uuid("credentials_id"),
+	status: text().notNull(),
+	livemode: boolean().notNull(),
+	lastError: text("last_error"),
+	connectedBy: uuid("connected_by").notNull(),
+	connectedAt: timestamp("connected_at", { withTimezone: true, mode: 'string' }).notNull(),
+	checkedAt: timestamp("checked_at", { withTimezone: true, mode: 'string' }),
+	version: integer().default(0).notNull(),
+}, (table) => [
+	check("courier_accounts_check", sql`(setup = 'PARTNER'::text) OR (status = 'DISCONNECTED'::text) OR (credentials_id IS NOT NULL)`),
+	check("courier_accounts_external_customer_id_check", sql`(char_length(external_customer_id) >= 1) AND (char_length(external_customer_id) <= 120)`),
+	check("courier_accounts_external_store_id_check", sql`char_length(external_store_id) <= 120`),
+	check("courier_accounts_last_error_check", sql`char_length(last_error) <= 200`),
+	check("courier_accounts_provider_check", sql`provider = ANY (ARRAY['UBER_DIRECT'::text, 'DOORDASH_DRIVE'::text, 'MOCK'::text])`),
+	check("courier_accounts_setup_check", sql`setup = ANY (ARRAY['PARTNER'::text, 'OWN_KEYS'::text])`),
+	check("courier_accounts_status_check", sql`status = ANY (ARRAY['PENDING'::text, 'ACTIVE'::text, 'SUSPENDED'::text, 'DISCONNECTED'::text])`),
+	uniqueIndex("courier_accounts_one").using("btree", table.storeId.asc().nullsLast().op("text_ops"), table.provider.asc().nullsLast().op("text_ops")).where(sql`(status <> 'DISCONNECTED'::text)`),
+]);
+
+export const creditAccounts = pgTable("credit_accounts", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	availableCents: integer("available_cents").default(0).notNull(),
+	reservedCents: integer("reserved_cents").default(0).notNull(),
+	earningStoppedAt: timestamp("earning_stopped_at", { withTimezone: true, mode: 'string' }),
+	stopReason: text("stop_reason"),
+	debtCents: integer("debt_cents").default(0).notNull(),
+}, (table) => [
+	check("credit_accounts_available_cents_check", sql`available_cents >= 0`),
+	check("credit_accounts_debt_cents_check", sql`debt_cents >= 0`),
+	check("credit_accounts_reserved_cents_check", sql`reserved_cents >= 0`),
+	check("credit_accounts_stop_reason_check", sql`char_length(stop_reason) <= 200`),
+]);
+
+export const creditEntries = pgTable("credit_entries", {
+	id: bigserial({ mode: "bigint" }).primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	kind: text().notNull(),
+	availableDeltaCents: integer("available_delta_cents").notNull(),
+	reservedDeltaCents: integer("reserved_delta_cents").notNull(),
+	source: text().notNull(),
+	sourceId: uuid("source_id").notNull(),
+	effectKey: text("effect_key").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("credit_entries_check", sql`CHECK (
+CASE kind
+    WHEN 'EARN'::text THEN ((available_delta_cents > 0) AND (reserved_delta_cents = 0))
+    WHEN 'RESERVE'::text THEN ((available_delta_cents < 0) AND (reserved_delta_cents = (- available_delta_cents)))
+    WHEN 'RELEASE'::text THEN ((available_delta_cents > 0) AND (reserved_delta_cents = (- available_delta_cents)))
+    WHEN 'SPEND'::text THEN ((available_delta_cents = 0) AND (reserved_delta_cents < 0))
+    WHEN 'RETURN'::text THEN ((available_delta_cents > 0) AND (reserved_delta_cents = 0))
+    ELSE ((available_delta_cents < 0) AND (reserved_delta_cents = 0))
+END)`),
+	check("credit_entries_effect_key_check", sql`char_length(effect_key) <= 120`),
+	check("credit_entries_kind_check", sql`kind = ANY (ARRAY['EARN'::text, 'RESERVE'::text, 'RELEASE'::text, 'SPEND'::text, 'RETURN'::text, 'CANCEL'::text])`),
+	check("credit_entries_source_check", sql`source = ANY (ARRAY['REFERRAL_INVITER'::text, 'REFERRAL_FRIEND'::text, 'REWARD'::text, 'ORDER'::text, 'STAFF'::text, 'ACCOUNT'::text])`),
+	index("credit_entries_user").using("btree", table.userId.asc().nullsLast().op("int8_ops"), table.id.asc().nullsLast().op("int8_ops")),
+	unique("credit_entries_effect_key_key").on(table.effectKey),
 ]);
 
 export const dataSubjectRequests = pgTable("data_subject_requests", {
@@ -305,13 +388,24 @@ export const deliveries = pgTable("deliveries", {
 	deliveredAt: timestamp("delivered_at", { withTimezone: true, mode: 'string' }),
 	cancelReason: text("cancel_reason"),
 	polledAt: timestamp("polled_at", { withTimezone: true, mode: 'string' }),
+	billedTo: text("billed_to").default('PLATFORM').notNull(),
+	courierAccountId: uuid("courier_account_id"),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	restaurantExtraCents: bigint("restaurant_extra_cents", { mode: "bigint" }).default(0n).notNull(),
+	requestedAt: timestamp("requested_at", { withTimezone: true, mode: 'string' }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	priceRiseCents: bigint("price_rise_cents", { mode: "bigint" }),
 }, (table) => [
+	check("deliveries_billed_to_check", sql`billed_to = ANY (ARRAY['PLATFORM'::text, 'RESTAURANT'::text])`),
 	check("deliveries_cancel_reason_check", sql`cancel_reason = ANY (ARRAY['COURIER_CANCELED'::text, 'NO_COURIER'::text, 'PROVIDER_ERROR'::text, 'ORDER_CANCELED'::text, 'SWITCH_PROVIDER'::text, 'SWITCH_TO_MERCHANT'::text, 'OTHER'::text])`),
 	check("deliveries_driver_ck", sql`(driver_id IS NULL) OR (provider = 'MERCHANT'::text)`),
 	check("deliveries_driver_token_ck", sql`(driver_token_hash IS NULL) = (driver_token_expires_at IS NULL)`),
 	check("deliveries_platform_absorbed_cents_check", sql`platform_absorbed_cents >= 0`),
+	check("deliveries_price_rise_cents_check", sql`price_rise_cents > 0`),
 	check("deliveries_provider_check", sql`provider = ANY (ARRAY['UBER_DIRECT'::text, 'DOORDASH_DRIVE'::text, 'MERCHANT'::text, 'MOCK'::text])`),
+	check("deliveries_restaurant_extra_cents_check", sql`restaurant_extra_cents >= 0`),
 	check("deliveries_status_check", sql`status = ANY (ARRAY['REQUESTED'::text, 'ASSIGNED'::text, 'AT_PICKUP'::text, 'PICKED_UP'::text, 'AT_DROPOFF'::text, 'DELIVERED'::text, 'CANCELED'::text, 'FAILED'::text, 'RETURNED'::text, 'UNKNOWN'::text])`),
+	index("deliveries_courier_account").using("btree", table.courierAccountId.asc().nullsLast().op("uuid_ops")).where(sql`(status <> ALL (ARRAY['DELIVERED'::text, 'CANCELED'::text, 'FAILED'::text, 'RETURNED'::text]))`),
 	unique("deliveries_order_id_attempt_key").on(table.orderId, table.attempt),
 	uniqueIndex("deliveries_driver_token").using("btree", table.driverTokenHash.asc().nullsLast().op("bytea_ops")).where(sql`(driver_token_hash IS NOT NULL)`),
 	uniqueIndex("deliveries_one_active").using("btree", table.orderId.asc().nullsLast().op("uuid_ops")).where(sql`(status <> ALL (ARRAY['DELIVERED'::text, 'CANCELED'::text, 'FAILED'::text, 'RETURNED'::text]))`),
@@ -364,7 +458,11 @@ export const deliveryQuotes = pgTable("delivery_quotes", {
 	addressSnapshotEnc: bytea("address_snapshot_enc"),
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	feeLowCents: bigint("fee_low_cents", { mode: "bigint" }),
+	billedTo: text("billed_to").default('PLATFORM').notNull(),
+	courierAccountId: uuid("courier_account_id"),
 }, (table) => [
+	check("delivery_quotes_billed_to_check", sql`billed_to = ANY (ARRAY['PLATFORM'::text, 'RESTAURANT'::text])`),
+	check("delivery_quotes_billing", sql`(billed_to = 'PLATFORM'::text) OR (courier_account_id IS NOT NULL)`),
 	check("delivery_quotes_customer_fee_cents_check", sql`customer_fee_cents >= 0`),
 	check("delivery_quotes_fee_cents_check", sql`fee_cents >= 0`),
 	check("delivery_quotes_fee_low_cents_check", sql`(fee_low_cents IS NULL) OR (fee_low_cents >= 0)`),
@@ -464,6 +562,141 @@ export const feePolicyProposals = pgTable("fee_policy_proposals", {
 	check("fee_policy_proposals_status_check", sql`status = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])`),
 	index("fee_policy_proposals_recent").using("btree", table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
 	uniqueIndex("fee_policy_proposals_one_pending").using("btree", sql`COALESCE(store_id, '00000000-0000-0000-0000-000000000000'::uuid`).where(sql`(status = 'PENDING'::text)`),
+]);
+
+export const groupCarts = pgTable("group_carts", {
+	cartId: uuid("cart_id").primaryKey().notNull(),
+	joinKeyHash: bytea("join_key_hash"),
+	organizerName: text("organizer_name").notNull(),
+	limitCents: integer("limit_cents"),
+	closesAt: timestamp("closes_at", { withTimezone: true, mode: 'string' }).notNull(),
+	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	version: integer().default(0).notNull(),
+}, (table) => [
+	check("group_carts_check", sql`(closes_at > created_at) AND (closes_at <= (created_at + '06:00:00'::interval))`),
+	check("group_carts_join_key_hash_check", sql`octet_length(join_key_hash) = 32`),
+	check("group_carts_limit_cents_check", sql`(limit_cents >= 100) AND (limit_cents <= 50000)`),
+	check("group_carts_organizer_name_check", sql`(char_length(organizer_name) >= 1) AND (char_length(organizer_name) <= 40)`),
+	unique("group_carts_join_key_hash_key").on(table.joinKeyHash),
+]);
+
+export const groupMembers = pgTable("group_members", {
+	id: uuid().primaryKey().notNull(),
+	cartId: uuid("cart_id").notNull(),
+	name: text().notNull(),
+	tokenHash: bytea("token_hash").notNull(),
+	joinedAt: timestamp("joined_at", { withTimezone: true, mode: 'string' }).notNull(),
+	doneAt: timestamp("done_at", { withTimezone: true, mode: 'string' }),
+	removedAt: timestamp("removed_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("group_members_name_check", sql`(char_length(name) >= 1) AND (char_length(name) <= 40)`),
+	check("group_members_token_hash_check", sql`octet_length(token_hash) = 32`),
+	unique("group_members_token_hash_key").on(table.tokenHash),
+	uniqueIndex("group_members_name").using("btree", sql`cart_id`, sql`lower(name)`).where(sql`(removed_at IS NULL)`),
+]);
+
+export const growthBudgetMonths = pgTable("growth_budget_months", {
+	month: date().primaryKey().notNull(),
+	limitCents: integer("limit_cents").notNull(),
+	usedCents: integer("used_cents").default(0).notNull(),
+}, (table) => [
+	check("growth_budget_months_check", sql`used_cents <= limit_cents`),
+	check("growth_budget_months_limit_cents_check", sql`limit_cents >= 0`),
+	check("growth_budget_months_month_check", sql`EXTRACT(day FROM month) = (1)::numeric`),
+	check("growth_budget_months_used_cents_check", sql`used_cents >= 0`),
+]);
+
+export const growthIdentities = pgTable("growth_identities", {
+	kind: text().notNull(),
+	hash: bytea("hash").notNull(),
+	userId: uuid("user_id").notNull(),
+	firstAt: timestamp("first_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("growth_identities_hash_check", sql`octet_length(hash) = 32`),
+	check("growth_identities_kind_check", sql`kind = ANY (ARRAY['PHONE'::text, 'EMAIL'::text, 'CARD'::text])`),
+	index("growth_identities_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops")),
+	primaryKey({ columns: [table.kind, table.hash], name: "growth_identities_pkey"}),
+]);
+
+export const growthIdentityShares = pgTable("growth_identity_shares", {
+	userId: uuid("user_id").notNull(),
+	ownerId: uuid("owner_id").notNull(),
+	kind: text().notNull(),
+	firstAt: timestamp("first_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("growth_identity_shares_check", sql`user_id <> owner_id`),
+	check("growth_identity_shares_kind_check", sql`kind = ANY (ARRAY['PHONE'::text, 'EMAIL'::text, 'CARD'::text])`),
+	index("growth_identity_shares_owner").using("btree", table.ownerId.asc().nullsLast().op("uuid_ops")),
+	primaryKey({ columns: [table.userId, table.ownerId, table.kind], name: "growth_identity_shares_pkey"}),
+]);
+
+export const growthProposals = pgTable("growth_proposals", {
+	id: uuid().primaryKey().notNull(),
+	kind: text().notNull(),
+	status: text().default('PENDING').notNull(),
+	terms: jsonb(),
+	termsSeen: uuid("terms_seen"),
+	storeId: uuid("store_id"),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	amountCents: bigint("amount_cents", { mode: "bigint" }),
+	reference: text(),
+	reason: text().notNull(),
+	proposedBy: uuid("proposed_by").notNull(),
+	proposedAt: timestamp("proposed_at", { withTimezone: true, mode: 'string' }).notNull(),
+	decidedBy: uuid("decided_by"),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("growth_proposals_amount_cents_check", sql`amount_cents > 0`),
+	check("growth_proposals_check", sql`CHECK (
+CASE kind
+    WHEN 'TERMS'::text THEN ((terms IS NOT NULL) AND (terms_seen IS NOT NULL) AND (store_id IS NULL) AND (amount_cents IS NULL) AND (reference IS NULL))
+    ELSE ((terms IS NULL) AND (terms_seen IS NULL) AND (store_id IS NOT NULL) AND (amount_cents IS NOT NULL) AND (reference IS NOT NULL))
+END)`),
+	check("growth_proposals_check1", sql`(status = 'PENDING'::text) = (decided_by IS NULL)`),
+	check("growth_proposals_check2", sql`(status <> 'APPROVED'::text) OR (decided_by <> proposed_by)`),
+	check("growth_proposals_kind_check", sql`kind = ANY (ARRAY['TERMS'::text, 'PAID_OUT'::text])`),
+	check("growth_proposals_reason_check", sql`(char_length(reason) >= 1) AND (char_length(reason) <= 200)`),
+	check("growth_proposals_reference_check", sql`reference ~ '^[A-Z0-9]{6,40}$'::text`),
+	check("growth_proposals_status_check", sql`status = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])`),
+	check("growth_proposals_terms_check", sql`jsonb_typeof(terms) = 'object'::text`),
+	uniqueIndex("growth_proposals_one_offer").using("btree", table.kind.asc().nullsLast().op("text_ops")).where(sql`((kind = 'TERMS'::text) AND (status = 'PENDING'::text))`),
+	uniqueIndex("growth_proposals_one_per_store").using("btree", table.storeId.asc().nullsLast().op("uuid_ops")).where(sql`(status = 'PENDING'::text)`),
+	uniqueIndex("growth_proposals_reference").using("btree", table.reference.asc().nullsLast().op("text_ops")).where(sql`(status <> 'REJECTED'::text)`),
+]);
+
+export const growthTerms = pgTable("growth_terms", {
+	id: uuid().primaryKey().notNull(),
+	effectiveFrom: timestamp("effective_from", { withTimezone: true, mode: 'string' }).notNull(),
+	monthlyBudgetCents: integer("monthly_budget_cents").notNull(),
+	referralEachCents: integer("referral_each_cents").notNull(),
+	referralMinFoodCents: integer("referral_min_food_cents").notNull(),
+	holdDays: integer("hold_days").notNull(),
+	perMonthMax: integer("per_month_max").notNull(),
+	lifetimeMax: integer("lifetime_max").notNull(),
+	reviewEveryReferral: boolean("review_every_referral").notNull(),
+	rewardCents: integer("reward_cents").notNull(),
+	rewardOrders: integer("reward_orders").notNull(),
+	rewardMinFoodCents: integer("reward_min_food_cents").notNull(),
+	reason: text().notNull(),
+	changedBy: uuid("changed_by"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	approvedBy: uuid("approved_by"),
+	unknownPhone: text("unknown_phone").default('FLAG').notNull(),
+}, (table) => [
+	check("growth_terms_hold_days_check", sql`(hold_days >= 7) AND (hold_days <= 60)`),
+	check("growth_terms_lifetime_max_check", sql`(lifetime_max >= 0) AND (lifetime_max <= 1000)`),
+	check("growth_terms_monthly_budget_cents_check", sql`(monthly_budget_cents >= 0) AND (monthly_budget_cents <= 10000000)`),
+	check("growth_terms_per_month_max_check", sql`(per_month_max >= 0) AND (per_month_max <= 100)`),
+	check("growth_terms_reason_check", sql`(char_length(reason) >= 1) AND (char_length(reason) <= 500)`),
+	check("growth_terms_referral_each_cents_check", sql`(referral_each_cents >= 0) AND (referral_each_cents <= 500)`),
+	check("growth_terms_referral_min_food_cents_check", sql`referral_min_food_cents >= 1000`),
+	check("growth_terms_reward_cents_check", sql`(reward_cents >= 0) AND (reward_cents <= 500)`),
+	check("growth_terms_reward_min_food_cents_check", sql`reward_min_food_cents >= 1000`),
+	check("growth_terms_reward_orders_check", sql`(reward_orders >= 2) AND (reward_orders <= 100)`),
+	check("growth_terms_two_people", sql`(changed_by IS NULL) OR ((approved_by IS NOT NULL) AND (approved_by <> changed_by)))) NOT VALID`),
+	check("growth_terms_unknown_phone_check", sql`unknown_phone = ANY (ARRAY['FLAG'::text, 'REFUSE'::text])`),
+	unique("growth_terms_effective_from_key").on(table.effectiveFrom),
 ]);
 
 export const idempotencyKeys = pgTable("idempotency_keys", {
@@ -661,6 +894,26 @@ export const merchantMembers = pgTable("merchant_members", {
 	primaryKey({ columns: [table.merchantId, table.userId], name: "merchant_members_pkey"}),
 ]);
 
+export const merchantPayouts = pgTable("merchant_payouts", {
+	id: uuid().primaryKey().notNull(),
+	merchantId: uuid("merchant_id").notNull(),
+	stripeAccountId: text("stripe_account_id").notNull(),
+	payoutRef: text("payout_ref").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	amountCents: bigint("amount_cents", { mode: "bigint" }).notNull(),
+	status: text().notNull(),
+	arrivalOn: date("arrival_on"),
+	failureCode: text("failure_code"),
+	livemode: boolean().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("merchant_payouts_failure_code_check", sql`char_length(failure_code) <= 60`),
+	check("merchant_payouts_status_check", sql`status = ANY (ARRAY['pending'::text, 'in_transit'::text, 'paid'::text, 'failed'::text, 'canceled'::text])`),
+	index("merchant_payouts_recent").using("btree", table.merchantId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.desc().nullsFirst().op("timestamptz_ops")),
+	unique("merchant_payouts_stripe_account_id_payout_ref_key").on(table.stripeAccountId, table.payoutRef),
+]);
+
 export const merchants = pgTable("merchants", {
 	id: uuid().primaryKey().notNull(),
 	legalName: text("legal_name").notNull(),
@@ -736,6 +989,29 @@ export const notifications = pgTable("notifications", {
 	unique("notifications_effect_key_key").on(table.effectKey),
 ]);
 
+export const orderCredits = pgTable("order_credits", {
+	checkoutId: uuid("checkout_id").primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	storeId: uuid("store_id").notNull(),
+	orderId: uuid("order_id"),
+	reservedCents: integer("reserved_cents").notNull(),
+	spentCents: integer("spent_cents").default(0).notNull(),
+	owedCents: integer("owed_cents").default(0).notNull(),
+	status: text().default('RESERVED').notNull(),
+	returnedFrom: uuid("returned_from"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("order_credits_check", sql`(spent_cents <= reserved_cents) AND (owed_cents <= spent_cents)`),
+	check("order_credits_check1", sql`(status <> ALL (ARRAY['SPENT'::text, 'RETURNED'::text, 'ENDED'::text])) OR (order_id IS NOT NULL)`),
+	check("order_credits_owed_cents_check", sql`owed_cents >= 0`),
+	check("order_credits_reserved_cents_check", sql`(reserved_cents >= 1) AND (reserved_cents <= 500)`),
+	check("order_credits_spent_cents_check", sql`(spent_cents >= 0) AND (spent_cents <= 500)`),
+	check("order_credits_status_check", sql`status = ANY (ARRAY['RESERVED'::text, 'SPENT'::text, 'RELEASED'::text, 'RETURNED'::text, 'ENDED'::text])`),
+	index("order_credits_user").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	unique("order_credits_order_id_key").on(table.orderId),
+]);
+
 export const orderEvents = pgTable("order_events", {
 	id: bigserial({ mode: "bigint" }).primaryKey().notNull(),
 	orderId: uuid("order_id").notNull(),
@@ -772,7 +1048,7 @@ export const orderExceptions = pgTable("order_exceptions", {
 }, (table) => [
 	check("order_exceptions_severity_check", sql`severity = ANY (ARRAY['P0'::text, 'P1'::text, 'P2'::text, 'P3'::text])`),
 	check("order_exceptions_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'IN_PROGRESS'::text, 'RESOLVED'::text])`),
-	check("order_exceptions_type_check", sql`type = ANY (ARRAY['PAYMENT_UNKNOWN'::text, 'PAYMENT_MISMATCH'::text, 'CAPTURE_FAILED'::text, 'POS_UNKNOWN'::text, 'POS_FAILED'::text, 'POS_PRICE_MISMATCH'::text, 'DELIVERY_NO_COURIER'::text, 'DELIVERY_FAILED'::text, 'DELIVERY_UNKNOWN'::text, 'REFUND_UNKNOWN'::text, 'REFUND_FAILED'::text, 'DISPUTE_OPENED'::text, 'LATE_ORDER'::text, 'ALLERGY_REPORT'::text, 'CUSTOMER_REPORT'::text])`),
+	check("order_exceptions_type_check", sql`type = ANY (ARRAY['PAYMENT_UNKNOWN'::text, 'PAYMENT_MISMATCH'::text, 'CAPTURE_FAILED'::text, 'POS_UNKNOWN'::text, 'POS_FAILED'::text, 'POS_PRICE_MISMATCH'::text, 'DELIVERY_NO_COURIER'::text, 'DELIVERY_FAILED'::text, 'DELIVERY_UNKNOWN'::text, 'DELIVERY_PRICE'::text, 'REFUND_UNKNOWN'::text, 'REFUND_FAILED'::text, 'DISPUTE_OPENED'::text, 'LATE_ORDER'::text, 'ALLERGY_REPORT'::text, 'CUSTOMER_REPORT'::text, 'WEBHOOK_CONFLICT'::text, 'SAFETY_STOP'::text, 'CREDIT_MISMATCH'::text, 'CREDIT_REPEAT'::text])`),
 	index("order_exceptions_open").using("btree", table.severity.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status <> 'RESOLVED'::text)`),
 	uniqueIndex("order_exceptions_one_open").using("btree", table.orderId.asc().nullsLast().op("uuid_ops"), table.type.asc().nullsLast().op("text_ops")).where(sql`(status <> 'RESOLVED'::text)`),
 ]);
@@ -807,6 +1083,7 @@ export const orderItems = pgTable("order_items", {
 	specialInstructions: text("special_instructions"),
 	forPerson: text("for_person"),
 }, (table) => [
+	index("order_items_order").using("btree", table.orderId.asc().nullsLast().op("uuid_ops")),
 ]);
 
 export const orders = pgTable("orders", {
@@ -868,8 +1145,12 @@ export const orders = pgTable("orders", {
 	pickupCodeFailures: smallint("pickup_code_failures").default(0).notNull(),
 	pickupCodeLockedUntil: timestamp("pickup_code_locked_until", { withTimezone: true, mode: 'string' }),
 	taxBreakdown: jsonb("tax_breakdown"),
+	cutlery: boolean().default(false).notNull(),
+	termsVersion: text("terms_version"),
+	creditCents: integer("credit_cents").default(0).notNull(),
 }, (table) => [
 	check("orders_cancel_reason_check", sql`cancel_reason = ANY (ARRAY['CUSTOMER_REQUEST'::text, 'MERCHANT_REJECTED'::text, 'ACCEPT_TIMEOUT'::text, 'ITEM_UNAVAILABLE'::text, 'STORE_CLOSED'::text, 'DELIVERY_UNAVAILABLE'::text, 'PAYMENT_FAILED'::text, 'FRAUD_SUSPECTED'::text, 'SUPPORT'::text, 'OTHER'::text])`),
+	check("orders_credit_cents_check", sql`(credit_cents >= 0) AND (credit_cents <= 500)`),
 	check("orders_delivery_mode_check", sql`delivery_mode = ANY (ARRAY['PLATFORM_COURIER_API'::text, 'MERCHANT_DRIVERS'::text])`),
 	check("orders_dropoff_code_check", sql`dropoff_code ~ '^[0-9]{4}$'::text`),
 	check("orders_exception_status_check", sql`exception_status = ANY (ARRAY['CLEAR'::text, 'OPEN'::text])`),
@@ -877,6 +1158,7 @@ export const orders = pgTable("orders", {
 	check("orders_late_attribution_check", sql`late_attribution = ANY (ARRAY['MERCHANT'::text, 'COURIER'::text, 'PLATFORM'::text, 'CUSTOMER'::text, 'EXTERNAL'::text, 'UNKNOWN'::text])`),
 	check("orders_pos_status_ck", sql`pos_status = ANY (ARRAY['NOT_REQUIRED'::text, 'PENDING'::text, 'SUBMITTED'::text, 'CONFIRMED'::text, 'UNKNOWN'::text, 'FAILED'::text])`),
 	check("orders_prep_adjustments_check", sql`prep_adjustments <= 2`),
+	check("orders_terms_version_check", sql`char_length(terms_version) <= 20`),
 	index("orders_store_board").using("btree", table.storeId.asc().nullsLast().op("timestamptz_ops"), table.fulfillmentStatus.asc().nullsLast().op("text_ops"), table.placedAt.desc().nullsFirst().op("uuid_ops")),
 	index("orders_store_live").using("btree", table.storeId.asc().nullsLast().op("timestamptz_ops"), table.placedAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`(fulfillment_status <> ALL (ARRAY['COMPLETED'::text, 'CANCELED'::text, 'REJECTED'::text, 'EXPIRED'::text]))`),
 	index("orders_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.placedAt.desc().nullsFirst().op("uuid_ops")),
@@ -931,6 +1213,52 @@ export const passkeys = pgTable("passkeys", {
 	check("passkeys_sign_count_check", sql`sign_count >= 0`),
 	index("passkeys_user_idx").using("btree", table.userId.asc().nullsLast().op("text_ops"), table.scope.asc().nullsLast().op("text_ops")),
 	unique("passkeys_credential_id_key").on(table.credentialId),
+]);
+
+export const paymentCustomers = pgTable("payment_customers", {
+	userId: uuid("user_id").notNull(),
+	provider: text().notNull(),
+	livemode: boolean().notNull(),
+	providerCustomerId: text("provider_customer_id").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("payment_customers_provider_check", sql`provider = ANY (ARRAY['stripe'::text, 'mock'::text])`),
+	check("payment_customers_provider_customer_id_check", sql`char_length(provider_customer_id) <= 255`),
+	primaryKey({ columns: [table.userId, table.provider, table.livemode], name: "payment_customers_pkey"}),
+	unique("payment_customers_provider_customer_id_key").on(table.providerCustomerId),
+]);
+
+export const paymentMethodsSaved = pgTable("payment_methods_saved", {
+	id: uuid().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	provider: text().notNull(),
+	livemode: boolean().notNull(),
+	providerCustomerId: text("provider_customer_id").notNull(),
+	providerMethodId: text("provider_method_id").notNull(),
+	brand: text(),
+	last4: text(),
+	expMonth: smallint("exp_month"),
+	expYear: smallint("exp_year"),
+	fingerprint: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	checkedAt: timestamp("checked_at", { withTimezone: true, mode: 'string' }).notNull(),
+	chatAllowedAt: timestamp("chat_allowed_at", { withTimezone: true, mode: 'string' }),
+	chatTextVersion: text("chat_text_version"),
+	removedAt: timestamp("removed_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("payment_methods_saved_brand_check", sql`char_length(brand) <= 24`),
+	check("payment_methods_saved_chat_text_version_check", sql`char_length(chat_text_version) <= 20`),
+	check("payment_methods_saved_check", sql`(chat_allowed_at IS NULL) OR (chat_text_version IS NOT NULL)`),
+	check("payment_methods_saved_check1", sql`(removed_at IS NOT NULL) OR ((brand IS NOT NULL) AND (last4 IS NOT NULL) AND (exp_month IS NOT NULL) AND (exp_year IS NOT NULL))`),
+	check("payment_methods_saved_check2", sql`(removed_at IS NULL) OR ((chat_allowed_at IS NULL) AND (brand IS NULL) AND (last4 IS NULL) AND (exp_month IS NULL) AND (exp_year IS NULL) AND (fingerprint IS NULL))`),
+	check("payment_methods_saved_exp_month_check", sql`(exp_month >= 1) AND (exp_month <= 12)`),
+	check("payment_methods_saved_exp_year_check", sql`(exp_year >= 2020) AND (exp_year <= 2100)`),
+	check("payment_methods_saved_fingerprint_check", sql`char_length(fingerprint) <= 64`),
+	check("payment_methods_saved_last4_check", sql`last4 ~ '^[0-9]{4}$'::text`),
+	check("payment_methods_saved_provider_check", sql`provider = ANY (ARRAY['stripe'::text, 'mock'::text])`),
+	check("payment_methods_saved_provider_method_id_check", sql`char_length(provider_method_id) <= 255`),
+	index("payment_methods_saved_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops")).where(sql`(removed_at IS NULL)`),
+	unique("payment_methods_saved_provider_method_id_key").on(table.providerMethodId),
 ]);
 
 export const payments = pgTable("payments", {
@@ -998,6 +1326,36 @@ export const posConnections = pgTable("pos_connections", {
 	check("pos_connections_status_check", sql`status = ANY (ARRAY['PENDING'::text, 'ACTIVE'::text, 'DEGRADED'::text, 'REVOKED'::text])`),
 	unique("pos_connections_provider_external_location_id_key").on(table.provider, table.externalLocationId),
 	uniqueIndex("pos_one_active_per_store").using("btree", table.storeId.asc().nullsLast().op("uuid_ops")).where(sql`(status = ANY (ARRAY['PENDING'::text, 'ACTIVE'::text, 'DEGRADED'::text]))`),
+]);
+
+export const providerConnectStates = pgTable("provider_connect_states", {
+	stateHash: bytea("state_hash").primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	userId: uuid("user_id").notNull(),
+	provider: text().notNull(),
+	verifierEnc: bytea("verifier_enc"),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	usedAt: timestamp("used_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("provider_connect_states_provider_check", sql`provider = ANY (ARRAY['SQUARE'::text, 'DELIVERECT'::text])`),
+	check("provider_connect_states_state_hash_check", sql`octet_length(state_hash) = 32`),
+]);
+
+export const providerCredentials = pgTable("provider_credentials", {
+	id: uuid().primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	provider: text().notNull(),
+	sealed: bytea("sealed"),
+	keyVersion: smallint("key_version").notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }),
+	createdBy: uuid("created_by").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	rotatedAt: timestamp("rotated_at", { withTimezone: true, mode: 'string' }),
+	revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("provider_credentials_check", sql`(revoked_at IS NULL) = (sealed IS NOT NULL)`),
+	check("provider_credentials_provider_check", sql`provider = ANY (ARRAY['UBER_DIRECT'::text, 'DOORDASH_DRIVE'::text, 'SQUARE'::text, 'DELIVERECT'::text])`),
+	index("provider_credentials_store").using("btree", table.storeId.asc().nullsLast().op("text_ops"), table.provider.asc().nullsLast().op("text_ops")).where(sql`(revoked_at IS NULL)`),
 ]);
 
 export const providerMinutes = pgTable("provider_minutes", {
@@ -1094,10 +1452,12 @@ export const quotes = pgTable("quotes", {
 	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	applicationFeeCents: bigint("application_fee_cents", { mode: "bigint" }).default(0n).notNull(),
 	serviceFeePayer: text("service_fee_payer").default('CUSTOMER').notNull(),
+	creditCents: integer("credit_cents").default(0).notNull(),
 }, (table) => [
 	check("quotes_application_fee_cents_check", sql`application_fee_cents >= 0`),
-	check("quotes_check", sql`total_cents = (((((subtotal_cents - discount_cents) + service_fee_cents) + delivery_fee_cents) + tax_cents) + tip_cents)`),
 	check("quotes_check1", sql`(fulfillment_type = 'DELIVERY'::text) = (delivery_quote_id IS NOT NULL)`),
+	check("quotes_credit_cents_check", sql`(credit_cents >= 0) AND (credit_cents <= 500)`),
+	check("quotes_credit_leaves_a_dollar", sql`(credit_cents = 0) OR (total_cents >= 100)`),
 	check("quotes_currency_check", sql`currency = 'CAD'::text`),
 	check("quotes_delivery_fee_cents_check", sql`delivery_fee_cents >= 0`),
 	check("quotes_discount_cents_check", sql`discount_cents >= 0`),
@@ -1108,6 +1468,7 @@ export const quotes = pgTable("quotes", {
 	check("quotes_tax_cents_check", sql`tax_cents >= 0`),
 	check("quotes_tip_cents_check", sql`(tip_cents >= 0) AND (tip_cents <= 20000)`),
 	check("quotes_total_cents_check", sql`total_cents > 0`),
+	check("quotes_total_ck", sql`total_cents = ((((((subtotal_cents - discount_cents) + service_fee_cents) + delivery_fee_cents) + tax_cents) + tip_cents) - credit_cents)`),
 	index("quotes_cart_revision").using("btree", table.cartId.asc().nullsLast().op("int4_ops"), table.cartRevision.asc().nullsLast().op("uuid_ops"), table.createdAt.desc().nullsFirst().op("uuid_ops")),
 	unique("quotes_cart_id_cart_revision_id_key").on(table.id, table.cartId, table.cartRevision),
 ]);
@@ -1141,6 +1502,46 @@ export const reconciliationItems = pgTable("reconciliation_items", {
 	check("reconciliation_items_kind_check", sql`kind = ANY (ARRAY['APP_FEE_MISMATCH'::text, 'MISSING_APP_FEE'::text, 'ORPHAN_STRIPE_CHARGE'::text, 'DELIVERY_COST_MISMATCH'::text, 'DELIVERY_CHARGE_WITHOUT_ORDER'::text, 'REFUND_UNMATCHED'::text])`),
 	check("reconciliation_items_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'RESOLVED'::text])`),
 	uniqueIndex("reconciliation_items_one_per_run").using("btree", table.runDate.asc().nullsLast().op("uuid_ops"), table.kind.asc().nullsLast().op("date_ops"), table.orderId.asc().nullsLast().op("date_ops"), table.externalRef.asc().nullsLast().op("uuid_ops")),
+]);
+
+export const referralCodes = pgTable("referral_codes", {
+	userId: uuid("user_id").primaryKey().notNull(),
+	code: text().notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("referral_codes_code_check", sql`code ~ '^[A-HJ-NP-Z2-9]{8}$'::text`),
+	unique("referral_codes_code_key").on(table.code),
+]);
+
+export const referrals = pgTable("referrals", {
+	id: uuid().primaryKey().notNull(),
+	inviterId: uuid("inviter_id").notNull(),
+	friendId: uuid("friend_id").notNull(),
+	termsId: uuid("terms_id").notNull(),
+	status: text().default('JOINED').notNull(),
+	orderId: uuid("order_id"),
+	budgetMonth: date("budget_month"),
+	payAfter: timestamp("pay_after", { withTimezone: true, mode: 'string' }),
+	flags: text().array().default([""]).notNull(),
+	refuseReason: text("refuse_reason"),
+	decidedBy: uuid("decided_by"),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+	joinedAt: timestamp("joined_at", { withTimezone: true, mode: 'string' }).notNull(),
+	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
+	version: integer().default(0).notNull(),
+	preparedNote: text("prepared_note"),
+	preparedBy: uuid("prepared_by"),
+}, (table) => [
+	check("referrals_check", sql`inviter_id <> friend_id`),
+	check("referrals_check1", sql`(status <> ALL (ARRAY['ORDERED'::text, 'REVIEW'::text, 'QUEUED'::text, 'PAID'::text, 'REVERSED'::text])) OR ((order_id IS NOT NULL) AND (pay_after IS NOT NULL))`),
+	check("referrals_check2", sql`(status <> 'PAID'::text) OR ((paid_at IS NOT NULL) AND (budget_month IS NOT NULL))`),
+	check("referrals_prepared_note_check", sql`(char_length(prepared_note) >= 1) AND (char_length(prepared_note) <= 200)`),
+	check("referrals_refuse_reason_check", sql`char_length(refuse_reason) <= 60`),
+	check("referrals_status_check", sql`status = ANY (ARRAY['JOINED'::text, 'ORDERED'::text, 'REVIEW'::text, 'QUEUED'::text, 'PAID'::text, 'REFUSED'::text, 'REVERSED'::text])`),
+	index("referrals_due").using("btree", table.payAfter.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = ANY (ARRAY['ORDERED'::text, 'REVIEW'::text, 'QUEUED'::text]))`),
+	index("referrals_inviter").using("btree", table.inviterId.asc().nullsLast().op("uuid_ops"), table.joinedAt.asc().nullsLast().op("timestamptz_ops")),
+	unique("referrals_friend_id_key").on(table.friendId),
+	unique("referrals_order_id_key").on(table.orderId),
 ]);
 
 export const refunds = pgTable("refunds", {
@@ -1195,6 +1596,123 @@ export const reviews = pgTable("reviews", {
 	unique("reviews_order_id_key").on(table.orderId),
 ]);
 
+export const rewardStamps = pgTable("reward_stamps", {
+	orderId: uuid("order_id").primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	storeId: uuid("store_id").notNull(),
+	termsId: uuid("terms_id").notNull(),
+	day: date().notNull(),
+	countsAt: timestamp("counts_at", { withTimezone: true, mode: 'string' }).notNull(),
+	status: text().default('WAITING').notNull(),
+	rewardId: uuid("reward_id"),
+}, (table) => [
+	check("reward_stamps_check", sql`(status = 'USED'::text) = (reward_id IS NOT NULL)`),
+	check("reward_stamps_status_check", sql`status = ANY (ARRAY['WAITING'::text, 'COUNTED'::text, 'USED'::text, 'VOID'::text])`),
+	index("reward_stamps_card").using("btree", table.userId.asc().nullsLast().op("uuid_ops")).where(sql`(status = 'COUNTED'::text)`),
+	index("reward_stamps_due").using("btree", table.countsAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'WAITING'::text)`),
+	unique("reward_stamps_user_id_day_key").on(table.userId, table.day),
+]);
+
+export const rewards = pgTable("rewards", {
+	id: uuid().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	termsId: uuid("terms_id").notNull(),
+	amountCents: integer("amount_cents").notNull(),
+	status: text().notNull(),
+	budgetMonth: date("budget_month"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("rewards_amount_cents_check", sql`(amount_cents >= 1) AND (amount_cents <= 500)`),
+	check("rewards_check", sql`(status = 'PAID'::text) = ((paid_at IS NOT NULL) AND (budget_month IS NOT NULL))`),
+	check("rewards_status_check", sql`status = ANY (ARRAY['QUEUED'::text, 'PAID'::text])`),
+]);
+
+export const safetyIncidents = pgTable("safety_incidents", {
+	id: uuid().primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	openedKind: text("opened_kind").notNull(),
+	openedBy: uuid("opened_by").notNull(),
+	note: text().notNull(),
+	ordersSince: timestamp("orders_since", { withTimezone: true, mode: 'string' }).notNull(),
+	openedAt: timestamp("opened_at", { withTimezone: true, mode: 'string' }).notNull(),
+	storeBefore: text("store_before").default('LIVE').notNull(),
+	clearBy: uuid("clear_by"),
+	clearAt: timestamp("clear_at", { withTimezone: true, mode: 'string' }),
+	clearNote: text("clear_note"),
+	closedBy: uuid("closed_by"),
+	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("safety_incidents_check", sql`orders_since <= opened_at`),
+	check("safety_incidents_check1", sql`(closed_at IS NULL) OR ((closed_by IS NOT NULL) AND (clear_by IS NOT NULL) AND (closed_by <> clear_by))`),
+	check("safety_incidents_clear_note_check", sql`char_length(clear_note) <= 1000`),
+	check("safety_incidents_note_check", sql`(char_length(note) >= 10) AND (char_length(note) <= 1000)`),
+	check("safety_incidents_opened_kind_check", sql`opened_kind = ANY (ARRAY['RESTAURANT'::text, 'STAFF'::text])`),
+	check("safety_incidents_store_before_check", sql`store_before = ANY (ARRAY['LIVE'::text, 'PAUSED'::text])`),
+	index("safety_incidents_open").using("btree", table.storeId.asc().nullsLast().op("uuid_ops")).where(sql`(closed_at IS NULL)`),
+]);
+
+export const safetyOrderReviews = pgTable("safety_order_reviews", {
+	incidentId: uuid("incident_id").notNull(),
+	orderId: uuid("order_id").notNull(),
+	outcome: text().notNull(),
+	note: text(),
+	reviewedBy: uuid("reviewed_by").notNull(),
+	reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("safety_order_reviews_note_check", sql`char_length(note) <= 500`),
+	check("safety_order_reviews_outcome_check", sql`outcome = ANY (ARRAY['CONTACTED'::text, 'NO_ANSWER'::text, 'NOT_AFFECTED'::text])`),
+	primaryKey({ columns: [table.incidentId, table.orderId], name: "safety_order_reviews_pkey"}),
+]);
+
+export const savedPaymentAttempts = pgTable("saved_payment_attempts", {
+	id: uuid().primaryKey().notNull(),
+	checkoutId: uuid("checkout_id").notNull(),
+	paymentAttempt: integer("payment_attempt").notNull(),
+	userId: uuid("user_id").notNull(),
+	savedMethodId: uuid("saved_method_id").notNull(),
+	confirmationId: uuid("confirmation_id").notNull(),
+	amountCents: integer("amount_cents").notNull(),
+	status: text().default('QUEUED').notNull(),
+	providerPaymentIntentId: text("provider_payment_intent_id"),
+	failureCode: text("failure_code"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("saved_payment_attempts_amount_cents_check", sql`amount_cents > 0`),
+	check("saved_payment_attempts_check", sql`(status <> 'AUTHORIZED'::text) OR (provider_payment_intent_id IS NOT NULL)`),
+	check("saved_payment_attempts_failure_code_check", sql`char_length(failure_code) <= 80`),
+	check("saved_payment_attempts_payment_attempt_check", sql`(payment_attempt >= 0) AND (payment_attempt <= 1000)`),
+	check("saved_payment_attempts_provider_payment_intent_id_check", sql`char_length(provider_payment_intent_id) <= 255`),
+	check("saved_payment_attempts_status_check", sql`status = ANY (ARRAY['QUEUED'::text, 'SENT'::text, 'AUTHORIZED'::text, 'NEEDS_PAGE'::text, 'DECLINED'::text, 'UNKNOWN'::text])`),
+	index("saved_payment_attempts_user").using("btree", table.userId.asc().nullsLast().op("timestamptz_ops"), table.createdAt.asc().nullsLast().op("uuid_ops")),
+	unique("saved_payment_attempts_checkout_id_payment_attempt_key").on(table.checkoutId, table.paymentAttempt),
+	unique("saved_payment_attempts_confirmation_id_key").on(table.confirmationId),
+	unique("saved_payment_attempts_provider_payment_intent_id_key").on(table.providerPaymentIntentId),
+]);
+
+export const savedPaymentConfirmations = pgTable("saved_payment_confirmations", {
+	id: uuid().primaryKey().notNull(),
+	codeHash: bytea("code_hash").notNull(),
+	userId: uuid("user_id").notNull(),
+	channel: text().notNull(),
+	cartId: uuid("cart_id").notNull(),
+	quoteId: uuid("quote_id").notNull(),
+	savedMethodId: uuid("saved_method_id").notNull(),
+	amountCents: integer("amount_cents").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
+	usedAt: timestamp("used_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("saved_payment_confirmations_amount_cents_check", sql`amount_cents > 0`),
+	check("saved_payment_confirmations_channel_check", sql`channel = ANY (ARRAY['CHATGPT'::text, 'CLAUDE'::text])`),
+	check("saved_payment_confirmations_check", sql`expires_at > created_at`),
+	check("saved_payment_confirmations_code_hash_check", sql`octet_length(code_hash) = 32`),
+	index("saved_payment_confirmations_expiry").using("btree", table.expiresAt.asc().nullsLast().op("timestamptz_ops")),
+	index("saved_payment_confirmations_quote").using("btree", table.quoteId.asc().nullsLast().op("uuid_ops")),
+	unique("saved_payment_confirmations_code_hash_key").on(table.codeHash),
+]);
+
 export const securityIncidents = pgTable("security_incidents", {
 	id: uuid().primaryKey().notNull(),
 	detectedAt: timestamp("detected_at", { withTimezone: true, mode: 'string' }).notNull(),
@@ -1212,11 +1730,73 @@ export const securityIncidents = pgTable("security_incidents", {
 	check("security_incidents_severity_check", sql`severity = ANY (ARRAY['SEV1'::text, 'SEV2'::text, 'SEV3'::text])`),
 ]);
 
+export const serviceAreas = pgTable("service_areas", {
+	id: uuid().primaryKey().notNull(),
+	province: text().notNull(),
+	cityKey: text("city_key").notNull(),
+	cityName: text("city_name"),
+	status: text().default('CLOSED').notNull(),
+	cityRule: text("city_rule"),
+	checklist: jsonb().default({}).notNull(),
+	reason: text().notNull(),
+	changedBy: uuid("changed_by"),
+	changedAt: timestamp("changed_at", { withTimezone: true, mode: 'string' }).notNull(),
+	version: integer().default(0).notNull(),
+}, (table) => [
+	check("service_areas_check", sql`(city_key = ''::text) = (city_rule IS NOT NULL)`),
+	check("service_areas_check1", sql`(city_key = ''::text) = (city_name IS NULL)`),
+	check("service_areas_check2", sql`(status = 'CLOSED'::text) OR (changed_by IS NOT NULL)`),
+	check("service_areas_city_key_check", sql`char_length(city_key) <= 80`),
+	check("service_areas_city_key_check1", sql`city_key = place_key(city_key)`),
+	check("service_areas_city_name_check", sql`(char_length(city_name) >= 1) AND (char_length(city_name) <= 80)`),
+	check("service_areas_city_rule_check", sql`city_rule = ANY (ARRAY['ALL'::text, 'LISTED'::text])`),
+	check("service_areas_province_check", sql`province = ANY (ARRAY['AB'::text, 'BC'::text, 'MB'::text, 'NB'::text, 'NL'::text, 'NS'::text, 'NT'::text, 'NU'::text, 'ON'::text, 'PE'::text, 'QC'::text, 'SK'::text, 'YT'::text])`),
+	check("service_areas_reason_check", sql`(char_length(reason) >= 1) AND (char_length(reason) <= 500)`),
+	check("service_areas_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'CLOSED'::text])`),
+	unique("service_areas_province_city_key_key").on(table.province, table.cityKey),
+]);
+
 export const srmCertifiedPos = pgTable("srm_certified_pos", {
 	provider: text().primaryKey().notNull(),
 	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }).notNull(),
 	evidenceUrl: text("evidence_url").notNull(),
 }, (table) => [
+]);
+
+export const storeCreditAccounts = pgTable("store_credit_accounts", {
+	storeId: uuid("store_id").primaryKey().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	owedCents: bigint("owed_cents", { mode: "bigint" }).default(0n).notNull(),
+}, (table) => [
+]);
+
+export const storeCreditEntries = pgTable("store_credit_entries", {
+	id: bigserial({ mode: "bigint" }).primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	kind: text().notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	deltaCents: bigint("delta_cents", { mode: "bigint" }).notNull(),
+	orderId: uuid("order_id"),
+	note: text(),
+	createdBy: uuid("created_by"),
+	effectKey: text("effect_key").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	approvedBy: uuid("approved_by"),
+}, (table) => [
+	check("store_credit_entries_check", sql`CHECK (
+CASE
+    WHEN (kind = ANY (ARRAY['OWED'::text, 'REPAID_UNDONE'::text])) THEN (delta_cents > 0)
+    ELSE (delta_cents < 0)
+END)`),
+	check("store_credit_entries_check1", sql`(kind = 'PAID_OUT'::text) OR (order_id IS NOT NULL)`),
+	check("store_credit_entries_check2", sql`(kind <> 'PAID_OUT'::text) OR ((created_by IS NOT NULL) AND (note IS NOT NULL))`),
+	check("store_credit_entries_effect_key_check", sql`char_length(effect_key) <= 120`),
+	check("store_credit_entries_kind_check", sql`kind = ANY (ARRAY['OWED'::text, 'OWED_UNDONE'::text, 'REPAID'::text, 'REPAID_UNDONE'::text, 'PAID_OUT'::text])`),
+	check("store_credit_entries_note_check", sql`char_length(note) <= 200`),
+	check("store_credit_entries_two_people", sql`(kind <> 'PAID_OUT'::text) OR ((approved_by IS NOT NULL) AND (approved_by <> created_by)))) NOT VALID`),
+	index("store_credit_entries_order").using("btree", table.orderId.asc().nullsLast().op("uuid_ops")),
+	index("store_credit_entries_store").using("btree", table.storeId.asc().nullsLast().op("int8_ops"), table.id.asc().nullsLast().op("int8_ops")),
+	unique("store_credit_entries_effect_key_key").on(table.effectKey),
 ]);
 
 export const storeDrivers = pgTable("store_drivers", {
@@ -1259,6 +1839,32 @@ export const storeHoursOverrides = pgTable("store_hours_overrides", {
 	closesAt: time("closes_at"),
 	note: text(),
 }, (table) => [
+]);
+
+export const storePermits = pgTable("store_permits", {
+	id: uuid().primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	kind: text().notNull(),
+	number: text().notNull(),
+	issuer: text().notNull(),
+	expiresOn: date("expires_on").notNull(),
+	status: text().default('SUBMITTED').notNull(),
+	submittedBy: uuid("submitted_by").notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }).notNull(),
+	reviewedBy: uuid("reviewed_by"),
+	reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: 'string' }),
+	reviewNote: text("review_note"),
+}, (table) => [
+	check("store_permits_check", sql`(status <> ALL (ARRAY['VERIFIED'::text, 'REJECTED'::text])) OR ((reviewed_by IS NOT NULL) AND (reviewed_at IS NOT NULL))`),
+	check("store_permits_check1", sql`(reviewed_by IS NULL) OR (reviewed_by <> submitted_by)`),
+	check("store_permits_issuer_check", sql`(char_length(issuer) >= 2) AND (char_length(issuer) <= 120)`),
+	check("store_permits_kind_check", sql`kind = ANY (ARRAY['FOOD_PREMISES'::text, 'DRIVER_INSURANCE'::text])`),
+	check("store_permits_number_check", sql`(char_length(number) >= 1) AND (char_length(number) <= 60)`),
+	check("store_permits_review_note_check", sql`char_length(review_note) <= 500`),
+	check("store_permits_status_check", sql`status = ANY (ARRAY['SUBMITTED'::text, 'VERIFIED'::text, 'REJECTED'::text, 'REPLACED'::text])`),
+	index("store_permits_expiry").using("btree", table.expiresOn.asc().nullsLast().op("date_ops")).where(sql`(status = 'VERIFIED'::text)`),
+	uniqueIndex("store_permits_one_verified").using("btree", table.storeId.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops")).where(sql`(status = 'VERIFIED'::text)`),
+	uniqueIndex("store_permits_one_waiting").using("btree", table.storeId.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("uuid_ops")).where(sql`(status = 'SUBMITTED'::text)`),
 ]);
 
 export const stores = pgTable("stores", {
@@ -1319,6 +1925,8 @@ export const stores = pgTable("stores", {
 	reviewNote: text("review_note"),
 	reapplyAfter: timestamp("reapply_after", { withTimezone: true, mode: 'string' }),
 	locatedAt: timestamp("located_at", { withTimezone: true, mode: 'string' }),
+	cityKey: text("city_key").notNull(),
+	joinedVia: text("joined_via").default('DIRECT').notNull(),
 }, (table) => [
 	check("stores_accept_timeout_seconds_check", sql`(accept_timeout_seconds >= 60) AND (accept_timeout_seconds <= 600)`),
 	check("stores_busy_extra_minutes_check", sql`(busy_extra_minutes >= 0) AND (busy_extra_minutes <= 90)`),
@@ -1326,6 +1934,7 @@ export const stores = pgTable("stores", {
 	check("stores_delivery_subsidy_cents_check", sql`(delivery_subsidy_cents >= 0) AND (delivery_subsidy_cents <= 2000)`),
 	check("stores_free_delivery_threshold_cents_check", sql`(free_delivery_threshold_cents IS NULL) OR (free_delivery_threshold_cents >= 1000)`),
 	check("stores_geocode_quality_check", sql`geocode_quality = ANY (ARRAY['ROOFTOP'::text, 'RANGE_INTERPOLATED'::text, 'GEOMETRIC_CENTER'::text, 'APPROXIMATE'::text])`),
+	check("stores_joined_via_check", sql`joined_via = ANY (ARRAY['DIRECT'::text, 'PARTNER'::text])`),
 	check("stores_max_order_cents_check", sql`(max_order_cents >= 1000) AND (max_order_cents <= 500000)`),
 	check("stores_min_order_cents_check", sql`min_order_cents >= 0`),
 	check("stores_notify_sms_e164_enc_check", sql`cardinality(notify_sms_e164_enc) <= 3`),

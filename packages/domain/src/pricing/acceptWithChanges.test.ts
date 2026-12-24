@@ -13,6 +13,15 @@ const base: PriceCartInput = {
 const original = priceCart(base);
 
 describe("repriceAfterRemovals (04 §6, 08 §4.3 accept with changes)", () => {
+  it.each([["PLATFORM", 1003n], ["RESTAURANT", 113n]] as const)("courier billed to the %s: a removed dish leaves the fee at %d", (billedTo, fee) => {
+    const withCourier: PriceCartInput = { ...base, fulfillment: "DELIVERY", delivery: { customerFeeCents: 699n, mode: "PLATFORM_COURIER_API", billedTo }, tip: { amountCents: 100n } };
+    const before = priceCart(withCourier);
+    expect(before.totalCents).toBe(2373n + 699n + 91n + 100n);
+    const r = repriceAfterRemovals({ base: withCourier, original: before, removals: new Map([["tea", 1]]) });
+    expect(r.captureCents).toBe(3263n - 678n);
+    expect(r.applicationFeeCents).toBe(fee);
+  });
+
   it("golden: removing one $6.00 tea in Ontario lowers the capture by 600 + 78 HST; fee and app fee unchanged", () => {
     expect(original.totalCents).toBe(2000n + 260n + 100n + 13n); // 2373
     const r = repriceAfterRemovals({ base, original, removals: new Map([["tea", 1]]) });

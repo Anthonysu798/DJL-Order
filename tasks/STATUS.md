@@ -1,4 +1,4 @@
-# Status — 2026-12-23
+# Status — 2026-12-24
 
 **Done:** M1–M10 and every P0 piece that needs no outside account, tested on this machine with mock providers.
 - Customers order on the website or through ChatGPT/Claude, in four languages, for pickup or delivery.
@@ -6,6 +6,24 @@
 - Maple staff approve restaurants, work through problems, answer customers, refund with a second person and change fees.
 
 What was found missing on 2026-12-21, and what closed it: `P0-GAPS.md`. Decisions: `specs/DECISIONS-LOG.md`.
+
+**M11 (2026-12-24, `tasks/M11-LAUNCH-PLAN.md`):** everything in the plan is built and tested with practice versions of the outside companies.
+- Safety: places open and close by province, city and postal area; food licences; food-safety stops with a second person.
+- Group orders with one payer, in the browser and in chat.
+- Credits: $5.00 each for an invitation, $3.00 for ten orders, $200.00 a month at most. Two people for every money change.
+- Restaurants' own Uber Direct and DoorDash accounts, Square, other tills through Deliverect, and a payouts list.
+- Restaurants that joined directly come first when equally good; the rule is on `/help`.
+
+Every new switch is off outside development, and every province starts closed. **Not run against the real thing:** Uber Direct, DoorDash,
+Square, Deliverect, Twilio's phone check, one card at two restaurants (Stripe).
+
+Before the first restaurant, the owner needs to:
+- apply to Deliverect, Square, Uber Direct and DoorDash (its Canadian sandbox goes through their support), and to Twilio for the phone check (`docs/runbooks/phone-line-check.md`);
+- give a second member of staff the finance or admin role: with one person no offer changes and no e-Transfer can be recorded;
+- set `MAPLE_API_ORIGIN` on the chat server (group orders in chat), `CREDENTIALS_KEY_HEX` on api and worker (couriers and tills), and a support phone number;
+- decide: Deliverect messages carry no time, so our five-minute rule can't apply to them (recommended: accept them; `pos.deliverect` stays off until then);
+- confirm: an invitation ends when the friend's first order is under $25.00;
+- have the lawyer add to the restaurant contract: the restaurant refunds a failed courier delivery and claims it from the courier company.
 
 **Stripe:** run against a real test sandbox on 2026-12-22 (see below); never with live keys.
 
@@ -20,9 +38,11 @@ adapter or port tested against a mock. Nothing has run on staging.
 | May drop-off addresses and item notes stay after an account deletion? (`docs/runbooks/account-deletion.md`) | privacy counsel |
 | Tax model sign-off; Maple's GST/HST number for statements | accountant |
 | Native review of fr-CA and zh-Hant | translators |
-| Host submissions: org verification, demo video, Claude screenshots, agent evals on staging (`hosts/README.md`) | owner |
+| Host submissions: org verification, demo video, Claude screenshots (`hosts/README.md`) | owner |
+| Model keys for one real run of the ordering tests (`pnpm eval:agents`, costs money) | owner |
+| Fly.io and Vercel accounts; approval for a deploy workflow in `.github/` | owner |
 
-**New deploy settings:** `GOOGLE_MAPS_API_KEY` (api, mcp, worker; required outside local); `VAPID_PUBLIC_KEY` (api, worker), `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (worker); `ADMIN_HOST`, `ADMIN_ORIGIN`, `MAPLE_GST_HST_NUMBER`; `TRUSTED_IP_HEADER` (required outside local: limits per visitor need it); `PII_KEY_PREVIOUS_HEX` only during a key change. The worker's Stripe key also needs Payment method domains write.
+**New deploy settings:** `GOOGLE_MAPS_API_KEY` (api, mcp, worker; required outside local); `VAPID_PUBLIC_KEY` (api, worker), `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (worker); `ADMIN_HOST`, `ADMIN_ORIGIN`, `MAPLE_GST_HST_NUMBER`; `TRUSTED_IP_HEADER` and `EDGE_PROXY_SECRET` (required outside local: limits per visitor need them); `PII_KEY_PREVIOUS_HEX` only during a key change. The worker's Stripe key also needs Payment method domains write.
 
 **Needs an account first:** Square sync, Uber Direct and DoorDash, reviewer password sign-in, list of connected assistants
 (EC-203), support by email.
@@ -49,6 +69,19 @@ Still open:
 
 **Disputes (2026-12-23):** owners get an email with the bank's last day, Finance lists the disputed orders, and each has a record to
 print for the bank. A case closes itself when the bank sides with the restaurant.
+
+**New look (2026-12-23):** every page, the staff console and the chat widgets (`docs/DESIGN.md`). Sign-in is one light page beside a
+photo of a real kitchen (`docs/PHOTOS.md`), and the main button is one solid colour everywhere.
+
+**Ordering tests for the assistants (2026-12-23):** 47 conversations against the real MCP server (`packages/testing/evals`). The scoring is
+tested; no model has been run yet.
+
+**Deployment files (2026-12-23):** images, Fly and Vercel settings, readiness checks, `pnpm smoke` and `docs/runbooks/deploy.md`. Built and
+run here in containers. Nothing has been deployed.
+
+**Paying from a chat with a saved card (2026-12-23):** built and run in the Stripe sandbox: save, pay, accept, refuse, part refund, declined.
+Tried with a stand-in sign-in and a stand-in chat, not inside Claude or ChatGPT. Off in production. To turn it on: `docs/runbooks/saved-card-payments.md`.
+The whole customer site has one plain look; only the dashboard, onboarding and staff console keep the gradient. One light theme everywhere, black buttons (`docs/DESIGN.md`).
 
 **Also open:**
 - Legal: Google's terms on kept positions and "inside the zone" answers (DECISIONS-LOG, Maps).

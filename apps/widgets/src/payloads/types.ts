@@ -2,8 +2,8 @@
 // the schemas stay on the server so each widget bundle carries no contract code.
 import type { z } from "zod";
 import type {
-  CancelOrderOutput, CreateCheckoutLinkOutput, GetMenuOutput, McpCart, OrderStatusOutput, PublicMenuResponse,
-  QuoteOrderOutput, ReorderChange, SearchRestaurantsOutput,
+  CancelOrderOutput, CreateCheckoutLinkOutput, GetMenuOutput, McpCart, OrderStatusOutput, PayWithSavedMethodOutput, PublicMenuResponse,
+  QuoteOrderOutput, ReorderChange, SavedPayOffer as SavedPayOfferSchema, SearchRestaurantsOutput,
 } from "@maple/contracts";
 
 export type SearchResult = z.infer<typeof SearchRestaurantsOutput>;
@@ -18,6 +18,9 @@ export type CartChange = z.infer<typeof ReorderChange>;
 export type Quote = z.infer<typeof QuoteOrderOutput>;
 export type CheckoutLink = z.infer<typeof CreateCheckoutLinkOutput>;
 export type OrderStatus = z.infer<typeof OrderStatusOutput>;
+/** `_meta["maple/saved_pay"]` of quote_order. Holds the one-time code: read it, send it back, show it nowhere. */
+export type SavedPayOffer = z.infer<typeof SavedPayOfferSchema>;
+export type PayAnswer = z.infer<typeof PayWithSavedMethodOutput>;
 export type CancelResult = z.infer<typeof CancelOrderOutput>;
 
 /** `_meta["maple/order_ref"]`: what get_order_status / cancel_order need to find the order again. */

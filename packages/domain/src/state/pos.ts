@@ -6,10 +6,11 @@ export type PosStatus = "NOT_REQUIRED" | "PENDING" | "SUBMITTED" | "CONFIRMED" |
 export const POS_MACHINE = defineMachine<PosStatus>("pos", {
   NOT_REQUIRED: [],
   PENDING: ["SUBMITTED", "UNKNOWN", "FAILED"],
-  SUBMITTED: ["CONFIRMED"],
+  // The till can still say no after it has the ticket (Deliverect: failed, denied or canceled there).
+  SUBMITTED: ["CONFIRMED", "FAILED"],
   // Never re-submit while UNKNOWN: lookupOrder(effectKey) decides (found → SUBMITTED, proven absent → FAILED).
   UNKNOWN: ["SUBMITTED", "FAILED"],
-  CONFIRMED: [],
+  CONFIRMED: ["FAILED"],
   FAILED: [],
 });
 

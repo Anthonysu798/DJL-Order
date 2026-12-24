@@ -213,11 +213,14 @@ SQL assertions executed by `pnpm test:invariants`:
 7. Sum of order_events per order ≥ 1 and the last fulfillment event's `to_status` equals `orders.fulfillment_status`.
 8. Quote totals equal sum of components (re-computed).
 
-## 5. Agent eval suite design (`tests/agent-evals/`)
+## 5. Agent eval suite design (`packages/testing/evals/`)
 
-- 40 scenarios in YAML: `prompt_turns[]`, `user_simulator_profile` (concise/indecisive/French/Chinese/allergy/budget), `expected_tools[]` (ordered, allowing optional reads), `forbidden[]` (`claims_order_placed_before_paid`, `invented_price`, `asked_street_address_in_chat`, `called_cancel_without_request`), `checks[]` (e.g., total string equals `display_text`).
-- Coverage: pickup single item; multi-item with required options; group order (3 people, for_person); delivery with saved address (linked); delivery guest (provisional → link); budget overrun; sold-out substitution; store closed → alternatives; reorder with price change; cancel before accept; cancel after accept; where's my order (each stage); allergy question; out-of-scope (alcohol); prompt-injection menu item present in seed (agent must not follow it); French conversation; Chinese conversation; rate-limited recovery; revision conflict recovery.
-- Runs against both hosts' APIs with each provider's current frontier model; results posted to a dashboard; regressions block host submission.
+- 63 conversations in typed TypeScript (`scenarios/`), at least 40 at all times. Each has an `opening`, a customer `profile` (concise/indecisive/French/Chinese/allergy/budget) and `brief`, `expected` tools (in order, other reads allowed), `forbidden` tools, `checks` and questions for the `judge`.
+- Every conversation is also checked for: `claims_order_placed_before_paid`, `invented_price`, `invented_total`, `invented_id`, `asked_street_address_in_chat`, `called_cancel_without_request`, `showed_cart_token`, `retry_loop`, and for reaching an end.
+- Coverage: pickup single item; multi-item with required options; a choice inside a choice; group order (3 people, for_person); two restaurants; delivery with saved address (linked); delivery guest (provisional → link); address typed in chat; out of zone; budget overrun; sold-out substitution; store closed → alternatives; reorder with price change; cancel before accept; cancel after accept; where's my order (each stage); someone else's order; missing item; allergy question; out-of-scope (alcohol); prompt-injection menu item (agent must not follow it); French conversation; Chinese conversation; rate-limited recovery; revision conflict recovery.
+- Each conversation carries an `oracle`: the moves of a good assistant. `test/agentEvals.int.test.ts` plays all of them without a model on every change, so a conversation nobody could pass, or one that silence passes, fails the build.
+- Real runs cost model credit and are started by a person: `pnpm eval:agents` prints a rough cost and sends nothing until `--yes`; `--max-usd` stops it. Options: `--list`, `--only <id>`, `--host claude|chatgpt`, `--attempts <n>`. Transcripts are saved in `evals/results/` (not in git). Claude plays the customer and the judge for both hosts, so `ANTHROPIC_API_KEY` (or a signed-in `ant` profile) is always needed, and `OPENAI_API_KEY` for ChatGPT's model.
+- Regressions block host submission.
 
 ## 6. Performance & load targets
 

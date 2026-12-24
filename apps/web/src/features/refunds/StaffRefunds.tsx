@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
 import { ADMIN_TIME_ZONE, useAdminRole } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
+import { CourierClaim } from "../store-couriers/index.ts";
 import { RefundAmount, RefundFields } from "./RefundFields.tsx";
 import { RefundHistory } from "./RefundHistory.tsx";
 import { NOTHING_PICKED, REFUND_FAULTS, wantFrom, type RefundFaultChoice, type RefundPick, type RefundReasonChoice } from "./refundModel.ts";
@@ -46,6 +47,7 @@ export function StaffRefunds({ orderId }: { readonly orderId: string }) {
   return (
     <Panel title={t("refund.history")}>
       <div className="flex flex-col gap-5">
+        <CourierClaim claim={order.courier_claim} />
         <RefundHistory refunds={order.refunds} timeZone={ADMIN_TIME_ZONE} actions={decide} />
         {order.blocked ? <p className="text-sm text-ink-muted">{t(`refund.blocked.${order.blocked}`)}</p> : <p className="m-tnum text-sm text-ink-muted">{t("refund.left")}: {formatCents(order.left_cents, locale)}</p>}
         <div className="flex flex-wrap gap-2">
@@ -79,7 +81,7 @@ function NewRefund({ order, path, action, onClose, onSend }: {
   const ready = priced.kind === "ready" ? priced.preview : null;
   const second = ready?.decision === "SECOND_PERSON";
   return (
-    <ConfirmSheet title={t("refund.open")} effect={t("refund.staff.effect")} ask="reason" max={NOTE_MAX} action={action} ready={ready !== null && reason !== null && fault !== null} onClose={onClose}
+    <ConfirmSheet title={t("refund.open")} effect={t(order.courier_claim ? "couriers.staffEffect" : "refund.staff.effect")} ask="reason" max={NOTE_MAX} action={action} ready={ready !== null && reason !== null && fault !== null} onClose={onClose}
       confirm={!ready ? t("refund.open") : second ? t("refund.staff.ask") : t("refund.confirm", { amount: formatCents(ready.amount_cents, locale) })}
       onConfirm={(note) => onSend({ expected_version: order.version, want, reason, fault, note })}>
       <RefundFields order={order} pick={pick} reason={reason} disabled={action.busy} onPick={setPick} onReason={setReason} />

@@ -4,12 +4,12 @@ import { AppError, type ExceptionAction, type ExceptionActionResult } from "@map
 import { transitionPos, type PosStatus } from "@maple/domain";
 import type { PoolClient } from "pg";
 import { addOrderEvent, inSystemTx, requeryPayment } from "../payments/index.ts";
-import { allowRoles, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
+import { allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 import { redispatch, requeryDelivery } from "./courierActions.ts";
 import { EXCEPTION_SELECT, exceptionView, type ExceptionDbRow } from "./exceptionQueue.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const PAYMENT_TYPES = new Set(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED"]);
+const PAYMENT_TYPES = new Set(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "WEBHOOK_CONFLICT", "DELIVERY_PRICE", "CREDIT_MISMATCH", "CREDIT_REPEAT"]);
 
 async function lockException(tx: PoolClient, id: string): Promise<ExceptionDbRow> {
   if (!UUID.test(id)) throw new AppError("NOT_FOUND", "Exception not found");
@@ -85,6 +85,8 @@ async function applyWrite(tx: PoolClient, deps: AdminDeps, actor: AdminActor, x:
   checkVersion(x, a.expected_version);
   if (x.status === "RESOLVED") throw new AppError("VALIDATION_FAILED", "Already resolved");
   await notAColleagues(tx, actor, x);
+  // Closing it lets held food go out after the stop: the same proof as lifting the stop, and never about one's own restaurant.
+  if (x.type === "SAFETY_STOP" && x.store_id) await assertNotOwnBusiness(tx, actor, x.store_id);
   await tx.query(
     `UPDATE order_exceptions SET status = 'RESOLVED', resolution_code = $2, resolution_note = $3, resolved_at = $4, resolved_by_kind = 'ADMIN',
        resolved_by_id = $5, version = version + 1 WHERE id = $1`, [x.id, a.code, a.note, now, actor.userId]);
@@ -101,7 +103,7 @@ async function applyWrite(tx: PoolClient, deps: AdminDeps, actor: AdminActor, x:
 export async function actOnException(deps: AdminDeps, actor: AdminActor, id: string, a: ExceptionAction): Promise<ExceptionActionResult> {
   const x0 = await inSystemTx(deps.pool, async (tx) => { const x = await lockException(tx, id); mayAct(actor, x); return x; });
   // Re-querying or closing a payment exception can move or settle money: it needs a fresh proof of the user.
-  if (a.action === "requery_payment" || (a.action === "resolve" && PAYMENT_TYPES.has(x0.type))) assertRecentAdminAuth(actor, deps.clock.now());
+  if (a.action === "requery_payment" || (a.action === "resolve" && (PAYMENT_TYPES.has(x0.type) || x0.type === "SAFETY_STOP"))) assertRecentAdminAuth(actor, deps.clock.now());
   let requery: ExceptionActionResult["requery"];
   if (a.action === "requery_payment") {
     if (!x0.order_id || !PAYMENT_TYPES.has(x0.type)) throw new AppError("VALIDATION_FAILED", "This exception has no payment to re-query");

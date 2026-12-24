@@ -58,8 +58,8 @@ test("receipt, order again, default address and the saved address at checkout", 
   // A delivery checkout starts from the default address; the other one is a tap away.
   await openCheckout(page, await checkoutLink({ ...TWO_TEAS, fulfillment: "DELIVERY" }));
   await expect(page.getByLabel(t("checkout.address.line2"), { exact: true })).toHaveValue("Suite 12");
-  await expect(page.getByRole("button", { name: "Work", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("radio", { name: /^Work/ })).toBeChecked();
+  await page.getByRole("radio", { name: /^Home/ }).click();
   await expect(page.getByLabel(t("checkout.address.line2"), { exact: true })).toHaveValue("");
   await expectAccessible(page);
   await shot("checkout-saved-address");

@@ -1,7 +1,10 @@
-// Store search ranking v1 (specs/06 §5.1): 0.45·text + 0.25·proximity + 0.20·fulfillment fit + 0.10·quality.
+// Store search ranking v2 (specs/06 §5.1): 0.45·text + 0.25·proximity + 0.20·fulfillment fit + 0.10·quality, + 0.05 for a
+// restaurant that joined directly.
 // Deterministic (ties broken by store id) and paid placement is impossible: no input carries money from the merchant.
 
-export const RANKING_VERSION = "rank-v1";
+export const RANKING_VERSION = "rank-v2";
+/** M11 §4.8: a restaurant that joined us directly goes ahead of one a partner brought when the two are about equally good. */
+export const DIRECT_MARGIN = 0.05;
 export const PICKUP_RADIUS_KM = 15;
 /** Bayesian prior for ratings: a store with few ratings is pulled toward the network mean. */
 export const RATING_PRIOR = { mean: 4.2, weight: 20 } as const;
@@ -15,6 +18,8 @@ export interface RankInput {
   readonly readyInMinutes: number | null;
   readonly ratingAvg: number | null;
   readonly ratingCount: number;
+  /** Joined DJL Order itself (stores.joined_via), not through a partner. Never something a restaurant can pay for. */
+  readonly direct: boolean;
 }
 
 export interface RankedStore { readonly storeId: string; readonly score: number }
@@ -57,6 +62,7 @@ export function nearestPerBrand<T extends { readonly distanceKm: number; readonl
 
 export function rankStores(inputs: readonly RankInput[]): RankedStore[] {
   return inputs
-    .map((r) => ({ storeId: r.storeId, score: Math.round(scoreStore(r) * 1e6) / 1e6 }))
+    // The margin is added once per store rather than compared per pair, so the order stays the same whatever is in the list.
+    .map((r) => ({ storeId: r.storeId, score: Math.round((scoreStore(r) + (r.direct ? DIRECT_MARGIN : 0)) * 1e6) / 1e6 }))
     .sort((a, b) => b.score - a.score || (a.storeId < b.storeId ? -1 : a.storeId > b.storeId ? 1 : 0));
 }

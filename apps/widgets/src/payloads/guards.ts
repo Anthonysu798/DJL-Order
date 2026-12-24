@@ -1,7 +1,7 @@
 // Structural checks on tool results before a widget renders them. Tolerant on purpose (extra fields are fine, so a
 // newer server does not blank the widget) but strict on what the view reads; anything else shows the error state.
 import type {
-  CancelResult, Cart, CartChange, CartRef, CheckoutLink, CompactMenu, FullMenu, OrderRef, OrderStatus, Quote, SearchResult,
+  CancelResult, Cart, CartChange, CartRef, CheckoutLink, CompactMenu, FullMenu, OrderRef, OrderStatus, PayAnswer, Quote, SavedPayOffer, SearchResult,
 } from "./types.ts";
 
 type Rec = Readonly<Record<string, unknown>>;
@@ -23,15 +23,35 @@ export function isCompactMenu(v: unknown): v is CompactMenu {
 
 export function isFullMenu(v: unknown): v is FullMenu {
   return isRec(v) && isRec(v.store) && arr(v.categories) && arr(v.groups)
+    && v.groups.every((g) => isRec(g) && arr(g.options) && g.options.every((o) => isRec(o) && (o.allergens === "UNKNOWN" || arr(o.allergens))))
     && v.categories.every((c) => isRec(c) && str(c.category_id) && arr(c.items));
 }
 
 export function isCart(v: unknown): v is Cart {
-  return isRec(v) && str(v.cart_id) && str(v.store_slug) && int(v.revision) && arr(v.lines) && int(v.subtotal_cents) && int(v.item_count);
+  return isRec(v) && str(v.cart_id) && str(v.store_slug) && int(v.revision) && int(v.subtotal_cents) && int(v.item_count)
+    && arr(v.lines) && v.lines.every((l) => isRec(l) && isRec(l.allergens) && arr(l.allergens.contains));
 }
 
 export function isQuote(v: unknown): v is Quote {
   return isRec(v) && str(v.quote_id) && str(v.quote_hash) && int(v.total_cents) && int(v.subtotal_cents) && str(v.expires_at);
+}
+
+const BRANDS = new Set<unknown>(["visa", "mastercard", "amex", "discover", "diners", "jcb", "unionpay", "other"] satisfies SavedPayOffer["brand"][]);
+
+/** Strict on purpose: with anything missing or odd there is no Pay button, and the payment link does the job. */
+export function readSavedPayOffer(v: unknown): SavedPayOffer | null {
+  if (!isRec(v) || !str(v.payment_method_ref) || !str(v.last4) || !/^\d{4}$/.test(v.last4) || !BRANDS.has(v.brand)) return null;
+  if (!int(v.amount_cents) || v.amount_cents <= 0 || !str(v.expires_at) || !str(v.confirm_nonce) || !/^[A-Za-z0-9_-]{43}$/.test(v.confirm_nonce)) return null;
+  // Nobody pays without knowing the seller and the terms (S6).
+  if (!str(v.terms_url) || !isRec(v.seller) || !str(v.seller.legal_name) || !v.seller.legal_name || !str(v.seller.address)) return null;
+  return v as SavedPayOffer;
+}
+
+export function isPayAnswer(v: unknown): v is PayAnswer {
+  if (!isRec(v) || !str(v.charged) || !int(v.total_cents)) return false;
+  if (v.reason !== undefined && v.reason !== "DECLINED" && v.reason !== "BANK_CHECK" && v.reason !== "NOT_SENT") return false;
+  if (v.order !== undefined && !(isRec(v.order) && str(v.order.order_id) && str(v.order.short_code))) return false;
+  return v.state === "SENDING" || v.state === "PLACED" || v.state === "PAY_ON_PAGE";
 }
 
 export function isCheckoutLink(v: unknown): v is CheckoutLink {

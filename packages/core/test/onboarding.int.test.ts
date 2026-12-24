@@ -183,7 +183,7 @@ describe("happy path: sign-up → steps 2–9 → READY_FOR_REVIEW", () => {
     const r = await submitForReview(deps(), actor, { store_id: storeId, expected_version: version }, key());
     expect(r.body).toMatchObject({ store_status: "READY_FOR_REVIEW", next_step: null, completion_percent: 88 });
     expect(r.body.steps.find((x) => x.key === "payments")?.status).toBe("PENDING_M3");
-    expect(r.body.blockers.sort()).toEqual(["ADDRESS_GEOCODE", "PHONE", "REVIEWER_CHECKS", "STRIPE_CARD_PAYMENTS", "TEST_ORDER"]);
+    expect(r.body.blockers.sort()).toEqual(["ADDRESS_GEOCODE", "FOOD_PERMIT", "PHONE", "REVIEWER_CHECKS", "STRIPE_CARD_PAYMENTS", "TEST_ORDER"]);
     const out = await db.owner.query("SELECT topic, payload FROM outbox WHERE aggregate_id = $1", [storeId]);
     expect(out.rows).toEqual([{ topic: "merchant.notify", payload: { template: "merchant.store_in_review", store_id: storeId, channel: "EMAIL" } }]);
   });
@@ -262,5 +262,22 @@ describe("roles, tenancy and rules", () => {
     expect(r.actor.roleFor(BOBA.store)).toBe("OWNER");
     const name = await db.owner.query("SELECT display_name FROM users WHERE id = $1", [r.userId]);
     expect(name.rows[0]?.display_name).toBe("Owner");
+  });
+});
+
+describe("how a restaurant joined (06 §5.1)", () => {
+  it("a partner's sign-up link counts for the store that is created, never for one that exists; without it the store is direct", async () => {
+    const via = async (id: string) => (await db.owner.query("SELECT joined_via FROM stores WHERE id = $1", [id])).rows[0].joined_via;
+    const joined = async (email: string, first: Partial<StoreStep>) => {
+      const m = (await saveBusiness(deps(), (await auth.signIn(email, { firstName: "Mei", lastName: "Chen", locale: "en-CA" })).actor, business(), key())).body.merchant_id as string;
+      const s = (await saveStore(deps(), (await auth.signIn(email)).actor, store(m, first), key())).body;
+      return { m, id: s.store_id as string, version: s.store_version ?? 0 };
+    };
+    const partner = await joined("partner-link@test.maple", { via: "deliverect" });
+    expect(await via(partner.id)).toBe("PARTNER");
+    const direct = await joined("direct@test.maple", {});
+    expect(await via(direct.id)).toBe("DIRECT");
+    await saveStore(deps(), (await auth.signIn("direct@test.maple")).actor, store(direct.m, { store_id: direct.id, expected_version: direct.version, via: "deliverect" }), key());
+    expect(await via(direct.id)).toBe("DIRECT");
   });
 });

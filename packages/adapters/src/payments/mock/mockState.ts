@@ -1,7 +1,7 @@
 // State of the mock payments provider: plain JSON so the file store can share it between the api and worker
 // processes. Holds ids, amounts, statuses and metadata only — no customer email or other PII is stored.
 import type { StripePaymentIntentStatus } from "@maple/domain";
-import { PaymentsProviderError, type CheckoutSessionStatus, type ProviderRefundStatus } from "../types.ts";
+import { PaymentsProviderError, type CheckoutSessionStatus, type PayoutState, type ProviderRefundStatus } from "../types.ts";
 
 export type MockCardPayments = "active" | "pending" | "restricted";
 
@@ -30,7 +30,11 @@ export interface MockSession {
 export interface MockIntent {
   readonly id: string;
   readonly accountId: string;
-  readonly sessionId: string;
+  /** Null for a payment with a kept card: there is no page behind it. */
+  readonly sessionId: string | null;
+  readonly cardLast4?: string;
+  /** Set by tests that compare cards; the mock has no card numbers. */
+  readonly cardFingerprint?: string;
   readonly status: StripePaymentIntentStatus;
   readonly amount: number;
   readonly amountCapturable: number;
@@ -68,6 +72,18 @@ export interface MockIdempotencyRecord {
   readonly result: unknown;
 }
 
+/** A card kept on the platform account; `customerId` null once it was removed. */
+export interface MockSavedCard {
+  readonly id: string;
+  readonly customerId: string | null;
+  readonly last4: string;
+  readonly kind: "works" | "declines" | "bank_check";
+  readonly expYear: number; readonly createdAt?: string;
+}
+
+/** Dates as ISO text, so the file store can keep it. */
+export type PayoutRecord = Omit<PayoutState, "createdAt"> & { readonly accountId: string; readonly createdAt: string };
+
 export interface MockPaymentsState {
   version: 1;
   seq: number;
@@ -78,6 +94,8 @@ export interface MockPaymentsState {
   fees: Record<string, MockFee>;
   idempotency: Record<string, MockIdempotencyRecord>;
   /** Added after v1 shipped; absent in older dev files (treated as empty). */
+  savedCards?: Record<string, MockSavedCard>;
+  payouts?: Record<string, PayoutRecord>;
   disputes?: Record<string, { readonly id: string; readonly accountId: string; readonly paymentIntentId: string; readonly amount: number; readonly status: string; readonly evidenceDueBy?: string | null }>;
 }
 

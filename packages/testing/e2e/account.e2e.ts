@@ -120,7 +120,7 @@ test("the account shows the guest's order and keeps addresses, offers and privac
   await page.getByRole("link", { name: t("account.orders.viewFrom", { store: "Boba Lab King St" }) }).click();
   await page.waitForURL(`**/o/${orderId}`);
   await page.getByRole("button", { name: t("track.actions.cancel") }).click(); // the session alone is enough
-  await page.getByRole("dialog").getByRole("button", { name: t("track.cancel.confirm") }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: t("track.cancel.confirm") }).click();
   await expect(page.getByText(t("track.cancel.result.CANCELED_NOT_CHARGED"))).toBeVisible();
   await page.goto("/account");
   await page.getByRole("button", { name: t("account.signOut") }).click();

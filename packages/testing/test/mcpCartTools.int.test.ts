@@ -19,6 +19,17 @@ describe("catalog tools (anonymous)", () => {
     expect(missing.data.error).toMatchObject({ fix_hint: expect.stringContaining("postal code") });
   });
 
+  it("02 §2: a choice inside a choice is listed too, so a combo's drink can be asked for and ordered", async () => {
+    const client = await connected(world);
+    const item = await call(client, "get_menu_item", { store_slug: "slice-house-queen", item_key: "margherita" });
+    const groups = item.data.option_groups as { group_key: string; only_when_opened?: boolean; options: { option_key: string; opens_group_key?: string }[] }[];
+    expect(groups.map((g) => [g.group_key, g.only_when_opened ?? false])).toEqual([["pizza_size", false], ["toppings", false], ["combo", false], ["drink", true]]);
+    expect(groups[2]?.options[0]).toMatchObject({ option_key: "combo_drink", opens_group_key: "drink" });
+    expect(groups[3]?.options.map((o) => o.option_key)).toEqual(["cola", "lemon_soda", "water"]);
+    const said = await client.callTool({ name: "get_menu_item", arguments: { store_slug: "slice-house-queen", item_key: "margherita" } });
+    expect(JSON.stringify(said.content)).toContain("ask about that group too");
+  });
+
   it("get_restaurant_menu stays under 4 KB and puts the full menu in _meta; get_menu_item lists option keys", async () => {
     const client = await connected(world);
     const menu = await call(client, "get_restaurant_menu", { store_slug: BOBA });

@@ -16,7 +16,6 @@ import { useMediaQuery } from "./useMediaQuery.ts";
 import { useMenuDraft } from "./useMenuDraft.ts";
 
 export interface MenuEditorProps {
-  readonly theme: "light" | "dark" | "system";
   readonly draft: DraftResponse | null;
   /** Live menu for STAFF (no draft access). */
   readonly staffMenu: MenuWire | null;
@@ -69,7 +68,7 @@ export function MenuEditor(props: MenuEditorProps) {
 
   return (
     <>
-      <MerchantHeader title={t("menu.title")} theme={props.theme} />
+      <MerchantHeader title={t("menu.title")} />
       <PageBody>
         {canEdit ? <DraftBar draft={state.draft} pending={state.pending} onPublish={() => setPublishOpen(true)} onDiscard={() => void state.discard()} />
           : <Banner tone="info">{t("menu.errors.managersOnly")}</Banner>}
@@ -98,7 +97,7 @@ export function MenuEditor(props: MenuEditorProps) {
         </div>
       </PageBody>
       {!wide && canEdit ? editor((fields, actions) => (
-        <Sheet open onOpenChange={(o) => !o && setTarget(null)} closeLabel={t("menu.editor.closeEditor")} title={editorTitle} footer={actions}>{fields}</Sheet>
+        <Sheet busy={state.pending} open onOpenChange={(o) => !o && setTarget(null)} closeLabel={t("menu.editor.closeEditor")} title={editorTitle} footer={actions}>{fields}</Sheet>
       )) : null}
       {canEdit ? <CsvImport open={importing} onOpenChange={setImporting} pending={state.pending} onUpload={state.importCsv} /> : null}
       {canEdit ? <PublishSheet open={publishOpen} onOpenChange={setPublishOpen} draft={state.draft} pending={state.pending} onPublish={(j, k) => void publish(j, k)} /> : null}

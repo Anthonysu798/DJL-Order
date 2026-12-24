@@ -24,7 +24,7 @@ users ─┬─ addresses
        │          ├─ deliveries ── delivery_events
        │          ├─ support_cases
        │          └─ reviews (P1)
-       └─ payment_methods_saved (P1, references only)
+       └─ payment_customers, payment_methods_saved (references only) ─< saved_payment_confirmations, saved_payment_attempts
 
 merchants ─┬─ merchant_members (users with roles)
            ├─ stripe_accounts
@@ -420,7 +420,9 @@ CREATE TABLE checkouts (
   locale          text CHECK (locale IN ('en-CA','fr-CA','zh-Hans','zh-Hant')),  -- 0023 (M8): language the order is placed in; receipts and the light user follow it. NULL → account locale
   expires_at      timestamptz NOT NULL,
   created_at      timestamptz NOT NULL DEFAULT now(),
-  version         int NOT NULL DEFAULT 0
+  version         int NOT NULL DEFAULT 0,
+  saved_attempt_id uuid REFERENCES saved_payment_attempts(id),  -- 0052: the payment from a chat that holds this checkout
+  CHECK (saved_attempt_id IS NULL OR stripe_checkout_session_id IS NULL)  -- never a page and a chat payment at once
 );
 
 -- ───────────── Orders ─────────────
@@ -897,6 +899,23 @@ RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (
 | 0046 | `stores.located_at` | When Google last gave the position; looked up again before 30 days |
 | 0047 | `push_subscriptions`: unique per (order, endpoint), length limit, policy `order_customer` | Order updates in the browser: only the order's customer, never the restaurant |
 | 0048 | `erase_person` also deletes the browser sign-ups of the person's orders | PRIV-005 |
+| 0049 | `schema_has_migration(version)` | Readiness check (`13` §4) |
+| 0050 | `store_search_doc_refresh` reads the whole menu and its category names; `popular_dishes(store, now)`; index `order_items(order_id)` | EC-238, EC-239. The function returns dish keys, never a count |
+| 0051 | `payment_customers`, `payment_methods_saved`, `saved_payment_confirmations` (hash of a one-time code), `saved_payment_attempts` (RLS `own`; app_rw can add a QUEUED attempt and never write its outcome) · `erase_person` forgets the cards and queues `card.forget_customer` | Paying from a chat with a saved card (`06` §5.9b, `04` §9) |
+| 0052 | `checkouts.saved_attempt_id` and a check that it never stands next to a page session | A payment from a chat holds its checkout; every path that opens, replaces, expires or reconciles a payment looks at it (`06` §5.9b) |
+| 0053 | `service_areas`, `city_aliases`, `stores.city_key` (kept by a trigger; Ontario postal codes starting with M are Toronto), `place_open(province, city)` · `store_permits`, `store_permit_valid(store, kind, now)` · `safety_incidents`, `safety_order_reviews`, `store_safety_stopped(store)` · `carts.cutlery`, `orders.cutlery` · `checkouts.terms_version`, `orders.terms_version` | Before the first restaurants (`tasks/M11-LAUNCH-PLAN.md` §3, §4.1). A place without a row is closed; a permit is checked by someone other than who handed it in; a stop is lifted by two people; EC-242–245 |
+| 0054 | `checkout_seller(checkout)` | The restaurant's legal name, address and phone before Pay, for the holder of that cart only |
+| 0055 | Exception types `SAFETY_STOP`, `WEBHOOK_CONFLICT` | A stopped kitchen gets no courier and no "collect it instead"; an event id that changes its content is never processed |
+| 0056 | `cart_store(cart)` | The restaurant's name, address, clock, pickup note and legal name for the holder of the cart, whatever the store's state is now. A stopped or retired store is hidden by `public_read`, but its checkout page and orders must stay readable (EC-243) |
+| 0057 | `group_carts`, `group_members`, `cart_items.group_member_id` | Group orders (CART-015): friends hold their own key, never the cart's; at most 20 people, counted under a lock |
+| 0058 | `credit_accounts`, `credit_entries`, `order_credits` · `store_credit_accounts`, `store_credit_entries` · `growth_terms`, `growth_budget_months` · `referral_codes`, `referrals`, `growth_identities` · `reward_stamps`, `rewards` | Credits DJL Order pays for. Entries are only added; triggers keep the balances and their checks refuse overspending, a second referral of one friend and a month over budget |
+| 0059 | `provider_credentials` (sealed), `courier_accounts`, `provider_connect_states`, `merchant_payouts`, `stores.joined_via` · `billed_to` and `courier_account_id` on `delivery_quotes` and `deliveries` | A restaurant's own courier account and POS link; who the courier bills is fixed when the order is priced |
+| 0060 | `erase_person` also ends group orders, credits, open referrals and stamps | PRIV-005, EC-259: only the hashes in `growth_identities` stay |
+| 0061 | `store_couriers(store)` · `deliveries.requested_at`, `price_rise_cents` · exception types `DELIVERY_PRICE`, `CREDIT_MISMATCH`, `CREDIT_REPEAT` | A quote may know which courier a store has, never its account; "not there" is believed only once a slow booking must have ended (EC-261) |
+| 0062 | `quotes.credit_cents`, `orders.credit_cents` and the total check · `cart_credit_available(cart)`, `reserve_checkout_credit(checkout, now)` · trigger `checkouts_release_credit` · restaurants read what they are owed · challenge purpose `FRIEND_PHONE` | Customers get two calls and no rights on the credit tables; the amount comes from the stored price; a payment that ends without an order gives the credit back in the same statement (EC-251 to EC-254) |
+| 0063 | `growth_proposals` · `growth_identity_shares` · `growth_terms.approved_by`, `unknown_phone` · `store_credit_entries.approved_by` · `referrals.prepared_note`, `prepared_by` · `credit_accounts.debt_cents`, left out by the two calls of 0062 · `erase_person` takes invitations before the credit account | Guards after the security review: a new offer or an e-Transfer can't exist without a second person; nobody who shares a phone, email or card with either side decides about an invitation; a used credit whose order was refunded is covered by the next ones |
+| 0064 | `cart_runs_group(cart, now)`; `claim_guest_cart` and CART-003 spare a cart with a group younger than six hours | Signing in ended the organizer's cart while friends were choosing in it, and their dishes were lost. The guest's cart stays the guest's until the group is over |
+| 0065 | `erase_person` also clears `referrals.prepared_note`, whatever the invitation's status | PRIV-005: what staff wrote about a person goes with their account |
 
 The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
 
@@ -926,6 +945,7 @@ Any transition not listed is **rejected** with `409 INVALID_TRANSITION`. Transit
 | PLACED | REJECTED | merchant user, POS | reason required; triggers void job |
 | PLACED | EXPIRED | system timer | `now ≥ accept_deadline_at`; triggers void job + customer notification |
 | PLACED | CANCELED | customer | always allowed in PLACED; triggers void job |
+| PLACED | CANCELED | system | the store is stopped for food safety (EC-243); triggers void job + "not charged" notification |
 | ACCEPTED | PREPARING | merchant | — (optional state; kitchens may skip) |
 | ACCEPTED, PREPARING | READY | merchant, POS | — |
 | READY | COMPLETED | merchant (pickup code verified) or system no-show timer | pickup only |
@@ -954,7 +974,7 @@ Rules: capture only from AUTHORIZED; void only from AUTHORIZED; never create a s
 
 ### 4.4 Order · POS dimension
 
-`NOT_REQUIRED` (DIRECT stores) · `PENDING → SUBMITTED → CONFIRMED` · `PENDING → UNKNOWN → (lookup) SUBMITTED | FAILED` · `FAILED` opens exception and alerts merchant to accept on tablet instead. Never re-submit while `UNKNOWN` until `lookupOrder(effectKey)` proves absence.
+`NOT_REQUIRED` (DIRECT stores) · `PENDING → SUBMITTED → CONFIRMED` · `PENDING → UNKNOWN → (lookup) SUBMITTED | FAILED` · `SUBMITTED | CONFIRMED → FAILED` (the till said no after it had the ticket) · `FAILED` opens exception and alerts merchant to accept on tablet instead. Never re-submit while `UNKNOWN` until `lookupOrder(effectKey)` proves absence; a till that can't be asked (Deliverect) gets the same request with the same id, which it drops when it already has it. A canceled order keeps its `pos_status`; whether its ticket was taken back is an event (`pos.withdrawn`, or `pos.cancel_yourself` when people must do it at the till).
 
 ### 4.5 Delivery (per attempt)
 
@@ -970,7 +990,7 @@ Rules: capture only from AUTHORIZED; void only from AUTHORIZED; never create a s
 
 ### 4.8 Store
 
-`DRAFT → READY_FOR_REVIEW → LIVE ⇄ PAUSED`; `LIVE|PAUSED → SUSPENDED` (admin) `→ LIVE` (admin); any non-terminal → `RETIRED` (no open orders). **LIVE requires**: Stripe `card_payments=active`, published menu with ≥ 1 available item, hours set, phone verified, merchant agreement accepted, at least one fulfillment mode, admin approval (pilot).
+`DRAFT → READY_FOR_REVIEW → LIVE ⇄ PAUSED`; `LIVE|PAUSED → SUSPENDED` (admin; OWNER or MANAGER for a food-safety stop only) `→ LIVE` (admin, never while a stop is open) or `→ PAUSED` with its own reason and end, when the store was paused before a food-safety stop; any non-terminal → `RETIRED` (no open orders). **LIVE requires**: Stripe `card_payments=active`, published menu with ≥ 1 available item, hours set, phone verified, merchant agreement accepted, at least one fulfillment mode, a valid food licence, an open place (both not for `review_only`), admin approval (pilot).
 
 ## 5. Invariants (each must have a test)
 

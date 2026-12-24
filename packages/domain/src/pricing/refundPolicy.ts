@@ -3,6 +3,7 @@
 // the order, so splitting a refund never gets under one.
 import { DomainError } from "../errors.ts";
 import { assertNonNegative, type Cents } from "../money/index.ts";
+import type { CourierBilledTo } from "./types.ts";
 
 export type RefundResponsibility = "RESTAURANT" | "COURIER" | "PLATFORM" | "CUSTOMER" | "CANCELED";
 
@@ -12,6 +13,8 @@ export interface FeeShareInput {
   readonly applicationFeeCents: Cents;
   /** Fee already given back, or promised, by this order's other refunds. */
   readonly feeReturnedCents: Cents;
+  /** RESTAURANT: the courier company's contract is with the restaurant, which claims from it (M11 §4.6). Absent = PLATFORM. */
+  readonly courierBilledTo?: CourierBilledTo;
 }
 
 export interface FeeShare {
@@ -28,6 +31,8 @@ export function refundFeeShare(i: FeeShareInput): FeeShare {
   if (i.responsibility === "RESTAURANT" || i.responsibility === "CUSTOMER") return { feeRefundCents: 0n, platformCreditCents: 0n };
   if (i.responsibility === "CANCELED") return { feeRefundCents: left, platformCreditCents: 0n };
   const fee = i.amountCents < left ? i.amountCents : left;
+  // A courier mistake on the restaurant's own account: DJL Order gives back its own fee and nothing beyond it.
+  if (i.responsibility === "COURIER" && i.courierBilledTo === "RESTAURANT") return { feeRefundCents: fee, platformCreditCents: 0n };
   return { feeRefundCents: fee, platformCreditCents: i.amountCents - fee };
 }
 

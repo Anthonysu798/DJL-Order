@@ -65,7 +65,7 @@ export function SignInForm({ next, showDevMailbox, signUp, customer = false }: {
       <form noValidate onSubmit={(e) => { e.preventDefault(); void requestCode(email.trim()); }} className="flex flex-col gap-5">
         <Field label={t(customer ? "account.signIn.email" : "auth.email.label")} hint={t(customer ? "account.signIn.emailHint" : "auth.email.hint")} error={error} type="email" name="email" autoComplete="email"
           inputMode="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Button type="submit" variant="primary" size="lg" busy={busy}>{t("auth.email.submit")}</Button>
+        <Button type="submit" variant="primary" shape="key" className="min-h-12" busy={busy}>{t("auth.email.submit")}</Button>
         {showDevMailbox ? <p className="text-sm text-ink-subtle">{t("auth.devMailbox")}</p> : null}
       </form>
     );
@@ -76,7 +76,7 @@ export function SignInForm({ next, showDevMailbox, signUp, customer = false }: {
         autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]*" maxLength={6} autoFocus value={code}
         onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
         inputClassName="m-tnum text-center text-2xl tracking-[0.4em] min-h-14" />
-      <Button type="submit" variant="primary" size="lg" busy={busy} disabled={code.length !== 6}>{t("auth.code.submit")}</Button>
+      <Button type="submit" variant="primary" shape="key" className="min-h-12" busy={busy} disabled={code.length !== 6}>{t("auth.code.submit")}</Button>
       <div className="flex flex-wrap justify-between gap-2">
         <Button variant="ghost" flush="start" size="sm" disabled={busy} onClick={() => void requestCode(step.email)}>{t("auth.code.resend")}</Button>
         <Button variant="ghost" size="sm" disabled={busy} onClick={() => { setError(null); setStep({ kind: "email" }); }}>{t("auth.code.changeEmail")}</Button>

@@ -1,0 +1,23 @@
+// Saved cards, /account/payment-methods (specs/07 §8.4, 04 §9).
+export const cards = {
+  title: "Modes de paiement",
+  lead: "Enregistrez une carte une fois, puis payez une commande dans votre clavardage d'un seul geste.",
+  notYet: "Le paiement depuis un clavardage n'est pas encore offert. Pour l'instant, vous payez par un lien.",
+  manage: "Gérer les cartes",
+  empty: "Aucune carte enregistrée.",
+  label: "{brand} ••{last4}", brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay", other: "Carte" },
+  expires: "Expire le {date}",
+  expired: "Expirée depuis le {date}", expiredBody: "Retirez cette carte et ajoutez la nouvelle.",
+  checkDueBody: "Cela fait 30 jours. Saisissez cette carte de nouveau pour continuer à l'utiliser dans les clavardages.",
+  allow: "Permettre le paiement depuis un clavardage", allowFor: "Permettre le paiement depuis un clavardage avec {card}",
+  allowHint: "Vous touchez toujours Payer pour chaque commande. Jusqu'à 150 $ par commande et 3 commandes par jour.",
+  add: "Ajouter une carte", addAgain: "Saisir cette carte de nouveau", save: "Enregistrer la carte", cancel: "Annuler",
+  terms: "En enregistrant cette carte, vous permettez à DJL Order de la débiter pour les commandes que vous confirmez. Le restaurant la débite quand il accepte votre commande. Vous pouvez la retirer à tout moment.",
+  remove: "Retirer", removeOne: "Retirer {card}", removeTitle: "Retirer {card}?", removeBody: "Elle cesse tout de suite de fonctionner dans les clavardages. Les commandes déjà passées ne changent pas.", keep: "Garder la carte",
+  added: "Carte enregistrée.", removed: "Carte retirée.", allowed: "Cette carte peut maintenant payer depuis un clavardage.", stopped: "Cette carte ne paie plus depuis un clavardage.",
+  refused: "Votre banque n'a pas accepté cette carte. Vérifiez les détails ou essayez-en une autre.",
+  needsBank: "Votre banque veut que vous confirmiez cette carte chaque fois; elle ne peut donc pas payer depuis un clavardage. Vous pouvez toujours l'utiliser sur la page de paiement.",
+  failed: "Cela n'a pas fonctionné. Réessayez.", limited: "Trop de cartes essayées aujourd'hui. Réessayez demain.", full: "Vous pouvez garder 5 cartes. Retirez-en une d'abord.",
+  again: "Pour votre sécurité, connectez-vous de nouveau pour faire cela.", againAction: "Se reconnecter", loadFailed: "Le formulaire de carte ne s'est pas chargé. Vérifiez votre connexion et réessayez.", loading: "Chargement du formulaire de carte",
+  test: { title: "Carte d'essai", body: "Aucune vraie carte n'est utilisée ici.", works: "Carte qui fonctionne", declines: "Carte refusée plus tard", bank_check: "Carte que la banque veut vérifier" },
+};

@@ -8,7 +8,8 @@ import { asProviderError } from "./providerError.ts";
 
 interface EventPayload { provider: string; event_id: string; event_type: string; account: string | null; object_id: string | null }
 
-async function route(deps: AuthorizedDeps, e: EventPayload): Promise<void> {
+/** "WAIT": the worker has not written down yet which payment is the chat's; look at this event again in a moment. */
+async function route(deps: AuthorizedDeps, e: EventPayload): Promise<"WAIT" | undefined> {
   const account = e.account;
   const id = e.object_id;
   if (e.provider === "stripe_v2") {
@@ -23,10 +24,10 @@ async function route(deps: AuthorizedDeps, e: EventPayload): Promise<void> {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded": {
       const session = await deps.payments.retrieveCheckoutSession(id, account);
-      if (session.paymentIntentId) await onAuthorized(deps, session.paymentIntentId, account);
+      if (session.paymentIntentId && await onAuthorized(deps, session.paymentIntentId, account) === "WAIT") return "WAIT";
       return;
     }
-    case "payment_intent.amount_capturable_updated": await onAuthorized(deps, id, account); return;
+    case "payment_intent.amount_capturable_updated": return await onAuthorized(deps, id, account) === "WAIT" ? "WAIT" : undefined;
     case "checkout.session.expired": await onSessionExpired(deps, id, account); return;
     case "payment_intent.payment_failed": await onPaymentFailed(deps, id, account); return;
     case "payment_intent.succeeded":
@@ -46,7 +47,7 @@ async function route(deps: AuthorizedDeps, e: EventPayload): Promise<void> {
 export async function processPaymentEvent(deps: AuthorizedDeps, row: OutboxRow): Promise<Outcome> {
   const e = row.payload as unknown as EventPayload;
   try {
-    await route(deps, e);
+    if (await route(deps, e) === "WAIT") return { kind: "RETRY", error: "WAITING_FOR_SAVED_CHARGE" };
   } catch (error) {
     const provider = asProviderError(error);
     if (provider && (provider.kind === "RATE_LIMITED" || provider.kind === "UNKNOWN_OUTCOME")) return { kind: "RETRY", error: provider.kind };

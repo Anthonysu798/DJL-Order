@@ -1,0 +1,19 @@
+# Everything stays out of the image build except what the servers need (specs/13 §5.2).
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/api
+!apps/mcp
+!apps/worker
+!packages
+packages/testing
+packages/ui
+**/node_modules
+**/.turbo
+**/dist
+**/coverage
+**/.env*
+**/*.log
+**/*.test.ts
+**/test

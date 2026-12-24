@@ -9,6 +9,8 @@ if (!url) {
 }
 const client = new pg.Client({ connectionString: url });
 await client.connect();
+// specs/13 §5.2: give up quickly instead of queueing every customer behind a lock, and never run without an end.
+await client.query("SET lock_timeout = '5s'; SET statement_timeout = '15min'");
 try {
   const report = await runMigrations(client);
   console.log(`Migrations applied: ${report.applied.length ? report.applied.join(", ") : "none"} (${report.skipped.length} already applied)`);

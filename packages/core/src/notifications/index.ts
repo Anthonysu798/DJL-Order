@@ -3,6 +3,7 @@ export type { NotificationLocale, NotifyDeps, RenderedMessage, RenderNotificatio
 export { MAX_PER_ADDRESS_DAY, sendTeamInvite } from "./sendTeamInvite.ts";
 export { sendFarewell } from "./sendFarewell.ts";
 export { sendWaitlistInvite } from "./sendWaitlistInvite.ts";
+export { sendCardNotice } from "./sendCardNotice.ts";
 export { sendPasskeyNotice } from "./sendPasskeyNotice.ts";
 export { sendAdminAlert } from "./sendAdminAlert.ts";
 export { sendCustomerNotification, sendMerchantNotification } from "./sendNotification.ts";

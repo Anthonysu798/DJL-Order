@@ -18,6 +18,8 @@ export const checkout = {
     expiredBody: "您的購物車已保留。請向助理索取新的連結，以取得最新價格。",
     closedTitle: "此結帳已失效",
     closedBody: "沒有任何扣款。如果仍想下單，請向助理索取新的連結。",
+    notTakenTitle: "餐廳現在無法接受此訂單",
+    notTakenBody: "沒有任何扣款。如果銀行顯示預先授權，它正在解除。您可以向其他餐廳下單。",
   },
   store: { pickup: "自取", delivery: "外送", instructions: "取餐說明", readyAround: "預計 {time} 左右備好" },
   summary: {
@@ -26,7 +28,7 @@ export const checkout = {
   },
   breakdown: {
     totalUpTo: "合計（最高）", deliveryRange: "{low}–{high}", deliveryRangeNote: "填寫地址後會顯示確切外送費。",
-    title: "價格", taxLabel: "{type} {rate}", total: "合計", allIn: "總價已含稅及所有費用。",
+    taxLabel: "{type} {rate}", total: "合計", allIn: "總價已含稅及所有費用。",
     serviceFeeNote: "DJL Order 固定服務費，各管道都相同。",
   },
   contact: {
@@ -64,7 +66,19 @@ export const checkout = {
     increased: "您的合計從 {before} 變為 {after}。付款前請確認新的合計。",
     decreased: "您的合計從 {before} 降為 {after}。",
   },
+  cutlery: { label: "需要餐具和紙巾", hint: "需要時再選，價格不變。" },
+  seller: {
+    title: "您向誰購買",
+    soldBy: "銷售方：{name}",
+    phone: "電話 {number}",
+    cancel: "餐廳接單前可以免費取消。接單後廚房已經開始製作，因此不會自動退款。",
+    wrong: "如有缺少或錯誤，請在訂單頁面告訴我們。我們會與餐廳核實，並退還出錯的部分。",
+  },
   pay: {
+    agree: "付款即表示您同意以下條款：",
+    terms: "使用條款",
+    refunds: "退款與取消",
+    newTab: "在新分頁開啟",
     needAddress: "填寫外送地址後即可看到確切總價。",
     action: "支付 {total}",
     holdNote: "在 {store} 接單之前不會扣款。如果餐廳無法接單，預先授權會被解除。",
@@ -80,6 +94,8 @@ export const checkout = {
     DELIVERY_OPTION_EXPIRED: "外送價格已過期。請重新查看外送價格。",
     STORE_PAUSED: "{store} 剛剛暫停了線上訂單。您的卡片沒有被扣款。",
     STORE_CLOSED: "{store} 目前已打烊。您的卡片沒有被扣款。",
+    ORDERING_PAUSED: "這家餐廳目前不在這裡接單。您沒有被扣款。",
+    QUOTE_MISMATCH: "價格有變動。請重新整理價格後繼續。尚未扣款。",
     QUOTE_EXPIRED: "價格保留時間已到。請重新整理價格後繼續。尚未扣款。",
     MERCHANT_PAYMENTS_UNAVAILABLE: "{store} 目前無法接受刷卡付款。尚未扣款，請幾分鐘後再試。",
     RATE_LIMITED: "嘗試次數過多。請等一分鐘後再試。",
@@ -93,7 +109,6 @@ export const checkout = {
     failed: "付款未完成。您沒有被扣款。",
     loadFailed: "付款表單未能載入。請檢查網路連線後重試。",
   },
-  placed: { title: "訂單已傳送給{store}", body: "我們暫時凍結您卡上的 {total}，餐廳接單後才會扣款。" },
   mock: {
     title: "測試卡",
     body: "此訂單使用 DJL Order 內建的測試付款處理器。請選擇測試銀行的處理結果。",

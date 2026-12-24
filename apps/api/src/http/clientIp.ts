@@ -5,6 +5,8 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Context } from "hono";
 
 export function clientIp(c: Context, trustedHeader: string | null): string | null {
+  const vouched: unknown = c.get("visitorIp"); // our web server passed it on, with proof (middleware/visitorAddress.ts)
+  if (typeof vouched === "string") return vouched;
   let value: string | undefined;
   if (trustedHeader) value = c.req.header(trustedHeader)?.trim();
   else {

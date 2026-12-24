@@ -18,6 +18,8 @@ export const checkout = {
     expiredBody: "Your cart is saved. Ask the assistant for a new link to get a fresh price.",
     closedTitle: "This checkout is no longer active",
     closedBody: "Nothing was charged. Ask the assistant for a new link if you still want to order.",
+    notTakenTitle: "The restaurant can't take this order now",
+    notTakenBody: "Nothing was charged. If your bank shows a hold, it is being released. You can order from another restaurant.",
   },
   store: { pickup: "Pickup", delivery: "Delivery", instructions: "Pickup instructions", readyAround: "Ready around {time}" },
   summary: {
@@ -26,7 +28,7 @@ export const checkout = {
   },
   breakdown: {
     totalUpTo: "Total (up to)", deliveryRange: "{low}–{high}", deliveryRangeNote: "Exact fee once you add your address.",
-    title: "Price", taxLabel: "{type} {rate}", total: "Total", allIn: "All-in price, taxes included.",
+    taxLabel: "{type} {rate}", total: "Total", allIn: "All-in price, taxes included.",
     serviceFeeNote: "Flat DJL Order fee, the same on every channel.",
   },
   contact: {
@@ -64,7 +66,19 @@ export const checkout = {
     increased: "Your total changed from {before} to {after}. Check the new total before you pay.",
     decreased: "Your total went down from {before} to {after}.",
   },
+  cutlery: { label: "Include cutlery and napkins", hint: "Only if you need them. The price stays the same." },
+  seller: {
+    title: "Who you buy from",
+    soldBy: "Sold by {name}",
+    phone: "Phone {number}",
+    cancel: "You can cancel for free until the restaurant accepts. After that the kitchen has started, so a refund isn't automatic.",
+    wrong: "If something is missing or wrong, tell us from your order page. We check with the restaurant and refund what went wrong.",
+  },
   pay: {
+    agree: "By paying, you agree to these terms:",
+    terms: "Terms of use",
+    refunds: "Refunds and cancellations",
+    newTab: "opens in a new tab",
     needAddress: "Add the delivery address to see your exact total.",
     action: "Pay {total}",
     holdNote: "You won't be charged until {store} accepts your order. If they can't, the hold is released.",
@@ -80,6 +94,8 @@ export const checkout = {
     DELIVERY_OPTION_EXPIRED: "The delivery price expired. Check delivery price again.",
     STORE_PAUSED: "{store} just paused online orders. Your card was not charged.",
     STORE_CLOSED: "{store} is closed right now. Your card was not charged.",
+    ORDERING_PAUSED: "This restaurant isn't taking orders here right now. You haven't been charged.",
+    QUOTE_MISMATCH: "The price changed. Refresh it to continue. You haven't been charged.",
     QUOTE_EXPIRED: "Your price hold ended. Refresh the price to continue. You haven't been charged.",
     MERCHANT_PAYMENTS_UNAVAILABLE: "{store} can't take card payments right now. You haven't been charged. Try again in a few minutes.",
     RATE_LIMITED: "Too many tries in a row. Wait a minute, then try again.",
@@ -93,7 +109,6 @@ export const checkout = {
     failed: "Payment wasn't completed. You haven't been charged.",
     loadFailed: "The payment form didn't load. Check your connection and try again.",
   },
-  placed: { title: "Order sent to {store}", body: "We're holding {total} on your card. You're charged only when they accept." },
   mock: {
     title: "Test card",
     body: "This order runs on DJL Order's built-in test processor. Choose what the test bank does.",

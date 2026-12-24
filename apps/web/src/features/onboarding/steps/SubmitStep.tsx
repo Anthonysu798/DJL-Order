@@ -6,6 +6,7 @@ import { formatDay, useLocale, useT } from "@maple/i18n";
 import { AlertIcon, Banner, CheckCircleIcon, Icon } from "@maple/ui";
 import { apiCall } from "../../api/index.ts";
 import { PracticeOrder } from "../../order-board/index.ts";
+import { PermitsPanel } from "../../store-permits/index.ts";
 import { PhoneCheck } from "../PhoneCheck.tsx";
 import { StepFrame } from "../StepFrame.tsx";
 import type { StepProps } from "./stepProps.ts";
@@ -38,6 +39,15 @@ export function SubmitStep({ status, busy, error, notices, post, onBack, storeNa
         </Banner>
       ) : null}
       {id ? <PhoneCheck storeId={id} verified={!status.blockers.includes("PHONE")} onStatus={onStatus} /> : null}
+      {id ? (
+        <section className="flex flex-col gap-3 border-t border-line pt-4">
+          <div>
+            <h3 className="text-[15px] font-semibold text-ink">{t("safety.permit.title")}</h3>
+            <p className="mt-1 text-sm text-ink-muted">{t("safety.permit.body")}</p>
+          </div>
+          <PermitsPanel storeId={id} isOwner />
+        </section>
+      ) : null}
       <section className="flex flex-col gap-3 border-t border-line pt-4">
         <div>
           <h3 className="text-[15px] font-semibold text-ink">{t("onboarding.submit.testTitle")}</h3>

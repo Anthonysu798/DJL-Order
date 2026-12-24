@@ -43,6 +43,8 @@ export interface ToolDefinition<I extends z.ZodObject = z.ZodObject, O extends z
   readonly access: ToolAccess;
   /** MCP Apps resource that renders this tool's result (06 §8). */
   readonly widget?: WidgetName;
+  /** ["app"]: only our own card may call it; hosts hide it from the model (MCP Apps `_meta.ui.visibility`). */
+  readonly visibility?: readonly ("model" | "app")[];
   readonly handler: (input: z.output<I>, ctx: ToolContext) => Promise<ToolOutcome<z.output<O>>>;
 }
 

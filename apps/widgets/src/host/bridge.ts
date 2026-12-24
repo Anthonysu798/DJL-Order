@@ -5,7 +5,7 @@ import { isOpenableUrl } from "./safeLink.ts";
 import { failedOutcome, toOutcome, type ToolOutcome } from "./toolOutcome.ts";
 
 export type WidgetToolName =
-  | "create_cart" | "update_cart" | "get_cart" | "quote_order" | "create_checkout_link" | "get_order_status" | "cancel_order";
+  | "create_cart" | "update_cart" | "get_cart" | "quote_order" | "create_checkout_link" | "pay_with_saved_method" | "get_order_status" | "cancel_order";
 
 export interface SavedState {
   /** May be shown to the model by the host. */
@@ -49,13 +49,19 @@ function loadWidgetState(): SavedState | null {
   return { visible: asRecord(raw.modelContent), hidden: asRecord(raw.privateContent) };
 }
 
+/** The host said it does not take tool calls, so the call never left. Any other failure leaves open what happened. */
+export function hostCannotCall(error: unknown): boolean {
+  const { code } = asRecord(error);
+  return code === -32601 || code === "CAPABILITY_NOT_SUPPORTED"; // JSON-RPC "method not found", or the SDK's own check
+}
+
 export function createAppBridge(app: App): HostBridge {
   return {
     async callTool(name, args) {
       try {
         return toOutcome(await app.callServerTool({ name, arguments: { ...args } }));
-      } catch {
-        return failedOutcome("HOST_CALL_FAILED");
+      } catch (error) {
+        return failedOutcome(hostCannotCall(error) ? "HOST_CANNOT_CALL" : "HOST_CALL_FAILED");
       }
     },
     async sendMessage(text) {

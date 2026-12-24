@@ -4,7 +4,7 @@ import { AppError, type CartOperation, type CartView, type UpdateCartBody } from
 import { uuidv7, withActor } from "@maple/db";
 import { applyCartOps, nextCartRevision, type CartOp } from "@maple/domain";
 import { IDEMPOTENCY_TTL_MS, withIdempotency } from "../idempotency/index.ts";
-import { loadCart, saveCart, type CartRecord } from "./cartRows.ts";
+import { loadCart, saveCart, setCartCutlery, type CartRecord } from "./cartRows.ts";
 import { cartView, priceChanges } from "./cartView.ts";
 import { GUEST_CART_IDLE_MS, GUEST_CART_MAX_MS, USER_CART_TTL_MS } from "./createCart.ts";
 import { actorKey, customerDbContext, type CommerceDeps, type CustomerActor } from "./deps.ts";
@@ -29,10 +29,11 @@ function toDomainOp(op: CartOperation): CartOp {
   }
 }
 
-/** CART-010: guests slide 2 h idle up to 6 h after creation; signed-in carts slide 7 days. */
+/** CART-010: guests slide 2 h idle up to 6 h after creation; signed-in carts slide 7 days. Never sooner than it was: a
+ *  group order keeps its cart until its friends have chosen and there was time to pay (CART-015). */
 export function nextCartExpiry(cart: CartRecord, now: Date): Date {
-  if (cart.userId) return new Date(now.getTime() + USER_CART_TTL_MS);
-  return new Date(Math.min(now.getTime() + GUEST_CART_IDLE_MS, cart.createdAt.getTime() + GUEST_CART_MAX_MS));
+  const next = cart.userId ? now.getTime() + USER_CART_TTL_MS : Math.min(now.getTime() + GUEST_CART_IDLE_MS, cart.createdAt.getTime() + GUEST_CART_MAX_MS);
+  return new Date(Math.max(next, cart.expiresAt.getTime()));
 }
 
 export function assertCartLive(cart: CartRecord, now: Date): void {
@@ -55,7 +56,27 @@ export interface UpdateCartInput {
   readonly idempotencyKey: string;
 }
 
+/** S7: only the cutlery answer. It takes no part in the revision, so an open price stays valid, also at checkout. The
+ *  same answer twice changes nothing, which is why it needs no replay record. */
+async function updateCutlery(deps: CommerceDeps, actor: CustomerActor, cartId: string, cutlery: boolean): Promise<CartView> {
+  const now = deps.clock.now();
+  return withActor(deps.pool, customerDbContext(actor), async (tx) => {
+    assertCartLive(await loadCart(tx, cartId, true), now);
+    await setCartCutlery(tx, cartId, cutlery, now);
+    const cart = await loadCart(tx, cartId);
+    const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
+    return cartView(cart, store, (await loadCartMenu(tx, store, now)).menu);
+  });
+}
+
 export async function updateCart(deps: CommerceDeps, actor: CustomerActor, input: UpdateCartInput): Promise<CartView> {
+  const { operations, cutlery } = input.body;
+  if (operations) return changeLines(deps, actor, input, operations);
+  if (cutlery === undefined) throw new AppError("VALIDATION_FAILED", "Send operations, cutlery or both", { field: "operations" });
+  return updateCutlery(deps, actor, input.cartId, cutlery);
+}
+
+async function changeLines(deps: CommerceDeps, actor: CustomerActor, input: UpdateCartInput, operations: readonly CartOperation[]): Promise<CartView> {
   const now = deps.clock.now();
   return withActor(deps.pool, customerDbContext(actor), async (tx) => {
     const run = async () => {
@@ -69,7 +90,7 @@ export async function updateCart(deps: CommerceDeps, actor: CustomerActor, input
       }
       const revision = await mappingDomainErrors(async () => nextCartRevision(cart.status, cart.revision));
       const applied = await mappingDomainErrors(async () => applyCartOps(
-        cart.draft, input.body.operations.map(toDomainOp), menu, { maxOrderCents: store.maxOrderCents }, () => uuidv7(now.getTime())));
+        cart.draft, operations.map(toDomainOp), menu, { maxOrderCents: store.maxOrderCents }, () => uuidv7(now.getTime())));
       if (applied.cart.fulfillment === "DELIVERY" && !store.acceptsDelivery) {
         throw new AppError("FULFILLMENT_UNAVAILABLE", "This store does not deliver", { fulfillment: "DELIVERY" });
       }
@@ -80,6 +101,7 @@ export async function updateCart(deps: CommerceDeps, actor: CustomerActor, input
       await saveCart(tx, {
         cartId: cart.id, revision, menuVersionId: store.activeMenuVersionId, expiresAt, draft: applied.cart, context, now,
       });
+      if (input.body.cutlery !== undefined) await setCartCutlery(tx, cart.id, input.body.cutlery, now);
       const saved = await loadCart(tx, cart.id);
       return { status: 200, body: cartView(saved, store, menu, [...applied.warnings, ...priceChanges(cart, menu).filter((w) => saved.seenUnitCents.has(w.lineId))]) };
     };

@@ -37,5 +37,5 @@ export const shell = {
   errors: { roleNotAllowed: "Your role can't do that. Ask a manager.", actionFailed: "That didn't go through. Nothing changed. Try again." },
   preferences: "Preferences",
   sampleStore: "Sample store",
-  account: { signOut: "Sign out", language: "Language", theme: "Theme", themeLight: "Light", themeDark: "Dark", themeSystem: "Match device" },
+  account: { signOut: "Sign out", language: "Language" },
 } as const;

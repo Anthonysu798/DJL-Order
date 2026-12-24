@@ -53,6 +53,8 @@ export const QuoteView = z.strictObject({
   tax_cents: Cents,
   tax_breakdown: z.array(TaxBreakdownWire).max(4),
   tip_cents: Cents,
+  /** A DJL Order credit, taken off the full price: total_cents is what is left to pay. Absent when there is none. */
+  credit_cents: z.number().int().min(1).max(500).optional(),
   total_cents: z.number().int().min(1),
   currency: z.literal("CAD"),
   estimated_ready_at: IsoInstant.nullable(),
@@ -65,6 +67,6 @@ export const QuoteDiff = z.strictObject({
   increased: z.boolean(),
   total_before_cents: Cents,
   total_after_cents: Cents,
-  fields: z.array(z.enum(["lines", "service_fee", "delivery_fee", "tax", "tip", "discount"])),
+  fields: z.array(z.enum(["lines", "service_fee", "delivery_fee", "tax", "tip", "discount", "credit"])),
 });
 export type QuoteDiff = z.infer<typeof QuoteDiff>;

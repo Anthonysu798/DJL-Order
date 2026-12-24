@@ -19,7 +19,7 @@ export async function readPeriodFigures(deps: FiguresDeps, actor: MerchantActor,
     return {
       period, from: from.toISOString(), to: now.toISOString(), orders: t.paidOrders, food_cents: Number(t.food), tax_cents: Number(t.tax),
       service_fee_cents: Number(t.serviceFee), delivery_fee_cents: Number(t.deliveryFee), tip_cents: Number(t.tip), captured_cents: Number(t.captured),
-      refunded_cents: Number(t.refunded), platform_fee_cents: Number(t.fee), platform_fee_returned_cents: Number(t.feeReturned), net_cents: Number(netOf(t)),
+      refunded_cents: Number(t.refunded), platform_fee_cents: Number(t.fee), platform_fee_returned_cents: Number(t.feeReturned), net_cents: Number(netOf(t)), ...(t.credit > 0n ? { credit_cents: Number(t.credit) } : {}),
     };
   });
 }

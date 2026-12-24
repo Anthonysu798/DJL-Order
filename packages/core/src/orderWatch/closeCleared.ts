@@ -16,6 +16,8 @@ const CLEARED: Readonly<Record<string, string>> = {
   DELIVERY_UNKNOWN: `NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.status = 'UNKNOWN') AND NOT ${STUCK("'delivery.create','delivery.cancel'")}`,
   DELIVERY_NO_COURIER: `o.fulfillment_status IN ${ENDED} OR EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.status IN ('ASSIGNED','AT_PICKUP','PICKED_UP','AT_DROPOFF','DELIVERED'))`,
   DISPUTE_OPENED: "EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id) AND NOT EXISTS (SELECT 1 FROM disputes d WHERE d.order_id = o.id AND d.status NOT IN ('won','warning_closed'))",
+  // The person decided by ending the order or giving all the money back (EC-243).
+  SAFETY_STOP: `o.fulfillment_status IN ${ENDED} OR o.refund_status = 'FULL'`,
   LATE_ORDER: `o.fulfillment_status IN ${ENDED} OR (o.fulfillment_type = 'PICKUP' AND o.fulfillment_status = 'READY')`,
 };
 

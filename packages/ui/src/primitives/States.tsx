@@ -55,3 +55,11 @@ export function Banner({ tone = "info", children, action, className }: BannerPro
     </div>
   );
 }
+
+const land = (el: HTMLElement | null) => { el?.focus(); };
+
+/** Why the button just pressed in a sheet didn't work. It takes the focus, and with it the scroll: on a phone the sheet is
+ *  longer than the screen, and the button is at the other end of it. */
+export function SheetFault({ children }: { readonly children: ReactNode }) {
+  return <div role="alert" tabIndex={-1} ref={land} className="rounded-md outline-none"><Banner tone="danger">{children}</Banner></div>;
+}

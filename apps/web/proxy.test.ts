@@ -125,3 +125,28 @@ describe("page policy and area", () => {
     }
   });
 });
+
+describe("visitor address for the api (10 §9)", () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+  const call = (headers: Record<string, string>) => {
+    const res = proxy(req("/v1/public/search", { headers }));
+    return [forwarded(res, "x-djl-visitor"), forwarded(res, "x-djl-edge")];
+  };
+
+  it("passes on the address Vercel saw, with the secret, and never what the visitor wrote", () => {
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("EDGE_PROXY_SECRET", "s".repeat(40));
+    expect(call({ "x-vercel-forwarded-for": "203.0.113.7", "x-djl-visitor": "10.0.0.1", "x-djl-edge": "guess" })).toEqual(["203.0.113.7", "s".repeat(40)]);
+    expect(call({ "x-djl-visitor": "10.0.0.1", "x-djl-edge": "guess" })).toEqual([null, null]);
+  });
+
+  it("says nothing off Vercel, where anyone could have written the header", () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("EDGE_PROXY_SECRET", "s".repeat(40));
+    expect(call({ "x-vercel-forwarded-for": "203.0.113.7" })).toEqual([null, null]);
+  });
+
+  it("runs for every call to the api", () => {
+    expect(config.matcher).toContain("/v1/:path*");
+  });
+});

@@ -22,7 +22,7 @@ export function messagesFor(locale: Locale): FlatMessages {
 export function messagesForNamespaces(locale: Locale, namespaces: readonly string[]): FlatMessages {
   const all = messagesFor(locale);
   const out: Record<string, string> = {};
-  for (const [key, value] of Object.entries(all)) if (namespaces.some((ns) => key.startsWith(`${ns}.`))) out[key] = value;
+  for (const [key, value] of Object.entries(all)) if (namespaces.some((ns) => key === ns || key.startsWith(`${ns}.`))) out[key] = value;
   return Object.freeze(out);
 }
 

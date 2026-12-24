@@ -10,14 +10,14 @@ import { CustomerReports } from "./CustomerReports.tsx";
 import { ADMIN_TIME_ZONE, AdminHeader } from "../admin-shell/index.ts";
 import { StaffRefunds } from "../refunds/index.ts";
 
-export function OrderHistory({ order, theme }: { readonly order: OrderTimeline; readonly theme: "light" | "dark" | "system" }) {
+export function OrderHistory({ order }: { readonly order: OrderTimeline }) {
   const t = useT();
   const locale = useLocale();
   const states = [["fulfillment", order.fulfillment_status], ["payment", order.payment_status], ["pos", order.pos_status], ["refund", order.refund_status]] as const;
   const money = [["total", order.total_cents], ["captured", order.captured_cents], ["refunded", order.refunded_cents]] as const;
   return (
     <>
-      <AdminHeader title={t("admin.order.title", { code: order.short_code })} subtitle={order.store_name} theme={theme} />
+      <AdminHeader title={t("admin.order.title", { code: order.short_code })} subtitle={order.store_name} />
       <PageBody>
         <Link href="/admin/exceptions" className="-mt-2 inline-flex min-h-11 w-fit items-center text-[15px] text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink">{t("admin.order.back")}</Link>
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -44,6 +44,8 @@ export function OrderHistory({ order, theme }: { readonly order: OrderTimeline; 
               <dl className="flex flex-col gap-3">
                 {states.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-3 text-[15px]"><dt className="text-ink-subtle">{t(`admin.order.${k}`)}</dt><dd className="text-ink">{v}</dd></div>)}
                 {money.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-3 text-[15px]"><dt className="text-ink-subtle">{t(`admin.order.${k}`)}</dt><dd className="m-tnum font-display font-medium text-ink">{formatCents(v, locale)}</dd></div>)}
+                {order.own_bill ? <div className="flex items-center justify-between gap-3 text-[15px]"><dt className="text-ink-subtle">{t("couriers.bill.staff")}</dt><dd className="text-right text-ink">{t("couriers.bill.staffRestaurant", { company: t(`couriers.company.${order.own_bill.company}`) })}</dd></div> : null}
+                {order.own_bill ? <div className="flex items-center justify-between gap-3 text-[15px]"><dt className="text-ink-subtle">{t("couriers.bill.staffExtra")}</dt><dd className="m-tnum font-display font-medium text-ink">{formatCents(order.own_bill.extra_cents, locale)}</dd></div> : null}
               </dl>
             </Panel>
             <StaffRefunds orderId={order.order_id} />

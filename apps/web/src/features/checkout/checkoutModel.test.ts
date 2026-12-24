@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  createActionKeys, formatTaxRate, holdRemainingMs, holdState, pollPhase, readFragmentKey, shortOrderRef, uncertainOutcome,
+  createActionKeys, formatTaxRate, holdRemainingMs, holdState, pollOutcome, pollPhase, readFragmentKey, shortOrderRef, uncertainOutcome,
 } from "./checkoutModel.ts";
 
 const KEY = "A".repeat(20) + "b_-" + "9".repeat(20);
@@ -44,6 +44,19 @@ describe("confirmation polling (03 §5.2 step 6)", () => {
     expect(uncertainOutcome(false, 7_999)).toBe("waiting");
     expect(uncertainOutcome(false, 8_000)).toBe("unpaid");
     expect(uncertainOutcome(undefined, 60_000)).toBe("waiting");
+  });
+});
+
+describe("pollOutcome", () => {
+  it("EC-243: a checkout closed after the bank said yes stops the wait at once, because no order can follow", () => {
+    expect(pollOutcome({ status: "ABANDONED" }, false, 0)).toBe("unpaid");
+    expect(pollOutcome({ status: "ABANDONED", payment_received: true }, true, 0)).toBe("unpaid");
+    expect(pollOutcome({ status: "EXPIRED" }, false, 0)).toBe("unpaid");
+  });
+  it("EC-071: while the checkout awaits its payment nothing is called unpaid too early", () => {
+    expect(pollOutcome({ status: "AWAITING_PAYMENT" }, false, 60_000)).toBe("waiting");
+    expect(pollOutcome({ status: "AWAITING_PAYMENT", payment_received: true }, true, 0)).toBe("paid");
+    expect(pollOutcome({ status: "COMPLETED" }, false, 0)).toBe("waiting");
   });
 });
 

@@ -14,8 +14,8 @@ export function toIntentState(pi: MockIntent): PaymentIntentState {
   return {
     id: pi.id, accountId: pi.accountId, status: pi.status, amountCents: pi.amount, amountCapturableCents: pi.amountCapturable,
     amountReceivedCents: pi.amountReceived, currency: pi.currency, metadata: { ...pi.metadata }, latestChargeId: pi.latestChargeId, captureBefore: null,
-    card: pi.latestChargeId ? { brand: "visa", last4: "4242" } : null,
-    applicationFeeId: pi.applicationFeeId, lastErrorCode: pi.lastErrorCode,
+    card: pi.latestChargeId ? { brand: "visa", last4: pi.cardLast4 ?? "4242" } : null,
+    applicationFeeId: pi.applicationFeeId, lastErrorCode: pi.lastErrorCode, ...(pi.cardFingerprint ? { cardFingerprint: pi.cardFingerprint } : {}),
   };
 }
 
@@ -65,7 +65,7 @@ export function cancelMockIntent(state: MockPaymentsState, req: CancelRequest, i
   const pi = findMockIntent(state, req.paymentIntentId, req.accountId);
   return withIdempotency(state, `${req.accountId}|payment_intents.cancel`, idempotencyKey, req, () => {
     if (!CANCELABLE.has(pi.status)) throw unexpectedState(pi, "cancel");
-    if (state.sessions[pi.sessionId]?.status === "open") {
+    if (pi.sessionId !== null && state.sessions[pi.sessionId]?.status === "open") {
       throw mockError("INVALID_STATE", "PaymentIntent belongs to an open Checkout Session; expire the session instead", "payment_intent_unexpected_state");
     }
     const canceled: MockIntent = { ...pi, status: "canceled", amountCapturable: 0 };

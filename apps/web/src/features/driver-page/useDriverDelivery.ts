@@ -9,7 +9,7 @@ import { driverApi } from "./driverApi.ts";
 
 export const POLL_MS = 20_000;
 export type DriverState = { readonly kind: "loading" } | { readonly kind: "invalid" } | { readonly kind: "error" } | { readonly kind: "ready"; readonly delivery: DriverDelivery };
-export type StepNotice = "failed" | "closed" | null;
+export type StepNotice = "failed" | "closed" | "stopped" | null;
 export const isOver = (d: DriverDelivery) => d.status !== "ASSIGNED" && d.status !== "PICKED_UP";
 
 export interface DriverPageState {
@@ -85,7 +85,7 @@ export function useDriverDelivery(): DriverPageState {
     } catch (e) {
       if (failed(e)) return null;
       const moved = e instanceof ApiFailure && e.code === "INVALID_TRANSITION";
-      setNotice(moved ? "closed" : "failed");
+      setNotice(!moved ? "failed" : e.details["reason"] === "SAFETY_STOP" ? "stopped" : "closed");
       if (moved) void load();
       return null;
     } finally {

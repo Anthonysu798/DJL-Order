@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 // Axe on every widget rendered from sample results (colour contrast is checked in a real browser, not jsdom).
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { fakeBridge, ok, sampleCart, sampleCheckout, sampleCompactMenu, sampleFullMenu, sampleOrder, sampleQuote, sampleSearch } from "../samples/index.ts";
+import { fakeBridge, ok, paidStates, sampleCart, sampleCheckout, sampleCompactMenu, sampleFullMenu, sampleOrder, sampleQuote, sampleSearch } from "../samples/index.ts";
 import { CartView } from "./cart/CartView.tsx";
 import { CheckoutCardView } from "./checkout-card/CheckoutCardView.tsx";
 import { ItemSheet } from "./menu/ItemSheet.tsx";
@@ -34,5 +34,15 @@ describe("widget accessibility (axe)", () => {
     ["order-tracker", <OrderTrackerView outcome={ok(sampleOrder)} bridge={fakeBridge()} timeZone={undefined} />],
   ])("%s has no violations", async (_name, ui) => {
     expect(await violations(ui)).toEqual([]);
+  });
+
+  it.each(Object.entries(paidStates))("paying in the chat, %s: no violations", async (_name, state) => {
+    const { container } = render(<main><CartView outcome={state.outcome} bridge={state.bridge()} /></main>);
+    if (state.tap) {
+      fireEvent.click(screen.getByRole("button", { name: /^Pay/ }));
+      await waitFor(() => expect(container.querySelector(".w-pay__say:not(:empty), .w-placed")).toBeTruthy());
+    }
+    const r = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(r.violations.map((v) => v.id)).toEqual([]);
   });
 });

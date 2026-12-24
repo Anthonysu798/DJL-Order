@@ -1,13 +1,7 @@
 // What staff can do about a courier (DLV-010, 09 §4): look an unanswered request up again, or ask for a new courier.
-// Never two at once: while any attempt is unknown or on its way, asking again is refused.
-import { AppError } from "@maple/contracts";
 import type { PoolClient } from "pg";
-import { externalIdFor } from "../delivery/index.ts";
-import { enqueueEffect } from "../outbox/index.ts";
-import { addOrderEvent } from "../payments/index.ts";
+import { askCourierAgain } from "../delivery/index.ts";
 import type { AdminActor } from "./adminAccess.ts";
-
-const COOKING: readonly string[] = ["ACCEPTED", "PREPARING", "READY"];
 
 /** Same delivery number, so the worker looks first and can only find the same courier. */
 export async function requeryDelivery(tx: PoolClient, orderId: string, now: Date): Promise<void> {
@@ -17,21 +11,5 @@ export async function requeryDelivery(tx: PoolClient, orderId: string, now: Date
   await tx.query("UPDATE deliveries SET polled_at = NULL, version = version + 1 WHERE order_id = $1 AND status NOT IN ('DELIVERED','CANCELED','FAILED','RETURNED')", [orderId]);
 }
 
-export async function redispatch(tx: PoolClient, actor: AdminActor, orderId: string, now: Date): Promise<number> {
-  const o = (await tx.query<{ fulfillment_status: string; payment_status: string; delivery_mode: string | null }>(
-    "SELECT fulfillment_status, payment_status, delivery_mode FROM orders WHERE id = $1 FOR UPDATE", [orderId])).rows[0];
-  if (!o) throw new AppError("NOT_FOUND", "Order not found");
-  if (o.delivery_mode !== "PLATFORM_COURIER_API" || o.payment_status !== "CAPTURED" || !COOKING.includes(o.fulfillment_status)) {
-    throw new AppError("INVALID_TRANSITION", "This order can't be given a new courier", { status: o.fulfillment_status });
-  }
-  const { rows } = await tx.query<{ attempt: number; status: string }>("SELECT attempt, status FROM deliveries WHERE order_id = $1 ORDER BY attempt FOR UPDATE", [orderId]);
-  const waiting = await tx.query("SELECT 1 FROM outbox WHERE aggregate_id = $1 AND topic = 'delivery.create' AND status <> 'DONE'", [orderId]);
-  if (waiting.rowCount || rows.some((d) => d.status === "UNKNOWN")) {
-    throw new AppError("DELIVERY_OUTCOME_UNKNOWN", "An earlier courier request may have worked. Look it up first.");
-  }
-  if (rows.some((d) => !["DELIVERED", "CANCELED", "FAILED", "RETURNED"].includes(d.status))) throw new AppError("INVALID_TRANSITION", "A courier is already on this order");
-  const attempt = (rows.at(-1)?.attempt ?? 0) + 1;
-  await enqueueEffect(tx, { topic: "delivery.create", aggregateId: orderId, effectKey: externalIdFor(orderId, attempt), payload: { order_id: orderId, attempt }, availableAt: now });
-  await addOrderEvent(tx, { orderId, type: "delivery.redispatch", dimension: "NOTE", data: { attempt }, now, actor: { kind: "ADMIN", id: actor.userId } });
-  return attempt;
-}
+export const redispatch = (tx: PoolClient, actor: AdminActor, orderId: string, now: Date): Promise<number> =>
+  askCourierAgain(tx, orderId, now, { kind: "ADMIN", id: actor.userId });

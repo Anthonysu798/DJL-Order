@@ -2,12 +2,15 @@
 import { createPaymentsAdapter, googleGeocoder, MockDeliveryAdapter, mockGeocoder } from "@maple/adapters";
 import { destinationHash, normalizeEmail, remoteKeys } from "@maple/auth";
 import { countedPayments, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type SharedLimit } from "@maple/core";
-import { createPool } from "@maple/db";
+import { createPool, databaseReady } from "@maple/db";
+import { TERMS_VERSION } from "@maple/i18n/server";
 import { optionalBearer } from "./auth/index.ts";
 import { loadConfig, type McpConfig } from "./config.ts";
+import { friendsCanJoin } from "./friendsPage.ts";
 import type { AppDeps } from "./http/index.ts";
 import { loadPaymentsEnv } from "./paymentsConfig.ts";
 import { loadWidgets } from "./widgets/index.ts";
+import { reportUnlistedApps } from "./unlistedApps.ts";
 
 export function createContainer(env: Record<string, string | undefined>): AppDeps & { config: McpConfig; close: () => Promise<void> } {
   const config = loadConfig(env);
@@ -32,25 +35,21 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   const services = {
     commerce: {
       pool, clock, payments: countedPayments(createPaymentsAdapter(pay.adapter), pool), tokenPepper: pepper, piiKey: pay.piiKey,
-      webOrigin: pay.webOrigin, env: pay.env, normalizeEmail, emailHash: (n: string) => destinationHash(n, pepper), fulfillment,
+      webOrigin: pay.webOrigin, termsVersion: TERMS_VERSION, env: pay.env, normalizeEmail, emailHash: (n: string) => destinationHash(n, pepper), fulfillment,
     },
     search: { pool, clock, geocoder: area },
     resolveUser: (subject: string) => resolveLinkedUser({ pool, clock }, subject),
     // 06 §10 limits shared by every instance (Postgres windows, 0019); a counter failure refuses briefly (fail closed).
+    savedPayClients: config.savedPayClients,
+    onUnlistedApp: reportUnlistedApps((line) => console.error(line)),
     limiter: {
       hit: (limit: SharedLimit, subject: string) =>
         // Fixed line only: driver errors can echo connection details, never the key (subjects are hashes/ids anyway).
         hitSharedLimit({ pool, onError: () => console.error("ratelimit.unavailable: refusing for 5s") }, limit, subject),
     },
+    friendsCanJoin: friendsCanJoin(config.apiOrigin),
     widgets: loadWidgets(),
   };
-  const ready = async () => {
-    try {
-      await pool.query("SELECT 1");
-      return true;
-    } catch {
-      return false;
-    }
-  };
+  const ready = databaseReady(pool);
   return { config, bearer, webOrigin: pay.webOrigin, ready, services, close: () => pool.end() };
 }

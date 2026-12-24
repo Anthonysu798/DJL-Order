@@ -64,8 +64,10 @@ export const board = {
   sound: { on: "Sound on", off: "Sound off", toggle: "New-order sound", prompt: "Tap anywhere on the board so new orders can chime.", enable: "Turn on sound" },
   courier: { someone: "The courier", WAITING: "Looking for a courier.", ASSIGNED: "{name} is coming to collect this.", ARRIVED: "{name} is here to collect this.", ON_THE_WAY: "{name} is on the way to the customer.", DELIVERED: "{name} delivered this.", NOT_DELIVERED: "Not delivered.", here: "Here about {time}", there: "There about {time}" },
   stores: { all: "All stores", one: "Only {name}" },
+  kitchen: { cutlery: "Cutlery", noCutlery: "No cutlery", optionAllergens: "{name}: contains {list}", optionNotStated: "Allergens not stated: {list}" },
   ticket: { print: "Print ticket", title: "DJL ORDER", PICKUP: "PICKUP", DELIVERY: "DELIVERY", ready: "Ready {time}", note: "NOTE", allergy: "ALLERGY NOTE", paid: "PAID — DJL Order (do not charge)", placed: "Placed {time}", accepted: "Accepted {time}", test: "TEST ORDER" },
   done: { accepted: "Order {code} accepted", rejected: "Order {code} rejected", ready: "Order {code} is ready", handedOver: "Order {code} handed over", canceled: "Order {code} canceled", updated: "Order {code} updated" },
+  cancelAtTill: { body: "Order {code} is off, but we couldn't cancel it in your POS. Cancel it in your POS too.", done: "Done", failed: "Couldn't save that. Try again." },
   notices: {
     acceptedBy: "{name} already accepted order {code}.",
     changed: "Order {code} changed on another screen. The card now shows its latest state.",

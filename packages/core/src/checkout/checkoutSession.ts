@@ -6,10 +6,10 @@ import { AppError, type CheckoutReview } from "@maple/contracts";
 import { withActor } from "@maple/db";
 import { MINUTE_MS } from "@maple/domain";
 import type { PoolClient } from "pg";
-import { customerDbContext, loadCart, loadStore, newToken, tokenHash, UUID_RE, type CommerceDeps, type CustomerActor } from "../cart/index.ts";
+import { customerDbContext, loadCart, loadCartStore, newToken, tokenHash, UUID_RE, type CommerceDeps, type CustomerActor } from "../cart/index.ts";
 import { trackingToken } from "../orders/index.ts";
 import { loadQuote } from "../quote/index.ts";
-import { loadCheckout, orderForCart, reviewView, type CheckoutRecord } from "./checkoutRows.ts";
+import { loadCheckout, orderForCart, reviewView, sellerOf, type CheckoutRecord } from "./checkoutRows.ts";
 import { deliveryReview } from "./deliveryReview.ts";
 
 export const CHECKOUT_PAGE_SESSION_MS = 30 * MINUTE_MS;
@@ -26,9 +26,9 @@ export interface OpenedCheckout {
 export async function buildReview(tx: PoolClient, checkoutId: string, now: Date, piiKey: Uint8Array | null = null): Promise<CheckoutReview> {
   const checkout = await loadCheckout(tx, checkoutId);
   const cart = await loadCart(tx, checkout.cartId);
-  const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
+  const store = await loadCartStore(tx, cart.id); // readable after the store left the site (EC-243)
   const quote = await loadQuote(tx, checkout.quoteId);
-  return reviewView(checkout, store, quote, cart.channel, await orderForCart(tx, cart.id), await deliveryReview(tx, quote, piiKey, now));
+  return reviewView(checkout, store, await sellerOf(tx, checkout.id), quote, cart, await orderForCart(tx, cart.id), await deliveryReview(tx, quote, piiKey, now));
 }
 
 export async function openCheckoutSession(deps: CommerceDeps, checkoutId: string, key: string): Promise<OpenedCheckout> {

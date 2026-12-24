@@ -1,6 +1,6 @@
 // zh-Hant — MACHINE-DRAFTED, not yet reviewed. 顧客網站：首頁、搜尋、餐廳頁、餐點與購物車。
 export const shop = {
-  shell: { cart: "購物車", cartCount: "{count, plural, =0 {購物車是空的} other {購物車，# 件}}", skip: "跳到主要內容", footer: "網站連結", help: "說明", terms: "條款", privacy: "隱私權", refunds: "退款", accessibility: "無障礙", forRestaurants: "餐廳加入" },
+  shell: { cart: "購物車", cartCount: "{count, plural, =0 {購物車是空的} other {購物車，# 件}}", skip: "跳到主要內容", main: "主導覽", footer: "網站連結", help: "說明", terms: "條款", privacy: "隱私權", refunds: "退款", accessibility: "無障礙", forRestaurants: "餐廳加入" },
   home: {
     metaTitle: "向在地餐廳點餐", metaDescription: "餐廳原價，每筆訂單固定服務費 $1。在這裡點自取或外送，也可以直接問 ChatGPT 或 Claude。",
     title: "餐廳原價，每單只收 $1。",
@@ -29,8 +29,13 @@ export const shop = {
     metaDescription: "{city} {store} 的菜單和價格。可自取或外送，每單固定服務費 $1。",
     open: "正在接單", closed: "現在已打烊", paused: "暫不接單", prep: "通常 {minutes} 分鐘備妥", closing: "即將打烊", closingNote: "餐廳即將打烊，已停止接收線上訂單。您可以先看菜單。", nothing: "現在沒有可點的菜品", nothingNote: "菜單上的菜品現在都已售完或不供應，請稍後再來。", opensAt: "開門時間：{time}。", closedNote: "您可以先看菜單，餐廳開門後即可下單。", pausedNote: "餐廳暫停了線上訂單。您可以先看菜單，稍後再試。",
     pickup: "自取", delivery: "外送", categories: "菜單分類", searchLabel: "搜尋此菜單", noMatch: "此菜單中沒有與「{query}」相符的餐點。", clearSearch: "清除搜尋",
-    soldOut: "售完", servedAt: "供應時間：{times}", notServedNow: "目前時段不供應", from: "{price} 起", allergens: "含有{list}", allergensNone: "餐廳未標示含 12 種主要過敏原", allergensUnknown: "過敏原：請詢問餐廳",
+    soldOut: "售完", servedAt: "供應時間：{times}", notServedNow: "目前時段不供應", from: "{price} 起", allergens: "含有{list}", allergensNone: "餐廳沒有列出 12 種主要過敏原中的任何一種", allergensUnknown: "過敏原：請詢問餐廳",
     allergenNote: "過敏原資訊由餐廳提供，可能不完整。如有嚴重過敏，請在下單前致電餐廳。", spice: "辣度 {level}（最高 3）", emptyMenu: "此菜單目前是空的。",
+    serviceFee: "每筆訂單另加服務費 {fee}",
+    allergensPartly: "含有{list}。其餘部分請詢問餐廳",
+    allergensByChoice: "過敏原取決於您的選擇",
+    allergensGroupUnknown: "這些選項的過敏原：請詢問餐廳",
+    allergensOptionNone: "沒有列出 12 種主要過敏原中的任何一種",
   },
   item: {
     close: "關閉", required: "必選", chooseOne: "選 1 項", chooseCount: "選 {count} 項", chooseUpTo: "最多選 {count} 項", chooseRange: "選 {min} 至 {max} 項", chooseThis: "請為「{group}」選擇一項。", quantity: "數量", more: "增加一份{name}", fewer: "減少一份{name}",
@@ -42,13 +47,15 @@ export const shop = {
   cart: {
     title: "您的購物車", from: "來自 {store}", addMore: "繼續加點", loading: "正在載入購物車…", emptyTitle: "購物車是空的", emptyBody: "看看附近有什麼好吃的。", browse: "找餐廳", errorTitle: "購物車沒有載入", errorBody: "您的餐點已儲存，請重試。",
     remove: "移除", removeItem: "移除{name}", soldOut: "已無法提供，請移除後繼續。", note: "備註", mode: "取餐方式", kitchenNote: "給廚房的備註", kitchenNoteHint: "適用於整筆訂單，最多 200 字。", saveNote: "儲存備註",
+    cutlery: "需要餐具和紙巾",
+    cutleryHint: "需要時再選，價格不變。",
     price: "價格", pricing: "正在計算全價…", priceWait: "接下來顯示費用和稅。", deliveryNote: "結帳時填寫地址即可看到確切外送費。", totalUpTo: "合計（最高）", total: "合計", checkout: "前往結帳", checkoutTotal: "前往結帳 · {total}", nothingYet: "現在還不會扣款。",
     repriced: "價格已更新。請核對合計後繼續。", inCheckout: "此訂單已在結帳中。請在那個分頁完成付款，或建立新的購物車。", startNew: "建立新購物車",
   },
   errors: {
-    paused: "餐廳剛剛暫停了線上訂單，請幾分鐘後再試。", closed: "餐廳現在已打烊。購物車會為您保留一段時間。", ordering: "目前暫停下單，請稍後再試。", payments: "餐廳暫時無法收取信用卡付款，請幾分鐘後再試。",
+    paused: "餐廳剛剛暫停了線上訂單，請幾分鐘後再試。", closed: "餐廳現在已打烊。購物車會為您保留一段時間。", ordering: "這家餐廳目前不在這裡接單。您沒有被扣款。", payments: "餐廳暫時無法收取信用卡付款，請幾分鐘後再試。",
     unavailable: "訂單裡有餐點剛剛售完，請移除或另選。", options: "請先選擇必選項目。", fulfillment: "餐廳目前不提供這種取餐方式，請試試另一種。", rate: "操作太頻繁，請等一分鐘再試。", offline: "網路已中斷，請恢復連線後重試。",
-    locked: "此訂單已在結帳中。", limit: "超過了單筆訂單的上限。", minimum: "此餐廳的最低消費為 {amount}（不含費用和稅）。", generic: "操作沒有成功，沒有任何扣款。請重試。",
+    moved: "購物車剛剛有變動，請核對後再試。", locked: "此訂單已在結帳中。", limit: "超過了單筆訂單的上限。", minimum: "此餐廳的最低消費為 {amount}（不含費用和稅）。", generic: "操作沒有成功，沒有任何扣款。請重試。",
   },
   help: {
     title: "說明", lead: "大家最常問的問題，簡短回答。",
@@ -58,6 +65,7 @@ export const shop = {
     wrong: { q: "少了東西或送錯了", a: "打開訂單頁面或回覆收據郵件，告訴我們發生了什麼。我們會與餐廳一起處理。" },
     allergy: { q: "我有食物過敏", a: "過敏原資訊由餐廳提供，可能不完整。如果過敏嚴重，請在下單前致電餐廳。如果正在出現過敏反應，請撥打 911。" },
     chat: { q: "在 ChatGPT 或 Claude 裡怎麼點餐？", a: "助理會搜尋餐廳、準備購物車並顯示全價。您會收到一個連結，在我們的頁面填寫資料並付款。助理看不到您的信用卡，也看不到您的街道地址。" },
+    ranking: { q: "餐廳的先後順序怎麼定？", a: "看菜單和你想吃的是否相符、距離遠近、多久能做好，以及評分。兩家差不多時，直接加入 DJL Order 的餐廳排在透過合作夥伴加入的餐廳前面。任何餐廳都不能花錢提高排名。" },
     contactTitle: "還是沒解決？", contactBody: "請寄電子郵件到 {email}，附上訂單編號。請不要寄送信用卡號碼。",
   },
 } as const;

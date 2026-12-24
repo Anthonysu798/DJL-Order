@@ -1,0 +1,29 @@
+/* Drop-down lists in our own look. They stay real <select> elements, so keyboard, screen readers and forms work as always;
+   a browser that cannot style the list yet shows its own instead. */
+@supports (appearance: base-select) {
+  @layer base {
+    select, ::picker(select) { appearance: base-select; }
+    select { cursor: pointer; align-items: center; gap: 8px; }
+    select:disabled { cursor: default; }
+    select::picker-icon {
+      content: ""; flex: none; width: 7px; height: 7px; margin: -4px 3px 0 auto; color: var(--m-ink-subtle);
+      border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+    }
+    ::picker(select) {
+      box-sizing: border-box; min-width: max(anchor-size(self-inline), 168px); max-width: calc(100vw - 24px); margin-block: 6px; padding: 6px;
+      border: 1px solid var(--m-line); border-radius: 20px; background: var(--m-raised); color: var(--m-ink); box-shadow: var(--m-shadow-pop);
+      font-family: var(--font-sans); font-size: 15px;
+    }
+    select:open::picker(select) { animation: m-menu 200ms var(--ease-out); }
+    option { display: flex; min-height: 44px; align-items: center; gap: 12px; padding: 0 12px; border-radius: 14px; color: var(--m-ink); }
+    option:checked { font-weight: 500; }
+    option:not(:disabled):is(:hover, :focus-visible) { background: var(--m-sunken); outline: none; }
+    option:disabled { color: var(--m-ink-subtle); }
+    /* The tick sits at the end, so every name starts on one line. */
+    option::checkmark {
+      content: ""; order: 1; flex: none; width: 6px; height: 11px; margin: -3px 5px 0 auto;
+      border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) { select:open::picker(select) { animation: none; } }

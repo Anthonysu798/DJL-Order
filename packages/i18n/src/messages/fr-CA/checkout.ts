@@ -17,6 +17,8 @@ export const checkout = {
     expiredBody: "Votre panier est enregistré. Demandez un nouveau lien à l'assistant pour obtenir un prix à jour.",
     closedTitle: "Ce paiement n'est plus actif",
     closedBody: "Rien n'a été débité. Demandez un nouveau lien à l'assistant si vous voulez toujours commander.",
+    notTakenTitle: "Le restaurant ne peut pas prendre cette commande pour l'instant",
+    notTakenBody: "Rien n'a été débité. Si votre banque affiche une retenue, elle est en cours de levée. Vous pouvez commander à un autre restaurant.",
   },
   store: { pickup: "Pour emporter", delivery: "Livraison", instructions: "Instructions pour le ramassage", readyAround: "Prête vers {time}" },
   summary: {
@@ -25,7 +27,7 @@ export const checkout = {
   },
   breakdown: {
     totalUpTo: "Total (maximum)", deliveryRange: "{low}–{high}", deliveryRangeNote: "Montant exact une fois l'adresse ajoutée.",
-    title: "Prix", taxLabel: "{type} {rate}", total: "Total", allIn: "Prix tout compris, taxes incluses.",
+    taxLabel: "{type} {rate}", total: "Total", allIn: "Prix tout compris, taxes incluses.",
     serviceFeeNote: "Frais DJL Order fixes, identiques sur tous les canaux.",
   },
   contact: {
@@ -63,7 +65,19 @@ export const checkout = {
     increased: "Votre total est passé de {before} à {after}. Vérifiez le nouveau total avant de payer.",
     decreased: "Votre total a baissé de {before} à {after}.",
   },
+  cutlery: { label: "Ajouter des ustensiles et des serviettes", hint: "Seulement si vous en avez besoin. Le prix ne change pas." },
+  seller: {
+    title: "À qui vous achetez",
+    soldBy: "Vendu par {name}",
+    phone: "Téléphone {number}",
+    cancel: "L'annulation est gratuite tant que le restaurant n'a pas accepté. Ensuite, la cuisine a commencé, donc le remboursement n'est pas automatique.",
+    wrong: "S'il manque quelque chose ou s'il y a une erreur, dites-le-nous sur la page de votre commande. Nous vérifions avec le restaurant et remboursons ce qui n'allait pas.",
+  },
   pay: {
+    agree: "En payant, vous acceptez ces conditions :",
+    terms: "Conditions d'utilisation",
+    refunds: "Remboursements et annulations",
+    newTab: "s'ouvre dans un nouvel onglet",
     needAddress: "Ajoutez l'adresse de livraison pour voir le total exact.",
     action: "Payer {total}",
     holdNote: "Vous ne serez pas débité avant que {store} accepte votre commande. S'il ne peut pas, l'autorisation est annulée.",
@@ -79,6 +93,8 @@ export const checkout = {
     DELIVERY_OPTION_EXPIRED: "Le prix de livraison a expiré. Vérifiez-le de nouveau.",
     STORE_PAUSED: "{store} vient de suspendre les commandes en ligne. Votre carte n'a pas été débitée.",
     STORE_CLOSED: "{store} est fermé en ce moment. Votre carte n'a pas été débitée.",
+    ORDERING_PAUSED: "Ce restaurant ne prend pas de commandes ici pour l'instant. Rien n'a été débité.",
+    QUOTE_MISMATCH: "Le prix a changé. Actualisez-le pour continuer. Vous n'avez pas été débité.",
     QUOTE_EXPIRED: "La garantie de prix est terminée. Actualisez le prix pour continuer. Vous n'avez pas été débité.",
     MERCHANT_PAYMENTS_UNAVAILABLE: "{store} ne peut pas accepter les cartes en ce moment. Vous n'avez pas été débité. Réessayez dans quelques minutes.",
     RATE_LIMITED: "Trop de tentatives d'affilée. Attendez une minute, puis réessayez.",
@@ -92,7 +108,6 @@ export const checkout = {
     failed: "Le paiement n'a pas abouti. Vous n'avez pas été débité.",
     loadFailed: "Le formulaire de paiement ne s'est pas chargé. Vérifiez votre connexion et réessayez.",
   },
-  placed: { title: "Commande envoyée à {store}", body: "Nous retenons {total} sur votre carte. Vous n'êtes débité que si le restaurant accepte." },
   mock: {
     title: "Carte test",
     body: "Cette commande utilise le processeur test intégré de DJL Order. Choisissez la réponse de la banque test.",

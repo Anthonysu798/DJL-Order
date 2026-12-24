@@ -21,6 +21,10 @@ export const OrderStatusOutput = z.strictObject({
   fulfillment: z.enum(["PICKUP", "DELIVERY"]),
   placed_at: IsoInstant.optional(),
   eta: IsoInstant.optional(),
+  /** The same moment on the restaurant's clock: when it is ready (pickup) or arrives (delivery). */
+  eta_local: z.string().max(20).optional(),
+  /** AWAITING_PAYMENT only: the payment link ran out, so a new quote and link are needed. */
+  link_expired: z.literal(true).optional(),
   pickup_code: z.string().max(8).optional(),
   /** Where to collect the order (the restaurant's own public address), until it is picked up. */
   pickup_address: z.string().max(200).optional(),

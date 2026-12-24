@@ -13,22 +13,22 @@ export interface DriverSheetProps { readonly storeId: string; readonly onClose: 
 export function AddDriver({ storeId, onClose, onChanged, onConfirmed }: DriverSheetProps & { readonly onConfirmed: (d: StoreDriver) => void }) {
   const t = useT();
   const [sent, setSent] = useState<DriverCodeSent | null>(null);
+  const [busy, setBusy] = useState(false);
   if (sent) return <DriverCode storeId={storeId} sent={sent} onSent={setSent} onClose={onClose} onConfirmed={onConfirmed} />;
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("driver.list.add")} closeLabel={t("common.actions.close")}>
-      <DriverForm storeId={storeId} onSent={(s) => { setSent(s); onChanged(); }} />
+    <Sheet busy={busy} open onOpenChange={(o) => !o && onClose()} title={t("driver.list.add")} closeLabel={t("common.actions.close")}>
+      <DriverForm storeId={storeId} busy={busy} setBusy={setBusy} onSent={(s) => { setSent(s); onChanged(); }} />
     </Sheet>
   );
 }
 
-function DriverForm({ storeId, onSent }: { readonly storeId: string; readonly onSent: (s: DriverCodeSent) => void }) {
+function DriverForm({ storeId, busy, setBusy, onSent }: { readonly storeId: string; readonly busy: boolean; readonly setBusy: (busy: boolean) => void; readonly onSent: (s: DriverCodeSent) => void }) {
   const t = useT();
   const mine = useLocale();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [locale, setLocale] = useState<Locale>(mine);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
     const number = toE164(phone);
@@ -43,7 +43,7 @@ function DriverForm({ storeId, onSent }: { readonly storeId: string; readonly on
       <Field label={t("driver.list.number")} hint={t("driver.list.numberHint")} error={error} type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">{t("driver.list.language")}
         <select value={locale} onChange={(e) => { if (isLocale(e.target.value)) setLocale(e.target.value); }}
-          className="min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] font-normal text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
+          className="min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] font-normal text-ink hover:border-line-strong">
           {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
         </select>
       </label>
@@ -66,7 +66,7 @@ export function DriverCode({ storeId, sent, onSent, onClose, onConfirmed }: {
     try { await work(); } catch (e) { setError(t(driverErrorKey(e), { name })); } finally { setBusy(false); }
   };
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("driver.list.codeTitle", { name })} description={t("driver.list.codeHint", { name })} closeLabel={t("common.actions.close")}
+    <Sheet busy={busy} open onOpenChange={(o) => !o && onClose()} title={t("driver.list.codeTitle", { name })} description={t("driver.list.codeHint", { name })} closeLabel={t("common.actions.close")}
       footer={<Button variant="ghost" disabled={busy} onClick={onClose}>{t("driver.list.later")}</Button>}>
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (code.length === 6) void run(async () => onConfirmed(await driversApi.confirm(storeId, id, sent.challenge_id, code))); }}>
         <Field label={t("auth.code.label")} hint={t("driver.list.phone", { last4: sent.driver.phone_last4 })} error={error} inputMode="numeric" autoComplete="off" maxLength={6} autoFocus

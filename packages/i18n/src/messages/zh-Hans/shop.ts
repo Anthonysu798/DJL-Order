@@ -1,6 +1,6 @@
 // zh-Hans: 顾客网站：首页、搜索、餐厅页、菜品与购物车。
 export const shop = {
-  shell: { cart: "购物车", cartCount: "{count, plural, =0 {购物车为空} other {购物车，# 件}}", skip: "跳到主要内容", footer: "网站链接", help: "帮助", terms: "条款", privacy: "隐私", refunds: "退款", accessibility: "无障碍", forRestaurants: "餐厅入驻" },
+  shell: { cart: "购物车", cartCount: "{count, plural, =0 {购物车为空} other {购物车，# 件}}", skip: "跳到主要内容", main: "主导航", footer: "网站链接", help: "帮助", terms: "条款", privacy: "隐私", refunds: "退款", accessibility: "无障碍", forRestaurants: "餐厅入驻" },
   home: {
     metaTitle: "向本地餐厅点餐", metaDescription: "餐厅原价，每单固定服务费 $1。在这里点自取或配送，也可以直接问 ChatGPT 或 Claude。",
     title: "餐厅原价，每单只收 $1。",
@@ -29,8 +29,13 @@ export const shop = {
     metaDescription: "{city} {store} 的菜单和价格。可自取或配送，每单固定服务费 $1。",
     open: "正在接单", closed: "现在已打烊", paused: "暂不接单", prep: "通常 {minutes} 分钟备好", closing: "即将打烊", closingNote: "餐厅即将打烊，已停止接收线上订单。您可以先看菜单。", nothing: "现在没有可点的菜品", nothingNote: "菜单上的菜品现在都已售完或不供应，请稍后再来。", opensAt: "开门时间：{time}。", closedNote: "您可以先看菜单，餐厅开门后即可下单。", pausedNote: "餐厅暂停了线上订单。您可以先看菜单，稍后再试。",
     pickup: "自取", delivery: "配送", categories: "菜单分类", searchLabel: "搜索此菜单", noMatch: "此菜单中没有与“{query}”相符的菜品。", clearSearch: "清除搜索",
-    soldOut: "售罄", servedAt: "供应时间：{times}", notServedNow: "当前时段不供应", from: "{price} 起", allergens: "含有{list}", allergensNone: "餐厅未标明含 12 种主要过敏原", allergensUnknown: "过敏原：请询问餐厅",
+    soldOut: "售罄", servedAt: "供应时间：{times}", notServedNow: "当前时段不供应", from: "{price} 起", allergens: "含有{list}", allergensNone: "餐厅没有列出 12 种主要过敏原中的任何一种", allergensUnknown: "过敏原：请询问餐厅",
     allergenNote: "过敏原信息由餐厅提供，可能不完整。如有严重过敏，请在下单前致电餐厅。", spice: "辣度 {level}（最高 3）", emptyMenu: "此菜单目前是空的。",
+    serviceFee: "每单另加服务费 {fee}",
+    allergensPartly: "含有{list}。其余部分请询问餐厅",
+    allergensByChoice: "过敏原取决于您的选择",
+    allergensGroupUnknown: "这些选项的过敏原：请询问餐厅",
+    allergensOptionNone: "没有列出 12 种主要过敏原中的任何一种",
   },
   item: {
     close: "关闭", required: "必选", chooseOne: "选 1 项", chooseCount: "选 {count} 项", chooseUpTo: "最多选 {count} 项", chooseRange: "选 {min} 至 {max} 项", chooseThis: "请为“{group}”选择一项。", quantity: "数量", more: "增加一份{name}", fewer: "减少一份{name}",
@@ -42,13 +47,15 @@ export const shop = {
   cart: {
     title: "您的购物车", from: "来自 {store}", addMore: "继续加菜", loading: "正在加载购物车…", emptyTitle: "购物车是空的", emptyBody: "看看附近有什么好吃的。", browse: "找餐厅", errorTitle: "购物车没有加载出来", errorBody: "您的菜品已保存，请重试。",
     remove: "移除", removeItem: "移除{name}", soldOut: "已无法提供，请移除后继续。", note: "备注", mode: "取餐方式", kitchenNote: "给厨房的备注", kitchenNoteHint: "适用于整个订单，最多 200 字。", saveNote: "保存备注",
+    cutlery: "需要餐具和纸巾",
+    cutleryHint: "需要时再选，价格不变。",
     price: "价格", pricing: "正在计算全价…", priceWait: "接下来显示费用和税。", deliveryNote: "结账时填写地址即可看到确切配送费。", totalUpTo: "合计（最高）", total: "合计", checkout: "去结账", checkoutTotal: "去结账 · {total}", nothingYet: "现在还不会扣款。",
     repriced: "价格已更新。请核对合计后继续。", inCheckout: "此订单已在结账中。请在那个标签页完成付款，或新建购物车。", startNew: "新建购物车",
   },
   errors: {
-    paused: "餐厅刚刚暂停了线上订单，请几分钟后再试。", closed: "餐厅现在已打烊。购物车会为您保留一段时间。", ordering: "目前暂停下单，请稍后再试。", payments: "餐厅暂时无法收取银行卡付款，请几分钟后再试。",
+    paused: "餐厅刚刚暂停了线上订单，请几分钟后再试。", closed: "餐厅现在已打烊。购物车会为您保留一段时间。", ordering: "这家餐厅目前不在这里接单。您没有被扣款。", payments: "餐厅暂时无法收取银行卡付款，请几分钟后再试。",
     unavailable: "订单里有菜品刚刚售罄，请移除或另选。", options: "请先选择必选项。", fulfillment: "餐厅目前不提供这种取餐方式，请试试另一种。", rate: "操作太频繁，请等一分钟再试。", offline: "网络已断开，请恢复连接后重试。",
-    locked: "此订单已在结账中。", limit: "超过了单个订单的上限。", minimum: "此餐厅的最低消费为 {amount}（不含费用和税）。", generic: "操作没有成功，没有任何扣款。请重试。",
+    moved: "购物车刚刚有变动，请核对后再试。", locked: "此订单已在结账中。", limit: "超过了单个订单的上限。", minimum: "此餐厅的最低消费为 {amount}（不含费用和税）。", generic: "操作没有成功，没有任何扣款。请重试。",
   },
   help: {
     title: "帮助", lead: "大家最常问的问题，简短回答。",
@@ -58,6 +65,7 @@ export const shop = {
     wrong: { q: "少了东西或送错了", a: "打开订单页面或回复收据邮件，告诉我们发生了什么。我们会与餐厅一起处理。" },
     allergy: { q: "我有食物过敏", a: "过敏原信息由餐厅提供，可能不完整。如果过敏严重，请在下单前致电餐厅。如果正在出现过敏反应，请拨打 911。" },
     chat: { q: "在 ChatGPT 或 Claude 里怎么点餐？", a: "助手会搜索餐厅、准备购物车并显示全价。您会收到一个链接，在我们的页面填写信息并付款。助手看不到您的银行卡，也看不到您的街道地址。" },
+    ranking: { q: "餐厅的先后顺序怎么定？", a: "看菜单和你想吃的是否相符、距离远近、多久能做好，以及评分。两家差不多时，直接加入 DJL Order 的餐厅排在通过合作伙伴加入的餐厅前面。任何餐厅都不能花钱提高排名。" },
     contactTitle: "还是没解决？", contactBody: "请发邮件到 {email}，附上订单号。请不要发送银行卡号。",
   },
 } as const;

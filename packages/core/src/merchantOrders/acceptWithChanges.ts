@@ -3,14 +3,14 @@
 // append-only, and the capture is for the new total with the quoted application fee. More than half the food → refuse.
 import { AppError, type BoardOrder, type ChangesPreview } from "@maple/contracts";
 import {
-  aggregateTax, priceCart, taxRulesOf, repriceAfterRemovals, type FeePolicy, type PriceCartInput, type Province, type RepriceResult, type MenuTaxCategory,
+  aggregateTax, applyCredit, courierBilledTo, creditThatFits, priceCart, taxRulesOf, repriceAfterRemovals, type FeePolicy, type PriceCartInput, type Province, type RepriceResult, type MenuTaxCategory,
 } from "@maple/domain";
 import type { PoolClient } from "pg";
 import type { MerchantActor } from "../access/index.ts";
 import { mappingDomainErrors } from "../cart/index.ts";
 import { loadQuote } from "../quote/index.ts";
-import { markAccepted } from "./acceptOrder.ts";
-import { onOrder, onOrderOnce, orderEvent, type ActionContext, type BoardDeps, type TapInput } from "./orderAction.ts";
+import { acceptOnce, markAccepted } from "./acceptOrder.ts";
+import { onOrder, orderEvent, type ActionContext, type BoardDeps, type TapInput } from "./orderAction.ts";
 
 export interface Removal { readonly orderItemId: string; readonly quantity: number }
 export interface AcceptWithChangesInput extends TapInput { readonly prepMinutes: number; readonly removals: readonly Removal[] }
@@ -42,21 +42,29 @@ async function quotedInput(ctx: ActionContext): Promise<PriceCartInput> {
     feePolicy: await feePolicy(ctx.tx, quote.fee_policy_id), taxRules: taxRulesOf(quote.tax_rules_version), // EC-041
     province: facts.province, fulfillment: quote.fulfillment,
     ...(quote.fulfillment === "DELIVERY"
-      ? { delivery: { customerFeeCents: BigInt(quote.delivery_fee_cents), mode: facts.delivery_mode === "MERCHANT_DRIVERS" ? "MERCHANT_DRIVERS" : "PLATFORM_COURIER_API" } as const }
+      ? { delivery: { customerFeeCents: BigInt(quote.delivery_fee_cents), mode: facts.delivery_mode === "MERCHANT_DRIVERS" ? "MERCHANT_DRIVERS" : "PLATFORM_COURIER_API",
+        billedTo: courierBilledTo(quote), restaurantSubsidyCents: BigInt(quote.delivery?.restaurant_subsidy_cents ?? 0) } as const }
       : {}),
     ...(quote.tip_cents > 0 ? { tip: { amountCents: BigInt(quote.tip_cents) } } : {}),
     ...(quote.discount_cents > 0 ? { discountCents: BigInt(quote.discount_cents) } : {}),
   };
 }
 
+/** The food is priced again in full; then the customer's credit comes off, never so far that less than $1.00 is charged (EC-253). */
 async function reprice(ctx: ActionContext, removals: readonly Removal[]): Promise<RepriceResult> {
+  const credit = BigInt((await ctx.tx.query<{ cents: number }>("SELECT credit_cents AS cents FROM orders WHERE id = $1", [ctx.order.id])).rows[0]?.cents ?? 0);
   const base = await quotedInput(ctx);
   const original = await mappingDomainErrors(async () => priceCart(base));
   // The rebuilt input must reproduce what the customer authorized, to the cent; otherwise never capture from it.
-  if (original.totalCents !== BigInt(ctx.order.total_cents)) throw new AppError("INTERNAL", "This order cannot be repriced; accept it as is or reject it");
+  if (original.totalCents - credit !== BigInt(ctx.order.total_cents)) throw new AppError("INTERNAL", "This order cannot be repriced; accept it as is or reject it");
   const map = new Map<string, number>();
   for (const r of removals) map.set(r.orderItemId, (map.get(r.orderItemId) ?? 0) + r.quantity);
-  return mappingDomainErrors(async () => repriceAfterRemovals({ base, original, removals: map }));
+  return mappingDomainErrors(async () => {
+    const r = repriceAfterRemovals({ base, original, removals: map });
+    if (credit === 0n) return r;
+    const priced = applyCredit(r.priced, creditThatFits(credit, r.priced.totalCents));
+    return { ...r, priced, captureCents: priced.totalCents, applicationFeeCents: priced.applicationFeeCents, reductionCents: BigInt(ctx.order.total_cents) - priced.totalCents };
+  });
 }
 
 export async function previewChanges(deps: BoardDeps, actor: MerchantActor, orderId: string, removals: readonly Removal[]): Promise<ChangesPreview> {
@@ -72,7 +80,7 @@ export async function previewChanges(deps: BoardDeps, actor: MerchantActor, orde
 }
 
 export async function acceptWithChanges(deps: BoardDeps, actor: MerchantActor, input: AcceptWithChangesInput): Promise<BoardOrder> {
-  return onOrderOnce(deps, actor, "accept-with-changes", input, async (ctx) => {
+  return acceptOnce(deps, actor, "accept-with-changes", input, async (ctx) => {
     if (ctx.order.fulfillment_status !== "PLACED") throw new AppError("INVALID_TRANSITION", "Only a new order can be accepted");
     const r = await reprice(ctx, input.removals);
     const kept = new Map(r.lines.map((l) => [l.lineId, l.qty]));
@@ -85,8 +93,8 @@ export async function acceptWithChanges(deps: BoardDeps, actor: MerchantActor, i
     }
     const p = r.priced;
     await ctx.tx.query(
-      `UPDATE orders SET subtotal_cents = $2, discount_cents = $3, tax_cents = $4, total_cents = $5, tax_breakdown = $6, version = version + 1 WHERE id = $1`,
-      [ctx.order.id, p.subtotalCents, p.discountCents, p.taxCents, p.totalCents, JSON.stringify(aggregateTax(p.taxBreakdown))]);
+      `UPDATE orders SET subtotal_cents = $2, discount_cents = $3, tax_cents = $4, total_cents = $5, tax_breakdown = $6, credit_cents = $7, version = version + 1 WHERE id = $1`,
+      [ctx.order.id, p.subtotalCents, p.discountCents, p.taxCents, p.totalCents, JSON.stringify(aggregateTax(p.taxBreakdown)), p.credit?.creditCents ?? 0n]);
     await orderEvent(ctx, { type: "order.items_removed", dimension: "NOTE", data: { reduction_cents: r.reductionCents.toString(), new_total_cents: p.totalCents.toString() } });
     await markAccepted(ctx, input.prepMinutes, { amountCents: Number(r.captureCents), feeCents: Number(r.applicationFeeCents) });
   });

@@ -1,4 +1,5 @@
 // Environment for the REST edge. Parsed once at start; anything missing or malformed stops the process (fail closed).
+import { credentialsRing } from "@maple/core";
 import { z } from "zod";
 
 const Env = z.object({
@@ -24,16 +25,23 @@ const Env = z.object({
   ADMIN_ORIGIN: z.string().url().optional(),
   /** The one header our edge overwrites with the client address (audit log). Unset: the socket address. */
   TRUSTED_IP_HEADER: z.enum(["fly-client-ip", "cf-connecting-ip"]).optional(),
+  /** Shared with the web server only: with it, the visitor address the web server passes on is believed. */
+  EDGE_PROXY_SECRET: z.string().min(32).optional(),
   /** Google Geocoding (a server key restricted to that API). Required outside local dev: without it search finds nothing. */
   GOOGLE_MAPS_API_KEY: z.string().min(20).optional(),
   /** The public half of the worker's VAPID pair (07 §7). Unset: order updates on the phone are not offered. */
   VAPID_PUBLIC_KEY: z.string().regex(/^B[A-Za-z0-9_-]{86}$/).optional(),
   /** DJL Order's own GST/HST number, printed on monthly statements (09 §7). Empty until DJL Order is registered. */
   MAPLE_GST_HST_NUMBER: z.string().regex(/^(\d{9}RT\d{4})?$/, "MAPLE_GST_HST_NUMBER looks like 123456789RT0001").default(""),
+  /** 32 random bytes, hex: seals the courier and POS keys restaurants give us (M11 §4.6). Unset outside local dev: nothing
+   * can be connected. Same value for the api and the worker; the previous key only while it is being changed. */
+  CREDENTIALS_KEY_HEX: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  CREDENTIALS_KEY_PREVIOUS_HEX: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
 // Local development only: a fixed, public pepper so sessions survive restarts. Refused in production.
 const DEV_PEPPER_HEX = "6d61706c652d6465762d6f6e6c792d7065707065722d6e6f742d612d736563726574";
+const DEV_CREDENTIALS_KEY_HEX = "6d61706c652d6465762d6f6e6c792d63726564656e7469616c732d6b65792121";
 
 export interface ApiConfig {
   readonly port: number;
@@ -54,9 +62,12 @@ export interface ApiConfig {
   readonly adminDatabaseUrl: string | null;
   readonly adminOrigin: string | null;
   readonly trustedIpHeader: string | null;
+  readonly edgeProxySecret: string | null;
   readonly gstHstNumber: string;
   readonly mapsApiKey: string | null;
   readonly pushPublicKey: string | null;
+  /** null: no courier or POS account can be connected. */
+  readonly credentialsKey: Uint8Array | null;
 }
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
@@ -74,13 +85,18 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
   if (!devShortcuts && !e.GOOGLE_MAPS_API_KEY) throw new Error("GOOGLE_MAPS_API_KEY is required outside local development");
   // Without it no limit per visitor works, and address lookups cost money (security review 2026-12-22).
   if (!devShortcuts && !e.TRUSTED_IP_HEADER) throw new Error("TRUSTED_IP_HEADER is required outside local development");
+  // Calls through the website all come from its server: without the secret, its visitors would share one limit.
+  if (!devShortcuts && !e.EDGE_PROXY_SECRET) throw new Error("EDGE_PROXY_SECRET is required outside local development");
   if (e.ADMIN_ORIGIN && !webOrigins.includes(e.ADMIN_ORIGIN)) throw new Error("ADMIN_ORIGIN must be one of WEB_ORIGINS");
   if (e.ADMIN_DATABASE_URL && !e.ADMIN_ORIGIN && !devShortcuts) throw new Error("ADMIN_ORIGIN is required with ADMIN_DATABASE_URL");
+  // Public, so only for a machine that says it is local or ci, never one that forgot to say anything.
+  const credentialsHex = e.CREDENTIALS_KEY_HEX ?? (devShortcuts && e.MAPLE_ENV ? DEV_CREDENTIALS_KEY_HEX : null);
   return {
+    credentialsKey: credentialsHex ? credentialsRing(credentialsHex, e.CREDENTIALS_KEY_PREVIOUS_HEX) : null,
     authPepper: Buffer.from(e.AUTH_PEPPER_HEX ?? DEV_PEPPER_HEX, "hex"), mailpitUrl: e.MAILPIT_URL,
     port: e.API_PORT, bindHost: e.API_BIND_HOST, webOrigins, databaseUrl: e.DATABASE_URL,
     logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), production: e.NODE_ENV === "production", mapleEnv, devShortcuts,
     adminDatabaseUrl: e.ADMIN_DATABASE_URL ?? (devShortcuts ? e.DATABASE_URL : null), adminOrigin: e.ADMIN_ORIGIN ?? null,
-    trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
+    trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, edgeProxySecret: e.EDGE_PROXY_SECRET ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
   };
 }

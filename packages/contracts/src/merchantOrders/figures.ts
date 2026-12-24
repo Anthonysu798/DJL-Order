@@ -28,9 +28,31 @@ export const PeriodFigures = z.strictObject({
   period: FiguresPeriod, from: IsoInstant, to: IsoInstant, orders: Count,
   food_cents: Cents, tax_cents: Cents, service_fee_cents: Cents, delivery_fee_cents: Cents, tip_cents: Cents,
   captured_cents: Cents, refunded_cents: Cents, platform_fee_cents: Cents, platform_fee_returned_cents: Cents, net_cents: Cents,
+  /** The part of customers' prices that DJL Order paid with credits; not in captured_cents. Absent when there was none. */
+  credit_cents: Cents.optional(),
 });
 export type PeriodFigures = z.infer<typeof PeriodFigures>;
 
+/** What DJL Order owes the restaurant for credits its customers used, in one month of the store's calendar (M11 §4.3). */
+export const StoreCredits = z.strictObject({
+  month: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/),
+  /** Credits customers used on orders of this month. */
+  used_cents: Cents,
+  opening_cents: Cents,
+  /** Owed for credits our fee didn't cover, less what refunds took back. */
+  owed_cents: Cents,
+  /** Paid back by taking smaller fees, less what refunds put back. */
+  repaid_cents: Cents,
+  paid_out_cents: Cents,
+  balance_cents: Cents,
+  payments: z.array(z.strictObject({ cents: Cents, at: IsoInstant, note: z.string().max(200) })).max(20),
+});
+export type StoreCredits = z.infer<typeof StoreCredits>;
+
 export const StatementMonth = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/);
-export const StatementMonths = z.strictObject({ months: z.array(StatementMonth).max(24) });
+export const StatementMonths = z.strictObject({
+  months: z.array(StatementMonth).max(24),
+  /** Months with deliveries the courier company bills the restaurant for, and what those cost above the customers' delivery fees. */
+  couriers: z.array(z.strictObject({ month: StatementMonth, deliveries: Count, extra_cents: z.number().int().min(0) })).max(24),
+});
 export type StatementMonths = z.infer<typeof StatementMonths>;

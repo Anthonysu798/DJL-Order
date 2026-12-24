@@ -26,7 +26,7 @@ function Place({ p, onTell }: { readonly p: WaitlistPlace; readonly onTell: () =
   );
 }
 
-export function WaitlistView({ initial, theme }: { readonly initial: WaitlistPlaces; readonly theme: "light" | "dark" | "system" }) {
+export function WaitlistView({ initial }: { readonly initial: WaitlistPlaces }) {
   const t = useT();
   const [places, setPlaces] = useState(initial.places);
   const [asking, setAsking] = useState<WaitlistPlace | null>(null);
@@ -37,7 +37,7 @@ export function WaitlistView({ initial, theme }: { readonly initial: WaitlistPla
   };
   return (
     <>
-      <AdminHeader title={t("waitlistConsole.title")} theme={theme} />
+      <AdminHeader title={t("waitlistConsole.title")} />
       <PageBody>
         {places.length === 0 ? <Panel><EmptyState icon={WaitlistIcon} title={t("waitlistConsole.empty")} body={t("waitlistConsole.emptyBody")} /></Panel> : null}
         {(["CUSTOMER", "RESTAURANT"] as const).map((kind) => {

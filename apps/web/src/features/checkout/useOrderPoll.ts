@@ -4,12 +4,13 @@
 import type { CheckoutReview } from "@maple/contracts";
 import { useEffect, useRef, useState } from "react";
 import { checkoutApi } from "./checkoutApi.ts";
-import { POLL_EVERY_MS, POLL_GIVE_UP_AFTER_MS, pollPhase, uncertainOutcome, type PollPhase } from "./checkoutModel.ts";
+import { POLL_EVERY_MS, POLL_GIVE_UP_AFTER_MS, pollOutcome, pollPhase, type PollPhase } from "./checkoutModel.ts";
 
 interface Answers {
   readonly onOrder: (review: CheckoutReview & { order_id: string }) => void;
-  /** Only while `uncertain`: the provider says the payment went through, or that it never did. */
+  /** Only while `uncertain`: the provider says the payment went through. */
   readonly onPaid: () => void;
+  /** The provider says it never did (only while `uncertain`), or the checkout was closed and no order can follow (EC-243). */
   readonly onUnpaid: (review: CheckoutReview) => void;
 }
 
@@ -31,7 +32,7 @@ export function useOrderPoll(checkoutId: string, stage: "off" | "authorized" | "
       try {
         const review = await checkoutApi.get(checkoutId);
         if (review.order_id) { stopped = true; latest.current.onOrder({ ...review, order_id: review.order_id }); return; }
-        const outcome = latest.current.stage === "uncertain" ? uncertainOutcome(review.payment_received, ms) : "waiting";
+        const outcome = pollOutcome(review, latest.current.stage === "uncertain", ms);
         if (outcome === "paid") latest.current.onPaid();
         if (outcome === "unpaid") { stopped = true; latest.current.onUnpaid(review); return; }
       } catch { /* offline or a blip: keep polling */ }

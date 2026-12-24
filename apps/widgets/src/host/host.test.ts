@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { hostCannotCall } from "./bridge.ts";
 import { newIdempotencyKey } from "./idempotency.ts";
 import { isOpenableUrl } from "./safeLink.ts";
 import { toOutcome } from "./toolOutcome.ts";
@@ -18,6 +19,13 @@ describe("toOutcome", () => {
 
   it("falls back to UNKNOWN with an empty message for malformed errors", () => {
     expect(toOutcome({ isError: true, structuredContent: "nope" }).error).toEqual({ code: "UNKNOWN", message: "" });
+  });
+});
+
+describe("hostCannotCall", () => {
+  it("only when the host says it takes no tool calls; a timeout or a lost answer leaves it open", () => {
+    expect([{ code: -32601 }, { code: "CAPABILITY_NOT_SUPPORTED" }].map(hostCannotCall)).toEqual([true, true]);
+    expect([{ code: "REQUEST_TIMEOUT" }, { code: -32000 }, new Error("x"), null].map(hostCannotCall)).toEqual([false, false, false, false]);
   });
 });
 

@@ -5,7 +5,7 @@ import type { DeliverySnapshot } from "@maple/adapters";
 import { applyDeliveryEvent, DELIVERY_TERMINAL, type DeliveryStatus, type OrderStatus } from "@maple/domain";
 import type { PoolClient } from "pg";
 import { enqueueEffect } from "../outbox/index.ts";
-import { addOrderEvent, openException } from "../payments/index.ts";
+import { addOrderEvent, openException, safetyStopped } from "../payments/index.ts";
 import { externalIdFor, MAX_ATTEMPTS, type DeliveryRow } from "./deliveryDeps.ts";
 import { moveOrder } from "./orderDelivery.ts";
 
@@ -21,6 +21,10 @@ async function orderEffect(tx: PoolClient, d: DeliveryRow, before: DeliveryStatu
   if (!status || !LIVE_ORDER.includes(status)) return; // support canceled or closed it: the courier no longer drives the order
   if ([...IN_HAND, "DELIVERED"].includes(after) && status !== "OUT_FOR_DELIVERY") {
     await moveOrder(tx, { orderId: d.order_id, from: status, to: "OUT_FOR_DELIVERY", now, own: false });
+    // EC-243: a courier company's pickup is a fact, so it is written down; food that left a stopped kitchen needs a person.
+    if (await safetyStopped(tx, d.store_id)) {
+      await openException(tx, { orderId: d.order_id, storeId: d.store_id, type: "SAFETY_STOP", severity: "P0", slaMinutes: 10, details: { reason: "courier_took_it", attempt: d.attempt }, now });
+    }
     status = "OUT_FOR_DELIVERY";
   }
   if (after === "DELIVERED") return moveOrder(tx, { orderId: d.order_id, from: status, to: "DELIVERED", now, own: false });

@@ -25,14 +25,14 @@ function view(order: TrackedOrder, extra: { cancelResult?: CancelResult; token?:
 }
 
 describe("TrackingView", () => {
-  it("waiting: store, code, big status line, route at New, the hold in words, total from the server, cancel offered", () => {
+  it("waiting: store, code, big status line, at the first step, the hold in words, total from the server, cancel offered", () => {
     const out = view(trackedOrder());
     const words = text(out);
     expect(words).toContain("Chatime Yonge");
     expect(words).toContain("Order K7P-2QX");
     expect(out).toMatch(/<h1[^>]*>Waiting for Chatime Yonge to accept<\/h1>/);
     expect(words).toContain("Ready around 1:42");
-    expect(out).toMatch(/aria-current="step"[^>]*>.*?New/);
+    expect(out).toMatch(/aria-current="step"[^>]*>.*?Order sent/);
     expect(words).toContain("Your card is only held for $57.23");
     expect(words).toContain("Total $57.23");
     expect(words).toContain("Cancel order");
@@ -58,12 +58,12 @@ describe("TrackingView", () => {
     expect(words).not.toContain("heading to");
     expect(words).not.toContain("Arriving around");
   });
-  it("canceled with a voided hold: red end stop and 'you weren't charged'", () => {
+  it("canceled with a voided hold: red end step and 'you weren't charged'", () => {
     const out = view(trackedOrder({ stage: "CANCELED", charged: "NOT_CHARGED", can_cancel: false, eta: undefined }));
     const words = text(out);
     expect(words).toContain("Order canceled");
     expect(words).toContain("You weren't charged. Any hold on your card will disappear in a few days.");
-    expect(out).toContain("m-red");
+    expect(out).toContain("bg-danger");
     expect(words).not.toContain("Ready around");
   });
   it("shows the cancel outcome in plain words", () => {

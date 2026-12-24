@@ -65,9 +65,9 @@ function Kept({ figures: f }: { readonly figures: PeriodFigures }) {
 function Sum({ figures: f }: { readonly figures: PeriodFigures }) {
   const t = useT();
   const locale = useLocale();
-  const rows: ReadonlyArray<{ key: "food" | "delivery" | "service" | "tip" | "tax" | "paid" | "refunded" | "fee" | "feeReturned"; cents: number; optional?: boolean }> = [
+  const rows: ReadonlyArray<{ key: "food" | "delivery" | "service" | "tip" | "tax" | "paid" | "refunded" | "fee" | "feeReturned" | "credit"; cents: number; optional?: boolean }> = [
     { key: "food", cents: f.food_cents }, { key: "service", cents: f.service_fee_cents, optional: true }, { key: "delivery", cents: f.delivery_fee_cents, optional: true },
-    { key: "tip", cents: f.tip_cents, optional: true }, { key: "tax", cents: f.tax_cents },
+    { key: "tip", cents: f.tip_cents, optional: true }, { key: "tax", cents: f.tax_cents }, { key: "credit", cents: -(f.credit_cents ?? 0), optional: true },
     { key: "paid", cents: f.captured_cents }, { key: "refunded", cents: -f.refunded_cents, optional: true }, { key: "fee", cents: -f.platform_fee_cents },
     { key: "feeReturned", cents: f.platform_fee_returned_cents, optional: true },
   ];
@@ -79,6 +79,18 @@ function Sum({ figures: f }: { readonly figures: PeriodFigures }) {
           label={t(`payments.finance.figures.rows.${r.key}`)} value={formatCents(r.cents, locale)} />
       ))}
     </dl>
+  );
+}
+
+/** Deliveries the courier company bills to the restaurant, outside Stripe and outside our fee (M11 §4.6). */
+function OwnCouriers({ of }: { readonly of: StatementMonths["couriers"][number] | undefined }) {
+  const t = useT();
+  const locale = useLocale();
+  if (!of) return null;
+  return (
+    <span className="block text-sm text-ink-muted">
+      {t("couriers.bill.month", { count: of.deliveries })}{of.extra_cents > 0 ? ` ${t("couriers.bill.monthExtra", { amount: formatCents(of.extra_cents, locale) })}` : null}
+    </span>
   );
 }
 
@@ -101,7 +113,7 @@ export function Statements({ storeId }: { readonly storeId: string }) {
         <ul className="-my-1 divide-y divide-line">
           {state.data.months.map((m) => (
             <li key={m} className="flex min-h-12 items-center justify-between gap-4 text-[15px]">
-              <span className="text-ink">{name(m)}</span>
+              <span className="min-w-0 py-2 text-ink">{name(m)}<OwnCouriers of={state.data.couriers.find((c) => c.month === m)} /></span>
               <Button variant="ghost" busy={saving === m} onClick={() => void save(m)} aria-label={t("payments.finance.statements.downloadLabel", { month: name(m) })}>{t("payments.finance.statements.download")}</Button>
             </li>
           ))}

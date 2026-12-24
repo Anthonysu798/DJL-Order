@@ -17,7 +17,8 @@ function short(text: string | null): string | null {
   return parts.length <= SHORT ? text : `${parts.slice(0, SHORT - 1).join("").trimEnd()}…`;
 }
 
-function publicItem(i: MenuItem, priceCents: number, servedNow: boolean, overlay: Overlay, groups: ReadonlyMap<string, MenuModifierGroup>): PublicItem {
+function publicItem(i: MenuItem, priceCents: number, servedNow: boolean, overlay: Overlay, groups: ReadonlyMap<string, MenuModifierGroup>, popular: readonly string[]): PublicItem {
+  const rank = popular.indexOf(i.stableKey) + 1;
   const soldOut = overlay.items.has(i.stableKey) || requiredChoiceSoldOut(i, groups, overlay.options);
   return {
     stable_key: i.stableKey, name: i.name, ...names(i), description_short: short(i.description), description: i.description, price_cents: priceCents,
@@ -26,7 +27,7 @@ function publicItem(i: MenuItem, priceCents: number, servedNow: boolean, overlay
     has_required_options: i.groupKeys.some((k) => (groups.get(k)?.minSelect ?? 0) >= 1), group_keys: [...i.groupKeys], dietary_tags: [...i.dietaryTags],
     // CAT-010 / AT-008: NULL is UNKNOWN, never an empty list.
     allergens: i.allergens === null ? "UNKNOWN" : [...i.allergens],
-    spice_level: i.spiceLevel, max_qty_per_order: i.maxQtyPerOrder,
+    spice_level: i.spiceLevel, ...(rank > 0 ? { popular_rank: rank } : {}), max_qty_per_order: i.maxQtyPerOrder,
   };
 }
 
@@ -36,16 +37,18 @@ export interface PublicMenuInput {
   readonly content: MenuContent;
   readonly overlay: Overlay;
   readonly now: Date;
+  /** Dish keys in the most orders lately, first is most (EC-239). */
+  readonly popular?: readonly string[];
 }
 
-export function publicMenuView({ store, versionId, content, overlay, now }: PublicMenuInput): PublicMenuResponse {
+export function publicMenuView({ store, versionId, content, overlay, now, popular = [] }: PublicMenuInput): PublicMenuResponse {
   const byKey = new Map(content.groups.map((g) => [g.stableKey, g]));
   const categories: PublicCategory[] = [...content.categories].sort((a, b) => a.sort - b.sort).map((c) => {
     const servedNow = isWithinWindows(c.availableWindows, now, store.timezone);
     const items = content.items
       .filter((i) => i.categoryKey === c.key)
       .sort((a, b) => a.sort - b.sort || (a.stableKey < b.stableKey ? -1 : 1))
-      .flatMap((i) => (i.priceCents === null ? [] : [publicItem(i, i.priceCents, servedNow, overlay, byKey)]));
+      .flatMap((i) => (i.priceCents === null ? [] : [publicItem(i, i.priceCents, servedNow, overlay, byKey, popular)]));
     const windows = c.availableWindows?.map((w) => ({ days: [...w.days], from: w.from, to: w.to }));
     return { category_id: c.key, name: c.name, ...names(c), ...(windows ? { available_windows: windows } : {}), served_now: servedNow, items };
   });
@@ -53,7 +56,7 @@ export function publicMenuView({ store, versionId, content, overlay, now }: Publ
     stable_key: g.stableKey, name: g.name, ...names(g), min_select: g.minSelect, max_select: g.maxSelect, max_qty_per_option: g.maxQtyPerOption,
     options: [...g.options].sort((a, b) => a.sort - b.sort).map((o) => ({
       stable_key: o.stableKey, name: o.name, ...names(o), price_delta_cents: o.priceDeltaCents, is_default: o.isDefault,
-      available: !overlay.options.has(o.stableKey), nested_group_key: o.nestedGroupKey,
+      available: !overlay.options.has(o.stableKey), allergens: o.allergens === null ? "UNKNOWN" : [...o.allergens], nested_group_key: o.nestedGroupKey,
     })),
   }));
   return { store, menu_version_id: versionId, categories, groups, allergen_disclaimer: ALLERGEN_DISCLAIMER_KEY };

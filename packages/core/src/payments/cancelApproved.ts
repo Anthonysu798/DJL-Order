@@ -71,7 +71,7 @@ export async function cancelApproved(deps: SystemPaymentsDeps, row: OutboxRow): 
     // A disputed payment is never refunded (04 §7.2): the bank gives that money back.
     if (l.status === "CAPTURED" && leftToRefund(l) > 0n && !l.disputed) {
       await createRefund(tx, now, {
-        orderId, want: { amountCents: leftToRefund(l) }, reason: "CANCELED_AFTER_CAPTURE", responsibility: why === "DELIVERY_UNAVAILABLE" ? "COURIER" : "CANCELED", actor, // EC-122: the food was made, so DJL Order pays
+        orderId, want: { amountCents: leftToRefund(l) }, reason: "CANCELED_AFTER_CAPTURE", responsibility: why === "DELIVERY_UNAVAILABLE" ? "COURIER" : "CANCELED", actor, // EC-122: the food was made, so DJL Order pays; on the restaurant's own courier account only our fee goes back (04 §7.1)
         requestedBy: { kind: requesterOf(actor), id: actor.id },
       }, () => "NOW");
     }

@@ -1,4 +1,4 @@
-// Language picker for every surface (07 §8). Native <select>: keyboard, screen readers and phones handle it well, 44 px tall.
+// Language picker for every surface (07 §8). A real <select> with a styled list (ui/styles/select.css), 44 px tall.
 // Each language is written in itself with its own `lang`. Saving sets the cookie (server action) and, when signed in, the
 // account; a /fr, /zh… URL prefix would override the cookie, so the prefix is dropped from the address first.
 "use client";
@@ -40,7 +40,7 @@ export function LanguagePicker({ signedIn = false, className = "" }: { readonly 
     <div className={`flex items-center gap-2 ${className}`}>
       <label htmlFor={id} className="sr-only">{t("common.language")}</label>
       <select id={id} value={locale} disabled={pending} aria-busy={pending || undefined} onChange={(e) => choose(e.target.value)}
-        className="min-h-11 rounded-sm bg-transparent px-2 text-sm text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60">
+        className="min-h-11 rounded-full in-[.m-plain]:rounded-sm bg-transparent px-3 text-sm transition-colors hover:bg-sunken text-ink-muted hover:text-ink disabled:opacity-60">
         {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
       </select>
       <span role="status" aria-live="polite" className="sr-only">{announce}</span>

@@ -11,6 +11,7 @@ export type { MenuIssue, MenuIssueCode, MenuErrorCode, MenuWarningCode, MenuVali
 export { applyMenuOps } from "./menuOps.ts";
 export type { MenuOp, CategoryInput, ItemInput } from "./menuOps.ts";
 export { menuCanonical, countMenuChanges } from "./menuCanonical.ts";
+export { goLiveHolds, isPosKey, mergePosMenu, withoutUnused, type GoLiveHold, type PosMenuMerge } from "./posMenu.ts";
 export { requiredChoiceSoldOut } from "./soldOut.ts";
 export { cleanUnicode } from "./unicode.ts";
 export { CSV_PROBLEMS, MENU_CSV_COLUMNS, MENU_CSV_MAX_ROWS, csvMenuOps, readMenuCsv } from "./csv/index.ts";

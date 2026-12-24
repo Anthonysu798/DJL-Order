@@ -83,7 +83,7 @@ export function BoardCard({ order, nowMs, timeZone, busy, pulse, onOpen, onRun, 
         </div>
       ) : null}
       <RouteStrip stops={stops} current={STOP_OF[order.status] ?? "new"} label={t("orders.route.label")} />
-      <DeliveryLine order={order} timeZone={timeZone} />
+      <DeliveryLine order={order} timeZone={timeZone} manager={mayRefund} />
       <MapleMessages order={order} timeZone={timeZone} />
       <CardItems order={order} />
       <p className="m-tnum flex flex-wrap gap-x-3 text-sm text-ink-muted">
@@ -92,7 +92,7 @@ export function BoardCard({ order, nowMs, timeZone, busy, pulse, onOpen, onRun, 
       </p>
       {order.status === "PLACED" ? <Countdown deadline={order.accept_deadline_at} nowMs={nowMs} code={order.short_code} /> : null}
       {waiting ? <p role="status" className="flex items-center gap-2 text-[15px] font-medium text-ink"><Icon icon={OfflineIcon} className="shrink-0 text-ink-subtle" />{t("board.card.unsent", { action: t(`board.unsent.${waiting}`) })}</p>
-        : <CardActions order={order} busy={busy} onOpen={onOpen} onRun={onRun} />}
+        : <CardActions order={order} busy={busy} onOpen={onOpen} onRun={onRun} manager={mayRefund} />}
       {order.status === "PLACED" ? null : (
         <div className="-mb-2 flex flex-wrap gap-1">
           <PrintTicket order={order} timeZone={timeZone} />

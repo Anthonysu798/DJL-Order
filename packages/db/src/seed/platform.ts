@@ -13,9 +13,9 @@ const USERS: Array<[id: string, email: string, name: string, reviewMode?: boolea
 // specs/09 §3: no GLOBAL row ⇒ OFF. Dev turns every known switch on; production starts from all OFF.
 const CAPABILITY_KEYS = [
   "orders.new", "payments.new_checkouts", "channel.chatgpt", "channel.claude", "channel.other_mcp",
-  "mcp.write_tools", "mcp.guest_carts", "mcp.saved_method_pay", "delivery.merchant_drivers",
+  "mcp.write_tools", "mcp.guest_carts", "mcp.saved_method_pay", "saved_pay.claude", "saved_pay.chatgpt", "delivery.merchant_drivers",
   "delivery.uber_direct", "delivery.doordash_drive", "delivery.mock", "signup.merchants", "store.live",
-  "notifications.voice_calls", "notify.web_push", "ops.ai_assistant",
+  "notifications.voice_calls", "notify.web_push", "cart.group", "growth.earn", "growth.spend", "pos.square", "pos.deliverect", "ops.ai_assistant",
 ] as const;
 
 export async function seedPlatform(c: ClientBase): Promise<void> {
@@ -51,6 +51,8 @@ export async function seedPlatform(c: ClientBase): Promise<void> {
       [key, SEED.admin],
     );
   }
+  // Dev and tests sell in Ontario and Quebec; in production a person opens each province at /admin/areas (09 §3.4).
+  await c.query("UPDATE service_areas SET status = 'OPEN', reason = 'dev seed', changed_by = $1 WHERE province IN ('ON', 'QC') AND city_key = ''", [SEED.admin]);
   for (const [n, host, name] of [[20, "CHATGPT", "ChatGPT"], [21, "CLAUDE", "Claude"], [22, "OTHER_MCP", "Other MCP client"]] as const) {
     await c.query(
       `INSERT INTO agent_clients (id, oauth_client_id, host, display_name) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,

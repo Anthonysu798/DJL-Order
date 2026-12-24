@@ -12,7 +12,7 @@ type Kind = CapabilitySwitch["scope_kind"];
 const KINDS = ["GLOBAL", "PROVINCE", "CITY", "STORE"] as const satisfies readonly Kind[];
 const PROVINCES = ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"];
 const START: Readonly<Record<Kind, string>> = { GLOBAL: "*", PROVINCE: "ON", CITY: "", STORE: "" };
-const control = "min-h-11 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink";
+const control = "min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink";
 
 const complete = (kind: Kind, v: string) => (kind === "STORE" ? /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v) : v.length > 0);
 

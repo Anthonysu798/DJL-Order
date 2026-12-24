@@ -19,9 +19,11 @@ export interface RefundFieldsProps {
 
 export function RefundFields({ order, pick, reason, disabled, onPick, onReason }: RefundFieldsProps) {
   const t = useT();
-  const max = formatCents(order.left_cents, useLocale());
+  const locale = useLocale();
+  const max = formatCents(order.left_cents, locale);
   return (
     <div className="flex flex-col gap-5">
+      {order.credit_cents ? <p className="text-sm text-ink-muted">{t("growth.store.refundNote", { amount: formatCents(order.credit_cents, locale) })}</p> : null}
       <ChoiceChips label={t("refund.by.label")} choices={MODES.map((m) => ({ value: m, label: t(`refund.by.${m}`) }))} value={pick.mode} disabled={disabled}
         onChange={(mode) => onPick({ ...pick, mode })} />
       {pick.mode === "items" ? (

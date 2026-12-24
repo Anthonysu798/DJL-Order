@@ -29,7 +29,7 @@ Calendar note: Dec 21–27 includes Dec 25–26. Treat "Day N" as working days; 
 | Lane | Owns (write access) | Agent |
 |---|---|---|
 | **A — Core & money** | `packages/{contracts,domain,core,db}`, `apps/api`, `apps/worker`, payments adapter | Agent 1 (most senior; serializes shared schema) |
-| **B — Agent channel** | `apps/mcp`, `apps/widgets`, `packages/auth`, `tests/agent-evals` | Agent 2 |
+| **B — Agent channel** | `apps/mcp`, `apps/widgets`, `packages/auth`, `packages/testing/evals` | Agent 2 |
 | **C — Surfaces** | `apps/web` (consumer, merchant, admin), `packages/{ui,i18n}` | Agent 3 |
 | Adapters (POS/delivery/maps/notify) | `packages/adapters/*` — assigned per day below | Whichever lane the day says |
 

@@ -55,6 +55,7 @@ export function useBoardActions(scope: BoardScope, feed: BoardFeed): BoardAction
       case "changed": return { tone: "info", text: o.acceptedBy ? t("board.notices.acceptedBy", { code, name: o.acceptedBy }) : t("board.notices.changed", { code }) };
       case "gone": return { tone: "info", text: t("board.notices.gone") };
       case "invalid": return { tone: "info", text: t("board.notices.invalid") };
+      case "stopped": return { tone: "danger", text: t("safety.stop.holdBack") };
       case "role": return { tone: "danger", text: t("shell.errors.roleNotAllowed") };
       case "stepUp": return { tone: "danger", text: t("board.notices.stepUp") };
       case "offline": return { tone: "danger", text: t("board.connection.offline") };
@@ -84,7 +85,7 @@ export function useBoardActions(scope: BoardScope, feed: BoardFeed): BoardAction
       }
       if (outcome.kind === "changed") feed.replace(outcome.order);
       if (outcome.kind !== "offline" && outcome.kind !== "failed") keys.current.delete(intent); // settled: a new tap is a new intent
-      if (outcome.kind === "gone" || outcome.kind === "invalid" || outcome.kind === "changed") feed.refresh();
+      if (outcome.kind === "gone" || outcome.kind === "invalid" || outcome.kind === "stopped" || outcome.kind === "changed") feed.refresh();
       // EC-082: naming the colleague only helps someone who was still looking at a new order.
       say(noticeFor(outcome.kind === "changed" && order.status !== "PLACED" ? { ...outcome, acceptedBy: null } : outcome, order.short_code));
       return { ok: false, outcome };

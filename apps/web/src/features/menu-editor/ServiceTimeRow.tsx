@@ -8,7 +8,7 @@ import { toggleDay, type TimeRow } from "./categoryForm.ts";
 
 interface Props { readonly row: TimeRow; readonly number: number; readonly onChange: (row: TimeRow) => void; readonly onRemove?: (() => void) | undefined }
 
-const time = "m-tnum min-h-11 w-full min-w-0 rounded-sm border border-line bg-surface px-2 text-[15px] text-ink hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
+const time = "m-tnum min-h-11 w-full min-w-0 rounded-sm border border-line bg-surface px-2 text-[15px] text-ink hover:border-line-strong";
 
 export function ServiceTimeRow({ row, number, onChange, onRemove }: Props) {
   const t = useT();

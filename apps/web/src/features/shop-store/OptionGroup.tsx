@@ -4,19 +4,29 @@ import type { PublicGroup, PublicOption } from "@maple/contracts";
 import { chooseOption, groupCount, setOptionQuantity, type Selection } from "@maple/contracts/choices";
 import { formatCents, useLocale, useT } from "@maple/i18n";
 import { cx, Stepper } from "@maple/ui";
+import { useAllergenWords } from "../allergen-words/index.ts";
 import { shownName } from "./menuModel.ts";
+
+type State = "unknown" | "none" | "some";
+const stateOf = (o: PublicOption): State => (o.allergens === "UNKNOWN" ? "unknown" : o.allergens.length === 0 ? "none" : "some");
+/** When every option has the same empty answer it is said once, under the group's name. */
+const sharedState = (g: PublicGroup): Exclude<State, "some"> | null => {
+  const [first, ...rest] = g.options.map(stateOf);
+  return first && first !== "some" && rest.every((s) => s === first) ? first : null;
+};
 
 interface Props { readonly group: PublicGroup; readonly selection: Selection; readonly onChange: (next: Selection) => void }
 
-function OptionRow({ group, option, selection, onChange }: Props & { readonly option: PublicOption }) {
+function OptionRow({ group, option, selection, onChange, facts }: Props & { readonly option: PublicOption; readonly facts: boolean }) {
   const t = useT();
+  const allergens = useAllergenWords().option(option.allergens);
   const locale = useLocale();
   const qty = selection.get(group.stable_key)?.get(option.stable_key) ?? 0;
   const full = groupCount(selection, group.stable_key) >= group.max_select;
   const { name, original } = shownName(option, locale);
   const extra = !option.available ? t("shop.store.soldOut") : option.price_delta_cents !== 0 ? formatCents(option.price_delta_cents, locale, { signed: true }) : null;
   const words = (
-    <><span className={cx("min-w-0 flex-1 break-words", option.available ? "text-ink" : "text-ink-subtle")}>{name}{original ? <span className="ml-2 text-sm text-ink-subtle">{original}</span> : null}</span>{extra ? <span className="m-tnum shrink-0 text-sm text-ink-subtle">{extra}</span> : null}</>
+    <><span className={cx("min-w-0 flex-1 break-words", option.available ? "text-ink" : "text-ink-subtle")}>{name}{original ? <span className="ml-2 text-sm text-ink-subtle">{original}</span> : null}{facts ? <span className="block text-sm font-normal text-ink-subtle">{allergens}</span> : null}</span>{extra ? <span className="m-tnum shrink-0 text-sm text-ink-subtle">{extra}</span> : null}</>
   );
   if (group.max_qty_per_option > 1) {
     return (
@@ -30,8 +40,8 @@ function OptionRow({ group, option, selection, onChange }: Props & { readonly op
   const single = group.max_select === 1 && group.min_select === 1;
   const off = !option.available || (!single && qty === 0 && full && group.max_select > 1);
   return (
-    <label className={cx("-mx-3 flex min-h-12 items-center gap-3 rounded-[14px] px-3 py-1 text-[15px] transition-colors duration-200", off ? "cursor-not-allowed" : "cursor-pointer hover:bg-sunken has-checked:bg-accent-wash")}>
-      <input type={single ? "radio" : "checkbox"} name={`group-${group.stable_key}`} checked={qty > 0} disabled={off} className="size-5 shrink-0 accent-accent"
+    <label className={cx("flex min-h-12 items-center gap-3 py-1 text-[15px]", off ? "cursor-not-allowed" : "cursor-pointer has-checked:font-medium")}>
+      <input type={single ? "radio" : "checkbox"} name={`group-${group.stable_key}`} checked={qty > 0} disabled={off} className="size-5 shrink-0 accent-ink"
         onChange={(e) => onChange(chooseOption(selection, group, option.stable_key, e.currentTarget.checked))} />
       {words}
     </label>
@@ -53,14 +63,16 @@ export function OptionGroup({ group, selection, onChange, missing }: Props & { r
   const { name } = shownName(group, locale);
   const rule = useRule(group);
   const id = groupFieldId(group.stable_key);
+  const shared = sharedState(group);
   return (
-    <fieldset id={id} tabIndex={-1} aria-describedby={missing ? `${id}-error` : undefined} className={cx("scroll-mt-4 rounded-[20px] outline-none transition-[background-color,padding] duration-300", missing && "bg-danger-wash p-4")}>
+    <fieldset id={id} tabIndex={-1} aria-describedby={missing ? `${id}-error` : undefined} className="scroll-mt-4 outline-none">
       <legend className="float-left mb-1 flex w-full flex-wrap items-baseline justify-between gap-x-3 text-[15px]">
-        <span className="font-display text-[17px] font-medium text-ink">{name}</span>
+        <span className="text-lg font-bold text-ink">{name}</span>
         <span className="text-sm text-ink-subtle">{rule}{group.min_select > 0 ? ` · ${t("shop.item.required")}` : ""}</span>
       </legend>
-      {missing ? <p id={`${id}-error`} className="clear-both m-fault">{t("shop.item.chooseThis", { group: name })}</p> : null}
-      <div className="clear-both">{group.options.map((o) => <OptionRow key={o.stable_key} group={group} option={o} selection={selection} onChange={onChange} />)}</div>
+      {shared ? <p className="clear-both mb-2 text-sm text-ink-subtle">{t(shared === "unknown" ? "shop.store.allergensGroupUnknown" : "shop.store.allergensOptionNone")}</p> : null}
+      {missing ? <p id={`${id}-error`} className="clear-both mb-2 m-fault">{t("shop.item.chooseThis", { group: name })}</p> : null}
+      <div className="clear-both divide-y divide-line border-y border-line">{group.options.map((o) => <OptionRow key={o.stable_key} group={group} option={o} selection={selection} onChange={onChange} facts={shared === null} />)}</div>
     </fieldset>
   );
 }

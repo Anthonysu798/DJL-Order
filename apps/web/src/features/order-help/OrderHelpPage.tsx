@@ -3,11 +3,12 @@
 "use client";
 import type { OrderIssueResult } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Banner, Button, buttonVariants, CheckCircleIcon, Icon, Skeleton } from "@maple/ui";
+import { BackIcon, Button, CheckCircleIcon, Icon, Notice, Skeleton } from "@maple/ui";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useOnline } from "../connectivity/index.ts";
-import { LinkInvalid, LoadError, TrackingSkeleton, useTracking } from "../order-tracking/index.ts";
+import { LinkInvalid, LoadError, useTracking } from "../order-tracking/index.ts";
+import { PAGE_TITLE, PLAIN_WIDTH } from "../plain-page/index.ts";
 import { IssueForm } from "./IssueForm.tsx";
 import { sendPhotos, type PhotosLeft } from "./photos.ts";
 import { SupportConversation } from "./SupportConversation.tsx";
@@ -26,8 +27,8 @@ function PhotosMissing({ first, retry }: { readonly first: PhotosLeft; readonly 
   };
   return (
     <>
-      {left.waiting.length > 0 ? <Banner tone="warning" action={<Button size="sm" busy={busy} onClick={() => void again()}>{t("common.actions.retry")}</Button>}>{t("track.issue.photos.waiting", { quantity: left.waiting.length })}</Banner> : null}
-      {left.unreadable > 0 ? <Banner tone="warning">{t("track.issue.photos.unreadable", { quantity: left.unreadable })}</Banner> : null}
+      {left.waiting.length > 0 ? <Notice tone="warning" action={<Button shape="key" busy={busy} onClick={() => void again()}>{t("common.actions.retry")}</Button>}>{t("track.issue.photos.waiting", { quantity: left.waiting.length })}</Notice> : null}
+      {left.unreadable > 0 ? <Notice tone="warning">{t("track.issue.photos.unreadable", { quantity: left.unreadable })}</Notice> : null}
     </>
   );
 }
@@ -40,9 +41,9 @@ function Sent({ result, photos, store, retry }: SentProps) {
   useEffect(() => { ref.current?.focus(); }, []);
   return (
     <div ref={ref} tabIndex={-1} role="status" className="flex flex-col gap-3 outline-none">
-      <h2 className="flex items-center gap-2 font-display text-[22px] font-medium text-ink"><Icon icon={CheckCircleIcon} size={22} />{t("track.issue.sentTitle")}</h2>
-      {result.priority === "URGENT" ? <Banner tone="danger">{t("track.issue.sentUrgent")}</Banner> : null}
-      <p className="max-w-[60ch] text-base text-ink-muted">{t("track.issue.sentBody", { store })}</p>
+      <h2 className="flex items-center gap-2 text-xl leading-7 font-bold text-ink"><Icon icon={CheckCircleIcon} size={20} />{t("track.issue.sentTitle")}</h2>
+      {result.priority === "URGENT" ? <Notice tone="danger">{t("track.issue.sentUrgent")}</Notice> : null}
+      <p className="max-w-[60ch] text-[15px] text-ink-muted">{t("track.issue.sentBody", { store })}</p>
       <p className="m-tnum text-sm text-ink-subtle">{t("track.issue.reference", { reference: result.reference })}</p>
       <PhotosMissing first={photos} retry={retry} />
     </div>
@@ -61,7 +62,7 @@ function Help({ orderId, token, store, onGone }: { readonly orderId: string; rea
     <>
       {sent ? <Sent {...sent} store={store} retry={(left) => sendPhotos(orderId, token, left.caseId, left.waiting)} /> : null}
       {talked ? <SupportConversation orderId={orderId} token={token} thread={thread} /> : null}
-      {talked && !another && !sent ? <Button className="w-fit" onClick={() => setAnother(true)}>{t("track.support.another")}</Button> : null}
+      {talked && !another && !sent ? <Button shape="key" className="w-fit" onClick={() => setAnother(true)}>{t("track.support.another")}</Button> : null}
       {!sent && (another || !talked) ? <IssueForm orderId={orderId} token={token} onSent={(result, photos) => { setSent({ result, photos }); setAnother(false); }} onGone={onGone} /> : null}
     </>
   );
@@ -72,24 +73,26 @@ export function OrderHelpPage({ orderId }: { readonly orderId: string }) {
   const online = useOnline();
   const { state, token, reload, gone } = useTracking(orderId, null);
   let body;
-  if (state.kind === "loading") body = <TrackingSkeleton />;
+  if (state.kind === "loading") body = <div aria-busy><p role="status" className="sr-only">{t("track.loading")}</p><Skeleton className="mt-8 h-8 w-2/3" /><Skeleton className="mt-8 h-80" /></div>;
   else if (state.kind === "invalid") body = <LinkInvalid />;
   else if (state.kind === "error") body = <LoadError onRetry={reload} />;
   else {
     const { store_name: store, short_code: code } = state.order;
     body = (
       <>
-        <p className="m-tnum -mt-4 text-[15px] break-words text-ink-muted">{store}{code ? ` · ${t("track.orderCode", { code })}` : ""}</p>
-        <Help orderId={orderId} token={token} store={store} onGone={gone} />
-        <Link href={`/o/${orderId}`} className={`${buttonVariants({ variant: "secondary" })} w-fit`}>{t("track.issue.back")}</Link>
+        <Link href={`/o/${orderId}`} className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-sm pr-2 text-[15px] text-ink-muted transition-colors duration-150 hover:text-ink"><Icon icon={BackIcon} />{t("track.issue.back")}</Link>
+        <h1 className={`${PAGE_TITLE} mt-3`}>{t("track.issue.title")}</h1>
+        <p className="m-tnum mt-2 text-[15px] break-words text-ink-muted">{store}{code ? ` · ${t("track.orderCode", { code })}` : ""}</p>
+        <div className="mt-8 flex flex-col gap-8"><Help orderId={orderId} token={token} store={store} onGone={gone} /></div>
       </>
     );
   }
   return (
-    <main id="main" className="mx-auto flex w-full max-w-[620px] flex-1 flex-col gap-6 px-4 py-8 pb-16 sm:px-6 sm:py-12">
-      {!online ? <Banner tone="offline">{t("track.offline")}</Banner> : null}
-      <h1 className="font-display text-[30px] leading-tight font-medium text-ink sm:text-[36px]">{t("track.issue.title")}</h1>
-      {body}
+    <main id="main" className={`${PLAIN_WIDTH} flex-1 pt-4 pb-20 sm:pt-8`}>
+      <div className="max-w-[600px]">
+        {!online ? <Notice tone="offline" className="mb-6">{t("track.offline")}</Notice> : null}
+        {body}
+      </div>
     </main>
   );
 }

@@ -14,7 +14,13 @@ export type WaitlistJoin = z.infer<typeof WaitlistJoin>;
 export const WaitlistLeave = z.strictObject({ email: z.string().min(3).max(254) });
 export type WaitlistLeave = z.infer<typeof WaitlistLeave>;
 /** Whether a new restaurant can sign up now (09 §3). */
-export const SignUpOpen = z.strictObject({ open: z.boolean() });
+export const SignUpOpen = z.strictObject({
+  open: z.boolean(),
+  /** Only when a place was asked about: false means a restaurant there can be set up but not go live yet (09 §3.4). */
+  place_open: z.boolean().optional(),
+});
+export type SignUpOpen = z.infer<typeof SignUpOpen>;
+export const SignUpQuery = z.strictObject({ province: ProvinceWire.optional(), city: z.string().trim().min(2).max(60).optional() });
 
 export const WaitlistPlace = z.strictObject({
   kind: WaitlistKind, province: ProvinceWire, place_key: z.string().max(60), place: z.string().max(60), waiting: z.number().int().min(1), since: z.iso.datetime({ offset: true }),

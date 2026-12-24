@@ -92,4 +92,20 @@ describe("createSquareHttp", () => {
     const http = createSquareHttp({ environment: "sandbox", fetch: async () => new Response("<html>", { status: 200 }) });
     expect(await caught(http.request(TOKEN, { method: "POST", path: "/v2/orders", mutating: true }))).toMatchObject({ kind: "UNAVAILABLE", outcomeUnknown: true });
   });
+
+  it("follows no redirect, which would carry the token away", async () => {
+    let redirect: RequestInit["redirect"];
+    const http = createSquareHttp({ environment: "sandbox", fetch: async (_u, init) => { redirect = init.redirect; throw new TypeError("redirect"); } });
+    expect(await caught(http.request(TOKEN, { method: "POST", path: "/v2/orders", body: {}, mutating: true }))).toMatchObject({ kind: "UNAVAILABLE", outcomeUnknown: true });
+    expect(redirect).toBe("error");
+  });
+
+  it("stops reading an answer that doesn't end; a write may still have worked", async () => {
+    let sent = 0;
+    const endless = () => new Response(new ReadableStream({ pull(c) { sent += 1024; c.enqueue(new Uint8Array(1024)); } }), { status: 200 });
+    const http = createSquareHttp({ environment: "sandbox", maxBytes: 10_000, fetch: async () => endless() });
+    expect(await caught(http.request(TOKEN, { method: "GET", path: "/v2/catalog/list", mutating: false }))).toMatchObject({ kind: "UNAVAILABLE", outcomeUnknown: false });
+    expect(await caught(http.request(TOKEN, { method: "POST", path: "/v2/orders", body: {}, mutating: true }))).toMatchObject({ outcomeUnknown: true });
+    expect(sent).toBeLessThan(40_000);
+  });
 });

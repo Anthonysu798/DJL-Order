@@ -1,6 +1,7 @@
 // Server-side API reads for React Server Components: forwards the session cookie and what the caller adds, never caches.
-import { cookies } from "next/headers";
+import { cookies, headers as incoming } from "next/headers";
 import { API_ORIGIN, SESSION_COOKIE } from "../api/index.ts";
+import { visitorHeaders } from "../visitor-address/index.ts";
 
 export type ServerResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string };
 
@@ -10,7 +11,8 @@ interface Extra { readonly headers?: Readonly<Record<string, string>>; readonly 
 export async function serverGet<T>(path: `/v1/${string}`, extra: Extra = {}): Promise<ServerResult<T>> {
   const jar = await cookies();
   const session = jar.get(SESSION_COOKIE)?.value;
-  const { cookie: added, ...headers } = extra.headers ?? {};
+  const { cookie: added, ...own } = extra.headers ?? {};
+  const headers = { ...own, ...visitorHeaders(await incoming()) };
   const cookie = [session ? `${SESSION_COOKIE}=${session}` : null, added].filter(Boolean).join("; ");
   const res = await fetch(`${API_ORIGIN}${path}`, {
     headers: cookie ? { ...headers, cookie } : headers,

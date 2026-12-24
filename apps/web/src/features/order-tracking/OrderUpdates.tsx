@@ -2,9 +2,10 @@
 // (on an iPhone that means the installed app), our helper running, and updates on offer. The browser asks after the tap.
 "use client";
 import { useT } from "@maple/i18n";
-import { BellIcon, Button, Icon } from "@maple/ui";
+import { Button } from "@maple/ui";
 import { useEffect, useState } from "react";
 import { ApiFailure } from "../api/index.ts";
+import { PART } from "../plain-page/index.ts";
 import { addressOfThisBrowser, canNotify, NotificationsBlocked, rememberUpdates, signUpThisBrowser, updatesOn } from "./orderUpdates.ts";
 import { trackingApi } from "./trackingApi.ts";
 
@@ -51,16 +52,13 @@ export function OrderUpdates({ orderId, token, ended }: { readonly orderId: stri
   };
 
   return (
-    <section aria-labelledby="order-updates" className="m-card m-reveal flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-6">
-      <div className="flex min-w-0 flex-1 basis-56 items-start gap-3">
-        <Icon icon={BellIcon} className="mt-0.5 shrink-0 text-ink-muted" />
-        <div className="min-w-0">
-          <h2 id="order-updates" className="font-display text-lg leading-6 font-medium text-ink">{t("track.updates.title")}</h2>
-          <p className="text-sm text-ink-muted" aria-live="polite">{t(on ? "track.updates.active" : "track.updates.body")}</p>
-          {problem ? <p role="alert" className="mt-1 m-fault">{t(`track.updates.${problem}`)}</p> : null}
-        </div>
+    <section aria-labelledby="order-updates" className={`${PART} flex flex-wrap items-start justify-between gap-x-6 gap-y-4`}>
+      <div className="min-w-0 flex-1 basis-56">
+        <h2 id="order-updates" className="text-xl leading-7 font-bold text-ink">{t("track.updates.title")}</h2>
+        <p className="mt-1 text-sm text-ink-subtle" aria-live="polite">{t(on ? "track.updates.active" : "track.updates.body")}</p>
+        {problem ? <p role="alert" className="mt-2 m-fault">{t(`track.updates.${problem}`)}</p> : null}
       </div>
-      <Button busy={busy} onClick={() => void change(!on)}>{t(on ? "track.updates.off" : "track.updates.on")}</Button>
+      <Button shape="key" busy={busy} onClick={() => void change(!on)}>{t(on ? "track.updates.off" : "track.updates.on")}</Button>
     </section>
   );
 }

@@ -30,6 +30,7 @@ function statusOf(v: StoreView, locale: Locale): StoreStatus {
   if (v.status === "DRAFT") return { kind: "notLive", stage: "setup" };
   if (v.status === "READY_FOR_REVIEW") return { kind: "notLive", stage: "review" };
   if (v.status === "SUSPENDED" || v.status === "RETIRED") return { kind: "notLive", stage: "stopped" };
+  if (v.status === "LIVE" && v.orders_off.length > 0) return { kind: "notLive", stage: "stopped" }; // it would say "open" (EC-242, EC-245)
   if (v.status === "PAUSED") return { kind: "paused", until: v.pause?.until ? clock(v.pause.until) : null };
   if (v.busy.extra_minutes > 0) return { kind: "busy", minutes: v.busy.extra_minutes };
   if (!v.open_now) return { kind: "closed", opensAt: clock(v.next_open_at) };

@@ -17,6 +17,8 @@ export const checkout = {
     expiredBody: "您的购物车已保存。请让助手发一个新链接以获取最新价格。",
     closedTitle: "此结账已失效",
     closedBody: "没有任何扣款。如仍想下单，请让助手发一个新链接。",
+    notTakenTitle: "餐厅现在无法接受此订单",
+    notTakenBody: "没有任何扣款。如果银行显示预授权，它正在释放。您可以向其他餐厅下单。",
   },
   store: { pickup: "自取", delivery: "配送", instructions: "取餐说明", readyAround: "预计 {time} 左右备好" },
   summary: {
@@ -25,7 +27,7 @@ export const checkout = {
   },
   breakdown: {
     totalUpTo: "合计（最高）", deliveryRange: "{low}–{high}", deliveryRangeNote: "填写地址后显示确切配送费。",
-    title: "价格", taxLabel: "{type} {rate}", total: "合计", allIn: "全包价格，已含税。",
+    taxLabel: "{type} {rate}", total: "合计", allIn: "全包价格，已含税。",
     serviceFeeNote: "DJL Order 固定服务费，各渠道相同。",
   },
   contact: {
@@ -63,7 +65,19 @@ export const checkout = {
     increased: "您的合计从 {before} 变为 {after}。付款前请确认新的合计。",
     decreased: "您的合计从 {before} 降到了 {after}。",
   },
+  cutlery: { label: "需要餐具和纸巾", hint: "需要时再选，价格不变。" },
+  seller: {
+    title: "您向谁购买",
+    soldBy: "销售方：{name}",
+    phone: "电话 {number}",
+    cancel: "餐厅接单前可以免费取消。接单后厨房已经开始制作，因此不会自动退款。",
+    wrong: "如有缺少或错误，请在订单页面告诉我们。我们会与餐厅核实，并退还出错的部分。",
+  },
   pay: {
+    agree: "付款即表示您同意以下条款：",
+    terms: "使用条款",
+    refunds: "退款与取消",
+    newTab: "在新标签页打开",
     needAddress: "填写配送地址后即可看到确切总价。",
     action: "支付 {total}",
     holdNote: "在 {store} 接单之前不会扣款。如果餐厅无法接单，预授权会被释放。",
@@ -79,6 +93,8 @@ export const checkout = {
     DELIVERY_OPTION_EXPIRED: "配送价格已过期。请重新查看配送价格。",
     STORE_PAUSED: "{store} 刚刚暂停了线上订单。您的卡没有被扣款。",
     STORE_CLOSED: "{store} 现在已打烊。您的卡没有被扣款。",
+    ORDERING_PAUSED: "这家餐厅目前不在这里接单。您没有被扣款。",
+    QUOTE_MISMATCH: "价格有变动。请刷新价格后继续。尚未扣款。",
     QUOTE_EXPIRED: "价格保留时间已到。请刷新价格后继续。尚未扣款。",
     MERCHANT_PAYMENTS_UNAVAILABLE: "{store} 暂时无法接受银行卡付款。尚未扣款，请几分钟后再试。",
     RATE_LIMITED: "尝试次数过多。请等一分钟后再试。",
@@ -92,7 +108,6 @@ export const checkout = {
     failed: "付款未完成。您没有被扣款。",
     loadFailed: "付款表单未能加载。请检查网络后重试。",
   },
-  placed: { title: "订单已发送给{store}", body: "我们暂时冻结您卡上的 {total}，餐厅接单后才会扣款。" },
   mock: {
     title: "测试卡",
     body: "此订单使用 DJL Order 内置的测试付款处理器。请选择测试银行的处理结果。",

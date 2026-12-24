@@ -17,6 +17,28 @@ describe("menu", () => {
     expect((screen.getByRole("button", { name: /Beef noodle soup/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("S4: says the service fee with the prices, before anything is added", () => {
+    render(<MenuView menu={sampleCompactMenu} fullMenu={sampleFullMenu} bridge={fakeBridge()} />);
+    expect(screen.getByText("+ $1.00 service fee per order")).toBeTruthy();
+  });
+
+  it("S3: a dish that says none doesn't read as none once a topping has an allergen or no answer", async () => {
+    const topping = { stable_key: "peanuts", name: "Peanuts", price_delta_cents: 0, is_default: false, available: true, allergens: ["PEANUTS" as const], nested_group_key: null };
+    const none = <T extends object>(x: T) => ({ ...x, allergens: [] });
+    const menu = {
+      ...sampleFullMenu, categories: sampleFullMenu.categories.map((c) => ({ ...c, items: c.items.map(none) })),
+      groups: sampleFullMenu.groups.map((g) => (g.stable_key === "size" ? { ...g, options: g.options.map(none) }
+        : { ...g, max_qty_per_option: 1, options: [topping, { ...topping, stable_key: "chili", name: "Chili oil", allergens: "UNKNOWN" as const }] })),
+    };
+    render(<MenuView menu={sampleCompactMenu} fullMenu={menu} bridge={fakeBridge()} />);
+    await userEvent.click(screen.getByRole("button", { name: /Dan dan noodles/ }));
+    expect(screen.getByRole("status").textContent).toBe("Allergens depend on your choices");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Peanuts/ }));
+    expect(screen.getByRole("status").textContent).toBe("Contains Peanuts");
+    await userEvent.click(screen.getByRole("checkbox", { name: /Chili oil/ }));
+    expect(screen.getByRole("status").textContent).toBe("Contains Peanuts. For the rest, ask the restaurant");
+  });
+
   it("search narrows the list", async () => {
     render(<MenuView menu={sampleCompactMenu} fullMenu={sampleFullMenu} bridge={fakeBridge()} />);
     await userEvent.type(screen.getByRole("searchbox"), "soy");
@@ -50,5 +72,14 @@ describe("menu", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add · $3.50" }));
     expect(await screen.findByText("Your cart changed in another place. Showing the latest version.")).toBeTruthy();
     expect(bridge.calls.map((c) => c.name)).toEqual(["create_cart", "update_cart", "get_cart"]);
+  });
+
+  it("EC-239: 'the cheapest' shows that short list first, and the whole menu on request", async () => {
+    const ranked = [{ item_key: "soy-milk", name: "Soy milk", price_cents: 350, available: true, has_required_options: false, category: "Drinks" }];
+    render(<MenuView menu={{ ...sampleCompactMenu, ranked, ranked_by: "PRICE_LOW" }} fullMenu={sampleFullMenu} bridge={fakeBridge()} />);
+    expect(screen.getByRole("heading", { name: "Cheapest first" })).toBeTruthy();
+    expect(screen.queryByText("Dan dan noodles")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "See the whole menu" }));
+    expect(screen.getByText("Dan dan noodles")).toBeTruthy();
   });
 });

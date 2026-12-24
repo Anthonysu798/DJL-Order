@@ -9,6 +9,7 @@ import { merchantDbContext, requireRole, type MerchantActor } from "../access/in
 import { serviceDay } from "../payments/index.ts";
 import { boardOrders, LIVE_STATUSES } from "./boardRows.ts";
 import type { BoardDeps } from "./orderAction.ts";
+import { tillCancels } from "./tillCancels.ts";
 
 export type BoardView = "live" | "today" | "missed";
 
@@ -62,6 +63,7 @@ export async function getBoard(deps: BoardDeps, actor: MerchantActor, input: { s
       orders, stores,
       completed_today: { count: boards.reduce((n, b) => n + b.done, 0), total_cents: Number(boards.reduce((n, b) => n + b.doneCents, 0n)) },
       missed_today: boards.reduce((n, b) => n + b.missed, 0),
+      cancel_at_till: await tillCancels(tx, stores.map((s) => s.store_id), now),
       last_event_id: boards.reduce((max, b) => (BigInt(b.lastEvent) > BigInt(max) ? b.lastEvent : max), "0"), server_time: now.toISOString(),
     };
   });

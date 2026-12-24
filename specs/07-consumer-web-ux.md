@@ -6,7 +6,7 @@
 
 ## 1. Design direction
 
-> **Superseded 2026-12-20 (DECISIONS-LOG, Design):** the visual direction and tokens in §1–2 (cream/ember, Fraunces) were replaced, and on 2026-12-23 the design became "Service light". `docs/DESIGN.md` and `packages/ui/src/styles/` are authoritative for colour, type, radii, shadows and motion; the rest of this spec (IA, screens, budgets, i18n, a11y, copy) still applies.
+> **Superseded 2026-12-20 (DECISIONS-LOG, Design):** the visual direction and tokens in §1–2 (cream/ember, Fraunces) were replaced, and on 2026-12-23 the design became "Service light". `docs/DESIGN.md` and `packages/ui/src/styles/` are authoritative for colour, type, radii, shadows and motion; the rest of this spec (IA, screens, budgets, i18n, a11y, copy) still applies. Since the same day it covers the dashboard only; customer pages are one plain sheet with black buttons, and there is no dark theme anywhere (`docs/DESIGN.md`).
 
 **Maple feels like a neighbourhood counter, not a casino.** Warm, food-forward, calm, honest. Three words: *warm · clear · fair*.
 
@@ -108,7 +108,8 @@ Each component: React, typed props, Storybook story per state, axe test, RTL sna
 /restaurants              For restaurants: the offer, an order to try, what they keep, questions (no account needed)
 /search?q=&at=             Results (list; map view ≥ 1024)
 /s/[storeSlug]            Store page (menu)
-/cart                     Cart (single store)
+/cart                     Cart (single store); a group order is started and followed here
+/g/[cartId]#k=…           A friend's page in a group order (03 CART-015)
 /c/[checkoutId]#k=…       Checkout (from chat link or web cart)  ← most important screen
 /o/[orderId]              Order confirmation + live tracking (also short link track.<domain>/[code])
 /account                  Orders · Addresses · Connected apps · Payment methods (P1) · Language · Notifications · Privacy & delete
@@ -143,25 +144,30 @@ Each screen lists purpose, layout, states, and acceptance criteria (AC). All cop
 - AC: changing filters updates URL (shareable); back button restores scroll position; results announce count via polite live region.
 
 ### UX-003 Store page `/s/[slug]`
-- Header image (16:9, lazy below fold except first), name (display-m), cuisines, rating (P1), address, hours today, prep time, Pickup/Delivery availability, badge "In-store prices".
+- Header image (16:9, lazy below fold except first), name (display-m), cuisines, rating (P1), address, hours today, prep time, Pickup/Delivery availability, the service fee the customer pays ("+ $1.00 service fee per order", S4), badge "In-store prices".
 - Sticky category chips (scroll-spy), in-menu search, item list. Sticky mini-cart bar at bottom when cart non-empty: "View cart · 3 items · $27.40".
 - States: closed (banner "Closed now · Opens tomorrow 11:00" — browsing allowed, add-to-cart disabled; P1 schedule-ahead); paused ("Not taking orders right now"); sold-out items greyed and sorted to the end of their category; item not served now (time window) shows window; menu changed while browsing (cart revalidation toast "Some items changed price").
 - Cart from another store: adding shows dialog "Start a new cart? Your cart from Chatime will be cleared." [Keep current cart] [Start new cart].
 - AC: menu interactive ≤ 2.5 s on 4G mid phone with 150 items (virtualize lists > 80 rows); allergen line shows "Allergens: milk, soy" or "Allergen info not provided"; disclaimer link "About allergens" always present.
 
 ### UX-004 Item sheet (ModifierSheet)
-- Photo, name, description, base price, dietary tags, allergens (declared or "not provided" — never blank), option groups in menu order, special instructions (140, optional, placeholder "e.g. no onions"), quantity stepper, sticky Add button with live total.
+- Photo, name, description, base price, dietary tags, allergens of the dish with the current choices (declared or "ask the restaurant", never blank), option groups with each option's own answer (`02` §6) in menu order, special instructions (140, optional, placeholder "e.g. no onions"), quantity stepper, sticky Add button with live total.
 - Validation: required groups show "Required" chip; tapping Add with missing choices scrolls to first invalid group, sets focus, shows inline error "Choose a size". Max reached → other options disabled with helper "Up to 3".
 - AC: option price deltas shown as "+$0.75"; negative deltas "−$1.00"; total = (base + Σ deltas) × qty matches server cart line to the cent (unit test with shared `domain/pricing`).
 
 ### UX-005 Cart `/cart`
-- Store header, lines (name, options text, instructions, qty stepper, remove), fulfillment toggle, kitchen note (200), PriceBreakdown (from latest quote; if no quote yet: subtotal + "Fees and tax calculated next"), tip selector (delivery only; options None / 10% / 15% / 18% / 20% / Custom per `03` §5.2; **default None**; copy "100% goes to your courier"), CTA "Continue to checkout · $X".
+- Store header, lines (name, options text, instructions, qty stepper, remove), fulfillment toggle, "Include cutlery and napkins" (off by default, `03` CART-016), kitchen note (200), PriceBreakdown (from latest quote; if no quote yet: subtotal + "Fees and tax calculated next"), tip selector (delivery only; options None / 10% / 15% / 18% / 20% / Custom per `03` §5.2; **default None**; copy "100% goes to your courier"), CTA "Continue to checkout · $X".
 - States: below minimum ("Add $3.50 more to order from this store"); item became unavailable (line flagged, CTA disabled until removed); store closed since added; revision conflict (silently refetch, toast if prices changed).
 - AC: CTA creates quote + checkout server-side and navigates to `/c/[id]` (same flow as chat link minus the fragment key; session-authenticated).
 
+### UX-005a Group order `/g/[cartId]#k=…`
+- Before joining: who invites, from which restaurant, until when, the limit; one field, a first name. After: your dishes, everybody's dishes (name, dish, amount; no notes), "I'm done choosing", and the menu. It reads again every 5 s while it is on screen.
+- States: loading, link doesn't work, didn't load, offline, choosing over, organizer paying, ordered (ready time large, on the restaurant's clock), not ordered. Never the address, phone, total or order code.
+- Organizer, on `/cart`: start (name, limit, time), link with copy, share and QR code, who is done, remove, new link with who stays, stop or 30 more minutes, and a note beside the checkout button while somebody is still choosing.
+
 ### UX-006 Checkout `/c/[checkoutId]` (critical path)
 
-Goal: review → (address) → contact → pay in **one screen, one tap** for wallet users. Mobile layout (single column, top to bottom):
+Goal: review → (address) → contact → pay in **one screen, one tap** for wallet users. Look: docs/DESIGN.md, "Payment pages". On a phone, one column: store, bill (order lines, amounts, total), contact, address, tip, payment, with the total repeated above the Pay button. From 1024px the bill stands at the right and stays in view while the details scroll. The parts:
 
 1. **Header**: Maple logo (small), "Secure checkout" lock icon, language switcher. Source tag when opened from chat ("From your ChatGPT chat").
 2. **Store & mode**: store name, Pickup at {address} / Delivery to …, ready/ETA estimate.
@@ -169,12 +175,13 @@ Goal: review → (address) → contact → pay in **one screen, one tap** for wa
 4. **Delivery address** (DELIVERY only, required when quote is PROVISIONAL or user has none): `AddressForm` with Places Autocomplete (Canada only), Unit/Apt, Buzzer, Drop-off notes, "Leave at door" toggle (default off). On blur/selection → server geocodes + final delivery quote; spinner on total; if out of zone: "We can't deliver there from {store}. Switch to pickup?" [Switch to pickup] keeps the cart.
 5. **Contact** (guests / missing info): first name, email, mobile phone (for order updates — transactional only). Separate unchecked checkbox: "Send me Maple offers by email (unsubscribe anytime)" (CASL). Link: "Have an account? Sign in" (OTP).
 6. **Tip** (delivery only): chips None/10/15/18/20/Custom, default None; percent of food subtotal pre-tax, rounded half-up to 10 cents (`03` §2 step 7).
+6a. **Cutlery and seller**: the cutlery switch, then "Who you buy from": legal name, address, phone, cancel and refund rules (`03` CHK-010). "By paying, you agree to" with the terms and refund links stands under every Pay button.
 7. **Price breakdown** — FINAL quote, every line, tax label, total in `price-l`.
 8. **Payment**: Stripe **Express Checkout Element** (Apple Pay / Google Pay / Link buttons, shown only if eligible) on top; divider "or pay with card"; **Payment Element** below. Never ask for card data outside Stripe elements.
 9. **Pay button**: "Pay $57.23" (always the all-in total; never "Continue"). Under it, `body-s`: "You won't be charged until {store} accepts your order. If they can't, the hold is released."
 10. **Fine print**: links to Terms, Privacy, Refund policy; seller line "Sold by {merchant legal name} · GST/HST {number}".
 
-Quote countdown: `CountdownPill` top-right "Price held 12:41". At 0 → overlay "Getting the latest price…" → server re-quote:
+Quote countdown: plain text beside the Payment heading, "Price held 12:41". At 0 → overlay "Getting the latest price…" → server re-quote:
 - unchanged total → swap silently, toast "Price confirmed".
 - changed → **diff dialog**: "Your total changed from $57.23 to $58.10 — Delivery fee +$0.87 (courier price updated)." [Pay $58.10] [Edit order]. Never auto-submit with a new total.
 
@@ -214,9 +221,9 @@ AC:
 ### UX-008 Account `/account`
 - **Orders**: list (store, date, total, status), detail = UX-007 read-only + receipt + "Report a problem".
 - **Addresses**: list/add/edit/delete (soft archive), default address; used by chat via `address_id`. Deep link `/account/addresses/new?return=chat` shows after save: "Saved. Go back to your chat and ask for delivery again."
-- **Not built yet:** connected apps (needs WorkOS), payment methods (P1), per-channel order updates.
+- **Not built yet:** connected apps (needs WorkOS), per-channel order updates.
 - **Connected apps**: list of OAuth grants (ChatGPT, Claude, other — client name, scopes in plain language, connected date, last used) with **Disconnect** (revokes refresh tokens immediately; confirm dialog).
-- **Payment methods** (P1): saved cards (brand, last4, expiry) with consent date; remove.
+- **Payment methods** (`/account/payment-methods`): saved cards (brand, last4, expiry), up to 5; add (sign-in ≤ 10 min, 10 tries a day counting refused cards; a card whose bank wants a confirmation is not saved), remove (at once), and "Allow payment from chat", a separate box that is never ticked beforehand. A card older than 30 days asks to be entered again. No card can be added while paying from a chat is off everywhere. Emails say when a card was saved or allowed.
 - **Language**: en-CA / fr-CA / zh-Hans (also affects SMS/email).
 - **Notifications**: order updates via SMS / email / push (transactional, on by default per channel the user provided; each toggleable except at least one channel must remain for active orders); marketing email/SMS opt-in (off by default, CASL record).
 - **Privacy**: download my data (JSON+CSV, async email link, 30-day SLA), delete account (explains: personal info erased within 30 days; order/tax records kept 7 years pseudonymized; active orders must complete first).

@@ -10,18 +10,25 @@ import { onboarding } from "./onboarding.ts";
 import { team } from "./team.ts";
 import { checkout } from "./checkout.ts";
 import { payments } from "./payments.ts";
+import { pos } from "./pos.ts";
 import { agent } from "./agent.ts";
 import { board } from "./board.ts";
 import { notify } from "./notify.ts";
 import { refund } from "./refund.ts";
 import { driver } from "./driver.ts";
+import { couriers } from "./couriers.ts";
 import { account } from "./account.ts";
+import { cards } from "./cards.ts";
 import { track } from "./track.ts";
 import { tools } from "./tools.ts";
+import { safety } from "./safety.ts";
 import { passkeys } from "./passkeys.ts";
 import { access } from "./access.ts";
+import { areas } from "./areas.ts";
 import { waitlist, waitlistConsole } from "./waitlist.ts";
 import { shop } from "./shop.ts";
+import { group } from "./group.ts";
+import { growth, growthConsole } from "./growth.ts";
 import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
 
@@ -36,7 +43,7 @@ export const frCA = {
       errorTitle: "Cela n'a pas fonctionné", errorBody: "Rien n'a été modifié. Réessayez ou contactez le soutien DJL Order si cela continue.",
       emptyTitle: "Rien pour l'instant", saved: "Enregistré", comingIn: "Cette page arrive à l'étape {milestone}.", stale: "Données de {time}. Actualisation…",
     },
-    money: { total: "Total", subtotal: "Sous-total", serviceFee: "Frais de service", delivery: "Livraison", tax: "Taxes", tip: "Pourboire", discount: "Rabais" },
+    money: { total: "Total", subtotal: "Sous-total", serviceFee: "Frais de service", delivery: "Livraison", tax: "Taxes", tip: "Pourboire", discount: "Rabais", credit: "Crédit DJL" },
     messages: "Messages",
     charts: { viewTable: "Voir en tableau" },
     machineDrafted: "Cette langue a été traduite automatiquement et est en cours de révision.", notFound: { title: "Page introuvable", body: "Ce lien est peut-être périmé ou mal saisi. Rien n'a été modifié.", home: "Aller à DJL Order" }, chartSegment: "{label} : {value} {unit}, {share}",
@@ -60,7 +67,7 @@ export const frCA = {
     errors: { roleNotAllowed: "Votre rôle ne permet pas cette action. Demandez à un gestionnaire.", actionFailed: "Échec de l'action. Rien n'a changé. Réessayez." },
     preferences: "Préférences",
     sampleStore: "Restaurant d'exemple",
-    account: { signOut: "Se déconnecter", language: "Langue", theme: "Thème", themeLight: "Clair", themeDark: "Sombre", themeSystem: "Selon l'appareil" },
+    account: { signOut: "Se déconnecter", language: "Langue" },
   },
   orders: {
     lanes: { new: "Nouvelles", preparing: "En préparation", ready: "Prêtes", outForDelivery: "En livraison" },
@@ -79,7 +86,7 @@ export const frCA = {
     service: { title: "Service en cours", waiting: "En attente d’acceptation", preparing: "En préparation", ready: "Prêtes à récupérer", outForDelivery: "En livraison", missed: "Manquées aujourd’hui" },
     figures: "Chiffres du jour", loadFailed: "Impossible de charger les chiffres du jour. Ils reviendront avec la connexion.",
     needsYou: { more: "{count, plural, one {# autre au tableau} other {# autres au tableau}}", title: "À traiter maintenant", none: "Rien en attente. Les nouvelles commandes apparaissent ici et sur le tableau avec un son.", openBoard: "Ouvrir le tableau des commandes", waiting: "{count, plural, one {# commande en attente} other {# commandes en attente}}" },
-    kpi: { orders: "Commandes", sales: "Ventes", acceptTime: "Délai moyen d'acceptation", acceptance: "Acceptées", refunds: "Remboursements", net: "Net pour vous", vsLastWeek: "vs {day} dernier", refundsLine: "Remboursements {amount} · {delta} vs {day} dernier", netHint: "Avant les frais de carte" },
+    kpi: { orders: "Commandes", quiet: "Aucune commande aujourd'hui pour l'instant. Chaque heure s'affichera ici.", sales: "Ventes", acceptTime: "Délai moyen d'acceptation", acceptance: "Acceptées", refunds: "Remboursements", net: "Net pour vous", vsLastWeek: "vs {day} dernier", refundsLine: "Remboursements {amount} · {delta} vs {day} dernier", netHint: "Avant les frais de carte" },
     charts: {
       perHour: "Commandes par heure", perHourHint: "Aujourd'hui, heure du restaurant", ordersUnit: "commandes", lastWeek: "{day} dernier : {count}",
       channels: "Provenance des commandes", channelsHint: "Part des commandes d'aujourd'hui",
@@ -96,17 +103,21 @@ export const frCA = {
   onboarding,
   checkout,
   payments,
+  pos,
   agent,
   board,
-  notify, refund, driver,
+  notify, refund, driver, couriers,
   track,
   admin,
   tools,
+  safety,
   passkeys,
   access,
+  areas,
   waitlist,
   waitlistConsole,
   shop,
+  group, growth, growthConsole,
   landing, legal,
-  account,
+  account, cards,
 } as const satisfies CatalogShape<Catalog>;

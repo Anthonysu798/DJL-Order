@@ -11,24 +11,27 @@ import { DisputeList } from "./DisputeList.tsx";
 import { FeeNotice } from "./FeeNotice.tsx";
 import { FinanceFigures, Statements } from "./FinanceFigures.tsx";
 import type { Component } from "./paymentsApi.ts";
+import { PayoutList } from "./PayoutList.tsx";
 import { MockAccountPanel, ProblemBanner, ReadinessSkeleton, ReadinessSummary } from "./PaymentsParts.tsx";
 import { PaymentsSetup } from "./PaymentsSetup.tsx";
+import { StoreCreditsPanel } from "./StoreCreditsPanel.tsx";
 import { usePaymentsReadiness } from "./usePaymentsReadiness.ts";
 
 const FINANCE: readonly Component[] = ["notification_banner", "payments", "disputes_list"];
 const PAYOUTS: readonly Component[] = ["payouts"];
 
-export function FinanceView({ theme }: { readonly theme: "light" | "dark" | "system" }) {
+export function FinanceView() {
   const t = useT();
   const { store, role } = useStore();
   return (
     <>
-      <MerchantHeader title={t("shell.nav.finance")} theme={theme} />
+      <MerchantHeader title={t("shell.nav.finance")} />
       <PageBody>
         {role === "STAFF" ? <Banner tone="info">{t("shell.errors.roleNotAllowed")}</Banner> : (
           <div key={store.id} className="flex flex-col gap-6">
             <FeeNotice />
             <div className="grid items-start gap-4 2xl:grid-cols-[minmax(0,1fr)_360px]"><FinanceFigures storeId={store.id} /><Statements storeId={store.id} /></div>
+            <StoreCreditsPanel storeId={store.id} />
             <DisputeList storeId={store.id} />
             {role === "OWNER" ? <FinanceBody storeId={store.id} /> : null}
           </div>
@@ -45,11 +48,12 @@ function FinanceBody({ storeId }: { readonly storeId: string }) {
   if (state.kind === "problem") return <ProblemBanner problem={state.problem} next="/m/finance" onRetry={() => void reload()} />;
   const view = state.view;
   const mock = <MockAccountPanel view={view} body={t("payments.finance.mockBody")} />;
-  if (view.connected && view.provider === "mock") return mock;
+  if (view.connected && view.provider === "mock") return <div className="flex flex-col gap-6"><PayoutList storeId={storeId} />{mock}</div>;
   const active = view.card_payments === "active";
   return (
     <div className="flex flex-col gap-6">
       {active ? <ReadinessSummary view={view} /> : <PaymentsSetup storeId={storeId} next="/m/finance" onChange={() => void reload(true)} />}
+      {view.connected ? <PayoutList storeId={storeId} /> : null}
       {view.connected ? <FinancePanels storeId={storeId} banner={active} mock={mock} /> : null}
     </div>
   );

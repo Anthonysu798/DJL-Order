@@ -19,6 +19,7 @@ export const OnboardingStepStatus = z.enum(["DONE", "TODO", "PENDING_M3"]);
 export const LiveBlockerWire = z.enum([
   "AGREEMENT", "STRIPE_CARD_PAYMENTS", "GST_HST_NUMBER", "PHONE", "ADDRESS_GEOCODE", "MENU", "HOURS", "FULFILLMENT_MODE",
   "PICKUP_INSTRUCTIONS", "REVIEWER_CHECKS", "TEST_ORDER", "QUEBEC_POS", "QUEBEC_FRENCH", "RESTRICTED_ITEMS",
+  "FOOD_PERMIT", "AREA_CLOSED",
 ]);
 export type LiveBlockerWire = z.infer<typeof LiveBlockerWire>;
 
@@ -65,6 +66,11 @@ export const BusinessStep = z.strictObject({
 });
 export type BusinessStep = z.infer<typeof BusinessStep>;
 
+/** Companies whose sign-up link we know (`/sign-in?mode=signup&via=deliverect`). */
+export const SIGN_UP_PARTNERS = ["deliverect"] as const;
+export const SignUpPartner = z.enum(SIGN_UP_PARTNERS);
+export type SignUpPartner = z.infer<typeof SignUpPartner>;
+
 /** Step 3. Without store_id a DRAFT store is created; with it, the DRAFT store is updated (expected_version required). */
 export const StoreStep = z.strictObject({
   merchant_id: Uuid,
@@ -79,6 +85,8 @@ export const StoreStep = z.strictObject({
   phone_e164: Phone,
   cuisine_tags: z.array(z.string().regex(/^[a-z_]{2,24}$/)).max(5),
   description: z.string().max(300).nullable(),
+  /** The owner first signed up through this partner's link. Counts only when the store is created; staff can correct it. */
+  via: SignUpPartner.optional(),
 });
 export type StoreStep = z.infer<typeof StoreStep>;
 
@@ -98,7 +106,7 @@ export const DeliveryTerms = z.strictObject({
 });
 export type DeliveryTerms = z.infer<typeof DeliveryTerms>;
 
-/** Settings → Delivery after go-live (08 §7, MANAGER+). `couriers_available` is DJL Order's own switch for the area. */
+/** Settings → Delivery after go-live (08 §7, MANAGER+). `couriers_available`: a courier account is connected and its company is switched on for the area. */
 export const DeliverySettings = z.strictObject({ version: z.number().int(), delivery: DeliveryTerms, couriers_available: z.boolean() });
 export type DeliverySettings = z.infer<typeof DeliverySettings>;
 export const DeliverySettingsBody = z.strictObject({ expected_version: z.number().int().min(0), delivery: DeliveryTerms });

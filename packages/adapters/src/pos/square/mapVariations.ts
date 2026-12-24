@@ -18,6 +18,7 @@ export interface VariationMapping {
 
 interface PricedVariation { readonly obj: SqCatalogObject & { id: string }; readonly cents: number }
 
+export const VARIATION_KEY = "sq:VAR:";
 export const SIZE_GROUP_NAME = "Size";
 
 /** Location override wins over the base price and pricing type. */
@@ -38,7 +39,7 @@ function byOrdinal(a: SqCatalogObject, b: SqCatalogObject): number {
 function sizeGroup(itemId: string, priced: readonly PricedVariation[]): { group: MenuModifierGroup; base: number } {
   const base = Math.min(...priced.map((p) => p.cents));
   const options: MenuOption[] = priced.map((p, index) => ({
-    stableKey: `sq:VAR:${p.obj.id}`,
+    stableKey: `${VARIATION_KEY}${p.obj.id}`,
     name: p.obj.item_variation_data?.name ?? "Regular",
     priceDeltaCents: p.cents - base,
     // No default size: an agent must ask (REQUIRED_OPTIONS_MISSING) instead of silently picking one.
@@ -71,9 +72,9 @@ export function mapVariations(item: SqCatalogObject & { id: string }, variations
     const { group, base } = sizeGroup(item.id, priced);
     const mappings: ExternalMapping[] = [
       { entity: "MODIFIER_GROUP", stableKey: group.stableKey, externalId: item.id, externalVersion: versionOf(item) },
-      ...priced.map((p): ExternalMapping => ({ entity: "MODIFIER_OPTION", stableKey: `sq:VAR:${p.obj.id}`, externalId: p.obj.id, externalVersion: versionOf(p.obj) })),
+      ...priced.map((p): ExternalMapping => ({ entity: "MODIFIER_OPTION", stableKey: `${VARIATION_KEY}${p.obj.id}`, externalId: p.obj.id, externalVersion: versionOf(p.obj) })),
     ];
-    const targets = priced.map((p): VariationTarget => ({ itemStableKey: itemKey, optionStableKey: `sq:VAR:${p.obj.id}`, externalVariationId: p.obj.id }));
+    const targets = priced.map((p): VariationTarget => ({ itemStableKey: itemKey, optionStableKey: `${VARIATION_KEY}${p.obj.id}`, externalVariationId: p.obj.id }));
     return { excluded: false, priceCents: base, sizeGroup: group, targets, mappings, warnings };
   }
   // One priced variation, or none: no size group. With none, the first variation is the target and price is null.

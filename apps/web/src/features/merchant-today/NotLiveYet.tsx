@@ -5,11 +5,11 @@ import { buttonVariants, ClockIcon, EmptyState, PageBody, Panel } from "@maple/u
 import Link from "next/link";
 import { MerchantHeader } from "../merchant-shell/index.ts";
 
-export function NotLiveYet({ inReview, theme }: { readonly inReview: boolean; readonly theme: "light" | "dark" | "system" }) {
+export function NotLiveYet({ inReview }: { readonly inReview: boolean }) {
   const t = useT();
   return (
     <>
-      <MerchantHeader title={t("today.title")} theme={theme} />
+      <MerchantHeader title={t("today.title")} />
       <PageBody>
         <Panel>
           <EmptyState icon={ClockIcon} title={inReview ? t("today.notLive.reviewTitle") : t("today.notLive.setupTitle")}

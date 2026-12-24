@@ -40,6 +40,9 @@ beforeAll(async () => {
   await seedProfile(db.owner, "dev");
   h = harness(db);
   await db.owner.query("UPDATE stores SET delivery_mode = 'MERCHANT_DRIVERS', version = version + 1 WHERE id = $1", [STORE]);
+  await db.owner.query( // its own drivers need checked insurance (EC-245)
+    `INSERT INTO store_permits (id, store_id, kind, number, issuer, expires_on, status, submitted_by, submitted_at, reviewed_by, reviewed_at)
+     VALUES (gen_random_uuid(), $1, 'DRIVER_INSURANCE', 'P1', 'Insurer', '2035-12-31', 'VERIFIED', $2, now(), $3, now())`, [STORE, "00000000-0000-7000-8000-000000000003", "00000000-0000-7000-8000-000000000005"]);
   await db.owner.query(
     `INSERT INTO delivery_zones (id, store_id, kind, mode, radius_m, merchant_delivery_fee_cents, merchant_delivery_eta_minutes) VALUES (gen_random_uuid(), $1, 'RADIUS', 'MERCHANT_DRIVERS', 5000, 399, 25)`, [STORE]);
   const policy = { otpTtlMs: 600_000, otpMaxAttempts: 5 } as IdentityPolicy;
@@ -133,6 +136,21 @@ describe("the driver list (05 §5)", () => {
 });
 
 describe("a delivery by the restaurant's driver (DLV-016/017)", () => {
+  it("EC-243: at a stopped store a driver can't pick up; one who already has the food finishes the delivery", async () => {
+    const driver = (await one("SELECT id FROM store_drivers WHERE store_id = $1 AND status = 'ACTIVE' LIMIT 1", [STORE])).id as string; // codes per day are limited
+    const [waiting, onTheRoad] = [await accepted(), await accepted()];
+    const token = await assign(waiting.id, driver);
+    const going = await assign(onTheRoad.id, driver);
+    await driverPickedUp(road, going);
+    await db.owner.query("INSERT INTO safety_incidents (id, store_id, opened_kind, opened_by, note, orders_since, opened_at) VALUES (gen_random_uuid(), $1, 'STAFF', $2, 'Two people got sick.', now(), now())", [STORE, "00000000-0000-7000-8000-000000000005"]);
+    try {
+      await expect(driverPickedUp(road, token)).rejects.toMatchObject({ code: "INVALID_TRANSITION", details: { reason: "SAFETY_STOP" } });
+      expect(await driverDelivered(road, going, { how: "CODE", code: await dropCode(onTheRoad.id) })).toMatchObject({ result: "DELIVERED" });
+    } finally { await db.owner.query("DELETE FROM safety_incidents"); }
+    await driverPickedUp(road, token);
+    await driverDelivered(road, token, { how: "CODE", code: await dropCode(waiting.id) });
+  });
+
   it("assign, pick up, hand over with the code: address only while the driver has the food", async () => {
     const { id, paid } = await accepted();
     const before = await one("SELECT promised_ready_at, promised_dropoff_at, delivery_mode FROM orders WHERE id = $1", [id]);

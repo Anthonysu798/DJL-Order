@@ -1,2 +1,20 @@
-// Public surface of the POS order module (02 §10, W4.4).
-export { submitToPos, type PosDeps } from "./submitToPos.ts";
+// Public surface of the POS module (02 §10): connecting a till, its menu, its tickets and its events.
+export { submitToPos } from "./submitToPos.ts";
+export { queueWithdrawals, withdrawTicket } from "./withdrawTicket.ts";
+export { askAboutQuietTickets } from "./tillNews.ts";
+export { knowsDeliverectLink, registerDeliverect, startDeliverectLink, type DeliverectLinkDeps } from "./deliverectLink.ts";
+export { applyDeliverectBusy, currentStoreState } from "./deliverectBusy.ts";
+export { recordStateMessage, stateMessageFailed, type StateMessage } from "./recordStateMessage.ts";
+export { MENU_EVENT, SOLD_OUT_EVENT } from "./pushedMenu.ts";
+export { posTokenReader, type PosDeps, type PosLinkDeps, type PosWorkDeps, type TillMessage, type TillMessageKind } from "./posDeps.ts";
+export { startSquareLink, STATE_TTL_MS } from "./startSquareLink.ts";
+export { finishSquareLink } from "./finishSquareLink.ts";
+export { bindSquareLocation, listSquareLocations } from "./bindLocation.ts";
+export { getPosTaxes, setPosTaxes } from "./posTaxes.ts";
+export { askForPosSync, getPosLink, leavePos, type PosViewDeps } from "./posLinkView.ts";
+export { recordPosWebhook, type InboundPosEvent } from "./recordPosWebhook.ts";
+export { processPosEvents } from "./posEvents.ts";
+export { runPosSyncs, type SyncWaits } from "./duePosSyncs.ts";
+export { recoverDegraded } from "./degraded.ts";
+export { refreshPosTokens } from "./refreshPosTokens.ts";
+export { checkPosAccess, finishDisconnects } from "./tidyPosLinks.ts";

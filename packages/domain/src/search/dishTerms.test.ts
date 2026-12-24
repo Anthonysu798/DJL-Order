@@ -13,6 +13,16 @@ describe("dishSearchText", () => {
     expect(any("spicy noodles")).toContain("spicy ramen");
     expect(any("spicy noodles")).not.toContain("ramen");
   });
+  it("EC-238: Chinese is read as a part of the sentence, longest word first", () => {
+    expect(any("想吃热汤面")).toEqual(expect.arrayContaining(["noodle soup", "pho", "ramen"]));
+    expect(any("中餐")).toEqual(expect.arrayContaining(["chinese", "cantonese"]));
+    expect(any("面包")).toContain("bakery");
+    expect(any("面包")).not.toContain("pho");
+  });
+  it("EC-238: soup and noodle soup find the dishes that are one", () => {
+    expect(any("noodle soup")).toEqual(expect.arrayContaining(["noodle soup", "pho", "wonton soup"]));
+    expect(any("soup")).toEqual(expect.arrayContaining(["congee", "pho"]));
+  });
   it("one dish doesn't bring the others", () => { expect(any("pho")).toEqual(["pho"]); });
   it("reads one and many alike", () => {
     expect(any("taco")).toEqual(["taco", "tacos"]);

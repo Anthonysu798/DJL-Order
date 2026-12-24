@@ -13,6 +13,8 @@ export interface StoreFacts {
   readonly status: "LIVE" | "PAUSED";
   readonly pausedUntil: Date | null;
   readonly city: string;
+  /** Which city switch this store is under (09 §3.4). */
+  readonly cityKey: string;
   readonly province: string;
   readonly timezone: string;
   readonly pickupInstructions: string | null;
@@ -29,12 +31,12 @@ export interface StoreFacts {
 
 interface StoreRowDb {
   id: string; merchant_id: string; slug: string; name: string; status: "LIVE" | "PAUSED"; paused_until: Date | null;
-  city: string; province: string; timezone: string; pickup_instructions: string | null; accepts_pickup: boolean;
+  city: string; city_key: string; province: string; timezone: string; pickup_instructions: string | null; accepts_pickup: boolean;
   accepts_delivery: boolean; prep_time_minutes: number; busy_extra_minutes: number; busy_until: Date | null;
   accept_timeout_seconds: number; min_order_cents: string; max_order_cents: string; active_menu_version_id: string | null; review_only: boolean;
 }
 
-const STORE_COLUMNS = `id, merchant_id, slug, name, status, paused_until, city, province, timezone, pickup_instructions, accepts_pickup,
+const STORE_COLUMNS = `id, merchant_id, slug, name, status, paused_until, city, city_key, province, timezone, pickup_instructions, accepts_pickup,
   accepts_delivery, prep_time_minutes, busy_extra_minutes, busy_until, accept_timeout_seconds, min_order_cents, max_order_cents,
   active_menu_version_id, review_only`;
 
@@ -42,7 +44,7 @@ function toFacts(r: StoreRowDb, now: Date): StoreFacts {
   if (!r.active_menu_version_id) throw new AppError("NOT_FOUND", "Store not found");
   const busy = r.busy_until === null || r.busy_until > now ? r.busy_extra_minutes : 0;
   return {
-    id: r.id, merchantId: r.merchant_id, slug: r.slug, name: r.name, status: r.status, pausedUntil: r.paused_until, city: r.city,
+    id: r.id, merchantId: r.merchant_id, slug: r.slug, name: r.name, status: r.status, pausedUntil: r.paused_until, city: r.city, cityKey: r.city_key,
     province: r.province, timezone: r.timezone, pickupInstructions: r.pickup_instructions, acceptsPickup: r.accepts_pickup,
     acceptsDelivery: r.accepts_delivery, prepMinutes: r.prep_time_minutes, busyExtraMinutes: busy, acceptTimeoutSeconds: r.accept_timeout_seconds,
     minOrderCents: BigInt(r.min_order_cents), maxOrderCents: BigInt(r.max_order_cents), activeMenuVersionId: r.active_menu_version_id,
@@ -62,6 +64,36 @@ export async function loadStore(tx: ClientBase, by: { slug: string } | { id: str
   const row = rows[0];
   if (!row || (audience !== "ANY" && row.review_only !== (audience === "REVIEWER"))) throw new AppError("NOT_FOUND", "Store not found");
   return toFacts(row, now);
+}
+
+/** To sell from a cart that exists: a restaurant that left the site since (EC-243) isn't taking orders, which is not the
+ *  same as "no such cart". */
+export async function loadSellingStore(tx: ClientBase, cart: { readonly storeId: string }, now: Date): Promise<StoreFacts> {
+  try {
+    return await loadStore(tx, { id: cart.storeId }, now, "ANY");
+  } catch (error) {
+    if (error instanceof AppError && error.code === "NOT_FOUND") throw new AppError("STORE_PAUSED", "This restaurant has paused online orders");
+    throw error;
+  }
+}
+
+/** What a page shows of the restaurant. Says nothing about whether it sells. */
+export interface CartStore {
+  readonly name: string; readonly slug: string; readonly timezone: string; readonly pickupInstructions: string | null;
+  readonly legalName: string; readonly address: string;
+}
+
+/** The restaurant of a cart the caller holds, whatever its state is now (0056). */
+export async function loadCartStore(tx: ClientBase, cartId: string): Promise<CartStore> {
+  const { rows } = await tx.query<{
+    name: string; slug: string; timezone: string; pickup_instructions: string | null; address_line1: string; city: string; province: string; postal_code: string; legal_name: string;
+  }>("SELECT * FROM cart_store($1)", [cartId]);
+  const r = rows[0];
+  if (!r) throw new AppError("NOT_FOUND", "Cart not found");
+  return {
+    name: r.name, slug: r.slug, timezone: r.timezone, pickupInstructions: r.pickup_instructions, legalName: r.legal_name,
+    address: `${r.address_line1}, ${r.city}, ${r.province} ${r.postal_code}`,
+  };
 }
 
 export async function loadStoreSchedule(tx: ClientBase, storeId: string, timeZone: string): Promise<StoreSchedule> {
@@ -84,7 +116,7 @@ export interface MenuContext {
   readonly itemIds: ReadonlyMap<string, string>;
 }
 
-export async function loadCartMenu(tx: ClientBase, store: StoreFacts, now: Date): Promise<MenuContext> {
+export async function loadCartMenu(tx: ClientBase, store: Pick<StoreFacts, "id" | "activeMenuVersionId" | "timezone">, now: Date): Promise<MenuContext> {
   const content = await readMenuContent(tx, store.activeMenuVersionId);
   const overlay = await tx.query<{ kind: "ITEM" | "OPTION"; stable_key: string }>(
     "SELECT kind, stable_key FROM item_availability WHERE store_id = $1 AND (unavailable_until IS NULL OR unavailable_until > $2)",

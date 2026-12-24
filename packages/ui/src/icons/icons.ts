@@ -6,11 +6,11 @@ export {
   ChefHatIcon as KitchenIcon, Clock01Icon as ClockIcon, Coins01Icon as FeesIcon, CommandIcon, CustomerSupportIcon as SupportIcon, DragDropVerticalIcon as DragIcon,
   DashboardSquare01Icon as TodayIcon, DeliveryTruck01Icon as DeliveryIcon, Fire02Icon as BusyIcon, Call02Icon as CallIcon, Globe02Icon as WebIcon,
   ImageAdd01Icon as PhotoIcon, InformationCircleIcon as InfoIcon, Invoice01Icon as InvoiceIcon, LanguageSkillIcon as LanguageIcon, Loading03Icon as SpinnerIcon,
-  Location01Icon as LocationIcon, Logout01Icon as SignOutIcon, MenuRestaurantIcon as MenuIcon, MinusSignIcon as RemoveIcon, Money03Icon as FinanceIcon, Moon02Icon as MoonIcon,
+  Location01Icon as LocationIcon, Gps01Icon as NearMeIcon, Logout01Icon as SignOutIcon, MenuRestaurantIcon as MenuIcon, MinusSignIcon as RemoveIcon, Money03Icon as FinanceIcon, Moon02Icon as MoonIcon,
   Key02Icon as PasskeyIcon, MailAdd01Icon as WaitlistIcon, Notification01Icon as BellIcon, PackageIcon, PauseIcon, PlayIcon, PrinterIcon, PlusSignIcon as AddIcon, Search01Icon as SearchIcon, Settings01Icon as SettingsIcon,
   Shield01Icon as ShieldIcon, ShieldUserIcon as PrivacyIcon, ShoppingBag01Icon as PickupIcon, SidebarLeftIcon, Store01Icon as StoreIcon, Sun03Icon as SunIcon,
   Tick02Icon as TickIcon, ToggleOnIcon as SwitchIcon, UserCircleIcon as AccountIcon, UserGroupIcon as TeamIcon, VolumeHighIcon as SoundOnIcon, VolumeOffIcon as SoundOffIcon, Wifi01Icon as OnlineIcon,
-  WifiDisconnected01Icon as OfflineIcon,
+  WifiDisconnected01Icon as OfflineIcon, CreditCardIcon as CardIcon, SquareLock02Icon as LockIcon, ArrowLeft01Icon as BackIcon,
 } from "@hugeicons/core-free-icons";
 
 // The restaurants page (apps/web features/landing). Assistant marks are drawn in one colour, never in brand colours.

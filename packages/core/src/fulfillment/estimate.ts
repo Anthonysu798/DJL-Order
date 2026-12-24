@@ -1,6 +1,5 @@
 // ESTIMATE delivery (05 §3.3 "ESTIMATE precision", DLV-005): no street address, so no provider call. A postal code
 // gives a distance band (own drivers: that zone's flat fee); nothing at all gives the whole zone's range. PROVISIONAL order quotes are priced at the top.
-import type { CourierProvider } from "@maple/adapters";
 import { estimateRange, zoneRange } from "@maple/domain";
 import type { PoolClient } from "pg";
 import { zoneCheck, type DeliveryFacts, type ZoneCheck } from "./deliveryFacts.ts";
@@ -54,15 +53,15 @@ export async function estimateDelivery(
 /** The ESTIMATE row a PROVISIONAL quote points at (quotes CHECK: delivery ⇔ delivery_quote_id). Reused while live. With
  *  both ways on offer it is priced as a courier; the page then picks the cheaper one for the real address. */
 export async function ensureEstimateRow(
-  tx: PoolClient, cartId: string, provider: CourierProvider | null, facts: DeliveryFacts, ways: DeliveryWays, foodCents: bigint, now: Date,
+  tx: PoolClient, cartId: string, facts: DeliveryFacts, ways: DeliveryWays, foodCents: bigint, now: Date,
 ): Promise<DeliveryQuoteRow | DeliveryUnavailable> {
-  const live = await liveEstimateQuote(tx, cartId, ways.courier ? "PLATFORM_COURIER_API" : "MERCHANT_DRIVERS", now);
+  const live = await liveEstimateQuote(tx, cartId, ways.courier ? "PLATFORM_COURIER_API" : "MERCHANT_DRIVERS", ways.by?.accountId ?? null, now);
   if (live) return live;
-  const est = await estimateDelivery(tx, facts, { courier: ways.courier, own: ways.own && !ways.courier }, foodCents, 0, null);
+  const est = await estimateDelivery(tx, facts, { ...ways, own: ways.own && !ways.courier }, foodCents, 0, null);
   if (!est.ok) return est.reason;
   const [e] = est.estimates;
   return insertDeliveryQuote(tx, {
-    cartId, provider: ways.courier && provider ? provider : "MERCHANT", externalQuoteId: null, precision: "ESTIMATE", feeCents: e.providerRange[1], feeLowCents: e.providerRange[0],
+    cartId, provider: ways.by?.provider ?? "MERCHANT", courierAccountId: ways.by?.accountId ?? null, externalQuoteId: null, precision: "ESTIMATE", feeCents: e.providerRange[1], feeLowCents: e.providerRange[0],
     customerFeeCents: e.customerRange[1], pickupEta: null, dropoffEta: null, expiresAt: new Date(now.getTime() + ESTIMATE_TTL_MS),
     addressHash: null, sealedDropoff: null,
   }, now);

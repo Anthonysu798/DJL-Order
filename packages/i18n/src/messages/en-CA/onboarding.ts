@@ -28,7 +28,7 @@ export const onboarding = {
     pending: "Connect Stripe under Get paid. You can submit for review now and connect it before going live." },
   fulfillment: {
     pickup: "Offer pickup", pickupInstructions: "Pickup instructions", prep: "Usual prep time (min)", accept: "Time to accept an order (sec)",
-    delivery: "Delivery", deliveryOption: { OFF: "No delivery", OWN_DRIVERS: "My own drivers", MAPLE_COURIERS: "DJL Order couriers (Uber Direct / DoorDash)", BOTH: "Both" },
+    delivery: "Delivery", deliveryOption: { OFF: "No delivery", OWN_DRIVERS: "My own drivers", MAPLE_COURIERS: "A courier company (Uber Direct / DoorDash)", BOTH: "Both" },
     radius: "Delivery radius", radiusValue: "{km} km", fee: "Delivery fee", eta: "Delivery time (min)", minOrder: "Minimum order",
     feesNote: "Customers pay the courier cost; tips go 100% to the courier.",
   },
@@ -57,13 +57,14 @@ export const onboarding = {
     FULFILLMENT_MODE: "Turn on pickup or delivery", PICKUP_INSTRUCTIONS: "Add pickup instructions", REVIEWER_CHECKS: "DJL Order review",
     TEST_ORDER: "Try a test order", QUEBEC_POS: "Connect Square (Quebec)", QUEBEC_FRENCH: "Add French names for your menu (Quebec)",
     RESTRICTED_ITEMS: "Remove alcohol, cannabis or tobacco items",
+    FOOD_PERMIT: "Your food licence, checked by DJL Order", AREA_CLOSED: "DJL Order isn't open in your area yet",
   },
   notice: {
     GST_HST_MISSING: "Restaurants not registered for GST/HST can't go live yet. Our team will contact you.",
     QST_MISSING: "Quebec restaurants also need a QST number before going live.",
     QUEBEC_POS_REQUIRED: "Quebec stores take orders through Square for now (sales records rules). You'll connect it in the Menu step.",
     STRIPE_PENDING_M3: "Connect Stripe under Get paid. You can submit for review now and connect it before going live.",
-    MAPLE_COURIERS_OFF: "DJL Order couriers aren't available in your area yet. Until they are, only your own drivers deliver.",
+    MAPLE_COURIERS_OFF: "Connect your own Uber Direct or DoorDash account in Settings, under Couriers. Until then, only your own drivers deliver.",
     PHONE_VERIFICATION_PENDING: "Verify your store phone in the last step before you go live.",
   },
 } as const;

@@ -46,6 +46,18 @@ function enforce(validation: MenuValidation, confirmed: readonly string[]): void
   }
 }
 
+/** The one way a draft becomes the live menu. Call it with the store row locked. `publishedBy` null: a till's menu, by itself. */
+export async function makeLive(tx: ClientBase, store: Pick<StoreRow, "id" | "activeMenuVersionId">, draftId: string, v: { readonly hash: Buffer; readonly validation: MenuValidation; readonly publishedBy: string | null; readonly now: Date }): Promise<void> {
+  if (store.activeMenuVersionId) {
+    await tx.query("UPDATE menu_versions SET status = 'SUPERSEDED' WHERE id = $1 AND status = 'PUBLISHED'", [store.activeMenuVersionId]);
+  }
+  await tx.query(
+    `UPDATE menu_versions SET status = 'PUBLISHED', published_at = $2, published_by = $3, content_hash = $4, validation_report = $5
+     WHERE id = $1 AND status = 'DRAFT'`,
+    [draftId, v.now, v.publishedBy, v.hash, JSON.stringify(reportToWire(v.validation))]);
+  await tx.query("UPDATE stores SET active_menu_version_id = $2, version = version + 1 WHERE id = $1", [store.id, draftId]);
+}
+
 async function publish(tx: ClientBase, deps: CatalogDeps, actor: MerchantActor, store: StoreRow, request: PublishRequest): Promise<PublishResponse> {
   const draft = await loadDraft(tx, store.id, request.draft_version_id);
   const content = await readMenuContent(tx, draft.id);
@@ -62,15 +74,7 @@ async function publish(tx: ClientBase, deps: CatalogDeps, actor: MerchantActor, 
     await saveDraftMeta(tx, draft.id, hash, validation, "ADMIN_REVIEW");
     return { version_id: draft.id, version_no: draft.versionNo, published: false, status: "IN_REVIEW" };
   }
-  const now = deps.clock.now();
-  if (store.activeMenuVersionId) {
-    await tx.query("UPDATE menu_versions SET status = 'SUPERSEDED' WHERE id = $1 AND status = 'PUBLISHED'", [store.activeMenuVersionId]);
-  }
-  await tx.query(
-    `UPDATE menu_versions SET status = 'PUBLISHED', published_at = $2, published_by = $3, content_hash = $4, validation_report = $5
-     WHERE id = $1 AND status = 'DRAFT'`,
-    [draft.id, now, actor.userId, hash, JSON.stringify(reportToWire(validation))]);
-  await tx.query("UPDATE stores SET active_menu_version_id = $2, version = version + 1 WHERE id = $1", [store.id, draft.id]);
+  await makeLive(tx, store, draft.id, { hash, validation, publishedBy: actor.userId, now: deps.clock.now() });
   // menu.published (cache bust, 02 §12) is not emitted yet: OutboxTopic has no such topic and core/outbox is another lane.
   return { version_id: draft.id, version_no: draft.versionNo, published: true, status: "PUBLISHED" };
 }

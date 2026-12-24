@@ -3,6 +3,7 @@
 import { AppError, type BoardOrder } from "@maple/contracts";
 import { MINUTE_MS } from "@maple/domain";
 import type { MerchantActor } from "../access/index.ts";
+import { assertFoodMayLeave } from "../payments/index.ts";
 import { notifyCustomer, onOrderOnce, orderEvent, transition, type BoardDeps, type TapInput } from "./orderAction.ts";
 
 export type StepInput = TapInput;
@@ -18,6 +19,7 @@ export async function markPreparing(deps: BoardDeps, actor: MerchantActor, input
 export async function markReady(deps: BoardDeps, actor: MerchantActor, input: StepInput): Promise<BoardOrder> {
   return onOrderOnce(deps, actor, "ready", input, async (ctx) => {
     const effects = await transition(ctx, "READY");
+    await assertFoodMayLeave(ctx.tx, ctx.order.store_id);
     await ctx.tx.query("UPDATE orders SET fulfillment_status = 'READY', ready_at = $2, version = version + 1 WHERE id = $1", [ctx.order.id, ctx.now]);
     await orderEvent(ctx, { type: "order.ready", to: "READY" });
     // A delivery customer has nothing to collect: they hear when it is on the way (05 §7).

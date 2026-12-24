@@ -40,7 +40,7 @@ function Row({ r }: { readonly r: AuditRow }) {
   );
 }
 
-export function AuditLog({ page, filters, theme }: { readonly page: AuditPage; readonly filters: AuditFilters; readonly theme: "light" | "dark" | "system" }) {
+export function AuditLog({ page, filters }: { readonly page: AuditPage; readonly filters: AuditFilters }) {
   const t = useT();
   const { before, ...search } = filters;
   const [saving, setSaving] = useState(false);
@@ -53,7 +53,7 @@ export function AuditLog({ page, filters, theme }: { readonly page: AuditPage; r
   };
   return (
     <>
-      <AdminHeader title={t("tools.audit.title")} theme={theme} />
+      <AdminHeader title={t("tools.audit.title")} />
       <PageBody>
         <p className="-mt-1 max-w-prose text-[15px] text-ink-muted">{t("tools.audit.lead")}</p>
         <form action="/admin/audit" className="grid items-start gap-4 sm:grid-cols-3">

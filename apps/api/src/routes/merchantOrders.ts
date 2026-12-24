@@ -12,6 +12,7 @@ import {
 import type { ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
 import { idempotencyKey } from "./carts.ts";
+import { merchantCourierRoutes } from "./merchantCouriers.ts";
 import { merchantDriverRoutes } from "./merchantDrivers.ts";
 import { merchantRefundRoutes } from "./merchantRefunds.ts";
 import { storeEventsRoute } from "./storeEvents.ts";
@@ -94,5 +95,6 @@ export function merchantOrderRoutes(app: App, services: ApiServices): void {
 
   merchantRefundRoutes(app, services);
   merchantDriverRoutes(app, services);
+  merchantCourierRoutes(app, services);
   storeEventsRoute(app, services);
 }

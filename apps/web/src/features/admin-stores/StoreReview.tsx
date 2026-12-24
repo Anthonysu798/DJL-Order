@@ -9,12 +9,14 @@ import { useState } from "react";
 import { useAdminAction } from "../admin-actions/index.ts";
 import { AdminHeader } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
-import { AffectedOrders } from "./AffectedOrders.tsx";
+import { JoinedVia } from "./JoinedVia.tsx";
+import { PermitReview } from "./PermitReview.tsx";
 import { ReviewChecks } from "./ReviewChecks.tsx";
+import { SafetyStops } from "./SafetyStops.tsx";
 import { StoreDecision } from "./StoreDecision.tsx";
 import { SamplePrices, StoreFacts } from "./StoreFacts.tsx";
 
-export function StoreReview({ initial, theme }: { readonly initial: AdminStoreDetail; readonly theme: "light" | "dark" | "system" }) {
+export function StoreReview({ initial }: { readonly initial: AdminStoreDetail }) {
   const t = useT();
   const router = useRouter();
   const [store, setStore] = useState(initial);
@@ -25,17 +27,18 @@ export function StoreReview({ initial, theme }: { readonly initial: AdminStoreDe
     setStore(await apiCall<AdminStoreDetail>("POST", `${path}/actions`, a));
     router.refresh(); // the rail badge and the list count
   };
+  const show = (s: AdminStoreDetail) => { setStore(s); router.refresh(); };
   const reviewing = store.status === "READY_FOR_REVIEW" || store.status === "SUSPENDED";
   return (
     <>
-      <AdminHeader title={store.name} subtitle={`${store.city}, ${store.province}`} theme={theme} />
+      <AdminHeader title={store.name} subtitle={`${store.city}, ${store.province}`} />
       <PageBody>
         <Link href={`/admin/stores?status=${store.status === "DRAFT" || store.status === "RETIRED" ? "READY_FOR_REVIEW" : store.status}`}
           className="-mt-2 inline-flex min-h-11 w-fit items-center text-[15px] text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink">{t("admin.stores.back")}</Link>
         {tick.error ? <Banner tone="danger">{tick.error}</Banner> : null}
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-6">
-            {store.status === "SUSPENDED" && store.pause_reason === "FOOD_SAFETY" ? <AffectedOrders orders={store.affected_orders} /> : null}
+            {store.stops.length > 0 || (store.status === "SUSPENDED" && store.pause_reason === "FOOD_SAFETY") ? <SafetyStops store={store} onStore={show} onStale={reload} /> : null}
             <StoreFacts store={store} />
             <SamplePrices store={store} />
           </div>
@@ -54,7 +57,9 @@ export function StoreReview({ initial, theme }: { readonly initial: AdminStoreDe
                 </Panel>
               </>
             ) : null}
+            <PermitReview store={store} onStore={show} onStale={reload} />
             <StoreDecision store={store} send={send} onStale={reload} />
+            <JoinedVia store={store} send={send} onStale={reload} />
           </div>
         </div>
       </PageBody>

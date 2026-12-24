@@ -51,6 +51,11 @@ export const OrderRefunds = z.strictObject({
   items: z.array(RefundItem).max(50), refunds: z.array(RefundRow).max(50),
   /** The order was accepted and has not left yet, so it can still be canceled with everything refunded. */
   can_cancel: z.boolean(),
+  /** The courier company bills this restaurant, so a courier's mistake is claimed from the company, by the restaurant, with
+   *  this delivery number (04 §7.1). Absent when DJL Order pays the courier or none was booked. */
+  /** DJL Order paid this much of the price (M11 §4.3), so a dish refunds a little less than it cost. Absent when nothing. */
+  credit_cents: z.number().int().min(1).max(500).optional(),
+  courier_claim: z.strictObject({ provider: z.enum(["UBER_DIRECT", "DOORDASH_DRIVE", "MOCK"]), delivery_number: z.string().max(200) }).optional(),
 });
 export type OrderRefunds = z.infer<typeof OrderRefunds>;
 

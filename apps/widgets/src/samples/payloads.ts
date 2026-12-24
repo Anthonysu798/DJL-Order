@@ -12,18 +12,18 @@ export const sampleSearch: SearchResult = {
   results: [
     {
       store_slug: "maple-noodle-bar", name: "Maple Noodle Bar", cuisines: ["Chinese", "Noodles"], city: "Toronto", distance_km: 1.24,
-      open_now: true, closes_at_local: "21:30", pickup_ready_in_min: 15, delivery_available: false, price_level: 2,
+      open_now: true, closes_at_local: "21:30", pickup_ready_in_min: 15, delivery_available: false, service_fee_cents: 100, price_level: 2,
       badges: ["IN_STORE_PRICES", "UNKNOWN_BADGE"], matched_items: [{ name: "Dan dan noodles", price_cents: 1450 }],
     },
     {
       store_slug: "north-dumpling", name: "North Dumpling <b>House</b>", cuisines: ["Dumplings"], city: "Toronto", distance_km: 3,
-      open_now: false, delivery_available: true, badges: ["NEW"],
+      open_now: false, delivery_available: true, service_fee_cents: 100, badges: ["NEW"],
     },
   ],
 };
 
 export const sampleCompactMenu: CompactMenu = {
-  store: { store_slug: "maple-noodle-bar", name: "Maple Noodle Bar", city: "Toronto", open_now: true, ordering: "OPEN", accepts_pickup: true, accepts_delivery: false, prep_time_minutes: 15 },
+  store: { store_slug: "maple-noodle-bar", name: "Maple Noodle Bar", city: "Toronto", open_now: true, ordering: "OPEN", accepts_pickup: true, accepts_delivery: false, prep_time_minutes: 15, service_fee_cents: 100 },
   categories: [
     {
       category_id: CATEGORY_ID, name: "Noodles", served_now: true, item_count: 2,
@@ -48,7 +48,7 @@ const item = (key: string, name: string, price: number, extra: Partial<FullMenu[
 });
 
 export const sampleFullMenu: FullMenu = {
-  store: { slug: "maple-noodle-bar", name: "Maple Noodle Bar", city: "Toronto", province: "ON", timezone: "America/Toronto", status: "LIVE", open_now: true, ordering: "OPEN", opens_at: null, accepts_pickup: true, accepts_delivery: false, prep_time_minutes: 15 },
+  store: { slug: "maple-noodle-bar", name: "Maple Noodle Bar", city: "Toronto", province: "ON", timezone: "America/Toronto", status: "LIVE", open_now: true, ordering: "OPEN", opens_at: null, accepts_pickup: true, accepts_delivery: false, prep_time_minutes: 15, service_fee_cents: 100 },
   menu_version_id: "01938f2e-7c1a-7d4e-9b2a-3c4d5e6f7a84",
   categories: [
     {
@@ -64,15 +64,15 @@ export const sampleFullMenu: FullMenu = {
     {
       stable_key: "size", name: "Size", min_select: 1, max_select: 1, max_qty_per_option: 1,
       options: [
-        { stable_key: "regular", name: "Regular", price_delta_cents: 0, is_default: true, available: true, nested_group_key: null },
-        { stable_key: "large", name: "Large", price_delta_cents: 300, is_default: false, available: true, nested_group_key: null },
+        { stable_key: "regular", name: "Regular", price_delta_cents: 0, is_default: true, available: true, allergens: "UNKNOWN", nested_group_key: null },
+        { stable_key: "large", name: "Large", price_delta_cents: 300, is_default: false, available: true, allergens: "UNKNOWN", nested_group_key: null },
       ],
     },
     {
       stable_key: "extras", name: "Extras", min_select: 0, max_select: 3, max_qty_per_option: 2,
       options: [
-        { stable_key: "egg", name: "Soft egg", price_delta_cents: 150, is_default: false, available: true, nested_group_key: null },
-        { stable_key: "bok-choy", name: "Bok choy", price_delta_cents: 100, is_default: false, available: false, nested_group_key: null },
+        { stable_key: "egg", name: "Soft egg", price_delta_cents: 150, is_default: false, available: true, allergens: "UNKNOWN", nested_group_key: null },
+        { stable_key: "bok-choy", name: "Bok choy", price_delta_cents: 100, is_default: false, available: false, allergens: [], nested_group_key: null },
       ],
     },
   ],
@@ -80,10 +80,10 @@ export const sampleFullMenu: FullMenu = {
 };
 
 export const sampleCart: Cart = {
-  cart_id: CART_ID, store_slug: "maple-noodle-bar", store_name: "Maple Noodle Bar", status: "OPEN", revision: 3, fulfillment: null,
+  cart_id: CART_ID, store_slug: "maple-noodle-bar", store_name: "Maple Noodle Bar", status: "OPEN", revision: 3, fulfillment: null, cutlery: false,
   lines: [{
     line_id: LINE_ID, item_key: "dan-dan", name: "Dan dan noodles", quantity: 2,
-    options: [{ name: "Large", price_delta_cents: 300 }], line_subtotal_cents: 3500, available: true,
+    options: [{ name: "Large", price_delta_cents: 300 }], line_subtotal_cents: 3500, allergens: { contains: ["SESAME"], not_stated: true }, available: true,
   }],
   subtotal_cents: 3500, item_count: 2, expires_at: "2030-01-01T00:00:00Z", menu_changed_since_added: false, warnings: [],
   next_step_hint: "Call quote_order to get the total with tax and fees.",

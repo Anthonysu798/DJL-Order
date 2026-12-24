@@ -2,7 +2,7 @@
 "use client";
 import type { AccountOrders } from "@maple/contracts";
 import { formatCents, formatScheduled, useLocale, useT } from "@maple/i18n";
-import { Button, buttonVariants, EmptyState, Panel, PickupIcon } from "@maple/ui";
+import { Blank, Button, buttonVariants, Section } from "@maple/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { accountApi } from "./accountApi.ts";
@@ -17,14 +17,14 @@ function OrderRow({ order: o, timeZone }: { readonly order: Order; readonly time
   const store = o.store_name;
   const again = useOrderAgain(o.order_id);
   return (
-    <li className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+    <li className="grid gap-x-6 gap-y-1 pt-5 pb-3 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div className="min-w-0">
-        <h3 className="font-display text-[19px] font-medium break-words text-ink">{store}</h3>
+        <h3 className="text-lg leading-6 font-bold break-words text-ink">{store}</h3>
         <p className="text-[15px] text-ink">{t(`track.stage.${o.stage}`, { store })}</p>
         <p className="mt-0.5 text-[15px] break-words text-ink-muted">{o.items_summary}</p>
         <time dateTime={o.placed_at} className="m-tnum text-sm text-ink-subtle">{formatScheduled(o.placed_at, locale, timeZone)}</time>
       </div>
-      <p className="m-tnum font-display text-[19px] font-medium text-ink sm:text-right">{formatCents(o.total_cents, locale)}</p>
+      <p className="m-tnum text-lg leading-6 font-bold text-ink sm:text-right">{formatCents(o.total_cents, locale)}</p>
       <p className="flex flex-wrap gap-x-5 sm:col-span-2">
         <Link href={`/o/${o.order_id}`} aria-label={t("account.orders.viewFrom", { store })} className={link}>{t("account.orders.view")}</Link>
         <Link href={`/help/orders/${o.order_id}`} aria-label={t("account.orders.helpWith", { store })} className={link}>{t("account.orders.help")}</Link>
@@ -60,17 +60,17 @@ export function OrderList({ first, timeZone }: { readonly first: AccountOrders; 
   };
   if (orders.length === 0) {
     return (
-      <Panel title={t("account.orders.title")}>
-        <EmptyState icon={PickupIcon} title={t("account.orders.emptyTitle")} body={t("account.orders.emptyBody")}
-          action={<Link href="/search" className={buttonVariants({ variant: "primary" })}>{t("account.orders.find")}</Link>} />
-      </Panel>
+      <Section title={t("account.orders.title")}>
+        <Blank title={t("account.orders.emptyTitle")} body={t("account.orders.emptyBody")}
+          action={<Link href="/search" className={buttonVariants({ variant: "primary", shape: "key" })}>{t("account.orders.find")}</Link>} />
+      </Section>
     );
   }
   return (
-    <Panel title={t("account.orders.title")}>
-      <ul className="-my-4 divide-y divide-line">{orders.map((o) => <OrderRow key={o.order_id} order={o} timeZone={timeZone} />)}</ul>
-      {cursor ? <Button className="mt-4 self-start" busy={busy} onClick={() => void more()}>{t("account.orders.more")}</Button> : null}
+    <Section title={t("account.orders.title")}>
+      <ul className="divide-y divide-line border-t border-line">{orders.map((o) => <OrderRow key={o.order_id} order={o} timeZone={timeZone} />)}</ul>
+      {cursor ? <Button shape="key" className="mt-5" busy={busy} onClick={() => void more()}>{t("account.orders.more")}</Button> : null}
       {failed ? <p role="alert" className="mt-2 m-fault">{t("account.orders.failed")}</p> : null}
-    </Panel>
+    </Section>
   );
 }

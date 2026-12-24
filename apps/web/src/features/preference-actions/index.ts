@@ -1,2 +1,2 @@
-// Public surface of the preference-actions feature (server actions callable from client components).
-export { setLocale, setTheme } from "./setPreference.ts";
+// Public surface of the preference-actions feature (a server action callable from client components).
+export { setLocale } from "./setPreference.ts";

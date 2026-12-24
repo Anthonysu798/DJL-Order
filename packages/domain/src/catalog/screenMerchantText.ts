@@ -7,13 +7,14 @@ import { cleanUnicode, compact, foldForScreening, leetFold } from "./unicode.ts"
 export type MerchantTextField =
   | "STORE_NAME" | "ITEM_NAME" | "OPTION_NAME" | "CATEGORY_NAME"
   | "STORE_DESCRIPTION" | "ITEM_DESCRIPTION" | "ITEM_SHORT_DESCRIPTION" | "PICKUP_INSTRUCTIONS"
-  | "REJECT_DETAIL"; // staff note shown to the customer when an order is rejected (08 §4)
+  | "REJECT_DETAIL" // staff note shown to the customer when an order is rejected (08 §4)
+  | "SAFETY_NOTE"; // why the restaurant stopped itself, read by our staff (EC-243)
 
 // specs/10 SEC-030 caps. TODO(product): confirm the pickup-instructions cap; 01 DDL stores `text`.
 export const MAX_LENGTH: Readonly<Record<MerchantTextField, number>> = {
   STORE_NAME: 120, ITEM_NAME: 120, OPTION_NAME: 120, CATEGORY_NAME: 120,
   STORE_DESCRIPTION: 600, ITEM_DESCRIPTION: 600, ITEM_SHORT_DESCRIPTION: 140, PICKUP_INSTRUCTIONS: 280,
-  REJECT_DETAIL: 200,
+  REJECT_DETAIL: 200, SAFETY_NOTE: 1000,
 };
 /** Inputs above this are refused before any regex runs (bounds work per request). */
 export const MAX_RAW_LENGTH = 10_000;

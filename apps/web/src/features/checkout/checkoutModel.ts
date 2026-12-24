@@ -1,6 +1,8 @@
 // Pure rules for the checkout page: link key from the fragment, expiry countdown, confirmation polling phases,
 // display labels and idempotency keys per user action. No prices are computed here (AGENTS §5 Money).
+import type { CheckoutReview } from "@maple/contracts";
 import { formatPercent, type Locale } from "@maple/i18n";
+import { reviewProblem } from "./checkoutErrors.ts";
 
 /** 32 random bytes, base64url without padding (contracts CheckoutLinkKey). */
 const LINK_KEY = /^[A-Za-z0-9_-]{43}$/;
@@ -81,3 +83,10 @@ export function createActionKeys(generate: () => string = () => crypto.randomUUI
   };
 }
 export type ActionKeys = ReturnType<typeof createActionKeys>;
+
+/** One answer while waiting for the order. A closed checkout can't turn into an order any more, however sure the bank's
+ *  yes was (EC-243: the restaurant was stopped, and the hold is let go). */
+export function pollOutcome(review: Pick<CheckoutReview, "status" | "payment_received">, uncertain: boolean, elapsedMs: number): "paid" | "unpaid" | "waiting" {
+  if (reviewProblem(review.status) !== null) return "unpaid";
+  return uncertain ? uncertainOutcome(review.payment_received, elapsedMs) : "waiting";
+}
