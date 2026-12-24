@@ -137,6 +137,7 @@ Trust boundaries: (1) Internet → web/API/MCP edge; (2) MCP host (ChatGPT/Claud
 | Drop-off notes | `*_enc` | never | never | never | merchant drivers only | yes | 90 d |
 | Kitchen notes / special instructions | plaintext | never | length only | echoed back to the same user's cart only | yes | no | with order |
 | Payment method | Stripe ids, brand, last4 | PI id only | brand only | brand + last4 when user asks | brand + last4 | no | 7 y |
+| Saved card (`payment_methods_saved`) | Stripe customer and payment method ids, brand, last4, expiry, fingerprint; never a number or security code | card id only | never | brand + last4 to the chat card in `_meta`, not to the model | no | no | until removed; erased with the account |
 | IP address | not stored (country + UA family in acceptance record) | truncated /24 | never | never | no | no | 30 d logs |
 | Courier location | point | never | never | ETA + distance text only | map during delivery | — | 30 d |
 | OAuth tokens | never stored by us (provider) | never | never | never | no | no | — |

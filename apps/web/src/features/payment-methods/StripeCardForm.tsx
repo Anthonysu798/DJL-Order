@@ -18,7 +18,6 @@ interface Props {
 }
 
 export function StripeCardForm(props: Props) {
-  const t = useT();
   const locale = useLocale();
   const [failed, setFailed] = useState(false);
   const [stripe] = useState<Promise<Stripe | null> | null>(() => (props.setup.publishable_key
