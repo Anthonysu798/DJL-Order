@@ -3,11 +3,12 @@
 "use client";
 import type { NoCourierChoice } from "@maple/contracts";
 import { FALLBACK_TIME_ZONE, useT } from "@maple/i18n";
-import { Banner } from "@maple/ui";
+import { Notice } from "@maple/ui";
 import { useEffect, useState } from "react";
 import { recallOrder, type PlacedOrderMemory } from "../checkout/index.ts";
 import { useOnline } from "../connectivity/index.ts";
-import { LinkInvalid, LoadError, TestOrderNotice, TrackingHeader, TrackingSkeleton } from "./TrackingStates.tsx";
+import { PLAIN_WIDTH, PlainHeader } from "../plain-page/index.ts";
+import { LinkInvalid, LoadError, TestOrderNotice, TrackingSkeleton } from "./TrackingStates.tsx";
 import { TrackingView } from "./TrackingView.tsx";
 import type { CancelResult, TrackedOrder } from "./trackingModel.ts";
 import { useTracking } from "./useTracking.ts";
@@ -44,11 +45,11 @@ export function TrackingPage({ orderId, first }: { readonly orderId: string; rea
   }
 
   return (
-    <div className="m-sky min-h-dvh">
+    <div className="m-plain min-h-dvh">
       {state.kind === "ready" && state.order.test_order ? <TestOrderNotice /> : null}
-      <TrackingHeader />
-      <main id="main" className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 pb-16 sm:px-6">
-        {!online ? <Banner tone="offline" className="mt-4">{t("track.offline")}</Banner> : null}
+      <PlainHeader />
+      <main id="main" className={PLAIN_WIDTH}>
+        {!online ? <Notice tone="offline" className="mt-6">{t("track.offline")}</Notice> : null}
         {body}
       </main>
     </div>

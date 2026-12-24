@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useSavedCart } from "../cart-memory/index.ts";
 import type { LoadProblem } from "./checkoutErrors.ts";
-import { BillPart, CheckoutColumns, DetailsPart, PAGE_TITLE, PART, StorePart } from "./CheckoutLayout.tsx";
+import { BillPart, DetailsPart, LeadPart, PAGE_TITLE, PART, SplitSheet } from "../plain-page/index.ts";
 import { shortOrderRef, type PollPhase } from "./checkoutModel.ts";
 
 /** Grey blocks where the order will stand; still, because the wait is short. */
@@ -17,8 +17,8 @@ export function CheckoutSkeleton() {
     <div aria-busy>
       <h1 className="sr-only">{t("checkout.title")}</h1>
       <p role="status" className="sr-only">{t("checkout.loading")}</p>
-      <CheckoutColumns>
-        <StorePart><Skeleton className="h-8 w-2/3" /><Skeleton className="mt-3 h-5 w-1/3" /></StorePart>
+      <SplitSheet>
+        <LeadPart><Skeleton className="h-8 w-2/3" /><Skeleton className="mt-3 h-5 w-1/3" /></LeadPart>
         <BillPart>
           <Skeleton className="h-6 w-28" />
           <Skeleton className="mt-5 h-5" />
@@ -31,7 +31,7 @@ export function CheckoutSkeleton() {
           <div className={PART}><Skeleton className="h-6 w-32" /><Skeleton className="mt-5 h-12" /><Skeleton className="mt-4 h-12" /><Skeleton className="mt-4 h-12 w-60" /></div>
           <div className={PART}><Skeleton className="h-6 w-28" /><Skeleton className="mt-5 h-12" /></div>
         </DetailsPart>
-      </CheckoutColumns>
+      </SplitSheet>
     </div>
   );
 }

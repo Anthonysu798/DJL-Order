@@ -92,7 +92,6 @@ export const checkout = {
     failed: "Le paiement n'a pas abouti. Vous n'avez pas été débité.",
     loadFailed: "Le formulaire de paiement ne s'est pas chargé. Vérifiez votre connexion et réessayez.",
   },
-  placed: { title: "Commande envoyée à {store}", body: "Nous retenons {total} sur votre carte. Vous n'êtes débité que si le restaurant accepte." },
   mock: {
     title: "Carte test",
     body: "Cette commande utilise le processeur test intégré de DJL Order. Choisissez la réponse de la banque test.",

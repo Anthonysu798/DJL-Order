@@ -40,7 +40,8 @@ export const track = {
     REFUNDED: "This order was refunded in full.",
     PAYMENT_ISSUE: "The payment for this order didn't go through. Get help and we'll sort it out.",
   },
-  eta: { pickup: "Ready around {time}", delivery: "Arriving around {time}" },
+  sent: "Order sent",
+  eta: { pickup: "Ready around", delivery: "Arriving around" },
   ended: { CANCELED: "Canceled", REFUNDED: "Refunded", PAYMENT_ISSUE: "Payment problem" },
   pickupPlace: { title: "Pick up at", directions: "Get directions" },
   pickupCode: { title: "Pickup code", hint: "Show this code at the counter." },
@@ -100,7 +101,6 @@ export const track = {
     reason: { CHANGED_MIND: "I changed my mind", ORDERED_BY_MISTAKE: "I ordered by mistake", TOO_SLOW: "It's taking too long", OTHER: "Something else" },
     confirm: "Cancel order",
     keep: "Keep order",
-    close: "Close",
     result: {
       CANCELED_NOT_CHARGED: "Your order is canceled. You weren't charged.",
       CANCEL_REQUESTED: "We asked {store} to cancel. They've already started, so it's their call. This page will update.",

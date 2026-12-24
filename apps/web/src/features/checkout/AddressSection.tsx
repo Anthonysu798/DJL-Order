@@ -6,7 +6,7 @@ import { useT } from "@maple/i18n";
 import { Button, CheckRow, RadioRows, Section } from "@maple/ui";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AddressFields, draftFrom, useAddressForm, useSavedAddresses, type AddressDraft } from "../address-form/index.ts";
-import { PART } from "./CheckoutLayout.tsx";
+import { PART } from "../plain-page/index.ts";
 
 interface Props {
   readonly review: CheckoutReview;

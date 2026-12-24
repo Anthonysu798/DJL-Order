@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { forgetOrderedCart } from "../cart-memory/index.ts";
 import { useOnline } from "../connectivity/index.ts";
+import { PLAIN_WIDTH } from "../plain-page/index.ts";
 import { rememberOrder } from "./channelMemory.ts";
 import { orderHref } from "./orderLink.ts";
 import { CheckoutHeader, TestModeBanner } from "./CheckoutChrome.tsx";
@@ -61,7 +62,7 @@ export function CheckoutPage({ checkoutId, first, paidReturn }: Props) {
       {review && !review.livemode ? <TestModeBanner /> : null}
       <CheckoutHeader />
       {/* scroll-mt: a focused field is never hidden under the sticky test banner (WCAG 2.4.11). */}
-      <main id="main" className="mx-auto w-full max-w-[1040px] px-4 sm:px-6 [&_:focus]:scroll-mt-28">
+      <main id="main" className={`${PLAIN_WIDTH} [&_:focus]:scroll-mt-28`}>
         {!online ? <Notice tone="offline" className="mt-6">{t("checkout.offline")}</Notice> : null}
         {body}
       </main>

@@ -93,7 +93,6 @@ export const checkout = {
     failed: "付款未完成。您沒有被扣款。",
     loadFailed: "付款表單未能載入。請檢查網路連線後重試。",
   },
-  placed: { title: "訂單已傳送給{store}", body: "我們暫時凍結您卡上的 {total}，餐廳接單後才會扣款。" },
   mock: {
     title: "測試卡",
     body: "此訂單使用 DJL Order 內建的測試付款處理器。請選擇測試銀行的處理結果。",

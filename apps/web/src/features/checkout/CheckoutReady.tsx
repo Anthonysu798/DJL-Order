@@ -3,7 +3,7 @@
 "use client";
 import type { CheckoutReview } from "@maple/contracts";
 import { formatCents, useLocale, useT } from "@maple/i18n";
-import { Skeleton, toast } from "@maple/ui";
+import { Skeleton } from "@maple/ui";
 import { useRouter } from "next/navigation";
 import { lazy, Suspense, useCallback } from "react";
 import { forgetOrderedCart } from "../cart-memory/index.ts";
@@ -12,7 +12,7 @@ import { AddressSection } from "./AddressSection.tsx";
 import { rememberOrder } from "./channelMemory.ts";
 import { orderHref } from "./orderLink.ts";
 import { StoreHeader } from "./CheckoutChrome.tsx";
-import { BillPart, CheckoutColumns, DetailsPart, StorePart } from "./CheckoutLayout.tsx";
+import { BillPart, DetailsPart, LeadPart, SplitSheet } from "../plain-page/index.ts";
 import type { LoadProblem } from "./checkoutErrors.ts";
 import type { ActionKeys } from "./checkoutModel.ts";
 import { ConfirmingPanel, EditedState } from "./CheckoutStates.tsx";
@@ -43,9 +43,8 @@ export function CheckoutReady({ review, keys, resume, setReview, onProblem }: Pr
   const goToOrder = useCallback((r: CheckoutReview & { order_id: string }) => {
     rememberOrder(r.order_id, r);
     forgetOrderedCart(r.checkout_id);
-    toast({ tone: "success", title: t("checkout.placed.title", { store: r.store.name }), body: t("checkout.placed.body", { total: formatCents(r.quote.total_cents, locale) }) });
     router.replace(orderHref(r.order_id, r.tracking_token));
-  }, [router, t, locale]);
+  }, [router]);
   const polling = flow.stage.kind !== "confirming" ? "off" : flow.stage.sure ? "authorized" : "uncertain";
   const phase = useOrderPoll(review.checkout_id, polling, { onOrder: goToOrder, onPaid: flow.authorized, onUnpaid: flow.unpaid });
 
@@ -58,8 +57,8 @@ export function CheckoutReady({ review, keys, resume, setReview, onProblem }: Pr
   const total = <TotalLine review={review} />;
 
   return (
-    <CheckoutColumns>
-      <StorePart><StoreHeader review={review} /></StorePart>
+    <SplitSheet>
+      <LeadPart><StoreHeader review={review} /></LeadPart>
       {/* Drawn by the server, but nothing in it can be used before React runs (features/page-start). */}
       <div className="contents" inert={!hydrated}>
         <BillPart><OrderSummary review={review} canEdit={inReview} editing={flow.busy === "abandon"} onEdit={() => void flow.editOrder()} /></BillPart>
@@ -86,6 +85,6 @@ export function CheckoutReady({ review, keys, resume, setReview, onProblem }: Pr
           )}
         </DetailsPart>
       </div>
-    </CheckoutColumns>
+    </SplitSheet>
   );
 }

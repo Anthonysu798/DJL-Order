@@ -67,7 +67,7 @@ Code: tokens in `packages/ui/src/styles/tokens.css`, surfaces, motion and messag
 
 - **Product.** Order from local Canadian restaurants at the restaurant's own prices plus $1, on this site or by asking ChatGPT or Claude. Restaurants run those orders on a tablet.
 - **Character.** Warm, quick, exact.
-- **Moments.** The ember panel: today's sales on Today, what is left for the restaurant on Finance, the order's status on tracking, the restaurant's name on its menu.
+- **Moments.** The ember panel: today's sales on Today, what is left for the restaurant on Finance, the restaurant's name on its menu.
 - **Signature.** Diagonal hatching for whatever has not happened yet: steps ahead, hours closed, room left in a bar, an empty lane.
 
 **The one rule: one ember panel per screen.** It holds the one thing that matters most there. A second panel that needs weight is `night`. Everything else is a white card. If two things on a page glow, one of them is wrong.
@@ -102,20 +102,21 @@ One family, Radio Canada, open source (OFL) and drawn for Canada's public broadc
 Breakpoints 600, 1024 and 1280px. Everything sits on a 4px grid. Cards are 16px apart, 24px inside, 20px on phones.
 
 - **Dashboard pages** are a grid of cards of different sizes, never a row of equal ones. What waits for an answer comes before figures.
-- **Customer pages** are one column under a floating glass bar. Menus run two columns of dishes. Tracking stays narrow at every size. Paying has its own look, below.
+- **Customer pages** are one column under a floating glass bar. Menus run two columns of dishes. Paying and following an order have their own look, below.
 - **Consoles** have a sidebar from 1280px, an icon rail from 600px and a floating bar on phones.
 
 ## Payment pages
 
-Checkout (`/c/…`) and saved cards (`/account/payment-methods`) don't use Service light. A person about to pay looks for the price and for anything odd, so these pages are one flat sheet.
+Checkout (`/c/…`), the order page and its receipt (`/o/…`) and saved cards (`/account/payment-methods`) don't use Service light. A person about to pay looks for the price and for anything odd, so these pages are one flat sheet.
 
 - **Character.** Exact, unhurried, neighbourly. **World.** The counter of a takeaway: the bill and the card machine.
-- **Moment.** The bill. Its total is the largest number on the page. **Signature.** The bottom line of a guest check: one rule above the total, two below (`m-bottom-line`). Nothing else on the site uses it.
+- **Moment.** The bill. Its total is the largest number on the page. **Signature.** The bottom line of a guest check: one rule above the total, two below (`m-bottom-line`). Only checkout, the order page and the receipt use it.
 - **Surface.** `m-plain` on the page: white, or near-black in the dark theme. Thin rules and space part the sections. No cards, sky, glass, glow, gradient, torn paper, ember panel or entrance motion.
 - **Corners.** 8px on fields and buttons (`shape="key"`), 14px on dialogs. No pills. `m-plain` changes the radius variables, so shared controls follow.
 - **Type.** Title 28px, 30 to 32 from 600px. Section title 17px. Body 15px. Notes 14px. Total 28px.
 - **Header.** A plain bar with one line under it. Checkout has no links out, only the name, a lock with "Secure checkout" and the language.
 - **Checkout** from 1024px: details at the left, the bill at the right behind an upright rule, in view while the details scroll. On a phone the bill comes first and the total is repeated above the Pay button.
+- **Order page**: the restaurant and order code, what is happening, then the one thing to read across a counter at 44px: the ready time, or the code once it's ready. Under it the steps as a plain list: ink dots behind, one orange dot now, hollow dots ahead, red where it stopped. The bill at the right. No pop-up repeats what the page says.
 - **Saved cards**: rows between thin rules. The network's mark, brand and last four digits, expiry, a switch for chat payment, a quiet Remove. "Add a card" is the last row, an empty card slot.
 - **Card marks** (`CardMark`): the networks' own marks on a white card face in both themes. They name a card the person saved and are never decoration. A network without a mark gets the plain card icon.
 - **Controls** (Radix, in the shadcn/ui pattern): `Section`, `SwitchRow`, `CheckRow`, `RadioRows`, `ChoiceSegments`, `ConfirmDialog`, `Notice`. A switch acts at once. A checkbox waits for the form's button.

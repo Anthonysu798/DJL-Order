@@ -3,13 +3,14 @@
 "use client";
 import type { OrderReceipt } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Banner, Button, buttonVariants, Icon, PrinterIcon } from "@maple/ui";
+import { Button, buttonVariants, Icon, PrinterIcon } from "@maple/ui";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApiFailure } from "../api/index.ts";
+import { PLAIN_WIDTH, PlainHeader } from "../plain-page/index.ts";
 import { ReceiptSheet } from "./ReceiptSheet.tsx";
 import { trackingApi } from "./trackingApi.ts";
-import { LinkInvalid, LoadError, TrackingHeader, TrackingSkeleton } from "./TrackingStates.tsx";
+import { LinkInvalid, LoadError, TestOrderNotice, TrackingSkeleton } from "./TrackingStates.tsx";
 import { browserTokenEnv, takeTrackingToken } from "./trackingToken.ts";
 
 type State = { readonly kind: "loading" | "invalid" | "error" } | { readonly kind: "ready"; readonly receipt: OrderReceipt };
@@ -36,19 +37,19 @@ export function ReceiptPage({ orderId }: { readonly orderId: string }) {
   const t = useT();
   const { state, reload } = useReceipt(orderId);
   return (
-    <div className="m-sky min-h-dvh print:bg-white">
-      <div className="print:hidden"><TrackingHeader /></div>
-      <main id="main" className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 pt-6 pb-16 sm:px-6 print:max-w-none print:p-0">
+    <div className="m-plain min-h-dvh print:bg-white">
+      <div className="print:hidden">{state.kind === "ready" && state.receipt.test_order ? <TestOrderNotice /> : null}<PlainHeader /></div>
+      <main id="main" className={`${PLAIN_WIDTH} print:max-w-none print:p-0`}>
         {state.kind === "loading" ? <TrackingSkeleton /> : state.kind === "invalid" ? <LinkInvalid /> : state.kind === "error" ? <LoadError onRetry={reload} /> : null}
         {state.kind === "ready" ? (
-          <>
-            {state.receipt.test_order ? <Banner tone="info">{t("track.testOrder")}</Banner> : null}
-            <ReceiptSheet r={state.receipt} />
-            <div className="flex flex-wrap gap-2 print:hidden">
-              <Button variant="primary" onClick={() => window.print()}><Icon icon={PrinterIcon} />{t("track.receipt.print")}</Button>
-              <Link href={`/o/${orderId}`} className={buttonVariants({ variant: "ghost" })}>{t("track.receipt.back")}</Link>
+          <div className="max-w-[520px] py-8 print:max-w-none print:py-0">
+            {state.receipt.test_order ? <p className="mb-4 hidden text-sm print:block">{t("track.testOrder")}</p> : null}
+            <ReceiptSheet r={state.receipt} flat />
+            <div className="mt-8 flex flex-wrap gap-2 print:hidden">
+              <Button variant="primary" shape="key" onClick={() => window.print()}><Icon icon={PrinterIcon} />{t("track.receipt.print")}</Button>
+              <Link href={`/o/${orderId}`} className={buttonVariants({ variant: "ghost", shape: "key" })}>{t("track.receipt.back")}</Link>
             </div>
-          </>
+          </div>
         ) : null}
       </main>
     </div>

@@ -4,6 +4,8 @@
   .m-plain { --m-radius-sm: 8px; --m-radius-md: 10px; --m-radius-lg: 14px; background: var(--m-surface); }
   .m-plain .m-skeleton { background: var(--m-sunken); animation: none; }
   .m-plain :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--m-danger); background: var(--m-surface); animation: none; }
+  .m-plain .m-leader::after { content: none !important; } /* a utility; no dotted lines here */
+  .m-plain .font-display { font-stretch: 100% !important; }
   .m-plain .m-fault { border-radius: 0; background: none; padding: 0; animation: none; }
   .m-plain .m-fault::before { background: none; border: 1.5px solid currentColor; color: inherit; }
 

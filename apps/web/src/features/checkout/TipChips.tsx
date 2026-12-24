@@ -3,7 +3,7 @@
 import { useT } from "@maple/i18n";
 import { ChoiceSegments, Section } from "@maple/ui";
 import { useEffect, useRef } from "react";
-import { PART } from "./CheckoutLayout.tsx";
+import { PART } from "../plain-page/index.ts";
 import type { TipPercent } from "./usePayFlow.ts";
 
 const OPTIONS: readonly TipPercent[] = [0, 10, 15, 18, 20];

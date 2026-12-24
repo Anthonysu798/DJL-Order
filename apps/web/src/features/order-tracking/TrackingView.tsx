@@ -1,15 +1,16 @@
-// The loaded tracking page (07 UX-007): status + route strip, pickup code, what was ordered with the all-in total,
+// The loaded tracking page (07 UX-007): what is happening, the time or code, the steps and the place; the bill beside it;
 // then the actions. A stage change is announced once, politely (UX-007 AC); polling refreshes are silent.
 "use client";
 import { formatClock, useLocale, useT } from "@maple/i18n";
-import { Banner, buttonVariants, SupportIcon, Icon, InvoiceIcon } from "@maple/ui";
+import { buttonVariants, Notice } from "@maple/ui";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { NoCourierChoice } from "@maple/contracts";
+import { BillPart, DetailsPart, LeadPart, PART, SplitSheet } from "../plain-page/index.ts";
 import { CancelOrder } from "./CancelOrder.tsx";
 import { NoCourierPanel } from "./NoCourierPanel.tsx";
 import { OrderUpdates } from "./OrderUpdates.tsx";
-import { AlternativesPanel, HandoverCodePanel, OrderPanel, PickupPlace, StatusBlock, statusWords } from "./TrackingParts.tsx";
+import { AlternativesPanel, OrderBill, PickupPlace, StatusBlock, statusWords } from "./TrackingParts.tsx";
 import { trackingView, type CancelResult, type TrackedOrder } from "./trackingModel.ts";
 
 export interface TrackingViewProps {
@@ -47,38 +48,34 @@ export function TrackingView(props: TrackingViewProps) {
   const view = trackingView(order);
   const store = order.store_name;
   const announcement = useStageAnnouncement(order.stage, statusWords(t, order, view).title);
+  const receipt = order.charged === "AUTHORIZED_HOLD" || order.charged === "NOT_CHARGED" ? null : `/o/${props.orderId}/receipt`;
   return (
-    <>
-      <p aria-live="polite" className="sr-only">{announcement}</p>
-      {staleSinceMs !== null ? (
-        <Banner tone="warning" className="mt-4">
-          <span className="m-tnum">{t("track.stale", { time: formatClock(new Date(staleSinceMs), locale, timeZone) })}</span>
-        </Banner>
-      ) : null}
-      <StatusBlock order={order} view={view} code={props.code} timeZone={timeZone} />
-      {cancelResult ? <Banner>{t(`track.cancel.result.${cancelResult.result}`, { store })}</Banner> : null}
-      {view.showPickupCode && order.pickup_code ? <HandoverCodePanel code={order.pickup_code} at="counter" /> : null}
-      {order.pickup_address ? <PickupPlace address={order.pickup_address} /> : null}
-      {view.showDropoffCode && order.dropoff_code ? <HandoverCodePanel code={order.dropoff_code} at="door" /> : null}
-      {props.courierChoice && !view.showPickupCode && !view.final ? <Banner>{t(`track.noCourier.result.${props.courierChoice}`)}</Banner> : null}
-      {order.no_courier ? (
-        <NoCourierPanel orderId={props.orderId} token={token} storeName={store} onDone={props.onCourierChoice} onGone={props.onGone} />
-      ) : null}
-      <OrderUpdates orderId={props.orderId} token={token} ended={view.final} />
-      {order.alternatives ? <AlternativesPanel stores={order.alternatives} /> : null}
-      <OrderPanel order={order} view={view} timeZone={timeZone} />
-      <div className="flex flex-wrap gap-2">
-        {view.canCancel ? (
-          <CancelOrder orderId={props.orderId} token={token} storeName={store} onResult={props.onCancelResult} onGone={props.onGone} />
+    <SplitSheet>
+      <LeadPart>
+        <p aria-live="polite" className="sr-only">{announcement}</p>
+        {staleSinceMs !== null ? (
+          <Notice tone="warning" className="mb-6"><span className="m-tnum">{t("track.stale", { time: formatClock(new Date(staleSinceMs), locale, timeZone) })}</span></Notice>
         ) : null}
-        {order.charged === "AUTHORIZED_HOLD" || order.charged === "NOT_CHARGED" ? null : (
-          <Link href={`/o/${props.orderId}/receipt`} className={buttonVariants({ variant: "secondary" })}><Icon icon={InvoiceIcon} />{t("track.receipt.view")}</Link>
-        )}
-        <Link href={`/help/orders/${props.orderId}`} className={buttonVariants({ variant: "secondary" })}>
-          <Icon icon={SupportIcon} />{t("track.actions.help")}
-        </Link>
-      </div>
-      {assistant ? <p className="text-[15px] text-ink-muted">{t(`track.returnTo.${assistant}`)}</p> : null}
-    </>
+        {cancelResult ? <Notice tone="info" className="mb-6">{t(`track.cancel.result.${cancelResult.result}`, { store })}</Notice> : null}
+        {props.courierChoice && !view.showPickupCode && !view.final ? <Notice tone="info" className="mb-6">{t(`track.noCourier.result.${props.courierChoice}`)}</Notice> : null}
+        <StatusBlock order={order} view={view} code={props.code} timeZone={timeZone} />
+        <div className="mt-8 -mb-8">
+          {order.no_courier ? <NoCourierPanel orderId={props.orderId} token={token} storeName={store} onDone={props.onCourierChoice} onGone={props.onGone} /> : null}
+          {order.pickup_address ? <PickupPlace address={order.pickup_address} /> : null}
+          {order.alternatives ? <AlternativesPanel stores={order.alternatives} /> : null}
+        </div>
+      </LeadPart>
+      <BillPart><OrderBill order={order} view={view} timeZone={timeZone} receipt={receipt} /></BillPart>
+      <DetailsPart>
+        <OrderUpdates orderId={props.orderId} token={token} ended={view.final} />
+        <div className={PART}>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/help/orders/${props.orderId}`} className={buttonVariants({ variant: "secondary", shape: "key" })}>{t("track.actions.help")}</Link>
+            {view.canCancel ? <CancelOrder orderId={props.orderId} token={token} storeName={store} onResult={props.onCancelResult} onGone={props.onGone} /> : null}
+          </div>
+          {assistant ? <p className="mt-4 max-w-[56ch] text-sm text-ink-subtle">{t(`track.returnTo.${assistant}`)}</p> : null}
+        </div>
+      </DetailsPart>
+    </SplitSheet>
   );
 }

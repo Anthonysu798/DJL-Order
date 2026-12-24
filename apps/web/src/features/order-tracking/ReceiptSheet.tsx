@@ -2,11 +2,12 @@
 "use client";
 import type { OrderReceipt } from "@maple/contracts";
 import { formatCents, formatScheduled, useLocale, useT } from "@maple/i18n";
-import { AmountRow } from "@maple/ui";
+import { AmountRow, cn } from "@maple/ui";
 import { formatTaxRate } from "../checkout/index.ts";
+import { PAGE_TITLE } from "../plain-page/index.ts";
 import { cardName } from "./paymentLine.ts";
 
-function Amounts({ r }: { readonly r: OrderReceipt }) {
+function Amounts({ r, flat }: { readonly r: OrderReceipt; readonly flat: boolean }) {
   const t = useT();
   const locale = useLocale();
   const money = (c: number) => formatCents(c, locale);
@@ -20,7 +21,7 @@ function Amounts({ r }: { readonly r: OrderReceipt }) {
       {r.fulfillment === "DELIVERY" ? <AmountRow label={t("common.money.delivery")} value={money(r.delivery_fee_cents)} /> : null}
       {r.taxes.map((x) => <AmountRow key={`${x.type}-${x.rate_ppm}`} label={t("track.receipt.taxes", { type: x.type, rate: formatTaxRate(x.rate_ppm, locale) })} value={money(x.tax_cents)} />)}
       {r.tip_cents > 0 ? <AmountRow label={t("common.money.tip")} value={money(r.tip_cents)} /> : null}
-      <AmountRow strong label={t("common.money.total")} value={money(r.total_cents)} />
+      <AmountRow strong className={flat ? "m-bottom-line mt-3" : undefined} label={t("common.money.total")} value={money(r.total_cents)} />
       </dl>
       <p className="mt-3 text-sm text-ink-muted">{paid === "charged" && r.card ? t("track.receipt.chargedTo", { card: cardName(t, r.card) }) : t(`track.receipt.${paid}`)}</p>
       {r.refunds.length > 0 ? <dl>{r.refunds.map((x) => <AmountRow key={x.at} label={t("track.receipt.refund", { date: formatScheduled(x.at, locale, r.store_timezone, true) })} value={formatCents(-x.amount_cents, locale, { signed: true })} />)}</dl> : null}
@@ -28,15 +29,15 @@ function Amounts({ r }: { readonly r: OrderReceipt }) {
   );
 }
 
-/** `title`: the heading level that fits the page it is on. */
-export function ReceiptSheet({ r, title: Title = "h1" }: { readonly r: OrderReceipt; readonly title?: "h1" | "h3" }) {
+/** `title`: the heading level that fits the page it is on. `flat`: on a plain page, without the slip of paper around it. */
+export function ReceiptSheet({ r, title: Title = "h1", flat = false }: { readonly r: OrderReceipt; readonly title?: "h1" | "h3"; readonly flat?: boolean }) {
   const t = useT();
   const locale = useLocale();
   const s = r.seller;
   return (
-    <article className="flex flex-col m-paper m-torn gap-6 px-5 pt-6 sm:px-8 sm:pt-8 print:p-0">
+    <article className={cn("flex flex-col gap-6", !flat && "m-paper m-torn px-5 pt-6 sm:px-8 sm:pt-8 print:p-0")}>
       <header>
-        <Title className="font-display text-[32px] leading-tight font-medium tracking-[-0.02em] break-words text-ink">{s.store_name}</Title>
+        <Title className={flat ? PAGE_TITLE : "font-display text-[32px] leading-tight font-medium tracking-[-0.02em] break-words text-ink"}>{s.store_name}</Title>
         <p className="m-tnum mt-1 text-[15px] text-ink-muted">{t("track.orderCode", { code: r.short_code })} · <time dateTime={r.placed_at}>{formatScheduled(r.placed_at, locale, r.store_timezone, true)}</time></p>
       </header>
       <ul className="flex flex-col gap-3">
@@ -52,7 +53,7 @@ export function ReceiptSheet({ r, title: Title = "h1" }: { readonly r: OrderRece
           </li>
         ))}
       </ul>
-      <Amounts r={r} />
+      <Amounts r={r} flat={flat} />
       <footer className="text-sm break-words text-ink-muted">
         <p>{t("track.receipt.soldBy", { name: s.legal_name })}</p>
         <p>{s.address}</p>

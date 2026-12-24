@@ -5,7 +5,7 @@ import type { CheckoutContactBody, CheckoutReview } from "@maple/contracts";
 import { useT } from "@maple/i18n";
 import { Button, CheckRow, Field, Section } from "@maple/ui";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { PART } from "./CheckoutLayout.tsx";
+import { PART } from "../plain-page/index.ts";
 import { EMPTY_CONTACT, validateContact, type ContactDraft, type ContactErrorKey, type ContactField } from "./contactForm.ts";
 
 interface Props {

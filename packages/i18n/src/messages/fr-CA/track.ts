@@ -39,7 +39,8 @@ export const track = {
     REFUNDED: "Cette commande a été remboursée en entier.",
     PAYMENT_ISSUE: "Le paiement de cette commande n'a pas abouti. Obtenez de l'aide et nous réglerons la situation.",
   },
-  eta: { pickup: "Prête vers {time}", delivery: "Arrivée vers {time}" },
+  sent: "Commande envoyée",
+  eta: { pickup: "Prête vers", delivery: "Arrivée vers" },
   ended: { CANCELED: "Annulée", REFUNDED: "Remboursée", PAYMENT_ISSUE: "Problème de paiement" },
   pickupPlace: { title: "Adresse de ramassage", directions: "Itinéraire" },
   pickupCode: { title: "Code de ramassage", hint: "Montrez ce code au comptoir." },
@@ -99,7 +100,6 @@ export const track = {
     reason: { CHANGED_MIND: "J'ai changé d'idée", ORDERED_BY_MISTAKE: "J'ai commandé par erreur", TOO_SLOW: "C'est trop long", OTHER: "Autre chose" },
     confirm: "Annuler la commande",
     keep: "Garder la commande",
-    close: "Fermer",
     result: {
       CANCELED_NOT_CHARGED: "Votre commande est annulée. Vous n'avez pas été facturé.",
       CANCEL_REQUESTED: "Nous avons demandé à {store} d'annuler. La préparation a déjà commencé, c'est donc au restaurant de décider. Cette page se mettra à jour.",

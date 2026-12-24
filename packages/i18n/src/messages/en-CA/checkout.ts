@@ -93,7 +93,6 @@ export const checkout = {
     failed: "Payment wasn't completed. You haven't been charged.",
     loadFailed: "The payment form didn't load. Check your connection and try again.",
   },
-  placed: { title: "Order sent to {store}", body: "We're holding {total} on your card. You're charged only when they accept." },
   mock: {
     title: "Test card",
     body: "This order runs on DJL Order's built-in test processor. Choose what the test bank does.",

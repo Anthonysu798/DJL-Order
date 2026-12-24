@@ -1,5 +1,5 @@
-// The checkout sheet: one column on a phone, from 1024px the order's details at the left and the bill beside them. The
-// loading blocks use the same parts, so nothing moves when the order arrives.
+// Checkout and the order page: one column on a phone, from 1024px the details at the left and the bill beside them. The
+// loading blocks use the same parts, so nothing moves when the order arrives (docs/DESIGN.md, "Payment pages").
 import type { ReactNode } from "react";
 
 /** Between two parts of a column: a thin rule, with the same room above and below it. */
@@ -9,12 +9,13 @@ export const PAGE_TITLE = "text-[28px] leading-[1.2] font-medium tracking-[-0.01
 
 interface Props { readonly children: ReactNode }
 
-/** Holds StorePart, BillPart and DetailsPart, in that order: also the reading order on a phone. */
-export function CheckoutColumns({ children }: Props) {
+/** Holds LeadPart, BillPart and DetailsPart, in that order: also the reading order on a phone. */
+export function SplitSheet({ children }: Props) {
   return <div className="md:grid md:min-h-[calc(100dvh-7rem)] md:grid-cols-[minmax(0,1fr)_380px] md:grid-rows-[auto_1fr] md:gap-x-16">{children}</div>;
 }
 
-export function StorePart({ children }: Props) {
+/** What the page is about. */
+export function LeadPart({ children }: Props) {
   return <div className="min-w-0 py-8 md:col-start-1 md:row-start-1">{children}</div>;
 }
 

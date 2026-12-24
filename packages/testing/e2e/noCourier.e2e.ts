@@ -31,7 +31,7 @@ test("EC-121: without a courier the customer picks the order up instead", async 
   await expectAccessible(page);
   await page.screenshot({ path: join(SHOTS, `no-courier-${project}.png`), fullPage: true });
   await page.getByRole("button", { name: t("track.noCourier.pickup") }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByRole("heading", { name: t("track.noCourier.confirm.PICKUP.title") })).toBeVisible();
   await expectAccessible(page);
   await page.screenshot({ path: join(SHOTS, `no-courier-confirm-${project}.png`) });

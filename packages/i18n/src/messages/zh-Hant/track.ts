@@ -40,7 +40,8 @@ export const track = {
     REFUNDED: "此訂單已全額退款。",
     PAYMENT_ISSUE: "此訂單的付款沒有成功。請取得協助，我們會為您處理。",
   },
-  eta: { pickup: "預計 {time} 左右備好", delivery: "預計 {time} 左右送達" },
+  sent: "已下單",
+  eta: { pickup: "預計取餐時間", delivery: "預計送達時間" },
   ended: { CANCELED: "已取消", REFUNDED: "已退款", PAYMENT_ISSUE: "付款問題" },
   pickupPlace: { title: "取餐地址", directions: "查看路線" },
   pickupCode: { title: "取餐碼", hint: "請在櫃檯出示此取餐碼。" },
@@ -100,7 +101,6 @@ export const track = {
     reason: { CHANGED_MIND: "我改變主意了", ORDERED_BY_MISTAKE: "我下錯單了", TOO_SLOW: "等太久了", OTHER: "其他原因" },
     confirm: "取消訂單",
     keep: "保留訂單",
-    close: "關閉",
     result: {
       CANCELED_NOT_CHARGED: "訂單已取消，沒有向您扣款。",
       CANCEL_REQUESTED: "我們已請 {store} 取消。餐廳已開始製作，是否取消由餐廳決定。此頁面會更新。",

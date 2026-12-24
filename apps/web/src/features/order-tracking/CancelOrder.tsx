@@ -3,7 +3,7 @@
 // a timeout replays the first request instead of sending a second cancel.
 "use client";
 import { useT } from "@maple/i18n";
-import { Button, Sheet } from "@maple/ui";
+import { Button, ConfirmDialog, RadioRows } from "@maple/ui";
 import { useState } from "react";
 import { ApiFailure } from "../api/index.ts";
 import { CANCEL_REASONS, trackingApi, type CancelReason } from "./trackingApi.ts";
@@ -46,27 +46,12 @@ export function CancelOrder({ orderId, token, storeName, onResult, onGone }: Can
 
   return (
     <>
-      <Button variant="danger" onClick={show}>{t("track.actions.cancel")}</Button>
-      <Sheet open={open} onOpenChange={(next) => { if (!busy) setOpen(next); }} side="center" tone="danger" closeLabel={t("track.cancel.close")}
-        title={t("track.cancel.title")} description={t("track.cancel.body", { store: storeName })}
-        footer={(
-          <>
-            <Button onClick={() => setOpen(false)} disabled={busy}>{t("track.cancel.keep")}</Button>
-            <Button variant="danger" busy={busy} onClick={() => void submit()}>{t("track.cancel.confirm")}</Button>
-          </>
-        )}>
-        <fieldset className="flex flex-col gap-1">
-          <legend className="mb-2 text-sm font-medium text-ink">{t("track.cancel.reasonLabel")}</legend>
-          {CANCEL_REASONS.map((r) => (
-            <label key={r} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-2 text-[15px] text-ink hover:bg-sunken">
-              <input type="radio" name="cancel-reason" value={r} checked={reason === r} onChange={() => setReason(r)} disabled={busy}
-                className="size-[18px] accent-[var(--m-accent)]" />
-              {t(`track.cancel.reason.${r}`)}
-            </label>
-          ))}
-        </fieldset>
+      <Button variant="danger" shape="key" onClick={show}>{t("track.actions.cancel")}</Button>
+      <ConfirmDialog open={open} onOpenChange={setOpen} title={t("track.cancel.title")} body={t("track.cancel.body", { store: storeName })}
+        keepLabel={t("track.cancel.keep")} actionLabel={t("track.cancel.confirm")} busy={busy} onAction={() => void submit()}>
+        <RadioRows label={t("track.cancel.reasonLabel")} value={reason} onChange={setReason} disabled={busy} rows={CANCEL_REASONS.map((r) => ({ value: r, label: t(`track.cancel.reason.${r}`) }))} />
         {failure ? <p role="alert" className="mt-3 m-fault">{t(failure === "offline" ? "track.cancel.offline" : "track.cancel.failed")}</p> : null}
-      </Sheet>
+      </ConfirmDialog>
     </>
   );
 }

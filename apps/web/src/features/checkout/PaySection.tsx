@@ -5,7 +5,7 @@ import { formatElapsed, useT } from "@maple/i18n";
 import { Button, ClockIcon, cx, Icon, Notice as NoticeBox, Section } from "@maple/ui";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useNow } from "../clock/index.ts";
-import { PART } from "./CheckoutLayout.tsx";
+import { PART } from "../plain-page/index.ts";
 import { HOLD_ANNOUNCE_MS, holdRemainingMs, holdState } from "./checkoutModel.ts";
 import type { Notice } from "./useActionRunner.ts";
 
