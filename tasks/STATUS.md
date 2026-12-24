@@ -56,3 +56,11 @@ print for the bank. A case closes itself when the bank sides with the restaurant
 - `pnpm test:speed` is not in CI: changing `.github/` needs a person's approval.
 - Legal: wording of the waitlist email under CASL.
 - Report photos sit encrypted in the database until there is object storage.
+
+**Restaurants page (2026-12-24):** `/restaurants`, built one to one from the owner's design (07 UX-001b). Before launch:
+- Owner confirms "opens first in Toronto", "No commission, ever", no monthly or setup fee, and the 20% to 30% that marketplaces list
+  (Uber Eats 20/25/30%, DoorDash 20/25/29% on their Canadian pricing pages, December 2026).
+- Owner decides on the assistants' marks (`landing/assistants.ts`, `MARKS`): OpenAI asks for its name, not its logo. Terms of the two
+  21st.dev designs it started from.
+- `PUBLIC_WEB_URL` (web) once there is a domain; then Search Console and Bing. Staging needs `X-Robots-Tag: noindex` or a login.
+- Native readers for the 28 drafted languages and the page's fr-CA and zh-Hant.
