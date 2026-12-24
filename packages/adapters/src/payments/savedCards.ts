@@ -14,16 +14,10 @@ export interface SavedCardFacts {
   readonly fingerprint: string | null;
 }
 
-export interface CardSetupState {
-  readonly id: string;
-  /** SUCCEEDED: the bank accepted it and it belongs to the customer. OPEN: the person hasn't finished. */
-  readonly status: "SUCCEEDED" | "OPEN" | "CANCELED";
-  readonly customerId: string | null;
-  readonly livemode: boolean;
-  readonly createdAt: Date;
-  /** Set only when SUCCEEDED. */
-  readonly card: SavedCardFacts | null;
-}
+/** REFUSED: the bank said no, or wants the person to confirm each time, which nobody can do from a chat. Nothing is kept. */
+export type CardSaveResult =
+  | { readonly kind: "SAVED"; readonly livemode: boolean; readonly checkedAt: Date; readonly card: SavedCardFacts }
+  | { readonly kind: "REFUSED"; readonly reason: "DECLINED" | "BANK_CHECK" };
 
 /** One payment with a kept card, held on the restaurant's account like any other order (ADR-007). */
 export interface SavedCardCharge {
@@ -47,10 +41,9 @@ export type SavedCardChargeResult =
 
 export interface SavedCardsPort {
   createCardCustomer(userId: string, idempotencyKey: string): Promise<{ customerId: string; livemode: boolean }>;
-  startCardSetup(customerId: string, idempotencyKey: string): Promise<{ setupId: string; clientSecret: string }>;
-  retrieveCardSetup(setupId: string): Promise<CardSetupState>;
-  /** Ends a setup nobody finished, so its form stops taking cards. One that is already finished or ended counts as done. */
-  closeCardSetup(setupId: string): Promise<void>;
+  /** Asks the bank about the card behind a one-time token from the provider's own form, and keeps it for this customer. Our
+   *  server asks, never the browser, so every card somebody tries passes our limits. Same key, same answer. */
+  saveCard(customerId: string, cardToken: string, idempotencyKey: string): Promise<CardSaveResult>;
   /** Same key, same answer: asking again after a timeout never holds the money twice. */
   chargeSavedCard(req: SavedCardCharge, idempotencyKey: string): Promise<SavedCardChargeResult>;
   /** Forgets the card. A card that is already gone counts as done. */

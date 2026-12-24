@@ -1,56 +1,49 @@
 // Saved cards on the platform account (04 §9): Customer + SetupIntent, no stripeAccount header.
 // Docs: https://docs.stripe.com/payments/save-and-reuse · https://docs.stripe.com/api/setup_intents/create
 //       https://docs.stripe.com/api/payment_methods/detach · https://docs.stripe.com/api/customers/delete
-import type { CardSetupState, SavedCardCharge, SavedCardChargeResult } from "../savedCards.ts";
+import type { CardSaveResult, SavedCardCharge, SavedCardChargeResult } from "../savedCards.ts";
 import { PaymentsProviderError } from "../types.ts";
 import { callStripe } from "./mapErrors.ts";
 import { mapPaymentIntent } from "./mapObjects.ts";
 import type { StripeClientLike, StripeSetupIntentLike } from "./stripeClient.ts";
+
+/** What Stripe says when the bank wants the person to confirm (seen in the sandbox with card 3220, 2026-12-23). */
+const BANK_CHECK_CODES: ReadonlySet<string> = new Set(["authentication_required", "authentication_not_handled"]);
 
 export async function createCardCustomer(client: StripeClientLike, userId: string, idempotencyKey: string): Promise<{ customerId: string; livemode: boolean }> {
   const customer = await callStripe("customers.create", () => client.customers.create({ metadata: { user_id: userId } }, { idempotencyKey }));
   return { customerId: customer.id, livemode: customer.livemode };
 }
 
-export async function startCardSetup(client: StripeClientLike, customerId: string, idempotencyKey: string): Promise<{ setupId: string; clientSecret: string }> {
-  const setup = await callStripe("setupIntents.create", () => client.setupIntents.create({
-    customer: customerId,
-    allowed_payment_method_types: ["card"], // only cards can be copied to a restaurant's account
-    usage: "on_session", // the person is in the chat and taps Pay each time
-  }, { idempotencyKey }));
-  if (!setup.client_secret) throw new PaymentsProviderError("UNKNOWN_OUTCOME", "SetupIntent returned without a client secret");
-  return { setupId: setup.id, clientSecret: setup.client_secret };
-}
-
-export function mapSetup(setup: StripeSetupIntentLike): CardSetupState {
-  const customerId = typeof setup.customer === "string" ? setup.customer : setup.customer?.id ?? null;
-  const pm = typeof setup.payment_method === "object" ? setup.payment_method : null;
-  const card = pm?.card;
-  const done = setup.status === "succeeded";
-  if (done && (!pm || !card || customerId === null)) throw new PaymentsProviderError("INVALID_STATE", "SetupIntent succeeded without a card");
-  return {
-    id: setup.id, customerId, livemode: setup.livemode, createdAt: new Date(setup.created * 1000), status: done ? "SUCCEEDED" : setup.status === "canceled" ? "CANCELED" : "OPEN",
-    card: done && pm && card && customerId !== null
-      ? { methodId: pm.id, customerId, brand: card.brand, last4: card.last4, expMonth: card.exp_month, expYear: card.exp_year, fingerprint: card.fingerprint ?? null }
-      : null,
-  };
-}
-
-export async function retrieveCardSetup(client: StripeClientLike, setupId: string): Promise<CardSetupState> {
-  return mapSetup(await callStripe("setupIntents.retrieve", () => client.setupIntents.retrieve(setupId, { expand: ["payment_method"] }, {})));
-}
-
-/** https://docs.stripe.com/api/setup_intents/cancel */
-export async function closeCardSetup(client: StripeClientLike, setupId: string): Promise<void> {
+/** Creates and confirms in one call; the client secret stays here, so nobody can try more cards with it from a browser.
+ *  Docs: https://docs.stripe.com/payments/finalize-payments-on-the-server?type=setup */
+export async function saveCard(client: StripeClientLike, customerId: string, cardToken: string, idempotencyKey: string): Promise<CardSaveResult> {
   try {
-    await callStripe("setupIntents.cancel", () => client.setupIntents.cancel(setupId, { cancellation_reason: "abandoned" }, {}));
+    return mapSetup(await callStripe("setupIntents.create", () => client.setupIntents.create({
+      customer: customerId, confirmation_token: cardToken, confirm: true,
+      allowed_payment_method_types: ["card"], // only cards can be copied to a restaurant's account
+      usage: "on_session", // the person is in the chat and taps Pay each time
+      expand: ["payment_method"],
+    }, { idempotencyKey })));
   } catch (error) {
-    if (!(error instanceof PaymentsProviderError) || (error.kind !== "INVALID_STATE" && error.kind !== "NOT_FOUND")) throw error;
+    if (!(error instanceof PaymentsProviderError) || error.kind !== "DECLINED") throw error;
+    return { kind: "REFUSED", reason: BANK_CHECK_CODES.has(error.providerCode ?? "") ? "BANK_CHECK" : "DECLINED" };
   }
 }
 
-/** What Stripe says when the bank wants the person to confirm (seen in the sandbox with card 3220, 2026-12-23). */
-const BANK_CHECK_CODES: ReadonlySet<string> = new Set(["authentication_required", "authentication_not_handled"]);
+function mapSetup(setup: StripeSetupIntentLike): CardSaveResult {
+  if (setup.status === "requires_action") return { kind: "REFUSED", reason: "BANK_CHECK" };
+  if (setup.status === "requires_payment_method") return { kind: "REFUSED", reason: "DECLINED" };
+  if (setup.status !== "succeeded") throw new PaymentsProviderError("UNKNOWN_OUTCOME", `SetupIntent is ${setup.status}`);
+  const customerId = typeof setup.customer === "string" ? setup.customer : setup.customer?.id ?? null;
+  const pm = typeof setup.payment_method === "object" ? setup.payment_method : null;
+  const card = pm?.card;
+  if (!pm || !card || customerId === null) throw new PaymentsProviderError("INVALID_STATE", "SetupIntent succeeded without a card");
+  return {
+    kind: "SAVED", livemode: setup.livemode, checkedAt: new Date(setup.created * 1000),
+    card: { methodId: pm.id, customerId, brand: card.brand, last4: card.last4, expMonth: card.exp_month, expYear: card.exp_year, fingerprint: card.fingerprint ?? null },
+  };
+}
 
 /**
  * Copies the card to the restaurant's account, then holds the amount there. No `off_session`: the person is in the chat

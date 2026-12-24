@@ -21,9 +21,6 @@ export async function detachRemovedCard(deps: SystemPaymentsDeps, row: OutboxRow
   return card ? forget(() => deps.payments.detachCard(card.provider_method_id)) : { kind: "DONE" };
 }
 
-/** card.close_setup {setup_id}: a form left open would let someone keep trying card numbers in it. */
-export const closeCardSetup = (deps: SystemPaymentsDeps, row: OutboxRow): Promise<Outcome> => forget(() => deps.payments.closeCardSetup(String(row.payload["setup_id"])));
-
 /** card.forget_customer {user_id}: the account was erased (PRIV-005). */
 export async function forgetCardCustomer(deps: SystemPaymentsDeps, row: OutboxRow): Promise<Outcome> {
   const { rows } = await deps.pool.query<{ provider_customer_id: string }>(

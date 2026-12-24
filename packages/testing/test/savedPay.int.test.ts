@@ -1,6 +1,6 @@
 // Paying from a chat with a saved card, through the MCP server and the worker (06 §5.9b, 04 §9). The person taps a button
 // on our card; every other way in, and every way the payment can go wrong, must end with no order and nothing held.
-import { chargeSavedCard, confirmSavedPayment, createCheckout, dispatchOnce, finishCardSetup, payCheckout, processPaymentEvent, removeSavedCard, settleSavedCharges, setCardChat, startCardSetup, voidPayment, type OutboxHandlers, type SavedChargeDeps } from "@maple/core";
+import { chargeSavedCard, confirmSavedPayment, createCheckout, dispatchOnce, saveCard, payCheckout, processPaymentEvent, removeSavedCard, settleSavedCharges, setCardChat, voidPayment, type OutboxHandlers, type SavedChargeDeps } from "@maple/core";
 import { PaymentsProviderError } from "@maple/adapters";
 import { memoryLogger } from "@maple/observability";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -56,10 +56,8 @@ beforeEach(async () => { // a new day: limits count per 24 hours, and Boba Lab i
 });
 
 const owner = () => ({ userId: aliceId, recentAuthAt: w.clock.now() });
-async function saveCard(kind: "works" | "declines" | "bank_check" = "works", allow = true): Promise<string> {
-  const setup = await startCardSetup(w.commerce, owner(), crypto.randomUUID());
-  w.mock.simulateCardSetup(setup.client_secret, kind);
-  const { cards } = await finishCardSetup(w.commerce, owner(), { setup_id: setup.setup_id, allow_chat: allow, locale: "en-CA" });
+async function keepCard(kind: "works" | "declines" | "bank_check" = "works", allow = true): Promise<string> {
+  const { cards } = await saveCard(w.commerce, owner(), { card_token: `ctoken_mock_${kind}`, allow_chat: allow, locale: "en-CA" }, crypto.randomUUID());
   return need(cards[0]).card_id;
 }
 async function worker(): Promise<void> {
@@ -88,7 +86,7 @@ const orders = async (cartId: string) => (await w.db.owner.query("SELECT o.id, o
 
 describe("paying from a chat with a saved card", () => {
   it("one tap: total → order at the restaurant, held not charged, and the email goes to the person's own address", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     expect(t.offer).toMatchObject({ last4: "4242", amount_cents: t.quote.data.total_cents });
     expect(JSON.stringify(t.quote.data)).not.toContain(need(t.offer).confirm_nonce); // the model never sees the code
@@ -104,7 +102,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("AT-102 / EC-181: called without the tap, nothing is paid", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     for (const args of [t.args, { ...t.args, confirm_nonce: "A".repeat(43) }]) expect(errorCode(await pay(args))).toBe("CONFIRMATION_REQUIRED");
     const terminal = await connected(w, { ...CLAUDE, userAgent: "claude-code/2.1" });
@@ -121,9 +119,9 @@ describe("paying from a chat with a saved card", () => {
 
   it("no button without a card, without the box ticked, without the permission, or with the switch off", async () => {
     expect((await total()).offer).toBeUndefined();
-    await saveCard("works", false);
+    await keepCard("works", false);
     expect((await total()).offer).toBeUndefined();
-    await saveCard();
+    await keepCard();
     const narrow = await connected(w, { ...CLAUDE, scope: "orders:read orders:write" });
     const t = await total(narrow);
     expect(t.offer).toBeUndefined();
@@ -133,7 +131,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("another app that calls itself Claude gets no button and can't use a code", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     const known = w.services;
     w.services = () => ({ ...known(), savedPayClients: { CLAUDE: new Set(["the-real-claude"]), CHATGPT: new Set() } });
@@ -144,7 +142,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("double tap and repeats: one charge, one order", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     const both = await Promise.all([pay(t.tap), pay(t.tap), pay(t.tap)]);
     expect(both.map((r) => r.data.state)).toEqual(["SENDING", "SENDING", "SENDING"]);
@@ -155,7 +153,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("a code from another person, cart, card or price is refused", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     const other = await total();
     const bob = await connected(w, { ...CLAUDE, sub: BOB });
@@ -168,7 +166,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("cart changed, price expired, sold out or restaurant paused between the total and the tap: nothing is paid", async () => {
-    await saveCard();
+    await keepCard();
     const changed = await total();
     const cart = await call(alice, "get_cart", { cart_id: changed.cart_id });
     await call(alice, "update_cart", { cart_id: changed.cart_id, expected_revision: cart.data.revision, operations: [{ op: "add", item_key: "classic_milk_tea", quantity: 1, options: MILK_TEA }] });
@@ -190,7 +188,7 @@ describe("paying from a chat with a saved card", () => {
 
   it("refused by the bank, or the bank wants a check: nothing held, and the payment link works for the same total", async () => {
     for (const [kind, reason] of [["declines", "DECLINED"], ["bank_check", "BANK_CHECK"]] as const) {
-      const card = await saveCard(kind);
+      const card = await keepCard(kind);
       const t = await total();
       await pay(t.tap);
       await worker();
@@ -203,7 +201,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("while the bank is answering, no link and no page payment can start for the same cart", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     faults = ["lost"];
     await pay(t.tap);
@@ -214,7 +212,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("a payment page left open is closed first", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     const actor = { kind: "user", userId: aliceId } as const;
     const link = await createCheckout(w.commerce, actor, { quote_id: t.quote.data.quote_id as string, quote_hash: t.quote.data.quote_hash as string });
@@ -226,7 +224,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("no answer, although the bank said yes: asked again with the same key, one hold and one order", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     faults = ["done_but_lost", "key_refused"];
     await pay(t.tap);
@@ -238,7 +236,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("an answer after ten minutes makes no surprise order: the hold is released, and staff were told", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     faults = Array.from({ length: 30 }, () => "done_but_lost" as const);
     await pay(t.tap);
@@ -255,7 +253,7 @@ describe("paying from a chat with a saved card", () => {
 
   it("card removed, box unticked or the switch turned off after the tap: not sent", async () => {
     for (const change of ["remove", "untick", "off", "app off"] as const) {
-      const card = await saveCard();
+      const card = await keepCard();
       const t = await total();
       await pay(t.tap);
       if (change === "remove") await removeSavedCard(w.commerce, aliceId, card);
@@ -273,7 +271,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("a code works for ten minutes, though the price holds for fifteen", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     expect(Date.parse(t.offer?.expires_at ?? "") - w.clock.now().getTime()).toBe(10 * 60_000);
     w.clock.advance(10 * 60_000);
@@ -282,7 +280,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("limits: three a day, $150 an order, and the card typed again after 30 days", async () => {
-    await saveCard();
+    await keepCard();
     expect((await total(alice, 9, 2)).offer).toBeDefined(); // $140
     expect((await total(alice, 9)).offer).toBeUndefined(); // the same cart, now 27 teas
     await w.db.owner.query("UPDATE carts SET status = 'ABANDONED' WHERE status = 'OPEN'");
@@ -299,7 +297,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("an authorization we did not write down waits, and one that isn't ours is released", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     faults = ["done_but_lost"];
     await pay(t.tap);
@@ -315,7 +313,7 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("somebody else's user id with a real code gets nothing", async () => {
-    await saveCard();
+    await keepCard();
     const t = await total();
     const bobId = (await w.db.owner.query("SELECT id FROM users WHERE auth_subject = $1", [BOB])).rows[0].id;
     await expect(confirmSavedPayment(w.commerce, {

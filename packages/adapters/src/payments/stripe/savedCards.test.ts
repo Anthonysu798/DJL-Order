@@ -17,27 +17,29 @@ describe("saved cards on the platform account", () => {
     expect(client.customers.create).toHaveBeenCalledWith({ metadata: { user_id: "u1" } }, { idempotencyKey: "k1" });
   });
 
-  it("starts a card-only setup for a customer who will be there when it is used", async () => {
+  it("confirms the card itself, for a customer who will be there when it is used, and gives no secret back", async () => {
     const { client, pay } = setup();
-    expect(await pay.startCardSetup("cus_test_1", "k2")).toEqual({ setupId: SETUP.id, clientSecret: SETUP.client_secret });
-    expect(client.setupIntents.create).toHaveBeenCalledWith({ customer: "cus_test_1", allowed_payment_method_types: ["card"], usage: "on_session" }, { idempotencyKey: "k2" });
+    const saved = await pay.saveCard("cus_test_1", "ctoken_1", "k2");
+    expect(saved).toEqual({
+      kind: "SAVED", livemode: false, checkedAt: new Date(SETUP.created * 1000),
+      card: { methodId: "pm_test_1", customerId: "cus_test_1", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, fingerprint: "fp_1" },
+    });
+    expect(client.setupIntents.create).toHaveBeenCalledWith({
+      customer: "cus_test_1", confirmation_token: "ctoken_1", confirm: true, allowed_payment_method_types: ["card"], usage: "on_session", expand: ["payment_method"],
+    }, { idempotencyKey: "k2" });
   });
 
-  it("gives the card only once the bank accepted it", async () => {
+  it("a refusal and a bank that wants the person are answers; anything unclear is not a saved card", async () => {
     const { client, pay } = setup();
-    expect((await pay.retrieveCardSetup("seti_test_1")).card).toEqual({ methodId: "pm_test_1", customerId: "cus_test_1", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, fingerprint: "fp_1" });
-    client.setupIntents.retrieve.mockResolvedValueOnce({ ...SETUP, status: "requires_action", payment_method: PM });
-    expect(await pay.retrieveCardSetup("seti_test_1")).toMatchObject({ status: "OPEN", card: null });
-    client.setupIntents.retrieve.mockResolvedValueOnce({ ...SETUP, status: "succeeded", payment_method: null });
-    await expect(pay.retrieveCardSetup("seti_test_1")).rejects.toMatchObject({ kind: "INVALID_STATE" });
-  });
-
-  it("closes a setup nobody finished; a finished one is left alone", async () => {
-    const { client, pay } = setup();
-    await pay.closeCardSetup("seti_test_1");
-    expect(client.setupIntents.cancel).toHaveBeenCalledWith("seti_test_1", { cancellation_reason: "abandoned" }, {});
-    client.setupIntents.cancel.mockRejectedValueOnce(new Stripe.errors.StripeInvalidRequestError({ message: "x", type: "invalid_request_error", code: "setup_intent_unexpected_state", statusCode: 400 } as never));
-    await expect(pay.closeCardSetup("seti_test_1")).resolves.toBeUndefined();
+    const answers = (status: string) => client.setupIntents.create.mockResolvedValueOnce({ ...SETUP, status, payment_method: PM } as typeof SETUP);
+    answers("requires_action");
+    expect(await pay.saveCard("cus_test_1", "ctoken_1", "a")).toEqual({ kind: "REFUSED", reason: "BANK_CHECK" });
+    client.setupIntents.create.mockRejectedValueOnce(new Stripe.errors.StripeCardError({ message: "x", type: "card_error", code: "card_declined", decline_code: "stolen_card", statusCode: 402 } as never));
+    expect(await pay.saveCard("cus_test_1", "ctoken_1", "b")).toEqual({ kind: "REFUSED", reason: "DECLINED" });
+    answers("processing");
+    await expect(pay.saveCard("cus_test_1", "ctoken_1", "c")).rejects.toMatchObject({ kind: "UNKNOWN_OUTCOME" });
+    client.setupIntents.create.mockResolvedValueOnce({ ...SETUP, status: "succeeded", payment_method: null });
+    await expect(pay.saveCard("cus_test_1", "ctoken_1", "d")).rejects.toMatchObject({ kind: "INVALID_STATE" });
   });
 
   it("removing a card twice is fine; a card Stripe still holds is not called removed", async () => {

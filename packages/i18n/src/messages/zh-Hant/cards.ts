@@ -16,6 +16,7 @@ export const cards = {
   remove: "移除", removeOne: "移除 {card}", removeTitle: "要移除 {card} 嗎？", removeBody: "它會立即停止在聊天中使用。已下的訂單不受影響。", keep: "保留信用卡",
   added: "信用卡已儲存。", removed: "信用卡已移除。", allowed: "這張卡現在可以在聊天中付款。", stopped: "這張卡不再用於聊天付款。",
   refused: "銀行沒有接受這張卡。請檢查卡片資料，或換一張卡。",
+  needsBank: "您的銀行要求每次都由您確認這張卡，所以它不能在聊天中付款。您仍然可以在付款頁面使用它。",
   failed: "操作失敗，請重試。", limited: "今天嘗試的信用卡太多，請明天再試。", full: "最多儲存 5 張卡，請先移除一張。",
   again: "為了您的安全，請重新登入後再操作。", againAction: "重新登入", loadFailed: "信用卡表單沒有載入。請檢查網路後重試。", loading: "正在載入信用卡表單",
   test: { title: "測試卡", body: "這裡不會使用真實的信用卡。", works: "可以使用的卡", declines: "之後會被拒的卡", bank_check: "銀行要求驗證的卡" },

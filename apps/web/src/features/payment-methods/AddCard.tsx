@@ -1,11 +1,10 @@
-// Adding a card (04 §9): the server opens a one-time setup, Stripe's own form takes the number, and our server reads the
-// result from Stripe. "Allow payment from chat" is a separate box, never ticked beforehand (Law 25, CASL practice).
+// Adding a card (04 §9): Stripe's own form takes the number and gives us a one-time token; our server has the bank check it. "Allow payment from chat" is a separate box, never ticked beforehand (Law 25, CASL practice).
 "use client";
-import type { SavedCards, StartCardSetupResult } from "@maple/contracts";
+import type { CardForm, SavedCards } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
 import { Button, CheckRow, Skeleton } from "@maple/ui";
 import { useEffect, useId, useRef, useState } from "react";
-import { cardsApi } from "./cardsApi.ts";
+import { cardsApi, refusalOf } from "./cardsApi.ts";
 import { MockCardForm } from "./MockCardForm.tsx";
 import { PageTitle } from "./PageTitle.tsx";
 import { StripeCardForm } from "./StripeCardForm.tsx";
@@ -16,25 +15,29 @@ export function AddCard({ onSaved, onFail, onCancel }: Props) {
   const t = useT();
   const locale = useLocale();
   const terms = useId();
-  const [setup, setSetup] = useState<StartCardSetupResult | null>(null);
+  const [form, setForm] = useState<CardForm | null>(null);
   const [allow, setAllow] = useState(false);
   const failed = useRef(onFail);
   useEffect(() => { failed.current = onFail; }, [onFail]);
   useEffect(() => {
     let live = true;
-    cardsApi.start().then((s) => { if (live) setSetup(s); }, (e: unknown) => { if (live) failed.current(e); });
+    cardsApi.form().then((f) => { if (live) setForm(f); }, (e: unknown) => { if (live) failed.current(e); });
     return () => { live = false; };
   }, []);
 
-  const accepted = async (setupId: string) => {
+  /** Null when the form is done: saved, or stopped with a message on the page behind it. */
+  const save = async (cardToken: string) => {
     try {
-      onSaved(await cardsApi.finish({ setup_id: setupId, allow_chat: allow, locale }));
+      onSaved(await cardsApi.save({ card_token: cardToken, allow_chat: allow, locale }));
     } catch (e) {
+      const refusal = refusalOf(e);
+      if (refusal) return refusal;
       onFail(e);
     }
+    return null;
   };
 
-  const parts = { describedBy: terms, onAccepted: accepted, onCancel };
+  const parts = { describedBy: terms, onToken: save, onCancel };
   const consent = (
     <div className="border-t border-line pt-3">
       <CheckRow label={t("cards.allow")} hint={t("cards.allowHint")} checked={allow} onChange={setAllow} />
@@ -46,9 +49,9 @@ export function AddCard({ onSaved, onFail, onCancel }: Props) {
     <section aria-label={t("cards.add")} className="max-w-[460px] pt-4">
       <PageTitle focus>{t("cards.add")}</PageTitle>
       <div className="mt-8">
-        {!setup ? <Loading onCancel={onCancel} />
-          : setup.provider === "mock" ? <MockCardForm setup={setup} {...parts}>{consent}</MockCardForm>
-          : <StripeCardForm setup={setup} {...parts}>{consent}</StripeCardForm>}
+        {!form ? <Loading onCancel={onCancel} />
+          : form.provider === "mock" ? <MockCardForm {...parts}>{consent}</MockCardForm>
+          : <StripeCardForm publishableKey={form.publishable_key} {...parts}>{consent}</StripeCardForm>}
       </div>
     </section>
   );

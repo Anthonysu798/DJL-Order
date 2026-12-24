@@ -41,6 +41,5 @@ export interface ApiServices {
 
 /** The mock adapter's dev driver, seen structurally so the edge never imports adapters (docs/CODEBASE.md §3). */
 export interface TestCardDriver {
-  simulateCardSetup(clientSecret: string, card: "works" | "declines" | "bank_check"): void;
   confirmTestCard(clientSecret: string, outcome: "authorize" | "decline"): ReadonlyArray<{ readonly rawBody: string; readonly signatureHeader: string }>;
 }

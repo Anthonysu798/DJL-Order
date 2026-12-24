@@ -21,18 +21,17 @@ export const SavedCards = z.strictObject({
 });
 export type SavedCards = z.infer<typeof SavedCards>;
 
-export const StartCardSetupResult = z.strictObject({
-  provider: z.enum(["stripe", "mock"]), setup_id: z.string().max(255), client_secret: z.string().max(500), publishable_key: z.string().max(255).nullable(),
-});
-export type StartCardSetupResult = z.infer<typeof StartCardSetupResult>;
+/** What the page needs to show the payment company's own card form. Nothing in it can be used to try a card. */
+export const CardForm = z.strictObject({ provider: z.enum(["stripe", "mock"]), publishable_key: z.string().max(255).nullable() });
+export type CardForm = z.infer<typeof CardForm>;
 
-/** Sent after Stripe accepted the card. We read the result from Stripe again; the browser only names it. */
-export const FinishCardSetupBody = z.strictObject({
-  setup_id: z.string().regex(/^[A-Za-z0-9_]{8,255}$/),
+/** A one-time token made by the payment company's form; it stands for the card and works once. */
+export const SaveCardBody = z.strictObject({
+  card_token: z.string().regex(/^ctoken_[A-Za-z0-9_]{4,240}$/),
   allow_chat: z.boolean().default(false),
   locale: LocaleCode,
 });
-export type FinishCardSetupBody = z.infer<typeof FinishCardSetupBody>;
+export type SaveCardBody = z.infer<typeof SaveCardBody>;
 
 export const SetCardChatBody = z.strictObject({ allowed: z.boolean(), locale: LocaleCode });
 export type SetCardChatBody = z.infer<typeof SetCardChatBody>;

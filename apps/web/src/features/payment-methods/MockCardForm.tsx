@@ -1,23 +1,20 @@
 // Dev/test only (PAYMENTS_ADAPTER=mock): three labelled test cards instead of Stripe's form. No card fields, no real money.
 "use client";
-import type { MockCardAction, StartCardSetupResult } from "@maple/contracts";
 import { useT } from "@maple/i18n";
 import { Button, RadioRows } from "@maple/ui";
-import { useState, type ReactNode } from "react";
-import { cardsApi } from "./cardsApi.ts";
+import { useState } from "react";
+import type { CardFormProps } from "./cardsApi.ts";
 
-type Kind = MockCardAction["card"];
-const KINDS: readonly Kind[] = ["works", "declines", "bank_check"];
-interface Props { readonly setup: StartCardSetupResult; readonly describedBy: string; readonly onAccepted: (setupId: string) => Promise<void>; readonly onCancel: () => void; readonly children: ReactNode }
+const KINDS = ["works", "declines", "bank_check"] as const; // ctoken_mock_<kind>, adapters/payments/mock
+type Kind = (typeof KINDS)[number];
 
-export function MockCardForm({ setup, describedBy, onAccepted, onCancel, children }: Props) {
+export function MockCardForm({ describedBy, onToken, onCancel, children }: CardFormProps) {
   const t = useT();
   const [card, setCard] = useState<Kind>("works");
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true);
-    await cardsApi.mockCard({ client_secret: setup.client_secret, card }).catch(() => undefined); // already typed: the server decides
-    await onAccepted(setup.setup_id);
+    await onToken(`ctoken_mock_${card}`);
     setBusy(false);
   };
   return (

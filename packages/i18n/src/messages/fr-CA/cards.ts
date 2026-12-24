@@ -16,6 +16,7 @@ export const cards = {
   remove: "Retirer", removeOne: "Retirer {card}", removeTitle: "Retirer {card}?", removeBody: "Elle cesse tout de suite de fonctionner dans les clavardages. Les commandes déjà passées ne changent pas.", keep: "Garder la carte",
   added: "Carte enregistrée.", removed: "Carte retirée.", allowed: "Cette carte peut maintenant payer depuis un clavardage.", stopped: "Cette carte ne paie plus depuis un clavardage.",
   refused: "Votre banque n'a pas accepté cette carte. Vérifiez les détails ou essayez-en une autre.",
+  needsBank: "Votre banque veut que vous confirmiez cette carte chaque fois; elle ne peut donc pas payer depuis un clavardage. Vous pouvez toujours l'utiliser sur la page de paiement.",
   failed: "Cela n'a pas fonctionné. Réessayez.", limited: "Trop de cartes essayées aujourd'hui. Réessayez demain.", full: "Vous pouvez garder 5 cartes. Retirez-en une d'abord.",
   again: "Pour votre sécurité, connectez-vous de nouveau pour faire cela.", againAction: "Se reconnecter", loadFailed: "Le formulaire de carte ne s'est pas chargé. Vérifiez votre connexion et réessayez.", loading: "Chargement du formulaire de carte",
   test: { title: "Carte d'essai", body: "Aucune vraie carte n'est utilisée ici.", works: "Carte qui fonctionne", declines: "Carte refusée plus tard", bank_check: "Carte que la banque veut vérifier" },

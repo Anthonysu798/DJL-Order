@@ -73,7 +73,7 @@ function CardForm({ payLabel, total, onAuthorized, onDeclined, onUncertain }: Om
       {hasExpress ? (
         <p className="flex items-center gap-3 text-sm text-ink-subtle"><span aria-hidden className="h-px flex-1 bg-line" />{t("checkout.card.or")}<span aria-hidden className="h-px flex-1 bg-line" /></p>
       ) : null}
-      <PaymentElement />
+      <PaymentElement options={{ layout: "tabs" }} />
       {total}
       <Button variant="primary" size="lg" shape="key" className="w-full" busy={busy} onClick={() => void confirm()}>{payLabel}</Button>
     </div>

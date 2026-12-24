@@ -16,6 +16,7 @@ export const cards = {
   remove: "Remove", removeOne: "Remove {card}", removeTitle: "Remove {card}?", removeBody: "It stops working in chats right away. Orders you already placed don't change.", keep: "Keep card",
   added: "Card saved.", removed: "Card removed.", allowed: "This card can pay from a chat now.", stopped: "This card no longer pays from a chat.",
   refused: "Your bank didn't accept this card. Check the details or try another one.",
+  needsBank: "Your bank wants you to confirm this card each time, so it can't pay from a chat. You can still use it on the payment page.",
   failed: "That didn't work. Try again.", limited: "Too many cards tried today. Try again tomorrow.", full: "You can keep 5 cards. Remove one first.",
   again: "For your safety, sign in again to do this.", againAction: "Sign in again", loadFailed: "The card form didn't load. Check your connection and try again.", loading: "Loading the card form",
   test: { title: "Test card", body: "No real card is used here.", works: "Card that works", declines: "Card that is declined later", bank_check: "Card the bank wants to check" },

@@ -9,5 +9,5 @@ export {
   OpenCheckoutBody, PayCheckoutResponse, PaymentProviderWire, RefreshCheckoutResponse,
 } from "./checkout.ts";
 export {
-  AccountSessionBody, AccountSessionResponse, CardPaymentsStatus, ConnectPaymentsBody, EmbeddedComponent, MockCardAction, MockPaymentAction, PaymentsReadinessView, PaymentWebhookJob,
+  AccountSessionBody, AccountSessionResponse, CardPaymentsStatus, ConnectPaymentsBody, EmbeddedComponent, MockPaymentAction, PaymentsReadinessView, PaymentWebhookJob,
 } from "./payments.ts";

@@ -15,7 +15,7 @@ import { confirmMockSession, createMockSession, expireMockSession, findMockSessi
 import { accountThinEvent, readSnapshotEvent, readThinEvent, sessionObject, snapshotEvent, type MockStripeEvent, type MockThinEvent } from "./mockEvents.ts";
 import { cancelMockIntent, captureMockIntent, findMockIntent, listMockFees, listMockRefunds, refundMockFee, refundMockIntent, toIntentState } from "./mockIntents.ts";
 import type { SavedCardCharge } from "../savedCards.ts";
-import { chargeMockCard, closeMockSetup, createMockCustomer, deleteMockCustomer, detachMockCard, findMockSetup, simulateMockSetup, startMockSetup, type MockCardKind } from "./mockSavedCards.ts";
+import { chargeMockCard, createMockCustomer, deleteMockCustomer, detachMockCard, saveMockCard } from "./mockSavedCards.ts";
 import { signMockPayload, verifyMockSignature, type SignedPayload } from "./mockSigning.ts";
 import { mockError, nextMockId, resolveMockAccount } from "./mockState.ts";
 import { InMemoryMockPaymentsStore, type MockPaymentsStore } from "./mockStore.ts";
@@ -117,9 +117,7 @@ export class MockPaymentsAdapter implements PaymentsAdapter {
   }
 
   async createCardCustomer(userId: string, key: string) { return this.store.transact((s) => createMockCustomer(s, userId, key)); }
-  async startCardSetup(customerId: string, key: string) { return this.store.transact((s) => startMockSetup(s, customerId, key, this.#now())); }
-  async retrieveCardSetup(setupId: string) { return findMockSetup(this.store.read(), setupId); }
-  async closeCardSetup(setupId: string) { this.store.transact((s) => { closeMockSetup(s, setupId); }); }
+  async saveCard(customerId: string, cardToken: string, key: string) { return this.store.transact((s) => saveMockCard(s, customerId, cardToken, key, this.#now())); }
   async chargeSavedCard(req: SavedCardCharge, key: string) { return this.store.transact((s) => chargeMockCard(s, req, key)); }
   async detachCard(methodId: string) { this.store.transact((s) => { detachMockCard(s, methodId); }); }
   async deleteCardCustomer(customerId: string) { this.store.transact((s) => { deleteMockCustomer(s, customerId); }); }
@@ -139,11 +137,6 @@ export class MockPaymentsAdapter implements PaymentsAdapter {
   /** The customer pays: "authorize" → PI requires_capture + session complete; "decline" → PI keeps requires_payment_method. */
   simulateConfirm(clientSecret: string, outcome: "authorize" | "decline"): MockStripeEvent[] {
     return this.store.transact((s) => confirmMockSession(s, clientSecret, outcome, this.#now()));
-  }
-
-  /** The person types a card on the account page; which one decides how a later charge ends. */
-  simulateCardSetup(clientSecret: string, kind: MockCardKind, expYear = this.#now().getUTCFullYear() + 3): void {
-    this.store.transact((s) => { simulateMockSetup(s, clientSecret, kind, expYear); });
   }
 
   /** Stripe expires the session (as at expires_at). Returns checkout.session.expired, or null if it was not open. */
