@@ -5,11 +5,9 @@ import {
 } from "./index.ts";
 
 const now = new Date("2026-12-23T17:00:00Z");
-const ok: SavedPayFacts = {
-  now, amountCents: 1693, addressKnown: true, paidToday: 0, declinedToday: 0,
-  card: { chatAllowed: true, expMonth: 12, expYear: 2026, checkedAt: new Date(now.getTime() - 1000) },
-};
-const card = (c: Partial<NonNullable<SavedPayFacts["card"]>>): SavedPayFacts => ({ ...ok, card: { ...ok.card!, ...c } });
+const visa: NonNullable<SavedPayFacts["card"]> = { chatAllowed: true, expMonth: 12, expYear: 2026, checkedAt: new Date(now.getTime() - 1000) };
+const ok: SavedPayFacts = { now, amountCents: 1693, addressKnown: true, paidToday: 0, declinedToday: 0, card: visa };
+const card = (c: Partial<typeof visa>): SavedPayFacts => ({ ...ok, card: { ...visa, ...c } });
 
 describe("06 §5.9b: when a saved card may pay from a chat", () => {
   it("allows an ordinary order with a checked card", () => expect(savedPayRefusal(ok)).toBeNull());
