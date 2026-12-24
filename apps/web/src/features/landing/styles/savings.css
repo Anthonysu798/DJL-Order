@@ -1,0 +1,45 @@
+/* How an order travels, the sliders and the twelve-month chart. */
+@keyframes lp-send { 0%,8%,100% { transform:none } 3% { transform:scale(1.18) } }
+@keyframes lp-take { 0%,16%,100% { transform:translate(-50%,-50%) } 6% { transform:translate(-50%,-50%) scale(1.035) } }
+@keyframes lp-in1 { 0% { offset-distance:0%;opacity:0 } 4% { opacity:1 } 44% { opacity:1 } 48%,100% { offset-distance:100%;opacity:0 } }
+@keyframes lp-in2 { 0%,48% { offset-distance:0%;opacity:0 } 52% { opacity:1 } 92% { opacity:1 } 96%,100% { offset-distance:100%;opacity:0 } }
+
+@layer components {
+  .lp {
+    .r { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; }
+    .r::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: rgba(255,255,255,.24); }
+    .r::-moz-range-track { height: 4px; border-radius: 4px; background: rgba(255,255,255,.24); }
+    .r:hover::-webkit-slider-thumb { box-shadow: 0 0 0 8px rgba(255,255,255,.16); }
+    .r::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: #fff; }
+    .r::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #fff; }
+    .pk { offset-rotate: 0deg; opacity: 0; }
+    .a { animation: lp-in1 4.8s linear infinite; }
+    .b { animation: lp-in1 4.8s 2.4s linear infinite; }
+    .a2 { animation: lp-in2 4.8s linear infinite; }
+    .b2 { animation: lp-in2 4.8s 2.4s linear infinite; }
+    .w0 { offset-path: path("M212 48C360 48 348 160 500 160"); }
+    .w1 { offset-path: path("M212 160H500"); }
+    .w3 { offset-path: path("M700 160C852 160 840 90 988 90"); }
+    .w4 { offset-path: path("M700 160C852 160 840 230 988 230"); }
+    .nx0 { offset-path: path("M58 78C58 128 170 112 170 160"); }
+    .nx1 { offset-path: path("M170 78V160"); }
+    .nx3 { offset-path: path("M170 232C170 282 86 266 86 314"); }
+    .nx4 { offset-path: path("M170 232C170 282 254 266 254 314"); }
+    .wire { transition: stroke .2s ease-out; }
+    .node:hover { border-color: #fff!important; }
+    .n-claude .mark { animation: lp-send 4.8s ease-out infinite; }
+    .n-chatgpt .mark { animation: lp-send 4.8s 2.4s ease-out infinite; }
+    .hub { animation: lp-take 2.4s 2.2s ease-out infinite; }
+    .flat .bar { transition: none!important; }
+    .bar { transition: clip-path .5s cubic-bezier(.2,.8,.2,1); }
+    .col { transition: opacity .16s ease-out; }
+    @container page (max-width:860px) {
+      .flow-wide { display: none!important; }
+      .flow-narrow { display: block!important; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .mark, .hub, .pk { animation: none!important; }
+      .bar, .col, .wire { transition: none!important; }
+    }
+  }
+}
