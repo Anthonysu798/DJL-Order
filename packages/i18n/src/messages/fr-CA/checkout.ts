@@ -25,7 +25,7 @@ export const checkout = {
   },
   breakdown: {
     totalUpTo: "Total (maximum)", deliveryRange: "{low}–{high}", deliveryRangeNote: "Montant exact une fois l'adresse ajoutée.",
-    title: "Prix", taxLabel: "{type} {rate}", total: "Total", allIn: "Prix tout compris, taxes incluses.",
+    taxLabel: "{type} {rate}", total: "Total", allIn: "Prix tout compris, taxes incluses.",
     serviceFeeNote: "Frais DJL Order fixes, identiques sur tous les canaux.",
   },
   contact: {

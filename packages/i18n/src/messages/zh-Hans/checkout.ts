@@ -25,7 +25,7 @@ export const checkout = {
   },
   breakdown: {
     totalUpTo: "合计（最高）", deliveryRange: "{low}–{high}", deliveryRangeNote: "填写地址后显示确切配送费。",
-    title: "价格", taxLabel: "{type} {rate}", total: "合计", allIn: "全包价格，已含税。",
+    taxLabel: "{type} {rate}", total: "合计", allIn: "全包价格，已含税。",
     serviceFeeNote: "DJL Order 固定服务费，各渠道相同。",
   },
   contact: {

@@ -26,7 +26,7 @@ export const checkout = {
   },
   breakdown: {
     totalUpTo: "Total (up to)", deliveryRange: "{low}–{high}", deliveryRangeNote: "Exact fee once you add your address.",
-    title: "Price", taxLabel: "{type} {rate}", total: "Total", allIn: "All-in price, taxes included.",
+    taxLabel: "{type} {rate}", total: "Total", allIn: "All-in price, taxes included.",
     serviceFeeNote: "Flat DJL Order fee, the same on every channel.",
   },
   contact: {

@@ -1,8 +1,8 @@
-// /c/[id] — the public checkout page (03 §5, 07 UX-006). No merchant shell; mobile-first single column.
+// /c/[id] — the public checkout page (03 §5, 07 UX-006). No merchant shell; one flat sheet, mobile first.
 "use client";
 import type { CheckoutReview } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Banner } from "@maple/ui";
+import { Notice } from "@maple/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { forgetOrderedCart } from "../cart-memory/index.ts";
@@ -57,12 +57,12 @@ export function CheckoutPage({ checkoutId, first, paidReturn }: Props) {
   }
 
   return (
-    <div className="m-sky min-h-dvh">
+    <div className="m-plain min-h-dvh">
       {review && !review.livemode ? <TestModeBanner /> : null}
       <CheckoutHeader />
       {/* scroll-mt: a focused field is never hidden under the sticky test banner (WCAG 2.4.11). */}
-      <main id="main" className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 pb-16 sm:px-6 [&_:focus]:scroll-mt-28">
-        {!online ? <Banner tone="offline" className="mt-4">{t("checkout.offline")}</Banner> : null}
+      <main id="main" className="mx-auto w-full max-w-[1040px] px-4 sm:px-6 [&_:focus]:scroll-mt-28">
+        {!online ? <Notice tone="offline" className="mt-6">{t("checkout.offline")}</Notice> : null}
         {body}
       </main>
     </div>

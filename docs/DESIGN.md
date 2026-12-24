@@ -102,8 +102,24 @@ One family, Radio Canada, open source (OFL) and drawn for Canada's public broadc
 Breakpoints 600, 1024 and 1280px. Everything sits on a 4px grid. Cards are 16px apart, 24px inside, 20px on phones.
 
 - **Dashboard pages** are a grid of cards of different sizes, never a row of equal ones. What waits for an answer comes before figures.
-- **Customer pages** are one column under a floating glass bar. Menus run two columns of dishes. Checkout and tracking stay narrow at every size.
+- **Customer pages** are one column under a floating glass bar. Menus run two columns of dishes. Tracking stays narrow at every size. Paying has its own look, below.
 - **Consoles** have a sidebar from 1280px, an icon rail from 600px and a floating bar on phones.
+
+## Payment pages
+
+Checkout (`/c/…`) and saved cards (`/account/payment-methods`) don't use Service light. A person about to pay looks for the price and for anything odd, so these pages are one flat sheet.
+
+- **Character.** Exact, unhurried, neighbourly. **World.** The counter of a takeaway: the bill and the card machine.
+- **Moment.** The bill. Its total is the largest number on the page. **Signature.** The bottom line of a guest check: one rule above the total, two below (`m-bottom-line`). Nothing else on the site uses it.
+- **Surface.** `m-plain` on the page: white, or near-black in the dark theme. Thin rules and space part the sections. No cards, sky, glass, glow, gradient, torn paper, ember panel or entrance motion.
+- **Corners.** 8px on fields and buttons (`shape="key"`), 14px on dialogs. No pills. `m-plain` changes the radius variables, so shared controls follow.
+- **Type.** Title 28px, 30 to 32 from 600px. Section title 17px. Body 15px. Notes 14px. Total 28px.
+- **Header.** A plain bar with one line under it. Checkout has no links out, only the name, a lock with "Secure checkout" and the language.
+- **Checkout** from 1024px: details at the left, the bill at the right behind an upright rule, in view while the details scroll. On a phone the bill comes first and the total is repeated above the Pay button.
+- **Saved cards**: rows between thin rules. The network's mark, brand and last four digits, expiry, a switch for chat payment, a quiet Remove. "Add a card" is the last row, an empty card slot.
+- **Card marks** (`CardMark`): the networks' own marks on a white card face in both themes. They name a card the person saved and are never decoration. A network without a mark gets the plain card icon.
+- **Controls** (Radix, in the shadcn/ui pattern): `Section`, `SwitchRow`, `CheckRow`, `RadioRows`, `ChoiceSegments`, `ConfirmDialog`, `Notice`. A switch acts at once. A checkbox waits for the form's button.
+- **Stripe's form** is drawn to match (`elementsAppearance`), with 16px text so phones don't zoom in.
 
 ## Shapes and depth
 

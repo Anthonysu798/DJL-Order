@@ -1,4 +1,5 @@
-// One screen, top to bottom (07 UX-006): store, order, contact, tip (delivery), all-in price, then pay.
+// One screen (07 UX-006): store, the bill, contact, address and tip (delivery), then pay. From 1024px the bill stands beside
+// the rest.
 "use client";
 import type { CheckoutReview } from "@maple/contracts";
 import { formatCents, useLocale, useT } from "@maple/i18n";
@@ -11,12 +12,13 @@ import { AddressSection } from "./AddressSection.tsx";
 import { rememberOrder } from "./channelMemory.ts";
 import { orderHref } from "./orderLink.ts";
 import { StoreHeader } from "./CheckoutChrome.tsx";
+import { BillPart, CheckoutColumns, DetailsPart, StorePart } from "./CheckoutLayout.tsx";
 import type { LoadProblem } from "./checkoutErrors.ts";
 import type { ActionKeys } from "./checkoutModel.ts";
 import { ConfirmingPanel, EditedState } from "./CheckoutStates.tsx";
 import { ContactSection } from "./ContactSection.tsx";
 import { MockPayment } from "./MockPayment.tsx";
-import { OrderSummary, PriceBreakdown } from "./OrderSummary.tsx";
+import { OrderSummary, TotalLine } from "./OrderSummary.tsx";
 import { NoticeArea, PaySection } from "./PaySection.tsx";
 import { TipChips } from "./TipChips.tsx";
 import { useOrderPoll } from "./useOrderPoll.ts";
@@ -53,34 +55,37 @@ export function CheckoutReady({ review, keys, resume, setReview, onProblem }: Pr
   const locked = !inReview || flow.busy !== null;
   const payLabel = t("checkout.pay.action", { total: formatCents(stage.kind === "card" ? stage.pay.total_cents : review.quote.total_cents, locale) });
 
+  const total = <TotalLine review={review} />;
+
   return (
-    <div className="flex flex-col gap-5">
-      <StoreHeader review={review} />
+    <CheckoutColumns>
+      <StorePart><StoreHeader review={review} /></StorePart>
       {/* Drawn by the server, but nothing in it can be used before React runs (features/page-start). */}
       <div className="contents" inert={!hydrated}>
-        <OrderSummary review={review} canEdit={inReview} editing={flow.busy === "abandon"} onEdit={() => void flow.editOrder()} />
-        <ContactSection review={review} locked={locked} busy={flow.busy === "contact"} onSave={(b, done) => void flow.saveContact(b, done)} />
-        <AddressSection review={review} locked={locked} busy={flow.busy === "address"} onSave={(b, done) => void flow.saveAddress(b, done)} />
-        {review.quote.fulfillment === "DELIVERY" ? <TipChips selected={flow.tip} disabled={locked} onChoose={(p) => void flow.chooseTip(p)} /> : null}
-        <PriceBreakdown review={review} />
-        <NoticeArea notice={flow.notice} />
-        {stage.kind === "confirming" ? <ConfirmingPanel phase={phase} sure={stage.sure} checkoutId={review.checkout_id} /> : (
-          <PaySection totalCents={review.quote.total_cents} storeName={review.store.name} expiresAt={review.quote.expires_at}
-            quoteExpired={flow.quoteExpired} needsContact={review.needs_contact} needsAddress={review.quote.quote_kind === "PROVISIONAL"} showPay={inReview}
-            busy={flow.busy === "pay" || flow.busy === "refresh" ? flow.busy : null} locked={flow.busy !== null}
-            onPay={() => void flow.pay()} onRefresh={() => void flow.refresh()}>
-            {stage.kind === "card" ? (
-              stage.pay.provider === "mock"
-                ? <MockPayment pay={stage.pay} keys={keys} onAuthorized={flow.authorized} onDeclined={flow.declined} />
-                : (
-                  <Suspense fallback={<Skeleton className="h-56 rounded-lg" />}>
-                    <StripePayment pay={stage.pay} payLabel={payLabel} onAuthorized={flow.authorized} onDeclined={flow.declined} onUncertain={flow.uncertain} />
-                  </Suspense>
-                )
-            ) : undefined}
-          </PaySection>
-        )}
+        <BillPart><OrderSummary review={review} canEdit={inReview} editing={flow.busy === "abandon"} onEdit={() => void flow.editOrder()} /></BillPart>
+        <DetailsPart>
+          <ContactSection review={review} locked={locked} busy={flow.busy === "contact"} onSave={(b, done) => void flow.saveContact(b, done)} />
+          <AddressSection review={review} locked={locked} busy={flow.busy === "address"} onSave={(b, done) => void flow.saveAddress(b, done)} />
+          {review.quote.fulfillment === "DELIVERY" ? <TipChips selected={flow.tip} disabled={locked} onChoose={(p) => void flow.chooseTip(p)} /> : null}
+          <NoticeArea notice={flow.notice} />
+          {stage.kind === "confirming" ? <ConfirmingPanel phase={phase} sure={stage.sure} checkoutId={review.checkout_id} /> : (
+            <PaySection payLabel={payLabel} total={total} storeName={review.store.name} expiresAt={review.quote.expires_at}
+              quoteExpired={flow.quoteExpired} needsContact={review.needs_contact} needsAddress={review.quote.quote_kind === "PROVISIONAL"} showPay={inReview}
+              busy={flow.busy === "pay" || flow.busy === "refresh" ? flow.busy : null} locked={flow.busy !== null}
+              onPay={() => void flow.pay()} onRefresh={() => void flow.refresh()}>
+              {stage.kind === "card" ? (
+                stage.pay.provider === "mock"
+                  ? <MockPayment pay={stage.pay} keys={keys} total={total} onAuthorized={flow.authorized} onDeclined={flow.declined} />
+                  : (
+                    <Suspense fallback={<Skeleton className="h-56" />}>
+                      <StripePayment pay={stage.pay} payLabel={payLabel} total={total} onAuthorized={flow.authorized} onDeclined={flow.declined} onUncertain={flow.uncertain} />
+                    </Suspense>
+                  )
+              ) : undefined}
+            </PaySection>
+          )}
+        </DetailsPart>
       </div>
-    </div>
+    </CheckoutColumns>
   );
 }

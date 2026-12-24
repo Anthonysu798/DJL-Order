@@ -153,7 +153,7 @@ Each screen lists purpose, layout, states, and acceptance criteria (AC). All cop
 
 ### UX-006 Checkout `/c/[checkoutId]` (critical path)
 
-Goal: review → (address) → contact → pay in **one screen, one tap** for wallet users. Mobile layout (single column, top to bottom):
+Goal: review → (address) → contact → pay in **one screen, one tap** for wallet users. Look: docs/DESIGN.md, "Payment pages". On a phone, one column: store, bill (order lines, amounts, total), contact, address, tip, payment, with the total repeated above the Pay button. From 1024px the bill stands at the right and stays in view while the details scroll. The parts:
 
 1. **Header**: Maple logo (small), "Secure checkout" lock icon, language switcher. Source tag when opened from chat ("From your ChatGPT chat").
 2. **Store & mode**: store name, Pickup at {address} / Delivery to …, ready/ETA estimate.
@@ -166,7 +166,7 @@ Goal: review → (address) → contact → pay in **one screen, one tap** for wa
 9. **Pay button**: "Pay $57.23" (always the all-in total; never "Continue"). Under it, `body-s`: "You won't be charged until {store} accepts your order. If they can't, the hold is released."
 10. **Fine print**: links to Terms, Privacy, Refund policy; seller line "Sold by {merchant legal name} · GST/HST {number}".
 
-Quote countdown: `CountdownPill` top-right "Price held 12:41". At 0 → overlay "Getting the latest price…" → server re-quote:
+Quote countdown: plain text beside the Payment heading, "Price held 12:41". At 0 → overlay "Getting the latest price…" → server re-quote:
 - unchanged total → swap silently, toast "Price confirmed".
 - changed → **diff dialog**: "Your total changed from $57.23 to $58.10 — Delivery fee +$0.87 (courier price updated)." [Pay $58.10] [Edit order]. Never auto-submit with a new total.
 

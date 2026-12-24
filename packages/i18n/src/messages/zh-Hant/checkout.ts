@@ -26,7 +26,7 @@ export const checkout = {
   },
   breakdown: {
     totalUpTo: "合計（最高）", deliveryRange: "{low}–{high}", deliveryRangeNote: "填寫地址後會顯示確切外送費。",
-    title: "價格", taxLabel: "{type} {rate}", total: "合計", allIn: "總價已含稅及所有費用。",
+    taxLabel: "{type} {rate}", total: "合計", allIn: "總價已含稅及所有費用。",
     serviceFeeNote: "DJL Order 固定服務費，各管道都相同。",
   },
   contact: {
