@@ -19,7 +19,7 @@ workflow in `.github/`, which needs a person's approval (AGENTS.md §5).
    | api | `EDGE_PROXY_SECRET`, `WEB_ORIGINS`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_V2_WEBHOOK_SECRET`; for the staff console `ADMIN_DATABASE_URL` and `ADMIN_ORIGIN`; `VAPID_PUBLIC_KEY` |
    | mcp | `MCP_PUBLIC_URL`, `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, `OAUTH_AUTHORIZATION_ENDPOINT`, `OAUTH_TOKEN_ENDPOINT` |
    | worker | `WORKER_DATABASE_URL` (the `app_system` login), `STRIPE_RK_WORKER`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM`; Twilio, `VAPID_*` |
-   | Vercel | `MAPLE_API_ORIGIN`, `EDGE_PROXY_SECRET` (the same value as the api), `ADMIN_HOST`, `SUPPORT_EMAIL`, `PRIVACY_EMAIL` |
+   | Vercel | `MAPLE_API_ORIGIN`, `EDGE_PROXY_SECRET` (the same value as the api), `PUBLIC_WEB_URL` (https, the address people visit; without it the sitemap is empty), `ADMIN_HOST`, `SUPPORT_EMAIL`, `PRIVACY_EMAIL` |
 
 4. **Vercel project:** root directory `apps/web`. Previews point at the staging api, never at production.
 

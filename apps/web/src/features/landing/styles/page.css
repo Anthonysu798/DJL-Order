@@ -1,0 +1,70 @@
+/* Shared by the whole restaurants page. Everything sits under .lp and in the components layer, so utilities win. */
+@keyframes lp-ring { 0%,40%,100% { transform:none } 8%,24% { transform:rotate(12deg) } 16%,32% { transform:rotate(-12deg) } }
+@keyframes lp-feed { from { clip-path:inset(0 0 100% 0) } }
+@keyframes lp-run { to { transform:translateX(-50%) } }
+@keyframes lp-fs { from { opacity:0;transform:translateY(26px);filter:blur(10px) } }
+
+@layer components {
+  .lp {
+    & p, & dd { text-wrap: pretty; }
+    & [id] { scroll-margin-top: 96px; }
+    & button { font: inherit; color: inherit; cursor: pointer; }
+    & a, & button { transition: background-color .16s ease-out,color .16s ease-out; }
+    & :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    .mo { transition: background-color .2s ease-out,color .2s ease-out; }
+    .mo:hover { color: #0c0b0a!important; }
+    .bell { animation: lp-ring 2.4s ease-in-out infinite; transform-origin: 50% 10%; }
+    .paper { animation: lp-feed .9s steps(12) backwards; }
+    .fs { animation: lp-fs .9s cubic-bezier(.2,.8,.2,1) backwards; }
+    .strip { -webkit-mask-image: linear-gradient(90deg,transparent 4%,rgba(0,0,0,.34) 22%,#000 42%,#000 58%,rgba(0,0,0,.34) 78%,transparent 96%); mask-image: linear-gradient(90deg,transparent 4%,rgba(0,0,0,.34) 22%,#000 42%,#000 58%,rgba(0,0,0,.34) 78%,transparent 96%); }
+    .run { animation: lp-run 38s linear infinite; }
+    .strip:hover .run { animation-play-state: paused; }
+    .ag { border-right: 1px solid #2f2d2b; border-bottom: 1px solid #2f2d2b; transition: background-color .3s ease-out; }
+    .ag:nth-child(n+5) { border-bottom: 0; }
+    .ag.lit { background: #151413; }
+    .ag:hover { background: #242220; }
+    .agn { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+    .ags { transition: color .25s ease-out; }
+    .ag:hover .agn { transform: translateY(-3px); }
+    .ag:hover .ags { color: #ffd02e!important; }
+    .cross { position: absolute; width: 25px; height: 25px; margin: -13px 0 0 -12px; background: linear-gradient(#fff,#fff) 50%/100% 1px no-repeat,linear-gradient(#fff,#fff) 50%/1px 100% no-repeat; }
+    .cross.two { display: none; }
+    @container page (min-width:1513px) {
+      .warp { max-width: 1512px; margin: 0 auto; -webkit-mask-image: linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); mask-image: linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent); }
+    }
+    .warp:focus-visible { outline-offset: -4px!important; }
+    @container page (max-width:860px) {
+      .grid8 { grid-template-columns: repeat(2,minmax(0,1fr))!important; }
+      .cross.four { display: none; }
+      .cross.two { display: block; }
+      .agn { font-size: 19px!important; gap: 9px!important; white-space: nowrap; }
+      .agn svg { width: 26px; height: 26px; }
+      .ag.lit { background: transparent; }
+      .ag.lit2 { background: #151413; }
+      .ag:nth-child(n+5) { border-bottom: 1px solid #2f2d2b; }
+      .ag:nth-child(n+7) { border-bottom: 0; }
+    }
+    & .plain .nv-item { padding: 10px 16px; }
+    .ln-mask { padding-bottom: .16em; margin-bottom: -.16em; }
+    .turn { transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+    .fold { transition: grid-template-rows .32s cubic-bezier(.2,.8,.2,1),visibility .32s; }
+    .qa { transition: background-color .24s ease-out,color .24s ease-out; }
+    @container page (max-width:860px) {
+      .plates { height: 360px!important; }
+      .shade { background: linear-gradient(180deg,rgba(12,11,10,0) 120px,#0c0b0a 356px)!important; }
+      .paidtext { padding-top: 220px; }
+      .bench { height: 340px!important; }
+      .stage { height: 600px!important; }
+      .unit { left: 24px!important; top: 32px!important; }
+    }
+    .filling { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+    @media (prefers-reduced-motion:reduce) {
+      .bell, .paper, .fs, .run { animation: none!important; }
+      .ag, .agn, .ags { transition: none!important; }
+      .mo { transition: none!important; }
+      .turn, .fold, .qa { transition: none!important; }
+      .filling { transition: none!important; }
+      & a, & button { transition: none; }
+    }
+  }
+}
