@@ -907,6 +907,9 @@ RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (
 | 0054 | `checkout_seller(checkout)` | The restaurant's legal name, address and phone before Pay, for the holder of that cart only |
 | 0055 | Exception types `SAFETY_STOP`, `WEBHOOK_CONFLICT` | A stopped kitchen gets no courier and no "collect it instead"; an event id that changes its content is never processed |
 | 0056 | `cart_store(cart)` | The restaurant's name, address, clock, pickup note and legal name for the holder of the cart, whatever the store's state is now. A stopped or retired store is hidden by `public_read`, but its checkout page and orders must stay readable (EC-243) |
+| 0057 | `group_carts`, `group_members`, `cart_items.group_member_id` | Group orders (CART-015): friends hold their own key, never the cart's; at most 20 people, counted under a lock |
+| 0058 | `credit_accounts`, `credit_entries`, `order_credits` · `store_credit_accounts`, `store_credit_entries` · `growth_terms`, `growth_budget_months` · `referral_codes`, `referrals`, `growth_identities` · `reward_stamps`, `rewards` | Credits DJL Order pays for. Entries are only added; triggers keep the balances and their checks refuse overspending, a second referral of one friend and a month over budget |
+| 0059 | `provider_credentials` (sealed), `courier_accounts`, `provider_connect_states`, `merchant_payouts`, `stores.joined_via` · `billed_to` and `courier_account_id` on `delivery_quotes` and `deliveries` | A restaurant's own courier account and POS link; who the courier bills is fixed when the order is priced |
 
 The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
 

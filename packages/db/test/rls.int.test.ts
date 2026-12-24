@@ -199,7 +199,9 @@ describe("RT-021 cross-tenant isolation", () => {
 
   it("app_rw has no access to platform-only tables", async () => {
     await asActor(db, merchantA, async (c) => {
-      for (const t of ["platform_roles", "ledger_lines", "security_incidents", "schema_migrations", "passkey_challenges_used", "waitlist_entries", "support_photos", "service_areas", "city_aliases", "safety_incidents", "safety_order_reviews"]) {
+      for (const t of ["platform_roles", "ledger_lines", "security_incidents", "schema_migrations", "passkey_challenges_used", "waitlist_entries", "support_photos", "service_areas", "city_aliases", "safety_incidents", "safety_order_reviews",
+        "group_carts", "group_members", "credit_accounts", "credit_entries", "order_credits", "store_credit_accounts", "store_credit_entries", "growth_terms", "growth_budget_months",
+        "referral_codes", "referrals", "growth_identities", "reward_stamps", "rewards", "provider_credentials", "courier_accounts", "provider_connect_states"]) {
         await c.query("SAVEPOINT s");
         await expect(c.query(`SELECT 1 FROM ${q(t)} LIMIT 1`), t).rejects.toThrow(/permission denied/);
         await c.query("ROLLBACK TO SAVEPOINT s");

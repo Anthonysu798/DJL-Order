@@ -15,7 +15,7 @@ const CAPABILITY_KEYS = [
   "orders.new", "payments.new_checkouts", "channel.chatgpt", "channel.claude", "channel.other_mcp",
   "mcp.write_tools", "mcp.guest_carts", "mcp.saved_method_pay", "saved_pay.claude", "saved_pay.chatgpt", "delivery.merchant_drivers",
   "delivery.uber_direct", "delivery.doordash_drive", "delivery.mock", "signup.merchants", "store.live",
-  "notifications.voice_calls", "notify.web_push", "ops.ai_assistant",
+  "notifications.voice_calls", "notify.web_push", "cart.group", "growth.earn", "growth.spend", "pos.square", "pos.deliverect", "ops.ai_assistant",
 ] as const;
 
 export async function seedPlatform(c: ClientBase): Promise<void> {
