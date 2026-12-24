@@ -49,12 +49,15 @@ export async function proposePaidOut(deps: AdminDeps, actor: AdminActor, storeId
   });
 }
 
-/** Somebody else, and one of the two is an ADMIN today, whatever they were when it was asked. */
+/** Somebody else, and one of the two is an ADMIN. Both must be allowed today, whatever they were when it was asked: a request by
+ *  somebody who left, or who joined that restaurant since, is asked again. */
 async function assertSecondPerson(tx: PoolClient, actor: AdminActor, p: Proposal): Promise<void> {
   if (p.proposed_by === actor.userId) throw refuse("A second person has to approve this change.", "COSIGN_REQUIRED");
-  if (actor.role === "ADMIN") return;
-  const { rows } = await tx.query<{ role: PlatformRole }>("SELECT role FROM platform_roles WHERE user_id = $1 AND revoked_at IS NULL", [p.proposed_by]);
-  if (rows[0]?.role !== "ADMIN") throw refuse("One of the two people has to be an admin.", "ADMIN_REQUIRED");
+  const { rows: [asker] } = await tx.query<{ role: PlatformRole; own: boolean }>(
+    `SELECT r.role, EXISTS (SELECT 1 FROM merchant_members m JOIN stores s ON s.merchant_id = m.merchant_id WHERE s.id = $2 AND m.user_id = r.user_id AND m.revoked_at IS NULL) AS own
+       FROM platform_roles r WHERE r.user_id = $1 AND r.revoked_at IS NULL`, [p.proposed_by, p.store_id]);
+  if (!asker || !PAYERS.includes(asker.role) || asker.own) throw refuse("The person who asked may not ask for this any more. Turn it down and ask again.", "ASKER_NOT_ALLOWED");
+  if (actor.role !== "ADMIN" && asker.role !== "ADMIN") throw refuse("One of the two people has to be an admin.", "ADMIN_REQUIRED");
 }
 
 /** A new offer is a new row from this moment on; people keep the one they started under. */

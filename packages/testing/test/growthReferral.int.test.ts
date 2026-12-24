@@ -251,6 +251,10 @@ describe("tricks", () => {
     expect((await readMyInvite(w.growth, a)).link).toBeNull();
     const seen = (await getAdminGrowth(w.admin, w.ops())).stopped.map((s) => s.user_id);
     expect(seen).toEqual(expect.arrayContaining([a, b]));
+    // Neither the person nor somebody with their phone decides that.
+    const flatmate = await w.person();
+    await w.db.owner.query("UPDATE users SET phone_hash = decode(repeat('ab', 32), 'hex'), version = version + 1 WHERE id = ANY ($1::uuid[])", [[a, flatmate]]);
+    for (const userId of [a, flatmate]) await expect(allowEarningAgain(w.admin, { ...w.ops("OPS"), userId }, a, "it was honest")).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
     await allowEarningAgain(w.admin, w.ops(), a, "the restaurant forgot the drinks");
     expect((await readMyInvite(w.growth, a)).link).not.toBeNull();
     expect(await w.balance(a)).toEqual([0, 0]);
@@ -482,6 +486,9 @@ describe("limits", () => {
     await expect(decide({ ...w.ops("OPS"), userId: partner }, r.version + 1)).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
     await decide(w.ops("OPS", 6), r.version + 1);
     expect(await w.balance(b)).toEqual([500, 0]);
+    // PRIV-005: the note goes with either account, also when the invitation was paid long ago.
+    await w.erase(b);
+    expect(await w.one("SELECT status, prepared_note AS note FROM referrals WHERE id = $1", [r.id])).toMatchObject({ note: null });
   });
 
   it("privacy: the inviter sees days, not times, and no reason", async () => {

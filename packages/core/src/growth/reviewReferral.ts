@@ -9,13 +9,13 @@ import { changeGrowth, DECIDERS } from "./growthPage.ts";
 import { payReferral } from "./payReferral.ts";
 import { lockReferral, refuseReferral, type ReferralRow } from "./referralRows.ts";
 
-async function connected(tx: PoolClient, actorId: string, r: ReferralRow): Promise<boolean> {
-  if (actorId === r.inviter_id || actorId === r.friend_id) return true;
+async function connected(tx: PoolClient, actorId: string, people: readonly string[]): Promise<boolean> {
+  if (people.includes(actorId)) return true;
   const { rows } = await tx.query<{ yes: boolean }>(
     `SELECT EXISTS (SELECT 1 FROM users me JOIN users p ON p.id = ANY ($2::uuid[]) WHERE me.id = $1 AND (me.email_hash = p.email_hash OR me.phone_hash = p.phone_hash))
        OR EXISTS (SELECT 1 FROM growth_identity_shares s WHERE (s.user_id = $1 AND s.owner_id = ANY ($2::uuid[])) OR (s.owner_id = $1 AND s.user_id = ANY ($2::uuid[])))
        OR EXISTS (SELECT 1 FROM growth_identity_shares a JOIN growth_identity_shares b ON b.owner_id = a.owner_id WHERE a.user_id = $1 AND b.user_id = ANY ($2::uuid[])) AS yes`,
-    [actorId, [r.inviter_id, r.friend_id]]);
+    [actorId, people]);
   return rows[0]?.yes ?? true;
 }
 
@@ -24,7 +24,7 @@ async function open(tx: PoolClient, actor: AdminActor, id: string, expectedVersi
   if (!r) throw new AppError("NOT_FOUND", "Invitation not found");
   const { rows } = await tx.query<{ version: number }>("SELECT version FROM referrals WHERE id = $1", [id]);
   if (r.status !== "REVIEW" || rows[0]?.version !== expectedVersion) throw new AppError("REVISION_CONFLICT", "This invitation changed. Reload and try again.");
-  if (await connected(tx, actor.userId, r)) throw new AppError("INVALID_TRANSITION", "You are connected to this invitation. Someone else has to look at it.", { reason: "COSIGN_REQUIRED" });
+  if (await connected(tx, actor.userId, [r.inviter_id, r.friend_id])) throw new AppError("INVALID_TRANSITION", "You are connected to this invitation. Someone else has to look at it.", { reason: "COSIGN_REQUIRED" });
   return r;
 }
 
@@ -51,7 +51,7 @@ export async function decideReferral(deps: AdminDeps, actor: AdminActor, id: str
 /** Somebody looked, and it was honest: this person may earn again. What was used is still covered by their next credits (EC-267). */
 export async function allowEarningAgain(deps: AdminDeps, actor: AdminActor, userId: string, note: string): Promise<AdminGrowth> {
   return changeGrowth(deps, actor, DECIDERS, async (tx, now) => {
-    if (actor.userId === userId) throw new AppError("INVALID_TRANSITION", "Someone else has to decide about you.", { reason: "COSIGN_REQUIRED" });
+    if (await connected(tx, actor.userId, [userId])) throw new AppError("INVALID_TRANSITION", "You are connected to this person. Someone else has to decide.", { reason: "COSIGN_REQUIRED" });
     await lockCreditAccount(tx, userId);
     const was = await tx.query<{ reason: string | null; debt_cents: number }>("SELECT stop_reason AS reason, debt_cents FROM credit_accounts a JOIN users u ON u.id = a.user_id AND u.status = 'ACTIVE' WHERE a.user_id = $1 AND a.earning_stopped_at IS NOT NULL", [userId]);
     if (!was.rows[0]) throw new AppError("NOT_FOUND", "Nobody to allow");

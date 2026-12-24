@@ -228,6 +228,7 @@ export const growthConsole = {
     REFERENCE_USED: "该 Interac 编号已登记。",
     TOO_MUCH: "超过目前欠付该餐厅的金额。",
     ADMIN_REQUIRED: "两人中须有一人为管理员。",
+    ASKER_NOT_ALLOWED: "提出申请的人已无权提出此项申请。请拒绝后重新申请。",
     STALE: "提出后规则已更改，请拒绝并重新提出。",
     EARNING_OFF: "抵扣金获取已关闭，重新开启前无法发放。",
   },

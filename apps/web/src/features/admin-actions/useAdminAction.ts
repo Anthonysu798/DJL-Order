@@ -9,7 +9,7 @@ import { ApiFailure } from "../api/index.ts";
 const FEE_REASONS = ["NOTICE_REQUIRED", "NOTICE_TOO_LATE", "NO_NOTICE_NEEDED", "ALREADY_NOTIFIED", "FEE_PENDING", "FEE_SCHEDULED", "FEE_OVER", "DECIDED"] as const;
 
 /** Credits (09 §6.1). */
-const CREDIT_REASONS = ["ALREADY_WAITING", "REFERENCE_USED", "TOO_MUCH", "ADMIN_REQUIRED", "STALE", "EARNING_OFF"] as const;
+const CREDIT_REASONS = ["ALREADY_WAITING", "REFERENCE_USED", "TOO_MUCH", "ADMIN_REQUIRED", "ASKER_NOT_ALLOWED", "STALE", "EARNING_OFF"] as const;
 
 function messageFor(e: unknown): MessageKey {
   if (!(e instanceof ApiFailure)) return "shell.errors.actionFailed";

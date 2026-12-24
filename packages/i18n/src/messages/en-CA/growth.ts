@@ -225,6 +225,7 @@ export const growthConsole = {
     REFERENCE_USED: "This Interac number was already written down.",
     TOO_MUCH: "That is more than we owe this restaurant now.",
     ADMIN_REQUIRED: "One of the two people has to be an admin.",
+    ASKER_NOT_ALLOWED: "The person who asked may not ask for this any more. Turn it down and ask again.",
     STALE: "The offer changed since this was asked. Turn it down and ask again.",
     EARNING_OFF: "Earning credits is switched off. Nothing can be paid until it is on again.",
   },

@@ -9,7 +9,10 @@ import { growthWorld, type GrowthWorld } from "./growth.fixture.ts";
 
 let w: GrowthWorld;
 let broken = false;
-beforeAll(async () => { w = await growthWorld(); });
+beforeAll(async () => {
+  w = await growthWorld();
+  await w.db.owner.query("INSERT INTO platform_roles (user_id, role, mfa_enrolled_at) VALUES ('00000000-0000-7000-8000-000000000007', 'FINANCE', now()) ON CONFLICT (user_id) DO UPDATE SET role = 'FINANCE'");
+});
 afterAll(async () => { await w.db.dispose(); });
 beforeEach(async () => { broken = false; await w.db.owner.query("UPDATE capabilities SET enabled = true, changed_by = '00000000-0000-7000-8000-000000000005' WHERE key LIKE 'growth.%'"); await w.db.owner.query("UPDATE growth_budget_months SET limit_cents = 100000"); });
 afterEach(async () => { if (!broken) { await w.check(); expect(await inSystemTx(w.h.sys.pool, findCreditProblems)).toEqual([]); } });
@@ -213,6 +216,17 @@ describe("the staff page", () => {
     await w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, effect_key, created_at) SELECT $1, 'OWED_UNDONE', -1, (SELECT id FROM orders LIMIT 1), 'undone-for-test', $2", [STORE, w.h.clock.now()]);
     await expect(decide(late?.proposal_id ?? "", ada)).rejects.toMatchObject({ details: { reason: "TOO_MUCH" } });
     expect((await decide(late?.proposal_id ?? "", finn, false)).proposals).toEqual([]); // whoever asked may take it back
+    // Somebody who left, changed jobs or joined this restaurant since they asked is not the second person, also for an ADMIN.
+    const { proposals: [old] } = await ask(1, "CA5555555");
+    const refused = () => expect(decide(old?.proposal_id ?? "", ada)).rejects.toMatchObject({ details: { reason: "ASKER_NOT_ALLOWED" } });
+    const finnIs = (set: string) => w.db.owner.query(`UPDATE platform_roles SET ${set} WHERE user_id = $1`, [finn.userId]);
+    await finnIs("revoked_at = now()"); await refused();
+    await finnIs("revoked_at = NULL, role = 'SUPPORT'"); await refused();
+    await finnIs("role = 'FINANCE'");
+    await w.db.owner.query("INSERT INTO merchant_members (merchant_id, user_id, role) SELECT merchant_id, $2, 'STAFF' FROM stores WHERE id = $1", [STORE, finn.userId]);
+    await refused();
+    await w.db.owner.query("DELETE FROM merchant_members WHERE user_id = $1", [finn.userId]);
+    await decide(old?.proposal_id ?? "", ada, false);
     await expect(w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, note, created_by, effect_key, created_at) VALUES ($1, 'PAID_OUT', -1, 'x', $2, 'alone', now())", [STORE, finn.userId])).rejects.toThrow("two_people");
   });
 

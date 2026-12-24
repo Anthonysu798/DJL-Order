@@ -228,6 +228,7 @@ export const growthConsole = {
     REFERENCE_USED: "該 Interac 編號已登記。",
     TOO_MUCH: "超過目前欠付該餐廳的金額。",
     ADMIN_REQUIRED: "兩人中須有一人為管理員。",
+    ASKER_NOT_ALLOWED: "提出申請的人已無權提出此項申請。請拒絕後重新申請。",
     STALE: "提出後規則已變更，請拒絕並重新提出。",
     EARNING_OFF: "折抵金獲取已關閉，重新開啟前無法發放。",
   },

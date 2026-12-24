@@ -228,6 +228,7 @@ export const growthConsole = {
     REFERENCE_USED: "Ce numéro Interac est déjà noté.",
     TOO_MUCH: "C’est plus que ce que nous devons à ce restaurant.",
     ADMIN_REQUIRED: "L’une des deux personnes doit être un admin.",
+    ASKER_NOT_ALLOWED: "La personne qui a fait la demande n’a plus le droit de la faire. Refusez-la et refaites la demande.",
     STALE: "L’offre a changé depuis la demande. Refusez-la et refaites-la.",
     EARNING_OFF: "Les gains sont désactivés. Rien ne peut être versé avant leur réactivation.",
   },
