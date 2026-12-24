@@ -21,6 +21,8 @@ export const notify = {
     order_delivery_failed: { subject: "订单 {code} 未能送达", body: "您在 {store} 的订单 {code} 未能送达。我们的团队正在处理，并会联系您。详情：{track_url}", sms: "DJL Order：{store} 的订单 {code} 未能送达。我们的团队会联系您。{track_url}", push: "您的订单未能送达。我们的团队会联系您。" },
     support_reply: { subject: "DJL Order 回复了订单 {code} 的问题", body: "{name}，您好：\n\n{message}\n\n在这里回复我们：{help_url}" },
     waitlist_open: { subject: "DJL Order 已在{place}开通", body: "您曾让我们在 DJL Order 于{place}开通时通知您。现在就可以向那里的餐厅点餐：{url}\n\n这是关于此事的唯一一封邮件，您的邮箱已从名单中移除。" },
+    account_card_added: { subject: "您的 DJL Order 账户保存了一张银行卡", body: "尾号 {last4} 的银行卡已保存到您的 DJL Order 账户。\n\n如果是您本人操作，无需处理。如果不是，请在这里移除：{cards_url}" },
+    account_card_chat_on: { subject: "您的银行卡现在可以在聊天中付款", body: "尾号 {last4} 的银行卡现在可以支付您在聊天中确认的订单。每笔订单都要您点按付款，我们每次都会发送收据邮件。\n\n如果不是您本人操作，请在这里关闭或移除该卡：{cards_url}" },
     account_farewell: { subject: "正在删除您的 DJL Order 账户", body: "您申请删除账户，我们现在开始处理。您的姓名、联系方式和地址会被删除。依法须保留 7 年的订单和税务记录将不再包含您的姓名。\n\n这是关于此账户的最后一封邮件。" },
   },
   merchant: {

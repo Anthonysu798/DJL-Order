@@ -40,3 +40,6 @@ export type PaymentWebhookJob = z.infer<typeof PaymentWebhookJob>;
 /** Dev/test only (PAYMENTS_ADAPTER=mock): what the test card panel asks the mock processor to do. */
 export const MockPaymentAction = z.strictObject({ client_secret: z.string().min(10).max(400), outcome: z.enum(["authorize", "decline"]) });
 export type MockPaymentAction = z.infer<typeof MockPaymentAction>;
+/** Dev only: which test card the person types on the account page. */
+export const MockCardAction = z.strictObject({ client_secret: z.string().min(10).max(400), card: z.enum(["works", "declines", "bank_check"]) });
+export type MockCardAction = z.infer<typeof MockCardAction>;

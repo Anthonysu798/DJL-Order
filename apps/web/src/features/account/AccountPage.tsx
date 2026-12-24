@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { accountApi } from "./accountApi.ts";
 import { AddressBook } from "./AddressBook.tsx";
+import { CardsPanel } from "./CardsPanel.tsx";
 import { OrderList } from "./OrderList.tsx";
 import { DataPanel, OffersPanel } from "./PrivacyPanel.tsx";
 
@@ -30,6 +31,7 @@ export function AccountPage({ me, orders, addresses }: Props) {
         <OrderList first={orders} timeZone={FALLBACK_TIME_ZONE} />
         <div className="flex min-w-0 flex-col gap-4">
           <AddressBook first={addresses} />
+          <CardsPanel />
           <OffersPanel on={me.marketing_email} />
           <DataPanel deletion={me.deletion} />
         </div>

@@ -206,9 +206,9 @@ AC:
 ### UX-008 Account `/account`
 - **Orders**: list (store, date, total, status), detail = UX-007 read-only + receipt + "Report a problem".
 - **Addresses**: list/add/edit/delete (soft archive), default address; used by chat via `address_id`. Deep link `/account/addresses/new?return=chat` shows after save: "Saved. Go back to your chat and ask for delivery again."
-- **Not built yet:** connected apps (needs WorkOS), payment methods (P1), per-channel order updates.
+- **Not built yet:** connected apps (needs WorkOS), per-channel order updates.
 - **Connected apps**: list of OAuth grants (ChatGPT, Claude, other — client name, scopes in plain language, connected date, last used) with **Disconnect** (revokes refresh tokens immediately; confirm dialog).
-- **Payment methods** (P1): saved cards (brand, last4, expiry) with consent date; remove.
+- **Payment methods** (`/account/payment-methods`): saved cards (brand, last4, expiry), up to 5; add (sign-in ≤ 10 min, 10 tries a day), remove (at once), and "Allow payment from chat", a separate box that is never ticked beforehand. A card older than 30 days asks to be entered again. No card can be added while paying from a chat is off everywhere. Emails say when a card was saved or allowed.
 - **Language**: en-CA / fr-CA / zh-Hans (also affects SMS/email).
 - **Notifications**: order updates via SMS / email / push (transactional, on by default per channel the user provided; each toggleable except at least one channel must remain for active orders); marketing email/SMS opt-in (off by default, CASL record).
 - **Privacy**: download my data (JSON+CSV, async email link, 30-day SLA), delete account (explains: personal info erased within 30 days; order/tax records kept 7 years pseudonymized; active orders must complete first).

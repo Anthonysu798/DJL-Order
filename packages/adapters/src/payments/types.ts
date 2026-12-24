@@ -2,6 +2,7 @@
 // Money crosses this seam as integer cents (number, safe-integer checked by the caller). Never log request bodies:
 // they carry customer email. Never put secrets in errors.
 import type { StripePaymentIntentStatus } from "@maple/domain";
+import type { SavedCardsPort } from "./savedCards.ts";
 
 export type PaymentProvider = "stripe" | "mock";
 
@@ -173,7 +174,7 @@ export interface ApplicationFeeRecord {
   readonly livemode: boolean;
 }
 
-export interface PaymentsAdapter {
+export interface PaymentsAdapter extends SavedCardsPort {
   readonly provider: PaymentProvider;
   /** Publishable key for Stripe.js / Connect.js; null for the mock. */
   readonly publishableKey: string | null;

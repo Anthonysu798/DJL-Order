@@ -6,7 +6,7 @@ import type { ClientBase } from "pg";
 export type OutboxTopic =
   | "payment.capture" | "payment.void" | "payment.refund" | "appfee.refund"
   | "pos.submit" | "delivery.create" | "delivery.cancel" | "notify.send" | "webhook.process"
-  | "merchant.notify" | "customer.receipt" | "order.deadline_timer" | "order.auto_accept" | "checkout.expire_session" | "order.cancel_approved" | "order.pickup_instead" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "order.unwatched" | "account.farewell" | "account.passkey_added" | "waitlist.invite";
+  | "merchant.notify" | "customer.receipt" | "order.deadline_timer" | "order.auto_accept" | "checkout.expire_session" | "order.cancel_approved" | "order.pickup_instead" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "order.unwatched" | "account.farewell" | "account.passkey_added" | "account.card_notice" | "card.detach" | "card.forget_customer" | "waitlist.invite";
 
 /** A customer notice is always about an order: the worker finds the address through it. */
 export interface CustomerNotice { readonly order_id: string; readonly audience: "CUSTOMER"; readonly template: string; readonly refund_id?: string; readonly message_id?: string }
@@ -36,8 +36,10 @@ export type Effect = EffectBase & (
   | { readonly topic: "driver.notify"; readonly payload: DriverNotice }
   | { readonly topic: "account.farewell"; readonly payload: { readonly request_id: string } }
   | { readonly topic: "account.passkey_added"; readonly payload: { readonly user_id: string } }
+  | { readonly topic: "account.card_notice"; readonly payload: { readonly saved_method_id: string; readonly template: string } }
+  | { readonly topic: "card.detach"; readonly payload: { readonly saved_method_id: string } }
   | { readonly topic: "waitlist.invite"; readonly payload: { readonly entry_id: string } }
-  | { readonly topic: Exclude<OutboxTopic, "waitlist.invite" | "account.farewell" | "account.passkey_added" | "notify.send" | "merchant.notify" | "team.invite" | "admin.alert" | "support.case" | "driver.notify">; readonly payload: Record<string, unknown> }
+  | { readonly topic: Exclude<OutboxTopic, "waitlist.invite" | "account.card_notice" | "card.detach" | "account.farewell" | "account.passkey_added" | "notify.send" | "merchant.notify" | "team.invite" | "admin.alert" | "support.case" | "driver.notify">; readonly payload: Record<string, unknown> }
 );
 
 /** Returns false when an effect with the same key already exists (nothing new is queued). */

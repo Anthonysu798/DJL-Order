@@ -20,6 +20,7 @@ import { listApplicationFees } from "./applicationFees.ts";
 import { ACCOUNT_INCLUDE, accountReadiness, accountSessionComponents, connectedAccountParams } from "./accounts.ts";
 import { checkoutSessionParams } from "./checkoutSessionParams.ts";
 import { callStripe } from "./mapErrors.ts";
+import * as cards from "./savedCards.ts";
 import { mapPaymentIntent, mapRefund, mapSession } from "./mapObjects.ts";
 import { createStripeClient, type StripeClientLike, type StripeRefundLike } from "./stripeClient.ts";
 import { verifySnapshotEvent, verifyThinEventNotification } from "./webhooks.ts";
@@ -176,6 +177,12 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
   async listApplicationFees(range: { readonly from: Date; readonly to: Date }): Promise<readonly ApplicationFeeRecord[]> {
     return listApplicationFees(this.#client, range);
   }
+
+  createCardCustomer(userId: string, idempotencyKey: string) { return cards.createCardCustomer(this.#client, userId, idempotencyKey); }
+  startCardSetup(customerId: string, idempotencyKey: string) { return cards.startCardSetup(this.#client, customerId, idempotencyKey); }
+  retrieveCardSetup(setupId: string) { return cards.retrieveCardSetup(this.#client, setupId); }
+  detachCard(methodId: string) { return cards.detachCard(this.#client, methodId); }
+  deleteCardCustomer(customerId: string) { return cards.deleteCardCustomer(this.#client, customerId); }
 
   verifyWebhook(rawBody: string, signatureHeader: string): VerifiedPaymentEvent {
     return verifySnapshotEvent(this.#client, requireSecret(this.#config.webhookSecret), rawBody, signatureHeader);

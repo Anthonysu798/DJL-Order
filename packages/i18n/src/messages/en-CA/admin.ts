@@ -97,12 +97,14 @@ export const admin = {
     confirmOff: "Turn off now", confirmOn: "Turn on now", places: "Set for", changed: "Changed {time}: {reason}",
     key: {
       orders_new: "New orders", payments_new_checkouts: "New payments", channel_chatgpt: "ChatGPT", channel_claude: "Claude", channel_other_mcp: "Other assistants", mcp_write_tools: "Ordering through any assistant", mcp_guest_carts: "Guest carts",
+      mcp_saved_method_pay: "Saved cards in chats", saved_pay_claude: "Saved cards in Claude", saved_pay_chatgpt: "Saved cards in ChatGPT",
       delivery_uber_direct: "Uber Direct", delivery_doordash_drive: "DoorDash Drive", delivery_merchant_drivers: "Restaurants' own drivers", merchant_unregistered_allowed: "Restaurants without a GST/HST number", signup_merchants: "Restaurant sign-up", notify_web_push: "Order updates in the browser",
     },
     effect: {
       orders_new: "Off: nobody can check out. Menus stay visible.", payments_new_checkouts: "Off: no new payment links and no new payments. Existing holds are still charged or released.",
       channel_chatgpt: "Off: ChatGPT can show menus but not order.", channel_claude: "Off: Claude can show menus but not order.", channel_other_mcp: "Off: other assistants can show menus but not order.",
-      mcp_write_tools: "Off: every assistant can only read.", mcp_guest_carts: "Off: people must sign in to order through an assistant.", delivery_uber_direct: "Off: no new Uber Direct deliveries.", delivery_doordash_drive: "Off: no new DoorDash deliveries.",
+      mcp_write_tools: "Off: every assistant can only read.", mcp_guest_carts: "Off: people must sign in to order through an assistant.",
+      mcp_saved_method_pay: "Off: every order is paid with a link. No saved card is charged from a chat.", saved_pay_claude: "Off: people in Claude pay with a link.", saved_pay_chatgpt: "Off: people in ChatGPT pay with a link. Turn on only after OpenAI confirmed it in writing.", delivery_uber_direct: "Off: no new Uber Direct deliveries.", delivery_doordash_drive: "Off: no new DoorDash deliveries.",
       delivery_merchant_drivers: "Off: restaurants can't take new deliveries with their own drivers.", merchant_unregistered_allowed: "On: a restaurant can go live without a tax number. Ask the accountant first.", signup_merchants: "Off: new restaurants can't sign up.", notify_web_push: "Off: nobody can turn on updates in their browser and none are sent. Email and text carry on.",
     },
     group: { ordering: "Ordering", assistants: "Assistants", delivery: "Delivery", restaurants: "Restaurants" },

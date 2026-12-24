@@ -1,10 +1,10 @@
 // Fail-closed capability check (specs/09 §3.1): AND over every matching row; no GLOBAL row ⇒ OFF.
 // Read inside the caller's transaction and never cached, so a kill switch works on the very next request (PRD §7.1 #9).
-import type { PoolClient } from "pg";
+import type { ClientBase, PoolClient } from "pg";
 
 export interface CapabilityScope { readonly storeId?: string; readonly province?: string; readonly city?: string }
 
-export async function capabilityEnabled(tx: Pick<PoolClient, "query">, key: string, scope: CapabilityScope = {}): Promise<boolean> {
+export async function capabilityEnabled(tx: Pick<ClientBase, "query">, key: string, scope: CapabilityScope = {}): Promise<boolean> {
   const { rows } = await tx.query<{ scope_kind: string; enabled: boolean }>(
     `SELECT scope_kind, enabled FROM capabilities WHERE key = $1 AND (
        scope_kind = 'GLOBAL' OR (scope_kind = 'PROVINCE' AND scope_value = $2)

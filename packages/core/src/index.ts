@@ -47,6 +47,7 @@ export * from "./orderWatch/index.ts";
 export * from "./providerHealth/index.ts";
 export * from "./support/index.ts";
 export * from "./account/index.ts";
+export * from "./savedCards/index.ts";
 export * from "./feePolicies/index.ts";
 export * from "./privacy/index.ts";
 export * from "./address/index.ts";

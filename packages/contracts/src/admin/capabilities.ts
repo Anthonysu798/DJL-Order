@@ -5,6 +5,7 @@ import { IsoInstant } from "../auth/index.ts";
 
 export const CAPABILITY_KEYS = [
   "orders.new", "payments.new_checkouts", "channel.chatgpt", "channel.claude", "channel.other_mcp", "mcp.write_tools", "mcp.guest_carts",
+  "mcp.saved_method_pay", "saved_pay.claude", "saved_pay.chatgpt",
   "delivery.uber_direct", "delivery.doordash_drive", "delivery.merchant_drivers", "merchant.unregistered_allowed", "signup.merchants", "notify.web_push",
 ] as const;
 export const CapabilityKey = z.enum(CAPABILITY_KEYS);

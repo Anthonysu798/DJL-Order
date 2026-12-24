@@ -13,7 +13,7 @@ const USERS: Array<[id: string, email: string, name: string, reviewMode?: boolea
 // specs/09 §3: no GLOBAL row ⇒ OFF. Dev turns every known switch on; production starts from all OFF.
 const CAPABILITY_KEYS = [
   "orders.new", "payments.new_checkouts", "channel.chatgpt", "channel.claude", "channel.other_mcp",
-  "mcp.write_tools", "mcp.guest_carts", "mcp.saved_method_pay", "delivery.merchant_drivers",
+  "mcp.write_tools", "mcp.guest_carts", "mcp.saved_method_pay", "saved_pay.claude", "saved_pay.chatgpt", "delivery.merchant_drivers",
   "delivery.uber_direct", "delivery.doordash_drive", "delivery.mock", "signup.merchants", "store.live",
   "notifications.voice_calls", "notify.web_push", "ops.ai_assistant",
 ] as const;

@@ -23,3 +23,4 @@ export { DRIVER_HEADER, driverRoutes } from "./driver.ts";
 export { accountRoutes } from "./account.ts";
 export { adminRoutes } from "./admin.ts";
 export { isMenuUpload, menuUploadLimit, merchantMenuImportRoutes } from "./merchantMenuImport.ts";
+export { savedCardRoutes } from "./savedCards.ts";

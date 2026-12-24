@@ -92,12 +92,14 @@ export const admin = {
     confirmOff: "立即關閉", confirmOn: "立即開啟", places: "已設定", changed: "{time} 變更：{reason}",
     key: {
       orders_new: "新訂單", payments_new_checkouts: "新付款", channel_chatgpt: "ChatGPT", channel_claude: "Claude", channel_other_mcp: "其他助理", mcp_write_tools: "透過任何助理點餐", mcp_guest_carts: "訪客購物車",
+      mcp_saved_method_pay: "聊天中使用已儲存的信用卡", saved_pay_claude: "在 Claude 中使用已儲存的信用卡", saved_pay_chatgpt: "在 ChatGPT 中使用已儲存的信用卡",
       delivery_uber_direct: "Uber Direct", delivery_doordash_drive: "DoorDash Drive", delivery_merchant_drivers: "餐廳自有司機", merchant_unregistered_allowed: "沒有 GST/HST 稅號的餐廳", signup_merchants: "餐廳註冊", notify_web_push: "瀏覽器訂單通知",
     },
     effect: {
       orders_new: "關閉後：無人可以結帳，菜單仍可查看。", payments_new_checkouts: "關閉後：不再產生付款連結，也不能付款。已有的預授權仍會扣款或釋放。",
       channel_chatgpt: "關閉後：ChatGPT 只能查看菜單，不能點餐。", channel_claude: "關閉後：Claude 只能查看菜單，不能點餐。", channel_other_mcp: "關閉後：其他助理只能查看菜單，不能點餐。",
-      mcp_write_tools: "關閉後：所有助理只能查看。", mcp_guest_carts: "關閉後：透過助理點餐必須登入。", delivery_uber_direct: "關閉後：沒有新的 Uber Direct 外送。", delivery_doordash_drive: "關閉後：沒有新的 DoorDash 外送。",
+      mcp_write_tools: "關閉後：所有助理只能查看。", mcp_guest_carts: "關閉後：透過助理點餐必須登入。",
+      mcp_saved_method_pay: "關閉後：所有訂單都透過連結付款，不會從聊天中扣已儲存的卡。", saved_pay_claude: "關閉後：在 Claude 中透過連結付款。", saved_pay_chatgpt: "關閉後：在 ChatGPT 中透過連結付款。須先取得 OpenAI 的書面確認才能開啟。", delivery_uber_direct: "關閉後：沒有新的 Uber Direct 外送。", delivery_doordash_drive: "關閉後：沒有新的 DoorDash 外送。",
       delivery_merchant_drivers: "關閉後：餐廳不能用自有司機接新的外送單。", merchant_unregistered_allowed: "開啟後：沒有稅號的餐廳也能上線。請先諮詢會計師。", signup_merchants: "關閉後：新餐廳不能註冊。", notify_web_push: "關閉後：無法開啟瀏覽器通知，也不再傳送。電子郵件和簡訊照常。",
     },
     group: { ordering: "點餐", assistants: "助理", delivery: "外送", restaurants: "餐廳" },

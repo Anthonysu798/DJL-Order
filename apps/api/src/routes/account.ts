@@ -17,7 +17,7 @@ const tags = ["account"];
 const PAGE_SIZE = 10;
 const byId = z.object({ id: z.uuid() });
 
-function person(c: { get(k: "session"): ApiVariables["session"] }): ActiveSession {
+export function person(c: { get(k: "session"): ApiVariables["session"] }): ActiveSession {
   const session = c.get("session");
   if (!session || session.kind === "DEVICE") throw new AppError("SIGN_IN_REQUIRED", "Sign in to continue");
   return session;

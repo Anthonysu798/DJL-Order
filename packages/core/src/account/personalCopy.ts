@@ -27,6 +27,7 @@ export async function personalCopy(deps: PersonalCopyDeps, userId: string): Prom
     const consents = await all("SELECT purpose, granted, method, occurred_at FROM consent_records WHERE user_id = $1 ORDER BY id");
     const waitlist = (await tx.query("SELECT kind, place, province, created_at, invited_at FROM my_waitlist()")).rows; // 0043: only the person in this context
     const passkeys = await all("SELECT label, created_at, last_used_at FROM passkeys WHERE user_id = $1 ORDER BY created_at");
-    return { exported_at: deps.clock.now().toISOString(), currency: "CAD", profile: profile ?? null, addresses, orders, problem_reports: reports, support_messages: messages, consents, passkeys, waitlist };
+    const cards = await all("SELECT brand, last4, exp_month, exp_year, created_at, chat_allowed_at FROM payment_methods_saved WHERE user_id = $1 AND removed_at IS NULL ORDER BY created_at");
+    return { exported_at: deps.clock.now().toISOString(), currency: "CAD", profile: profile ?? null, addresses, orders, problem_reports: reports, support_messages: messages, consents, passkeys, saved_cards: cards, waitlist };
   });
 }

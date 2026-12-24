@@ -1,0 +1,22 @@
+// Saved cards, /account/payment-methods (specs/07 §8.4, 04 §9).
+export const cards = {
+  title: "付款方式",
+  lead: "儲存一次信用卡，之後在聊天中點一下就能付款。",
+  notYet: "暫時還不能在聊天中付款，目前請透過連結付款。",
+  manage: "管理信用卡",
+  empty: "沒有已儲存的信用卡。",
+  label: "{brand} ••{last4}", brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "銀聯", other: "信用卡" },
+  expires: "有效期至 {date}",
+  expired: "已過期", expiredBody: "請移除這張卡，再新增新卡。",
+  checkDueBody: "已滿 30 天。請重新輸入這張卡，才能繼續在聊天中使用。",
+  allow: "允許在聊天中付款", allowFor: "允許用 {card} 在聊天中付款",
+  allowHint: "每筆訂單仍需您點按付款。每筆最多 $150，每天最多 3 筆。",
+  add: "新增信用卡", addAgain: "重新輸入這張卡", save: "儲存信用卡", cancel: "取消",
+  terms: "儲存這張卡，即表示您允許 DJL Order 用它支付您確認的訂單。餐廳接單時才會扣款。您可以隨時移除。",
+  remove: "移除", removeOne: "移除 {card}", removeTitle: "要移除 {card} 嗎？", removeBody: "它會立即停止在聊天中使用。已下的訂單不受影響。", keep: "保留信用卡",
+  added: "信用卡已儲存。", removed: "信用卡已移除。", allowed: "這張卡現在可以在聊天中付款。", stopped: "這張卡不再用於聊天付款。",
+  refused: "銀行沒有接受這張卡。請檢查卡片資料，或換一張卡。",
+  failed: "操作失敗，請重試。", limited: "今天嘗試的信用卡太多，請明天再試。", full: "最多儲存 5 張卡，請先移除一張。",
+  again: "為了您的安全，請重新登入後再操作。", againAction: "重新登入", loadFailed: "信用卡表單沒有載入。請檢查網路後重試。", loading: "正在載入信用卡表單",
+  test: { title: "測試卡", body: "這裡不會使用真實的信用卡。", works: "可以使用的卡", declines: "之後會被拒的卡", bank_check: "銀行要求驗證的卡" },
+};

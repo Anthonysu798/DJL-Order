@@ -1,7 +1,7 @@
 // Order-board effects (08 §6, 02 §10, EC-163): customer and restaurant notifications, the POS ticket, and a
 // restaurant-approved cancellation (cancel → refund). Text comes from @maple/i18n; nothing here logs PII.
 import {
-  alertUnwatchedOrder, autoAcceptTestOrder, cancelApproved, pickupInstead, openCaseItem, sendAdminAlert, sendCustomerNotification, sendDriverText, sendFarewell, sendMerchantNotification, sendPasskeyNotice, sendWaitlistInvite, sendTeamInvite, submitToPos,
+  alertUnwatchedOrder, autoAcceptTestOrder, cancelApproved, pickupInstead, openCaseItem, sendAdminAlert, sendCustomerNotification, sendDriverText, sendFarewell, sendMerchantNotification, sendCardNotice, sendPasskeyNotice, sendWaitlistInvite, sendTeamInvite, submitToPos,
   type AuthorizedDeps, type NotifyDeps, type OutboxHandlers, type PosDeps, type RenderNotification,
 } from "@maple/core";
 import { formatCents, formatDay, getTranslator, type MessageKey } from "@maple/i18n/server";
@@ -35,6 +35,7 @@ export function orderHandlers(sys: AuthorizedDeps, notify: NotifyDeps, pos: PosD
     "admin.alert": (row) => sendAdminAlert(notify, row),
     "account.farewell": (row) => sendFarewell(notify, row),
     "account.passkey_added": (row) => sendPasskeyNotice(notify, row),
+    "account.card_notice": (row) => sendCardNotice(notify, row),
     "waitlist.invite": (row) => sendWaitlistInvite(notify, row),
     "support.case": (row) => openCaseItem(sys, row),
     "pos.submit": (row) => submitToPos(pos, row),

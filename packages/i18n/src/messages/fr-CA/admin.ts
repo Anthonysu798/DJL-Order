@@ -97,12 +97,14 @@ export const admin = {
     confirmOff: "Désactiver maintenant", confirmOn: "Activer maintenant", places: "Réglé pour", changed: "Modifié {time} : {reason}",
     key: {
       orders_new: "Nouvelles commandes", payments_new_checkouts: "Nouveaux paiements", channel_chatgpt: "ChatGPT", channel_claude: "Claude", channel_other_mcp: "Autres assistants", mcp_write_tools: "Commander par un assistant", mcp_guest_carts: "Paniers d'invités",
+      mcp_saved_method_pay: "Cartes enregistrées dans les clavardages", saved_pay_claude: "Cartes enregistrées dans Claude", saved_pay_chatgpt: "Cartes enregistrées dans ChatGPT",
       delivery_uber_direct: "Uber Direct", delivery_doordash_drive: "DoorDash Drive", delivery_merchant_drivers: "Livreurs des restaurants", merchant_unregistered_allowed: "Restaurants sans numéro de TPS/TVH", signup_merchants: "Inscription des restaurants", notify_web_push: "Avis de commande dans le navigateur",
     },
     effect: {
       orders_new: "Désactivé : personne ne peut payer. Les menus restent visibles.", payments_new_checkouts: "Désactivé : aucun nouveau lien ni paiement. Les retenues existantes sont tout de même débitées ou annulées.",
       channel_chatgpt: "Désactivé : ChatGPT montre les menus mais ne commande pas.", channel_claude: "Désactivé : Claude montre les menus mais ne commande pas.", channel_other_mcp: "Désactivé : les autres assistants montrent les menus mais ne commandent pas.",
-      mcp_write_tools: "Désactivé : tous les assistants sont en lecture seule.", mcp_guest_carts: "Désactivé : il faut se connecter pour commander par un assistant.", delivery_uber_direct: "Désactivé : aucune nouvelle livraison Uber Direct.", delivery_doordash_drive: "Désactivé : aucune nouvelle livraison DoorDash.",
+      mcp_write_tools: "Désactivé : tous les assistants sont en lecture seule.", mcp_guest_carts: "Désactivé : il faut se connecter pour commander par un assistant.",
+      mcp_saved_method_pay: "Désactivé : chaque commande se paie par un lien. Aucune carte enregistrée n'est débitée depuis un clavardage.", saved_pay_claude: "Désactivé : dans Claude, on paie par un lien.", saved_pay_chatgpt: "Désactivé : dans ChatGPT, on paie par un lien. À activer seulement après la confirmation écrite d'OpenAI.", delivery_uber_direct: "Désactivé : aucune nouvelle livraison Uber Direct.", delivery_doordash_drive: "Désactivé : aucune nouvelle livraison DoorDash.",
       delivery_merchant_drivers: "Désactivé : aucune nouvelle livraison par les livreurs des restaurants.", merchant_unregistered_allowed: "Activé : un restaurant peut être mis en ligne sans numéro de taxe. Consultez d'abord le comptable.", signup_merchants: "Désactivé : aucun nouveau restaurant ne peut s'inscrire.", notify_web_push: "Désactivé : personne ne peut activer les avis dans son navigateur et aucun n’est envoyé. Les courriels et textos continuent.",
     },
     group: { ordering: "Commandes", assistants: "Assistants", delivery: "Livraison", restaurants: "Restaurants" },

@@ -5,6 +5,7 @@ export type {
   PaymentProvider, PaymentsAdapter, PaymentsErrorKind, ProviderRefundStatus, RefundRequest, RefundResult, VerifiedPaymentEvent, VerifiedThinEvent,
 } from "./types.ts";
 export { PaymentsProviderError } from "./types.ts";
+export type { CardSetupState, SavedCardFacts, SavedCardsPort } from "./savedCards.ts";
 export { createPaymentsAdapter, type PaymentsAdapterConfig, type MockPaymentsFactoryConfig, type StripePaymentsFactoryConfig } from "./createPaymentsAdapter.ts";
 export { StripePaymentsAdapter, DEFAULT_STRIPE_TIMEOUT_MS, type StripePaymentsConfig } from "./stripe/StripePaymentsAdapter.ts";
 export type { StripeClientLike } from "./stripe/stripeClient.ts";
@@ -15,3 +16,4 @@ export { InMemoryMockPaymentsStore, FileMockPaymentsStore, MOCK_PAYMENTS_FILE_NA
 export type { MockStripeEvent, MockThinEvent } from "./mock/mockEvents.ts";
 export type { SignedPayload } from "./mock/mockSigning.ts";
 export type { MockPaymentsState } from "./mock/mockState.ts";
+export type { MockCardKind } from "./mock/mockSavedCards.ts";

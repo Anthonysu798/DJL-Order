@@ -22,6 +22,8 @@ export const notify = {
     order_delivery_failed: { subject: "訂單 {code} 未能送達", body: "您在 {store} 的訂單 {code} 未能送達。我們的團隊正在處理，並會聯絡您。詳情：{track_url}", sms: "DJL Order：{store} 的訂單 {code} 未能送達。我們的團隊會聯絡您。{track_url}", push: "您的訂單未能送達。我們的團隊會聯絡您。" },
     support_reply: { subject: "DJL Order 回覆了訂單 {code} 的問題", body: "{name}，您好：\n\n{message}\n\n在這裡回覆我們：{help_url}" },
     waitlist_open: { subject: "DJL Order 已在{place}開通", body: "您曾請我們在 DJL Order 於{place}開通時通知您。現在就可以向那裡的餐廳點餐：{url}\n\n這是關於此事的唯一一封郵件，您的地址已從名單中移除。" },
+    account_card_added: { subject: "您的 DJL Order 帳戶儲存了一張信用卡", body: "末四碼 {last4} 的信用卡已儲存到您的 DJL Order 帳戶。\n\n如果是您本人操作，無需處理。如果不是，請在這裡移除：{cards_url}" },
+    account_card_chat_on: { subject: "您的信用卡現在可以在聊天中付款", body: "末四碼 {last4} 的信用卡現在可以支付您在聊天中確認的訂單。每筆訂單都要您點按付款，我們每次都會寄送收據郵件。\n\n如果不是您本人操作，請在這裡關閉或移除該卡：{cards_url}" },
     account_farewell: { subject: "正在刪除您的 DJL Order 帳戶", body: "您申請刪除帳戶，我們現在開始處理。您的姓名、聯絡方式和地址會被刪除。依法須保留 7 年的訂單和稅務紀錄將不再包含您的姓名。\n\n這是關於此帳戶的最後一封郵件。" },
   },
   merchant: {

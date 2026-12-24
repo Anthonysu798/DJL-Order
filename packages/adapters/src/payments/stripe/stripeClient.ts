@@ -47,6 +47,22 @@ export interface StripePaymentIntentLike {
   readonly last_payment_error: { readonly code?: string; readonly decline_code?: string } | null;
 }
 
+export interface StripePaymentMethodLike {
+  readonly id: string;
+  readonly customer?: Expandable<{ id: string }>;
+  readonly card?: { readonly brand: string; readonly last4: string; readonly exp_month: number; readonly exp_year: number; readonly fingerprint?: string | null } | null;
+}
+
+export interface StripeSetupIntentLike {
+  readonly id: string;
+  readonly client_secret: string | null;
+  readonly status: string;
+  readonly livemode: boolean;
+  readonly created: number;
+  readonly customer: Expandable<{ id: string }>;
+  readonly payment_method: Expandable<StripePaymentMethodLike>;
+}
+
 export interface StripeRefundLike {
   readonly id: string;
   readonly status: string | null;
@@ -105,6 +121,18 @@ export interface StripeClientLike {
     retrieve(id: string, params: Stripe.PaymentIntentRetrieveParams, options: Opts): Promise<StripePaymentIntentLike>;
     capture(id: string, params: Stripe.PaymentIntentCaptureParams, options: Opts): Promise<StripePaymentIntentLike>;
     cancel(id: string, params: Stripe.PaymentIntentCancelParams, options: Opts): Promise<StripePaymentIntentLike>;
+  };
+  readonly customers: {
+    create(params: Stripe.CustomerCreateParams, options: Opts): Promise<{ readonly id: string; readonly livemode: boolean }>;
+    del(id: string, params: Stripe.CustomerDeleteParams, options: Opts): Promise<{ readonly id: string }>;
+  };
+  readonly setupIntents: {
+    create(params: Stripe.SetupIntentCreateParams, options: Opts): Promise<StripeSetupIntentLike>;
+    retrieve(id: string, params: Stripe.SetupIntentRetrieveParams, options: Opts): Promise<StripeSetupIntentLike>;
+  };
+  readonly paymentMethods: {
+    retrieve(id: string, params: Stripe.PaymentMethodRetrieveParams, options: Opts): Promise<StripePaymentMethodLike>;
+    detach(id: string, params: Stripe.PaymentMethodDetachParams, options: Opts): Promise<StripePaymentMethodLike>;
   };
   readonly refunds: {
     create(params: Stripe.RefundCreateParams, options: Opts): Promise<StripeRefundLike>;

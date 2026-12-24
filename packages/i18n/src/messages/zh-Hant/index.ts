@@ -17,6 +17,7 @@ import { notify } from "./notify.ts";
 import { refund } from "./refund.ts";
 import { driver } from "./driver.ts";
 import { account } from "./account.ts";
+import { cards } from "./cards.ts";
 import { track } from "./track.ts";
 import { tools } from "./tools.ts";
 import { passkeys } from "./passkeys.ts";
@@ -108,5 +109,5 @@ export const zhHant = {
   waitlistConsole,
   shop,
   legal,
-  account,
+  account, cards,
 } as const satisfies CatalogShape<Catalog>;

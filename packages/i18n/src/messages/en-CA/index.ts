@@ -18,6 +18,7 @@ import { notify } from "./notify.ts";
 import { refund } from "./refund.ts";
 import { driver } from "./driver.ts";
 import { account } from "./account.ts";
+import { cards } from "./cards.ts";
 import { track } from "./track.ts";
 import { tools } from "./tools.ts";
 import { passkeys } from "./passkeys.ts";
@@ -26,5 +27,5 @@ import { waitlist, waitlistConsole } from "./waitlist.ts";
 import { shop } from "./shop.ts";
 import { legal } from "./legal.ts";
 
-export const enCA = { common, shell, orders, today, auth, menu, hours, settings, team, onboarding, checkout, payments, agent, board, notify, refund, driver, track, admin, tools, passkeys, access, waitlist, waitlistConsole, shop, legal, account } as const;
+export const enCA = { common, shell, orders, today, auth, menu, hours, settings, team, onboarding, checkout, payments, agent, board, notify, refund, driver, track, admin, tools, passkeys, access, waitlist, waitlistConsole, shop, legal, account, cards } as const;
 export type Catalog = typeof enCA;

@@ -92,12 +92,14 @@ export const admin = {
     confirmOff: "立即关闭", confirmOn: "立即开启", places: "已设置", changed: "{time} 更改：{reason}",
     key: {
       orders_new: "新订单", payments_new_checkouts: "新付款", channel_chatgpt: "ChatGPT", channel_claude: "Claude", channel_other_mcp: "其他助手", mcp_write_tools: "通过任何助手点餐", mcp_guest_carts: "访客购物车",
+      mcp_saved_method_pay: "聊天中使用已保存的银行卡", saved_pay_claude: "在 Claude 中使用已保存的银行卡", saved_pay_chatgpt: "在 ChatGPT 中使用已保存的银行卡",
       delivery_uber_direct: "Uber Direct", delivery_doordash_drive: "DoorDash Drive", delivery_merchant_drivers: "餐厅自有司机", merchant_unregistered_allowed: "没有 GST/HST 税号的餐厅", signup_merchants: "餐厅注册", notify_web_push: "浏览器订单通知",
     },
     effect: {
       orders_new: "关闭后：无人可以结账，菜单仍可查看。", payments_new_checkouts: "关闭后：不再生成付款链接，也不能付款。已有的预授权仍会扣款或释放。",
       channel_chatgpt: "关闭后：ChatGPT 只能查看菜单，不能点餐。", channel_claude: "关闭后：Claude 只能查看菜单，不能点餐。", channel_other_mcp: "关闭后：其他助手只能查看菜单，不能点餐。",
-      mcp_write_tools: "关闭后：所有助手只能查看。", mcp_guest_carts: "关闭后：通过助手点餐必须登录。", delivery_uber_direct: "关闭后：没有新的 Uber Direct 配送。", delivery_doordash_drive: "关闭后：没有新的 DoorDash 配送。",
+      mcp_write_tools: "关闭后：所有助手只能查看。", mcp_guest_carts: "关闭后：通过助手点餐必须登录。",
+      mcp_saved_method_pay: "关闭后：所有订单都通过链接付款，不会从聊天中扣已保存的卡。", saved_pay_claude: "关闭后：在 Claude 中通过链接付款。", saved_pay_chatgpt: "关闭后：在 ChatGPT 中通过链接付款。须先得到 OpenAI 的书面确认才能开启。", delivery_uber_direct: "关闭后：没有新的 Uber Direct 配送。", delivery_doordash_drive: "关闭后：没有新的 DoorDash 配送。",
       delivery_merchant_drivers: "关闭后：餐厅不能用自有司机接新的外送单。", merchant_unregistered_allowed: "开启后：没有税号的餐厅也能上线。请先咨询会计师。", signup_merchants: "关闭后：新餐厅不能注册。", notify_web_push: "关闭后：无法开启浏览器通知，也不再发送。邮件和短信照常。",
     },
     group: { ordering: "点餐", assistants: "助手", delivery: "外送", restaurants: "餐厅" },

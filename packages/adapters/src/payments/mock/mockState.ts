@@ -68,6 +68,15 @@ export interface MockIdempotencyRecord {
   readonly result: unknown;
 }
 
+/** A card kept on the platform account; `customerId` null once it was removed. */
+export interface MockSavedCard {
+  readonly id: string;
+  readonly customerId: string | null;
+  readonly last4: string;
+  readonly kind: "works" | "declines" | "bank_check";
+  readonly expYear: number;
+}
+
 export interface MockPaymentsState {
   version: 1;
   seq: number;
@@ -78,6 +87,8 @@ export interface MockPaymentsState {
   fees: Record<string, MockFee>;
   idempotency: Record<string, MockIdempotencyRecord>;
   /** Added after v1 shipped; absent in older dev files (treated as empty). */
+  setups?: Record<string, { readonly id: string; readonly customerId: string; readonly methodId: string | null; readonly createdAt: string }>;
+  savedCards?: Record<string, MockSavedCard>;
   disputes?: Record<string, { readonly id: string; readonly accountId: string; readonly paymentIntentId: string; readonly amount: number; readonly status: string; readonly evidenceDueBy?: string | null }>;
 }
 

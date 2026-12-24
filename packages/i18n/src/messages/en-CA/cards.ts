@@ -1,0 +1,22 @@
+// Saved cards, /account/payment-methods (specs/07 §8.4, 04 §9).
+export const cards = {
+  title: "Payment methods",
+  lead: "Save a card once, then pay for an order in your chat with one tap.",
+  notYet: "Paying from a chat isn't available yet. You pay with a link for now.",
+  manage: "Manage cards",
+  empty: "No saved cards.",
+  label: "{brand} ••{last4}", brand: { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay", other: "Card" },
+  expires: "Expires {date}",
+  expired: "Expired", expiredBody: "Remove this card and add your new one.",
+  checkDueBody: "It has been 30 days. Enter this card again to keep using it in chats.",
+  allow: "Allow payment from chat", allowFor: "Allow payment from chat with {card}",
+  allowHint: "You still tap Pay for every order. Up to $150 an order and 3 orders a day.",
+  add: "Add a card", addAgain: "Enter this card again", save: "Save card", cancel: "Cancel",
+  terms: "By saving this card, you let DJL Order charge it for the orders you confirm. The restaurant charges it when it accepts your order. You can remove it any time.",
+  remove: "Remove", removeOne: "Remove {card}", removeTitle: "Remove {card}?", removeBody: "It stops working in chats right away. Orders you already placed don't change.", keep: "Keep card",
+  added: "Card saved.", removed: "Card removed.", allowed: "This card can pay from a chat now.", stopped: "This card no longer pays from a chat.",
+  refused: "Your bank didn't accept this card. Check the details or try another one.",
+  failed: "That didn't work. Try again.", limited: "Too many cards tried today. Try again tomorrow.", full: "You can keep 5 cards. Remove one first.",
+  again: "For your safety, sign in again to do this.", againAction: "Sign in again", loadFailed: "The card form didn't load. Check your connection and try again.", loading: "Loading the card form",
+  test: { title: "Test card", body: "No real card is used here.", works: "Card that works", declines: "Card that is declined later", bank_check: "Card the bank wants to check" },
+};

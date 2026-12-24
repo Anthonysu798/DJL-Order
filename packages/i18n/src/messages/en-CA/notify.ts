@@ -22,6 +22,8 @@ export const notify = {
     order_delivery_failed: { subject: "Order {code} could not be delivered", body: "Your order {code} from {store} could not be delivered. Our team is looking into it and will contact you. Details: {track_url}", sms: "DJL Order: order {code} from {store} could not be delivered. Our team will contact you. {track_url}", push: "Your order couldn't be delivered. Our team will contact you." },
     support_reply: { subject: "DJL Order answered about order {code}", body: "Hi {name},\n\n{message}\n\nAnswer us here: {help_url}" },
     waitlist_open: { subject: "DJL Order is open in {place}", body: "You asked us to tell you when DJL Order opens in {place}. You can order from restaurants there now: {url}\n\nThis is the only email we send about this. Your address is no longer on the list." },
+    account_card_added: { subject: "A card was saved to your DJL Order account", body: "The card ending in {last4} was saved to your DJL Order account.\n\nIf that was you, there is nothing to do. If not, remove it here: {cards_url}" },
+    account_card_chat_on: { subject: "Your card can now pay from a chat", body: "The card ending in {last4} can now pay for orders you confirm in a chat. You tap Pay for each order, and we email you a receipt every time.\n\nIf this wasn't you, turn it off or remove the card here: {cards_url}" },
     account_farewell: { subject: "Your DJL Order account is being deleted", body: "You asked us to delete your account. We are doing it now. Your name, contact details and addresses are removed. Order and tax records stay for 7 years, as the law requires, without your name.\n\nThis is the last email we send you about this account." },
   },
   merchant: {

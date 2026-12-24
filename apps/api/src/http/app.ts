@@ -5,7 +5,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import type { ApiConfig } from "../config.ts";
 import {
-  accountRoutes, adminRoutes, authRoutes, cartRoutes, checkoutRoutes, driverRoutes, orderPushRoutes, orderTrackingRoutes, isPhotoUpload, passkeyRoutes, photoLimit, reportPhotoRoutes, waitlistRoutes, devMockPaymentRoutes, healthRoutes, isMenuUpload, menuUploadLimit, merchantMenuImportRoutes, merchantMenuRoutes, merchantPaymentRoutes, merchantStoreRoutes,
+  accountRoutes, savedCardRoutes, adminRoutes, authRoutes, cartRoutes, checkoutRoutes, driverRoutes, orderPushRoutes, orderTrackingRoutes, isPhotoUpload, passkeyRoutes, photoLimit, reportPhotoRoutes, waitlistRoutes, devMockPaymentRoutes, healthRoutes, isMenuUpload, menuUploadLimit, merchantMenuImportRoutes, merchantMenuRoutes, merchantPaymentRoutes, merchantStoreRoutes,
   merchantTeamRoutes, merchantDeviceRoutes, merchantDisputeRoutes, merchantFigureRoutes, merchantOrderRoutes, onboardingRoutes, paymentWebhookRoutes, publicCatalogRoutes,
 } from "../routes/index.ts";
 import type { ApiServices } from "./services.ts";
@@ -69,6 +69,7 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     reportPhotoRoutes(app, deps.services, config.webOrigins);
     driverRoutes(app, deps.services, config.webOrigins);
     accountRoutes(app, deps.services);
+    savedCardRoutes(app, deps.services);
     paymentWebhookRoutes(app, deps.services);
     if (deps.services.admin) adminRoutes(app, deps.services.admin, deps.services, config);
     if (config.devShortcuts) devMockPaymentRoutes(app, deps.services); // local/ci on loopback only (review M2)
