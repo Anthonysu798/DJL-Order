@@ -254,20 +254,30 @@ describe("paying from a chat with a saved card", () => {
   });
 
   it("card removed, box unticked or the switch turned off after the tap: not sent", async () => {
-    for (const change of ["remove", "untick", "off"] as const) {
+    for (const change of ["remove", "untick", "off", "app off"] as const) {
       const card = await saveCard();
       const t = await total();
       await pay(t.tap);
       if (change === "remove") await removeSavedCard(w.commerce, aliceId, card);
       if (change === "untick") await setCardChat(w.commerce, owner(), card, { allowed: false, locale: "en-CA" });
-      if (change === "off") await w.db.owner.query("UPDATE capabilities SET enabled = false WHERE key = 'mcp.saved_method_pay'");
+      const flag = change === "off" ? "mcp.saved_method_pay" : change === "app off" ? "saved_pay.claude" : null;
+      if (flag) await w.db.owner.query("UPDATE capabilities SET enabled = false WHERE key = $1", [flag]);
       await worker();
-      if (change === "off") {
+      if (flag) {
         expect((await total()).offer).toBeUndefined();
-        await w.db.owner.query("UPDATE capabilities SET enabled = true WHERE key = 'mcp.saved_method_pay'");
+        await w.db.owner.query("UPDATE capabilities SET enabled = true WHERE key = $1", [flag]);
       }
       expect((await pay(t.tap)).data, change).toMatchObject({ state: "PAY_ON_PAGE", reason: "NOT_SENT" });
     }
+    expect(charges).toBe(0);
+  });
+
+  it("a code works for ten minutes, though the price holds for fifteen", async () => {
+    await saveCard();
+    const t = await total();
+    expect(Date.parse(t.offer?.expires_at ?? "") - w.clock.now().getTime()).toBe(10 * 60_000);
+    w.clock.advance(10 * 60_000);
+    expect(errorCode(await pay(t.tap))).toBe("QUOTE_EXPIRED");
     expect(charges).toBe(0);
   });
 

@@ -125,6 +125,14 @@ describe("saved cards (04 §9)", () => {
     expect(Object.values(h.mock.store.read().savedCards ?? {}).filter((c) => c.last4 === "4242" && c.customerId !== null)).toHaveLength(1);
   });
 
+  it("words changed since they agreed: typed again without the box, the card no longer pays from chats", async () => {
+    const alice = await signIn("alice@test.maple");
+    await db.owner.query("UPDATE payment_methods_saved SET chat_text_version = '2025-01' WHERE chat_allowed_at IS NOT NULL AND last4 = '4242'");
+    const again = await cards(await finish(alice, await begin(alice)));
+    expect(again.cards).toEqual([expect.objectContaining({ last4: "4242", chat_allowed: false })]);
+    expect((await consents()).at(-1)).toBe(false);
+  });
+
   it("a known card typed again with the box newly ticked sends the email too", async () => {
     const owner = await signIn("staff@chatime.test");
     await cards(await finish(owner, await begin(owner)));
