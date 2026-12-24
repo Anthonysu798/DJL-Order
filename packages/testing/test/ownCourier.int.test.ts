@@ -159,7 +159,7 @@ describe("booking on the restaurant's account", () => {
 describe("while the price is being asked", () => {
   it("EC-243: a food-safety stop books nothing", async () => {
     const o = await w.paid();
-    w.uber.meanwhile = async () => { await stopStore(w.h.sys, manager, STORE, { note: "glass in the ice machine", orders_since: new Date(w.h.clock.now().getTime() - 60_000).toISOString() }, `stop-${o.id}`); };
+    w.uber.meanwhile = async () => { await stopStore(w.h.sys, manager, STORE, { note: "glass in the ice machine", hours_back: 1 }, `stop-${o.id}`); };
     await acceptLater(o);
     expect(await attempts(o.id)).toMatchObject([{ status: "FAILED", failure_reason: "SAFETY_STOP" }]);
     expect(booked(o.id)).toHaveLength(0);

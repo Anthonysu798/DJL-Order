@@ -7,7 +7,7 @@ import type { PoolClient } from "pg";
 import { requireRole, type MerchantActor } from "../access/index.ts";
 import { IDEMPOTENCY_TTL_MS, withIdempotency } from "../idempotency/index.ts";
 import { inSystemTx, type SystemPaymentsDeps } from "../payments/index.ts";
-import { openStop } from "./openStop.ts";
+import { openStop, sinceHours } from "./openStop.ts";
 
 type StopDeps = Pick<SystemPaymentsDeps, "pool" | "clock">;
 
@@ -30,7 +30,7 @@ export async function stopStore(deps: StopDeps, actor: MerchantActor, storeId: s
   return inSystemTx(deps.pool, async (tx) => {
     // A second tap must not open a second incident: each one needs two people to lift.
     const once = await withIdempotency(tx, { actorKey: `user:${actor.userId}`, operation: "store.stop", key: idempotencyKey, request: { storeId, ...body }, ttlMs: IDEMPOTENCY_TTL_MS.DEFAULT, now }, async () => {
-      await openStop(tx, { storeId, openedKind: "RESTAURANT", actor: role === "OWNER" ? "OWNER" : "MANAGER", userId: actor.userId, note: note.text, ordersSince: new Date(body.orders_since), now });
+      await openStop(tx, { storeId, openedKind: "RESTAURANT", actor: role === "OWNER" ? "OWNER" : "MANAGER", userId: actor.userId, note: note.text, ordersSince: sinceHours(body.hours_back, now), now });
       return { status: 200, body: await view(tx, storeId) };
     });
     return once.body;

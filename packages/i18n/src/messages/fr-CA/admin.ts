@@ -4,7 +4,9 @@ export const admin = {
   role: { SUPPORT: "Soutien", OPS: "Opérations", FINANCE: "Finances", ADMIN: "Admin" },
   reason: { label: "Raison", hint: "Au moins 10 caractères. Conservée avec votre nom dans le journal d'audit." },
   note: { label: "Message au propriétaire", hint: "Envoyé par courriel et affiché dans sa configuration. Au moins 10 caractères, sans lien." },
-  errors: { courierUnknown: "Une demande de livreur précédente a peut-être fonctionné. Vérifiez-la avant d'en refaire une.",
+  errors: {
+    manyStops: "Ce restaurant a déjà beaucoup d'arrêts ouverts; aucun autre n'a été ajouté. Fermez-en d'abord.",
+    courierUnknown: "Une demande de livreur précédente a peut-être fonctionné. Vérifiez-la avant d'en refaire une.",
     conflict: "Quelqu'un d'autre a modifié ceci entre-temps. La version à jour est affichée. Vérifiez et réessayez.",
     rate: "Trop de changements en une minute. Attendez un peu et réessayez.", transition: "Cette étape n'est plus possible. La page affiche maintenant la version à jour.",
     sameReviewer: "Vous avez déjà approuvé ce restaurant. Une deuxième personne doit l'approuver.", blocked: "Ce restaurant ne peut pas encore être mis en ligne. Terminez d'abord les vérifications.",

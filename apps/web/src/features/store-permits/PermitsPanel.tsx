@@ -17,7 +17,8 @@ function Slot({ kind, slot, isOwner, onSend }: { readonly kind: PermitKind; read
   const t = useT();
   const locale = useLocale();
   const { current, waiting, refused } = slot;
-  const date = current ? formatDay(dayOf(current.expires_on), locale, "UTC") : "";
+  const date = current ? formatDay(dayOf(current.expires_on), locale, "UTC", true) : "";
+  const send = current ? "safety.permit.renew" : "safety.permit.send";
   const good = current !== null && !current.ended;
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 py-4">
@@ -28,10 +29,10 @@ function Slot({ kind, slot, isOwner, onSend }: { readonly kind: PermitKind; read
           {waiting ? <StatusChip tone="warning">{t(current ? "safety.permit.newer" : "safety.permit.waiting")}</StatusChip> : null}
           {!current && !waiting ? <StatusChip tone="danger">{t("safety.permit.missing")}</StatusChip> : null}
         </div>
-        {refused ? <p className="text-sm break-words whitespace-pre-line text-danger">{t("safety.permit.refused", { note: refused.note ?? "" })}</p> : null}
+        {refused ? <p className="text-sm break-words whitespace-pre-line text-danger">{refused.note?.trim() ? t("safety.permit.refused", { note: refused.note }) : t("safety.permit.refusedPlain")}</p> : null}
         <p className="text-sm text-ink-muted">{t(`safety.permit.why.${kind}`)}</p>
       </div>
-      {isOwner && !waiting ? <Button size="sm" onClick={onSend}>{t(current ? "safety.permit.renew" : "safety.permit.send")}</Button> : null}
+      {isOwner && !waiting ? <Button size="sm" onClick={onSend} aria-label={`${t(send)}: ${t(`safety.permit.kind.${kind}`)}`}>{t(send)}</Button> : null}
     </li>
   );
 }

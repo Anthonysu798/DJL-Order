@@ -60,10 +60,10 @@ export function TeamPage({ initial, meId }: { readonly initial: TeamResponse; re
           ) : <Banner tone="info">{t("shell.errors.roleNotAllowed")}</Banner>}
         </div>
       </PageBody>
-      <Sheet open={target !== null} onOpenChange={(o) => !o && setTarget(null)} side="center" tone="danger" closeLabel={t("common.actions.close")}
+      <Sheet busy={busy} open={target !== null} onOpenChange={(o) => !o && setTarget(null)} side="center" tone="danger" closeLabel={t("common.actions.close")}
         title={target ? t("team.remove.confirm", { name: name(target) }) : ""} description={t("team.remove.body")}
         footer={<>
-          <Button variant="ghost" onClick={() => setTarget(null)}>{t("common.actions.cancel")}</Button>
+          <Button variant="ghost" disabled={busy} onClick={() => setTarget(null)}>{t("common.actions.cancel")}</Button>
           <Button variant="danger" busy={busy} onClick={() => void confirmRemove()}>{target ? t("team.remove.confirm", { name: name(target) }) : ""}</Button>
         </>}>
       </Sheet>

@@ -19,7 +19,7 @@ export function ChangeProvince({ area, mayOpen, onClose, onChanged, onStale }: S
   const choices = choicesFor(area, mayOpen);
   const [choice, setChoice] = useState<ProvinceChoice>(choices[0] ?? "CLOSED");
   const wire = wireOf(choice);
-  const impact = useAreaImpact({ province: area.province, ...wire });
+  const { impact, retry } = useAreaImpact({ province: area.province, ...wire });
   const missing = wire.status === "OPEN" && area.status === "CLOSED" ? area.checklist.filter((c) => !c.done) : [];
   const closing = wire.status === "CLOSED";
   return (
@@ -28,7 +28,7 @@ export function ChangeProvince({ area, mayOpen, onClose, onChanged, onStale }: S
       onConfirm={async (reason) => onChanged(await apiCall<AreaList>("PUT", `/v1/admin/areas/${area.province}`, { ...wire, reason, expected_version: area.version }))}>
       <RadioRows label={t("areas.newState")} value={choice} onChange={setChoice}
         rows={choices.map((c) => ({ value: c, label: t(`areas.choice.${c}`), ...(c === "CLOSED" ? {} : { note: t(`areas.choice.${c}_NOTE`) }) }))} />
-      {missing.length > 0 ? <Notice tone="warning">{t("areas.missing", { list: formatList(missing.map((c) => t(`areas.check.${c.key}`)), locale) })}</Notice> : <ImpactLine impact={impact} />}
+      {missing.length > 0 ? <Notice tone="warning">{t("areas.missing", { list: formatList(missing.map((c) => t(`areas.check.${c.key}`)), locale) })}</Notice> : <ImpactLine impact={impact} onRetry={retry} />}
     </ConfirmSheet>
   );
 }

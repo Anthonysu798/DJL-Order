@@ -57,9 +57,9 @@ export function ExceptionSheet({ x, onClose, onChanged }: { readonly x: Exceptio
   };
   const facts = Object.entries(x.details).filter(([, v]) => v !== null);
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t(`admin.exceptions.type.${x.type}`)} description={`${x.short_code ?? t("admin.exceptions.noOrder")} · ${x.store_name}`} closeLabel={t("common.actions.close")}
+    <Sheet busy={action.busy} open onOpenChange={(o) => !o && onClose()} title={t(`admin.exceptions.type.${x.type}`)} description={`${x.short_code ?? t("admin.exceptions.noOrder")} · ${x.store_name}`} closeLabel={t("common.actions.close")}
       footer={step ? <>
-        <Button variant="ghost" onClick={() => setStep(null)}>{t("common.actions.back")}</Button>
+        <Button variant="ghost" disabled={action.busy} onClick={() => setStep(null)}>{t("common.actions.back")}</Button>
         <Button variant="primary" busy={action.busy} disabled={text.trim().length < 10} onClick={() => void send()}>{t(STEP_LABEL[step])}</Button>
       </> : undefined}>
       <div className="flex flex-col gap-6">

@@ -26,6 +26,7 @@ export const menu = {
     tax: "Catégorie de taxe", category: "Catégorie", maxQty: "Maximum par commande", spice: "Niveau d'épice", spiceNone: "Pas épicé",
     dietary: "Régimes", groups: "Groupes d'options", noGroups: "Aucun groupe d'options.",
     allergens: "Allergènes", allergensHint: "Les clients allergiques comptent sur ces informations. En cas de doute, dites-le.",
+    allergensPick: "Cochez-en au moins un. D'ici là, on dit aux clients de demander au restaurant.",
     allergensUnknown: "Je ne sais pas", allergensNone: "Aucun de ceux-ci", allergensSome: "Contient…",
     saved: "Enregistré dans le brouillon", closeEditor: "Fermer l'article",
   },

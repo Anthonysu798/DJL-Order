@@ -28,11 +28,18 @@ const { admin, ops, support } = staffOf(() => h);
 const { allGreen, letGoOn, lift } = liftSteps(() => ({ db, h, deps }));
 const one = async (sql: string, args: unknown[] = []) => (await db.owner.query(sql, args)).rows[0];
 const failure = async (p: Promise<unknown>) => p.then(() => ({ code: "none", details: {} as Record<string, unknown> }), (e: unknown) => e as { code: string; details: Record<string, unknown> });
-const hourAgo = () => new Date(h.clock.now().getTime() - 3_600_000).toISOString();
-const stop = () => stopStore(deps, manager, STORE, { note: NOTE, orders_since: hourAgo() }, `stop-${++n}-key`);
+const stop = () => stopStore(deps, manager, STORE, { note: NOTE, hours_back: 1 }, `stop-${++n}-key`);
 const authorize = (c: PaidCheckout) => h.mock.simulateConfirm(c.clientSecret, "authorize");
 const checkoutOf = (c: PaidCheckout) => one("SELECT c.status, c.stripe_payment_intent_id AS pi, k.status AS cart FROM checkouts c JOIN carts k ON k.id = c.cart_id WHERE c.id = $1", [c.checkoutId]);
 const order = (id: string) => one("SELECT o.*, p.status AS pay FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id = $1", [id]);
+/** Until another session stands still because of a lock this one holds: that is what orders the two, not the time that passed. */
+async function heldBackBy(holder: { query: (sql: string) => Promise<{ rows: { pid: number }[] }> }): Promise<void> {
+  const pid = (await holder.query("SELECT pg_backend_pid() AS pid")).rows[0]?.pid;
+  await vi.waitFor(async () => {
+    const { rows } = await db.owner.query("SELECT wait_event_type FROM pg_stat_activity WHERE $1 = ANY (pg_blocking_pids(pid)) AND query LIKE '%FROM stores%'", [pid]);
+    expect(rows).toEqual([{ wait_event_type: "Lock" }]);
+  }, { timeout: 20_000, interval: 20 });
+}
 const holds = () => Object.values(h.mock.store.read().intents).filter((i) => i.status === "requires_capture").length;
 
 beforeAll(async () => {
@@ -210,7 +217,7 @@ describe("orders that already exist (EC-243)", () => {
         await applyDeliverySnapshot(tx, d, { ...known, status, eventId: `evt-${status}` }, h.clock.now());
       });
     };
-    await startStop(deps, ops(), STORE, { note: NOTE, orders_since: hourAgo() }, `courier-${++n}`);
+    await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 1 }, `courier-${++n}`);
     await courierSays("PICKED_UP");
     expect((await order(o.id)).fulfillment_status).toBe("OUT_FOR_DELIVERY");
     expect(await one("SELECT severity, details->>'reason' AS reason FROM order_exceptions WHERE order_id = $1 AND type = 'SAFETY_STOP'", [o.id])).toEqual({ severity: "P0", reason: "courier_took_it" });
@@ -293,7 +300,7 @@ describe("a stop and a payment at the same moment", () => {
       await holder.query("INSERT INTO safety_incidents (id, store_id, opened_kind, opened_by, note, orders_since, opened_at) VALUES (gen_random_uuid(), $1, 'STAFF', $2, $3, now(), now())", [STORE, admin().userId, NOTE]);
       let settled = false;
       const outcome = onAuthorized(h.sys, pi, BOBA_ACCOUNT).finally(() => { settled = true; });
-      await new Promise((r) => setTimeout(r, 200));
+      await heldBackBy(holder);
       expect(settled).toBe(false);
       await holder.query("COMMIT");
       expect(await outcome).toBe("STOPPED");
@@ -303,7 +310,7 @@ describe("a stop and a payment at the same moment", () => {
       expect(await saleStopped(holder, STORE, h.clock.now())).toBeNull();
       let stopped = false;
       const starting = stop().finally(() => { stopped = true; });
-      await new Promise((r) => setTimeout(r, 200));
+      await heldBackBy(holder);
       expect(stopped).toBe(false);
       await holder.query("COMMIT");
       expect(await starting).toMatchObject({ stopped: true });
@@ -312,12 +319,20 @@ describe("a stop and a payment at the same moment", () => {
 });
 
 describe("starting and lifting a stop (09 §2, EC-244)", () => {
+  it("counts the hours back on the server's clock", async () => {
+    await stopStore(deps, manager, STORE, { note: NOTE, hours_back: 24 }, `clock-${++n}-key`);
+    const { orders_since, opened_at } = await one("SELECT orders_since, opened_at FROM safety_incidents WHERE store_id = $1", [STORE]);
+    expect(opened_at).toEqual(h.clock.now());
+    expect(opened_at.getTime() - orders_since.getTime()).toBe(86_400_000);
+  });
+
+
   it("a manager can start one, staff of the restaurant and strangers can't, and a second tap is the same stop", async () => {
-    const body = { note: NOTE, orders_since: hourAgo() };
+    const body = { note: NOTE, hours_back: 1 };
     expect((await failure(stopStore(deps, staff, STORE, body, "tap-0000001"))).code).toBe("ROLE_NOT_ALLOWED");
     expect((await failure(stopStore(deps, stranger, STORE, body, "tap-0000001"))).code).toBe("NOT_FOUND");
     expect((await failure(startStop(deps, support(), STORE, body, "tap-0000001"))).code).toBe("ROLE_NOT_ALLOWED");
-    expect((await failure(stopStore(deps, manager, STORE, { ...body, orders_since: "2026-01-01T00:00:00Z" }, "tap-0000002"))).code).toBe("VALIDATION_FAILED");
+    expect((await failure(stopStore(deps, manager, STORE, { ...body, hours_back: 61 * 24 }, "tap-0000002"))).code).toBe("VALIDATION_FAILED");
     for (let i = 0; i < 2; i++) expect(await stopStore(deps, manager, STORE, body, "tap-0000003")).toMatchObject({ stopped: true });
     expect((await one("SELECT count(*)::int AS n FROM safety_incidents")).n).toBe(1);
     expect(await one("SELECT status, pause_reason FROM stores WHERE id = $1", [STORE])).toEqual({ status: "SUSPENDED", pause_reason: "FOOD_SAFETY" });
@@ -327,6 +342,7 @@ describe("starting and lifting a stop (09 §2, EC-244)", () => {
   });
 
   it("two stops: each needs every order looked at and two people; the store is back only after the last", async () => {
+    h.clock.advance(2 * 3_600_000); // orders of the tests before this one are older than the hour looked at
     const eaten = await placed();
     await accept(eaten);
     const charged = await placed(); // canceled later, but it was charged: it counts
@@ -338,9 +354,8 @@ describe("starting and lifting a stop (09 §2, EC-244)", () => {
     await db.owner.query("UPDATE orders SET fulfillment_status = 'COMPLETED', completed_at = now(), version = version + 1 WHERE id = $1", [eaten.id]);
     await allGreen();
     expect((await getAdminStore(deps, ops(), STORE)).blockers).toEqual([]);
-    const since = new Date((await order(eaten.id)).placed_at).toISOString();
-    await stopStore(deps, manager, STORE, { note: NOTE, orders_since: since }, `two-${++n}-stops`);
-    const both = await startStop(deps, ops(), STORE, { note: "A second report, about the taro drink.", orders_since: h.clock.now().toISOString() }, `two-${++n}-stops`);
+    await stopStore(deps, manager, STORE, { note: NOTE, hours_back: 1 }, `two-${++n}-stops`);
+    const both = await startStop(deps, ops(), STORE, { note: "A second report, about the taro drink.", hours_back: 0 }, `two-${++n}-stops`);
     expect(both.stops).toHaveLength(2);
     const first = both.stops.find((s) => s.opened_by === "RESTAURANT")?.id ?? "";
     const second = both.stops.find((s) => s.opened_by === "STAFF")?.id ?? "";
@@ -368,14 +383,14 @@ describe("starting and lifting a stop (09 §2, EC-244)", () => {
   it("a store suspended for another reason stays suspended when its stop is lifted, and one with an open checklist too", async () => {
     const before = await getAdminStore(deps, ops(), STORE);
     await actOnStore(deps, ops(), STORE, { action: "suspend", expected_version: before.version, reason: "Unpaid invoices for months", cause: "OTHER" });
-    const s = await startStop(deps, ops(), STORE, { note: NOTE, orders_since: h.clock.now().toISOString() }, `other-${++n}-key`);
+    const s = await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 0 }, `other-${++n}-key`);
     const id = s.stops[0]?.id ?? "";
     await actOnStop(deps, ops(), id, { action: "clear", note: REASON });
     expect(await actOnStop(deps, admin(), id, { action: "close", reason: REASON })).toMatchObject({ status: "SUSPENDED", stops: [], pause_reason: null });
   });
 
   it("lifting asks both people for a fresh sign-in", async () => {
-    const s = await startStop(deps, ops(), STORE, { note: NOTE, orders_since: h.clock.now().toISOString() }, `fresh-${++n}`);
+    const s = await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 0 }, `fresh-${++n}`);
     const id = s.stops[0]?.id ?? "";
     const old = (a: AdminActor): AdminActor => ({ ...a, recentAuthAt: new Date(h.clock.now().getTime() - 6 * 60_000) });
     expect((await failure(actOnStop(deps, old(ops()), id, { action: "clear", note: REASON }))).code).toBe("STEP_UP_REQUIRED");
@@ -385,7 +400,7 @@ describe("starting and lifting a stop (09 §2, EC-244)", () => {
   });
 
   it("the first person no longer counts once their role is taken away; someone else can say it instead", async () => {
-    const s = await startStop(deps, ops(), STORE, { note: NOTE, orders_since: h.clock.now().toISOString() }, `left-${++n}-key`);
+    const s = await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 0 }, `left-${++n}-key`);
     const id = s.stops[0]?.id ?? "";
     await actOnStop(deps, ops(), id, { action: "clear", note: REASON });
     await db.owner.query("UPDATE platform_roles SET revoked_at = now() WHERE user_id = $1", [ops().userId]);
@@ -402,7 +417,7 @@ describe("starting and lifting a stop (09 §2, EC-244)", () => {
   describe("a store that was paused before", () => {
     const pausedUntil = "2027-06-01T12:00:00.000Z";
     const pause = (reason: string, until: string | null) => db.owner.query("UPDATE stores SET status = 'PAUSED', pause_reason = $2, paused_until = $3, version = version + 1 WHERE id = $1", [STORE, reason, until]);
-    const begin = async () => { h.clock.advance(1000); return (await startStop(deps, ops(), STORE, { note: NOTE, orders_since: h.clock.now().toISOString() }, `paused-${++n}`)).stops.at(-1)?.id ?? ""; }; // listed by time
+    const begin = async () => { h.clock.advance(1000); return (await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 0 }, `paused-${++n}`)).stops.at(-1)?.id ?? ""; }; // listed by time
     const now = () => one("SELECT status, pause_reason, paused_until FROM stores WHERE id = $1", [STORE]);
     beforeEach(allGreen);
 
@@ -446,7 +461,7 @@ describe("starting and lifting a stop (09 §2, EC-244)", () => {
     await drain(h);
     const copies = 120;
     for (let i = 0; i < copies; i++) await copyOrder(o.id, i);
-    const s = await startStop(deps, ops(), STORE, { note: NOTE, orders_since: hourAgo() }, `pages-${++n}-key`);
+    const s = await startStop(deps, ops(), STORE, { note: NOTE, hours_back: 1 }, `pages-${++n}-key`);
     const seen = new Set<string>();
     let after: string | null = null;
     do {

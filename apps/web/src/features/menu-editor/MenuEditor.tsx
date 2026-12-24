@@ -97,7 +97,7 @@ export function MenuEditor(props: MenuEditorProps) {
         </div>
       </PageBody>
       {!wide && canEdit ? editor((fields, actions) => (
-        <Sheet open onOpenChange={(o) => !o && setTarget(null)} closeLabel={t("menu.editor.closeEditor")} title={editorTitle} footer={actions}>{fields}</Sheet>
+        <Sheet busy={state.pending} open onOpenChange={(o) => !o && setTarget(null)} closeLabel={t("menu.editor.closeEditor")} title={editorTitle} footer={actions}>{fields}</Sheet>
       )) : null}
       {canEdit ? <CsvImport open={importing} onOpenChange={setImporting} pending={state.pending} onUpload={state.importCsv} /> : null}
       {canEdit ? <PublishSheet open={publishOpen} onOpenChange={setPublishOpen} draft={state.draft} pending={state.pending} onPublish={(j, k) => void publish(j, k)} /> : null}

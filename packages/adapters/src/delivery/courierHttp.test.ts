@@ -24,7 +24,7 @@ beforeAll(async () => {
 });
 afterAll(() => { server.closeAllConnections(); server.close(); });
 
-const go = (path: string, effect: boolean, signal = AbortSignal.timeout(200)) => exchange((u, i) => fetch(u, i), { method: "POST", url: `${base}${path}`, headers: {}, body: "{}", effect, signal, maxBytes: 1_000 });
+const go = (path: string, effect: boolean, signal = AbortSignal.timeout(5_000)) => exchange((u, i) => fetch(u, i), { method: "POST", url: `${base}${path}`, headers: {}, body: "{}", effect, signal, maxBytes: 1_000 });
 
 describe("courier HTTP", () => {
   it("SEC-041: keys and addresses go to the courier companies' own hosts and nowhere else", async () => {
@@ -43,8 +43,9 @@ describe("courier HTTP", () => {
   });
 
   it.each(["/never", "/slow-body", "/drop", "/big"])("%s: a lost create is UNKNOWN_OUTCOME, a lost read TRANSIENT", async (path) => {
-    expect((await failure(go(path, true))).kind).toBe("UNKNOWN_OUTCOME");
-    expect((await failure(go(path, false))).kind).toBe("TRANSIENT");
+    const short = () => AbortSignal.timeout(300); // these must run out; the others get time on a busy machine
+    expect((await failure(go(path, true, short()))).kind).toBe("UNKNOWN_OUTCOME");
+    expect((await failure(go(path, false, short()))).kind).toBe("TRANSIENT");
   });
 
   it("a refusal stays a refusal when its text is too long", async () => {

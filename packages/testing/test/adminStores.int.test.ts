@@ -261,7 +261,7 @@ describe("store review (09 §2)", () => {
     const verified = await call(ops, "POST", `/v1/admin/permits/${id}/actions`, { action: "verify", note: "Found on the city's list" });
     expect((await verified.json()) as Detail).toMatchObject({ blockers: [] });
     await db.owner.query("UPDATE stores SET status = 'LIVE', version = version + 1 WHERE id = $1", [STORE]);
-    const stop = { note: "The fridge was off all night", orders_since: clock.now().toISOString() };
+    const stop = { note: "The fridge was off all night", hours_back: 1 };
     expect((await call(owner, "POST", `/v1/merchant/stores/00000000-0000-7000-8000-000000002001/stop`, stop)).status).toBe(404);
     expect(await (await call(owner, "POST", `${mine}/stop`, stop)).json()).toMatchObject({ stopped: true });
     expect((await call(owner, "PUT", `${mine}/resume`)).status).toBe(200); // answers, and changes nothing

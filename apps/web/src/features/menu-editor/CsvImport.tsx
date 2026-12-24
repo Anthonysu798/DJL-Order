@@ -74,7 +74,7 @@ export function CsvImport({ open, onOpenChange, pending, onUpload }: {
   };
   const saved = result !== null && result.added + result.updated > 0;
   return (
-    <Sheet open={open} onOpenChange={(o) => { if (!o) { setResult(null); setProblem(null); } onOpenChange(o); }} closeLabel={t("common.actions.close")} title={t("menu.csv.title")} description={t("menu.csv.body")}>
+    <Sheet busy={pending} open={open} onOpenChange={(o) => { if (!o) { setResult(null); setProblem(null); } onOpenChange(o); }} closeLabel={t("common.actions.close")} title={t("menu.csv.title")} description={t("menu.csv.body")}>
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           <label className={cx(buttonVariants({ variant: "primary" }), "cursor-pointer has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:ring-2 has-focus-visible:ring-focus has-focus-visible:ring-offset-2")}>

@@ -6,7 +6,7 @@ import { enqueueEffect } from "../outbox/index.ts";
 import { IDEMPOTENCY_TTL_MS, withIdempotency } from "../idempotency/index.ts";
 import { readLiveFacts } from "../onboarding/index.ts";
 import { inSystemTx } from "../payments/index.ts";
-import { affectedCounts, clearStands, affectedPage, isAffected, lockIncident, openStop, waitingOrders, type IncidentRow } from "../safety/index.ts";
+import { affectedCounts, clearStands, affectedPage, isAffected, lockIncident, openStop, sinceHours, waitingOrders, type IncidentRow } from "../safety/index.ts";
 import { allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 import { leaveStop } from "./leaveStop.ts";
 import { lockAdminStore, readAdminStore } from "./storeQueue.ts";
@@ -19,7 +19,7 @@ export async function startStop(deps: AdminDeps, actor: AdminActor, storeId: str
   return inSystemTx(deps.pool, async (tx) => {
     const s = await lockAdminStore(tx, storeId);
     await withIdempotency(tx, { actorKey: `user:${actor.userId}`, operation: "admin.stop", key: idempotencyKey, request: { storeId, ...body }, ttlMs: IDEMPOTENCY_TTL_MS.DEFAULT, now }, async () => {
-      const id = await openStop(tx, { storeId, openedKind: "STAFF", actor: "ADMIN", userId: actor.userId, note: body.note, ordersSince: new Date(body.orders_since), now });
+      const id = await openStop(tx, { storeId, openedKind: "STAFF", actor: "ADMIN", userId: actor.userId, note: body.note, ordersSince: sinceHours(body.hours_back, now), now });
       await writeAudit(tx, actor, { action: "store.stop.start", targetKind: "store", targetId: storeId, before: { status: s.status, pause_reason: s.pause_reason }, after: { status: "SUSPENDED", incident_id: id }, reason: body.note.slice(0, 500), now });
       return { status: 200, body: {} };
     });

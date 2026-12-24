@@ -79,9 +79,9 @@ function Ready({ orderId, code, timeZone, onClose, onChanged, path, order, reloa
     onChanged();
   };
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("refund.title", { code })} closeLabel={t("common.actions.close")}
+    <Sheet busy={send.busy} open onOpenChange={(o) => !o && onClose()} title={t("refund.title", { code })} closeLabel={t("common.actions.close")}
       footer={order.blocked ? undefined : <>
-        <Button variant="ghost" onClick={onClose}>{t("common.actions.close")}</Button>
+        <Button variant="ghost" disabled={send.busy} onClick={onClose}>{t("common.actions.close")}</Button>
         <Button variant="primary" size="lg" busy={send.busy} disabled={amount === null || !reason || overLimit} onClick={() => void confirm()}>
           {amount === null ? t("refund.open") : t("refund.confirm", { amount: formatCents(amount, locale) })}
         </Button>
@@ -109,9 +109,9 @@ function CancelOrder({ code, order, send, onBack, onClose, onDone }: {
   const amount = formatCents(order.left_cents, useLocale());
   const [reason, setReason] = useState<CannotReason | null>(null);
   return (
-    <Sheet open tone="danger" onOpenChange={(o) => !o && onClose()} title={t("refund.cancel.title", { code })} description={t("refund.cancel.body", { amount })} closeLabel={t("common.actions.close")}
+    <Sheet busy={send.busy} open tone="danger" onOpenChange={(o) => !o && onClose()} title={t("refund.cancel.title", { code })} description={t("refund.cancel.body", { amount })} closeLabel={t("common.actions.close")}
       footer={<>
-        <Button variant="ghost" onClick={onBack}>{t("refund.cancel.back")}</Button>
+        <Button variant="ghost" disabled={send.busy} onClick={onBack}>{t("refund.cancel.back")}</Button>
         <Button variant="danger" size="lg" busy={send.busy} disabled={!reason} onClick={() => { if (reason) void send.cannotFulfil(order.version, reason).then((r) => { if (r !== null) onDone(); }); }}>
           {t("refund.cancel.confirm", { amount })}
         </Button>

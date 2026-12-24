@@ -14,6 +14,8 @@ export interface SheetProps {
   readonly title: ReactNode;
   readonly description?: ReactNode;
   readonly closeLabel: string;
+  /** A request of this sheet is on its way: Esc, a click beside it and the X wait for the answer, so nobody misses that it failed. */
+  readonly busy?: boolean;
   readonly side?: "right" | "center";
   readonly tone?: "plain" | "success" | "danger";
   readonly plain?: boolean;
@@ -31,41 +33,43 @@ const PLAIN_SIDE = {
   center: "top-1/2 left-1/2 max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-lg border",
 } as const;
 
-function PlainHead({ title, description, closeLabel }: Pick<SheetProps, "title" | "description" | "closeLabel">) {
+type HeadProps = Pick<SheetProps, "title" | "description" | "closeLabel" | "busy">;
+
+function PlainHead({ title, description, closeLabel, busy }: HeadProps) {
   return (
-    <header className="flex items-start justify-between gap-4 px-4 pt-5 pb-3 sm:px-6">
+    <header className="flex shrink-0 items-start justify-between gap-4 px-4 pt-5 pb-3 sm:px-6">
       <div className="min-w-0">
         <Dialog.Title className="text-2xl leading-8 font-bold tracking-[-0.01em] text-balance break-words text-ink">{title}</Dialog.Title>
         {description ? <Dialog.Description className="mt-1 text-[15px] text-ink-subtle">{description}</Dialog.Description> : null}
       </div>
-      <Dialog.Close aria-label={closeLabel} className="-mt-2 -mr-3 grid size-11 shrink-0 place-items-center rounded-sm text-ink-muted transition-colors duration-150 hover:bg-sunken hover:text-ink">
+      <Dialog.Close aria-label={closeLabel} disabled={busy} className="-mt-2 -mr-3 grid size-11 shrink-0 place-items-center rounded-sm text-ink-muted transition-colors duration-150 hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-40">
         <Icon icon={CloseIcon} />
       </Dialog.Close>
     </header>
   );
 }
 
-function Head({ title, description, closeLabel, tone }: Pick<SheetProps, "title" | "description" | "closeLabel"> & { readonly tone: NonNullable<SheetProps["tone"]> }) {
+function Head({ title, description, closeLabel, busy, tone }: HeadProps & { readonly tone: NonNullable<SheetProps["tone"]> }) {
   const verdict = tone !== "plain";
   return (
-    <header className={cx("flex justify-between gap-4 px-6", verdict ? cx("m-verdict items-start pt-6 pb-7", tone === "danger" ? "m-red" : "m-green") : "items-start pt-5 pb-3")}>
+    <header className={cx("flex shrink-0 justify-between gap-4 px-6", verdict ? cx("m-verdict items-start pt-6 pb-7", tone === "danger" ? "m-red" : "m-green") : "items-start pt-5 pb-3")}>
       <div className="min-w-0">
         {verdict ? <span className="m-sign mb-4 grid size-14 place-items-center rounded-full bg-white/18"><Icon icon={tone === "danger" ? AlertIcon : CheckCircleIcon} size={30} /></span> : null}
         <Dialog.Title className={cx("font-display leading-tight font-medium tracking-[-0.01em]", verdict ? "text-[28px]" : "text-[24px] text-ink")}>{title}</Dialog.Title>
         {description ? <Dialog.Description className={cx("mt-1 text-[15px]", verdict ? "opacity-95" : "text-ink-subtle")}>{description}</Dialog.Description> : null}
       </div>
-      <Dialog.Close aria-label={closeLabel}
-        className={cx("m-press -mr-2 grid size-11 shrink-0 place-items-center rounded-full", verdict ? "hover:bg-white/15 focus-visible:outline-white" : "-mt-1 bg-sunken text-ink-muted hover:text-ink")}>
+      <Dialog.Close aria-label={closeLabel} disabled={busy}
+        className={cx("m-press -mr-2 grid size-11 shrink-0 place-items-center rounded-full disabled:pointer-events-none disabled:opacity-40", verdict ? "hover:bg-white/15 focus-visible:outline-white" : "-mt-1 bg-sunken text-ink-muted hover:text-ink")}>
         <Icon icon={CloseIcon} />
       </Dialog.Close>
     </header>
   );
 }
 
-export function Sheet({ open, onOpenChange, title, description, closeLabel, side = "right", tone = "plain", plain = false, children, footer }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, description, closeLabel, side = "right", tone = "plain", plain = false, busy = false, children, footer }: SheetProps) {
   const opener = useRef<Element | null>(null);
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={(next) => { if (next || !busy) onOpenChange(next); }}>
       <Dialog.Portal>
         <Dialog.Overlay className={cx("fixed inset-0 z-40 bg-[rgb(11_12_15/0.5)]", plain ? "data-[state=open]:animate-[m-fade_150ms_linear]" : "backdrop-blur-[3px] data-[state=open]:animate-[m-fade_240ms_linear]")} />
         <Dialog.Content
@@ -81,9 +85,9 @@ export function Sheet({ open, onOpenChange, title, description, closeLabel, side
           className={cx("fixed z-50 flex flex-col overflow-hidden border-line bg-surface shadow-pop outline-none",
             plain ? cx("m-plain data-[state=open]:animate-[m-fade_150ms_linear]", PLAIN_SIDE[side]) : cx("m-sheet rounded-lg border", SIDE[side]))}
         >
-          {plain ? <PlainHead title={title} description={description} closeLabel={closeLabel} /> : <Head title={title} description={description} closeLabel={closeLabel} tone={tone} />}
+          {plain ? <PlainHead title={title} description={description} closeLabel={closeLabel} busy={busy} /> : <Head title={title} description={description} closeLabel={closeLabel} busy={busy} tone={tone} />}
           {children ? <div className={cx("min-h-0 flex-1 overflow-y-auto pb-6", plain ? "px-4 sm:px-6" : "px-6", tone === "plain" ? "pt-2" : "pt-5")}>{children}</div> : null}
-          {footer ? <footer className={cx("flex justify-end gap-2 border-t border-line pt-4", plain ? "px-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:px-6" : "px-6 pb-4")}>{footer}</footer> : null}
+          {footer ? <footer className={cx("flex shrink-0 justify-end gap-2 border-t border-line pt-4", plain ? "px-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:px-6" : "px-6 pb-4")}>{footer}</footer> : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

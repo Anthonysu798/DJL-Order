@@ -12,6 +12,7 @@ function messageFor(e: unknown): MessageKey {
   if (!(e instanceof ApiFailure)) return "shell.errors.actionFailed";
   const fee = FEE_REASONS.find((r) => r === e.details["reason"]);
   if (fee) return `tools.errors.${fee}`;
+  if (e.details["reason"] === "STOPS_OPEN") return "admin.errors.manyStops";
   if (e.details["reason"] === "COSIGN_REQUIRED") return "admin.errors.sameReviewer";
   if (Array.isArray(e.details["blockers"])) return "admin.errors.blocked";
   if (e.code === "REVISION_CONFLICT") return "admin.errors.conflict";

@@ -37,9 +37,9 @@ export function PublishSheet({ open, onOpenChange, draft, pending, onPublish }: 
   );
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} side="center" tone={errors.length > 0 ? "danger" : jumps.length === 0 ? "success" : "plain"} title={t("menu.publish.title")} closeLabel={t("common.actions.close")}
+    <Sheet busy={pending} open={open} onOpenChange={onOpenChange} side="center" tone={errors.length > 0 ? "danger" : jumps.length === 0 ? "success" : "plain"} title={t("menu.publish.title")} closeLabel={t("common.actions.close")}
       footer={<>
-        <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("common.actions.cancel")}</Button>
+        <Button variant="ghost" disabled={pending} onClick={() => onOpenChange(false)}>{t("common.actions.cancel")}</Button>
         <Button variant="primary" busy={pending} disabled={errors.length > 0 || !allJumpsOk}
           onClick={() => onPublish([...confirmed], key)}>{t("menu.publish.confirm", { count: draft.changes_count })}</Button>
       </>}>

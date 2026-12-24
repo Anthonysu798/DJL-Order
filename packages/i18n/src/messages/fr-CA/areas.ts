@@ -19,7 +19,7 @@ export const areas = {
   choice: { OPEN_ALL: "Ouvert, dans toutes les villes", OPEN_LISTED: "Ouvert, seulement dans les villes que je choisis", CLOSED: "Fermé", OPEN_ALL_NOTE: "Une ville peut quand même être fermée seule.", OPEN_LISTED_NOTE: "Chaque ville reste fermée jusqu'à ce que vous l'ouvriez par son nom." },
   cityChoice: { OPEN: "Ouverte", CLOSED: "Fermée" },
   partOf: "Cet endroit fait partie de {city}. Le changement vaut pour tout {city}.", missing: "Cochez d'abord : {list}",
-  impact: "Cela change ce que voient les clients pour {stores, plural, one {# restaurant} other {# restaurants}}, avec {carts, plural, one {# panier ouvert} other {# paniers ouverts}}.", impactNone: "Aucun restaurant n'apparaît ni ne disparaît.", impactLoading: "Calcul du nombre de restaurants…", impactFailed: "Impossible de compter les restaurants. Fermez cette fenêtre et réessayez.",
+  impact: "Cela change ce que voient les clients pour {stores, plural, one {# restaurant} other {# restaurants}}, avec {carts, plural, one {# panier ouvert} other {# paniers ouverts}}.", impactNone: "Aucun restaurant n'apparaît ni ne disparaît.", impactLoading: "Calcul du nombre de restaurants…", impactFailed: "Impossible de compter les restaurants; le changement doit attendre.", cityShort: "Tapez le nom de la ville, au moins 2 lettres.",
   confirmOpen: "Ouvrir maintenant", confirmClose: "Fermer maintenant", save: "Enregistrer",
   signUp: { closed: "DJL Order n'est pas encore ouvert à {city}. Vous pouvez terminer votre configuration et nous la gardons, mais votre restaurant ne pourra pas être en ligne avant notre ouverture là-bas.", waitlist: "M'écrire à l'ouverture" },
 } as const;

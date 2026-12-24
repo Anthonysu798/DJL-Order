@@ -60,7 +60,7 @@ export function PickupDialog({ order, nowMs, timeZone, canOverride, busy, onClos
 
   const done = state.phase === "verified";
   return (
-    <Sheet open side="center" tone={done ? "success" : "plain"} onOpenChange={(o) => !o && onClose()} title={t("board.pickup.title", { code: order.short_code })} closeLabel={t("common.actions.close")}
+    <Sheet busy={busy || state.phase === "checking"} open side="center" tone={done ? "success" : "plain"} onOpenChange={(o) => !o && onClose()} title={t("board.pickup.title", { code: order.short_code })} closeLabel={t("common.actions.close")}
       footer={done ? <Button variant="primary" size="lg" onClick={onClose}>{t("common.actions.close")}</Button> : undefined}>
       <div className="flex flex-col gap-5">
         {stopped ? <Banner tone="danger">{t("safety.stop.holdBack")}</Banner> : null}

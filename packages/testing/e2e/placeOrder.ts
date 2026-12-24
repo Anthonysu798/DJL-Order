@@ -1,6 +1,7 @@
 // Orders for browser tests: the cart steps an assistant takes over the API, then the customer's own steps on the page.
 import type { Page } from "@playwright/test";
 import type { projectLocale } from "./a11y.ts";
+import { webCall } from "./session.ts";
 
 const API = process.env["E2E_API_URL"] ?? "http://localhost:4000";
 const MILK_TEA = [
@@ -11,7 +12,7 @@ let seq = 0;
 export async function api<T>(method: string, path: string, body: unknown, headers: Record<string, string> = {}): Promise<T> {
   const res = await fetch(API + path, {
     method,
-    headers: { "Content-Type": "application/json", Origin: "http://localhost:3000", "Idempotency-Key": `e2e-${Date.now()}-${++seq}`, ...headers },
+    headers: { "Content-Type": "application/json", Origin: process.env["E2E_WEB_URL"] ?? "http://localhost:3000", "Idempotency-Key": `e2e-${Date.now()}-${++seq}`, ...headers },
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${await res.text()}`);
@@ -44,9 +45,12 @@ export async function openCheckout(page: Page, link: string): Promise<void> {
   await checkoutReady(page);
 }
 
+/** The same store's lemonade, collected at the counter: nobody else's test uses it. */
+export const LEMONADE: Basket = { slug: "pho-linh-spadina", item: "drinks_fresh_lemonade", options: [], fulfillment: "PICKUP" };
+
 /** Pays as a guest with the test card and returns the order id; the page ends on /o/{id}. */
-export async function payAsGuest(page: Page, t: ReturnType<typeof projectLocale>["t"], email: string): Promise<string> {
-  await openAsGuest(page, t, email, await checkoutLink());
+export async function payAsGuest(page: Page, t: ReturnType<typeof projectLocale>["t"], email: string, basket: Basket = TWO_TEAS): Promise<string> {
+  await openAsGuest(page, t, email, await checkoutLink(basket));
   return pay(page, t);
 }
 
@@ -64,7 +68,31 @@ export async function deliveryAsGuest(page: Page, t: ReturnType<typeof projectLo
   return pay(page, t);
 }
 
-async function openAsGuest(page: Page, t: ReturnType<typeof projectLocale>["t"], email: string, link: string, delivery = false): Promise<void> {
+interface OnBoard { readonly order_id: string; readonly store_id: string; readonly short_code: string; readonly version: number }
+/** The restaurant's side of a pickup order, from accepted to handed over, as its signed-in manager. Returns its code. */
+export async function handOver(manager: Page, storeId: string, orderId: string): Promise<string> {
+  const now = async () => {
+    const o = (await webCall<{ orders: OnBoard[] }>(manager, "GET", `/v1/merchant/orders?store_id=${storeId}&view=live`)).orders.find((x) => x.order_id === orderId);
+    if (!o) throw new Error("order is not on the board");
+    return o;
+  };
+  // The bank's answer changes the order a moment after it is accepted; a step that met it is taken again on the new version.
+  const act = async (action: string, body: object, tries = 5): Promise<void> => {
+    try {
+      await webCall(manager, "POST", `/v1/merchant/orders/${orderId}/${action}`, { expected_version: (await now()).version, ...body });
+    } catch (e) {
+      if (tries <= 1 || !String(e).includes("ORDER_CHANGED")) throw e;
+      await act(action, body, tries - 1);
+    }
+  };
+  const code = (await now()).short_code;
+  await act("accept", { prep_minutes: 15 });
+  await act("ready", {});
+  await act("handover-override", { reason: "Browser test" });
+  return code;
+}
+
+export async function openAsGuest(page: Page, t: ReturnType<typeof projectLocale>["t"], email: string, link: string, delivery = false): Promise<void> {
   await openCheckout(page, link);
   await page.getByLabel(t("checkout.contact.firstName"), { exact: true }).fill("Wei");
   await page.getByLabel(t("checkout.contact.lastInitial"), { exact: true }).fill("L");

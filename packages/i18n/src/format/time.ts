@@ -30,7 +30,9 @@ export function formatClock(at: Date | string, locale: Locale, timeZone: string)
   return format(at, locale, timeZone, "clock", { hour: "numeric", minute: "2-digit" });
 }
 
-export function formatDay(at: Date | string, locale: Locale, timeZone: string): string {
+/** `year`: for a day that can be years away, like the last day of a licence. */
+export function formatDay(at: Date | string, locale: Locale, timeZone: string, year = false): string {
+  if (year) return format(at, locale, timeZone, "dayOfYear", { year: "numeric", month: "short", day: "numeric" });
   return format(at, locale, timeZone, "day", { weekday: "short", month: "short", day: "numeric" });
 }
 

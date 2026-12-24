@@ -20,9 +20,9 @@ export function AcceptSheet({ order, initialPrep, busy, onClose, onConfirm }: Ac
   const [prep, setPrep] = useState<PrepMinutes>(initialPrep);
   const choices = PREP_CHOICES.map((m) => ({ value: String(m), label: t("board.accept.minutes", { minutes: m }) }));
   return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title={t("board.accept.title", { code: order.short_code })} closeLabel={t("common.actions.close")}
+    <Sheet busy={busy} open onOpenChange={(o) => !o && onClose()} title={t("board.accept.title", { code: order.short_code })} closeLabel={t("common.actions.close")}
       footer={<>
-        <Button variant="ghost" onClick={onClose}>{t("common.actions.cancel")}</Button>
+        <Button variant="ghost" disabled={busy} onClick={onClose}>{t("common.actions.cancel")}</Button>
         <Button variant="primary" size="lg" busy={busy} onClick={() => onConfirm(prep)}>{t("board.accept.confirm", { minutes: prep })}</Button>
       </>}>
       <ChoiceChips label={t("board.accept.prepLabel")} choices={choices} value={String(prep)}
