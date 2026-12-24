@@ -22,7 +22,7 @@ workflow in `.github/`, which needs a person's approval (AGENTS.md §5).
    | worker | `WORKER_DATABASE_URL` (the `app_system` login), `STRIPE_RK_WORKER`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM`; Twilio, `VAPID_*` |
    | api, for Deliverect | `DELIVERECT_ENVIRONMENT`, `DELIVERECT_WEBHOOK_BASE_URL`, `DELIVERECT_WEBHOOK_SECRET` (below) |
    | worker, for Deliverect | `DELIVERECT_ENVIRONMENT`, `DELIVERECT_CHANNEL_NAME`, `DELIVERECT_CLIENT_ID`, `DELIVERECT_CLIENT_SECRET` |
-   | Vercel | `MAPLE_API_ORIGIN`, `EDGE_PROXY_SECRET` (the same value as the api), `ADMIN_HOST`, `SUPPORT_EMAIL`, `PRIVACY_EMAIL` |
+   | Vercel | `MAPLE_API_ORIGIN`, `EDGE_PROXY_SECRET` (the same value as the api), `PUBLIC_WEB_URL` (https, the address people visit; without it the sitemap is empty), `ADMIN_HOST`, `SUPPORT_EMAIL`, `PRIVACY_EMAIL` |
 
 4. **Vercel project:** root directory `apps/web`. Previews point at the staging api, never at production.
 
