@@ -66,11 +66,13 @@ test("EC-255: an inviter's link, and a friend who joins with it and confirms a n
   await shot(friend, "invite-ready");
   await friend.context().close();
 
-  await page.goto("/fr/account/payment-methods");
-  await expect(page.getByRole("contentinfo").getByRole("link").first()).toHaveAttribute("href", "/fr/help"); // the address keeps its language
   await page.goto("/account/invite");
   await expect(page.getByText(t("growth.invite.step.JOINED"), { exact: true })).toBeVisible();
   await expect(page.getByText("Mei")).toHaveCount(0); // privacy: no names
+
+  // Last, because it changes the language of everything after it: the payment pages keep the one in the address.
+  await page.goto("/fr/account/payment-methods");
+  await expect(page.getByRole("contentinfo").getByRole("link").first()).toHaveAttribute("href", "/fr/help");
 });
 
 test("09 §6.1: a new offer waits for a second person, and whoever asked can take it back", async ({ page }, info) => {

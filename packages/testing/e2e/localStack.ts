@@ -6,12 +6,15 @@ import pg from "pg";
 export const E2E_STORE_ID = "00000000-0000-7000-8000-000000000101"; // Boba Lab King St (dev seed)
 
 export const OWN_DRIVER_SLUG = "pho-linh-spadina"; // delivers with its own drivers (dev seed)
-/** Pickup orders a broken-off run left in the kitchen: a food-safety stop rightly waits for each of them. */
+/** Orders that other files or a broken-off run left in the kitchen: a food-safety stop rightly waits for each of them. */
 export const finishLeftovers = (slug: string) => onLocalDb(async (client) => {
-  const mine = "store_id = (SELECT id FROM stores WHERE slug = $1) AND fulfillment_type = 'PICKUP' AND payment_status = 'CAPTURED' AND fulfillment_status IN ('ACCEPTED', 'PREPARING', 'READY')";
-  await client.query( // with the order's event, as freshStack does (INV-7)
-    `WITH was AS (SELECT id, fulfillment_status AS was FROM orders WHERE ${mine}), done AS (UPDATE orders SET fulfillment_status = 'COMPLETED', completed_at = now(), version = version + 1 WHERE ${mine} RETURNING id)
-     INSERT INTO order_events (order_id, type, dimension, from_status, to_status, actor_kind) SELECT id, 'order.completed', 'FULFILLMENT', was, 'COMPLETED', 'SYSTEM' FROM done JOIN was USING (id)`, [slug]);
+  const mine = "store_id = (SELECT id FROM stores WHERE slug = $1) AND payment_status = 'CAPTURED' AND fulfillment_status IN ('ACCEPTED', 'PREPARING', 'READY')";
+  for (const [type, status, event] of [["PICKUP", "COMPLETED", "order.completed"], ["DELIVERY", "DELIVERED", "order.delivered"]] as const) {
+    await client.query( // with the order's event, as freshStack does (INV-7)
+      `WITH was AS (SELECT id, fulfillment_status AS was FROM orders WHERE ${mine} AND fulfillment_type = '${type}'),
+            done AS (UPDATE orders SET fulfillment_status = '${status}', completed_at = now(), version = version + 1 WHERE ${mine} AND fulfillment_type = '${type}' RETURNING id)
+       INSERT INTO order_events (order_id, type, dimension, from_status, to_status, actor_kind) SELECT id, '${event}', 'FULFILLMENT', was, '${status}', 'SYSTEM' FROM done JOIN was USING (id)`, [slug]);
+  }
 });
 /** Provinces and cities as the dev seed leaves them: Ontario and Quebec open, nothing else touched. */
 export const freshPlaces = () => onLocalDb(async (client) => {

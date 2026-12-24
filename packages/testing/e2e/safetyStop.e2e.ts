@@ -121,7 +121,7 @@ test("EC-243: a stop that fails is never missed, one that works tells everyone, 
   await page.screenshot({ path: join(SHOTS, `stopped-board-${project}.png`) });
   await page.route(stopPath, (r) => r.abort());
   await page.reload();
-  await expect(page.getByText(t("safety.stop.stoppedNoTime", { store: "Pho Linh Spadina" }))).toBeVisible();
+  await expect(page.getByText(t("safety.stop.stoppedUnknown", { store: "Pho Linh Spadina" }))).toBeVisible();
 
   await liftByTwo(browser, info, storeId, code);
 });

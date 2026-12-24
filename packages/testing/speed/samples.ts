@@ -19,7 +19,7 @@ export async function openCheckout(): Promise<{ id: string; cookie: string }> {
   const link = new URL(await checkoutLink());
   const id = link.pathname.split("/").at(-1) ?? "";
   const res = await fetch(`${API}/v1/checkouts/${id}/session`, {
-    method: "POST", headers: { "Content-Type": "application/json", Origin: "http://localhost:3000", "Idempotency-Key": `speed-${id}` }, body: JSON.stringify({ key: link.hash.replace("#k=", "") }),
+    method: "POST", headers: { "Content-Type": "application/json", Origin: process.env["E2E_WEB_URL"] ?? "http://localhost:3000", "Idempotency-Key": `speed-${id}` }, body: JSON.stringify({ key: link.hash.replace("#k=", "") }),
   });
   if (!res.ok) throw new Error(`checkout session: ${res.status}`);
   return { id, cookie: (res.headers.getSetCookie()[0] ?? "").split(";")[0] ?? "" };
