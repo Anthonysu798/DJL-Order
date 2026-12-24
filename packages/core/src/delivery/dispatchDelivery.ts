@@ -23,12 +23,13 @@ const stopException = (tx: PoolClient, orderId: string, storeId: string, attempt
 
 async function prepare(tx: PoolClient, deps: DeliveryDeps, provider: CourierProvider, orderId: string, attempt: number): Promise<Prepared> {
   const now = deps.clock.now();
-  const { rows } = await tx.query<{ store_id: string; fulfillment_type: string; delivery_mode: string | null; payment_status: string; fulfillment_status: string; tip_cents: string }>(
-    "SELECT store_id, fulfillment_type, delivery_mode, payment_status, fulfillment_status, tip_cents::text FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
+  const { rows } = await tx.query<{ store_id: string; fulfillment_type: string; delivery_mode: string | null; payment_status: string; fulfillment_status: string; refund_status: string; tip_cents: string }>(
+    "SELECT store_id, fulfillment_type, delivery_mode, payment_status, fulfillment_status, refund_status, tip_cents::text FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
   const o = rows[0];
   if (!o) return { skip: "order not found" };
   if (o.fulfillment_type !== "DELIVERY" || o.delivery_mode !== "PLATFORM_COURIER_API") return { skip: "not a courier order" };
   if (o.payment_status !== "CAPTURED") return { skip: "payment not captured" }; // DLV: never a courier before capture
+  if (o.refund_status === "FULL") return { skip: "fully refunded" }; // nobody paid for this trip any more
   if (!["ACCEPTED", "PREPARING", "READY"].includes(o.fulfillment_status)) return { skip: `order is ${o.fulfillment_status}` };
   const externalId = externalIdFor(orderId, attempt);
   const mine = await lockAttemptOf(tx, orderId, attempt);

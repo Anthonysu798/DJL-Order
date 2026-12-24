@@ -1,6 +1,6 @@
 // What happens after a food-safety stop (EC-243): the hour to collect, "running late", and a store whose checklist is still red.
 import {
-  acceptOrder, cancelApproved, closeClearedExceptions, finishOrders, flagLateOrders, inSystemTx, markReady, queueCancel, startStop, actOnStop, type AdminDeps, type BoardDeps, type MerchantActor,
+  acceptOrder, actOnException, cancelApproved, closeClearedExceptions, finishOrders, flagLateOrders, inSystemTx, markReady, queueCancel, resumeStoreOrders, startStop, actOnStop, type AdminDeps, type BoardDeps, type MerchantActor,
 } from "@maple/core";
 import { seedProfile } from "@maple/db/seed";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
@@ -111,4 +111,38 @@ it("lifted while the licence is out: the owner hears what is missing, and the pe
     expect(await lift(id)).toMatchObject({ status: "SUSPENDED", stops: [], blockers: ["FOOD_PERMIT"] });
     expect(await one("SELECT payload FROM outbox WHERE topic = 'merchant.notify' AND effect_key = $1", [`store.stop_lifted_blocked:${id}`])).toMatchObject({ payload: { template: "store.stop_lifted_blocked", blockers: ["FOOD_PERMIT"] } });
   } finally { await db.owner.query("UPDATE store_permits SET expires_on = '2035-12-31' WHERE store_id = $1", [STORE]); }
+});
+
+it("letting held food go on needs a fresh sign-in, and never comes from someone of that restaurant", async () => {
+  const o = await placed();
+  await accept(o);
+  await drain(h);
+  const id = (await startStop(deps, ops(), STORE, { note: NOTE, orders_since: hourAgo() }, `proof-${++n}`)).stops[0]?.id ?? "";
+  await drain(h);
+  const item = await one("SELECT id, version FROM order_exceptions WHERE order_id = $1 AND type = 'SAFETY_STOP'", [o.id]);
+  const resolve = (who = ops()) => actOnException(deps, who, item.id, { action: "resolve", expected_version: item.version, code: "MERCHANT_CONTACTED", note: "Made from sealed ingredients" });
+  await expect(resolve({ ...ops(), recentAuthAt: null })).rejects.toMatchObject({ code: "STEP_UP_REQUIRED" });
+  await db.owner.query("INSERT INTO merchant_members (merchant_id, user_id, role) VALUES ($1, $2, 'STAFF')", [staff.merchantIds[0], ops().userId]);
+  try {
+    await expect(resolve()).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
+  } finally { await db.owner.query("DELETE FROM merchant_members WHERE user_id = $1", [ops().userId]); }
+  await resolve();
+  await lookedAt(id);
+  await lift(id);
+});
+
+it("after the lift a courier is asked for only when staff let the order go on and it wasn't refunded in full", async () => {
+  const asked = async (id: string) => (await one("SELECT count(*)::int AS n FROM outbox WHERE aggregate_id = $1 AND topic = 'delivery.create'", [id])).n as number;
+  const held = async (refund: string, resolvedBy: string | null) => {
+    const o = await placed();
+    await accept(o);
+    await drain(h);
+    await db.owner.query("UPDATE orders SET fulfillment_type = 'DELIVERY', delivery_mode = 'PLATFORM_COURIER_API', refund_status = $2, version = version + 1 WHERE id = $1", [o.id, refund]);
+    await db.owner.query(`INSERT INTO order_exceptions (id, order_id, store_id, type, severity, sla_due_at, status, resolved_at, resolved_by_kind)
+      VALUES (gen_random_uuid(), $1, $2, 'SAFETY_STOP', 'P0', now(), $3, $4, $5)`, [o.id, STORE, resolvedBy ? "RESOLVED" : "OPEN", resolvedBy ? h.clock.now() : null, resolvedBy]);
+    return o.id;
+  };
+  const [goesOn, refunded, undecided] = [await held("NONE", "ADMIN"), await held("FULL", "ADMIN"), await held("NONE", null)];
+  await resumeStoreOrders(h.sys, { payload: { store_id: STORE } } as never);
+  expect([await asked(goesOn), await asked(refunded), await asked(undecided)]).toEqual([1, 0, 0]);
 });
