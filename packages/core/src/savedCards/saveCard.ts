@@ -12,7 +12,8 @@ import { assertRecentSignIn, cardNotice, cardsView, chatPaymentOn, CHAT_TEXT_VER
 import { MAX_SAVED_CARDS, readSavedCards } from "./savedCardRows.ts";
 
 type Deps = Pick<CommerceDeps, "pool" | "clock" | "payments">;
-/** How long the card form works. With ten forms a day this bounds how many numbers one account can try. */
+/** How long the card form works. It bounds the time, not the tries: a refused number can be followed by another in the same form
+ *  until it closes. Counting those is needed before the switches go on (DECISIONS-LOG 2026-12-23, card testing). */
 const FORM_OPEN_MS = 15 * 60_000;
 const SETUP_LIMIT: SharedLimit = { name: "cards.setup", max: 10, windowMs: 86_400_000 };
 
@@ -75,7 +76,9 @@ async function store(tx: ClientBase, deps: Deps, owner: CardOwner, setup: Setup,
   const before = await readSavedCards(tx, owner.userId, true);
   const same = card.fingerprint === null ? [] : before.filter((c) => c.fingerprint === card.fingerprint);
   if (before.length - same.length >= MAX_SAVED_CARDS) throw new AppError("VALIDATION_FAILED", "Remove a card before adding another", { reason: "TOO_MANY_CARDS" });
-  const kept = same.some((c) => c.chat_allowed_at !== null); // typed again because it was 30 days old: their answer stands
+  // Typed again because it was 30 days old: their answer stands, unless the words they agreed to have changed since.
+  const had = same.some((c) => c.chat_allowed_at !== null);
+  const kept = same.some((c) => c.chat_allowed_at !== null && c.chat_text_version === CHAT_TEXT_VERSION);
   const allowed = kept || body.allow_chat;
   for (const old of same) await dropCard(tx, old, now);
   const id = uuidv7(now.getTime());
@@ -84,7 +87,7 @@ async function store(tx: ClientBase, deps: Deps, owner: CardOwner, setup: Setup,
        created_at, checked_at, chat_allowed_at, chat_text_version) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
     [id, owner.userId, deps.payments.provider, setup.livemode, card.customerId, card.methodId, card.brand.slice(0, 24), card.last4, card.expMonth, card.expYear, card.fingerprint,
       now, setup.createdAt, allowed ? now : null, allowed ? CHAT_TEXT_VERSION : null]);
-  if (allowed && !kept) await recordChatConsent(tx, owner.userId, true, body.locale, now);
+  if (allowed ? !kept : had) await recordChatConsent(tx, owner.userId, allowed, body.locale, now);
   if (allowed && !kept) await cardNotice(tx, id, "account.card_chat_on", now); // also when a known card is typed again
   else if (same.length === 0) await cardNotice(tx, id, "account.card_added", now);
 }

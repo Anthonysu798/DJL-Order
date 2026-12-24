@@ -4,9 +4,10 @@
 import type { SavedCardChargeResult } from "@maple/adapters";
 import { ATTEMPT_MACHINE, assertTransition, attemptOutcome, MINUTE_MS, type AttemptStatus, type QuoteBody } from "@maple/domain";
 import type { PoolClient } from "pg";
-import { capabilityEnabled } from "../access/index.ts";
 import type { Outcome, OutboxRow } from "../outbox/index.ts";
 import { asProviderError, inSystemTx, onAuthorized, openException, type AuthorizedDeps, type SweepReport } from "../payments/index.ts";
+import { chatPaymentOn } from "./manageCards.ts";
+import { switchOf, type ChatApp } from "./offerSavedPay.ts";
 
 export interface SavedChargeDeps extends AuthorizedDeps { readonly env: string }
 
@@ -19,15 +20,18 @@ const NOT_SENT = "NOT_SENT";
 interface Attempt {
   id: string; checkout_id: string; payment_attempt: number; status: AttemptStatus; amount_cents: number; created_at: Date; provider: string;
   account_id: string; quote_id: string; store_id: string; body: QuoteBody; customer_id: string; method_id: string; usable: boolean;
+  /** The app the tap came from; null once the used code is swept, long after anything could still be sent. */
+  app: ChatApp | null;
 }
 
 async function load(tx: PoolClient, attemptId: string): Promise<Attempt | null> {
   const { rows } = await tx.query<Attempt>(
     `SELECT a.id, a.checkout_id, a.payment_attempt, a.status, a.amount_cents, a.created_at, c.payment_provider AS provider, c.stripe_account_id AS account_id, c.quote_id,
             q.store_id, q.body, m.provider_customer_id AS customer_id, m.provider_method_id AS method_id,
-            (m.removed_at IS NULL AND m.chat_allowed_at IS NOT NULL) AS usable
+            (m.removed_at IS NULL AND m.chat_allowed_at IS NOT NULL) AS usable, f.channel AS app
        FROM saved_payment_attempts a JOIN checkouts c ON c.id = a.checkout_id AND c.saved_attempt_id = a.id JOIN quotes q ON q.id = c.quote_id
-       JOIN payment_methods_saved m ON m.id = a.saved_method_id WHERE a.id = $1 FOR UPDATE OF c, a`, [attemptId]);
+       JOIN payment_methods_saved m ON m.id = a.saved_method_id
+       LEFT JOIN saved_payment_confirmations f ON f.id = a.confirmation_id WHERE a.id = $1 FOR UPDATE OF c, a`, [attemptId]);
   return rows[0] ?? null;
 }
 
@@ -59,7 +63,7 @@ async function claim(deps: SavedChargeDeps, id: string): Promise<Attempt | null>
     if (a.status !== "QUEUED") return a;
     const now = deps.clock.now();
     const late = now.getTime() - a.created_at.getTime() > LATE_MS;
-    if (late || !a.usable || a.provider !== deps.payments.provider || !(await capabilityEnabled(tx, "mcp.saved_method_pay"))) {
+    if (late || !a.usable || a.provider !== deps.payments.provider || !a.app || !(await chatPaymentOn(tx, switchOf(a.app)))) {
       await release(tx, a, "DECLINED", NOT_SENT, now);
       return null;
     }

@@ -2,7 +2,7 @@
 // our own card only; it proves that the person saw this price with this card and tapped.
 import type { SavedPayOffer } from "@maple/contracts";
 import { uuidv7, withActor } from "@maple/db";
-import { quoteKind, savedPayRefusal, type SavedPayRefusal } from "@maple/domain";
+import { MINUTE_MS, quoteKind, savedPayRefusal, type SavedPayRefusal } from "@maple/domain";
 import type { ClientBase } from "pg";
 import { newToken, tokenHash, type CommerceDeps } from "../cart/index.ts";
 import { loadQuote, type QuoteRecord } from "../quote/index.ts";
@@ -12,6 +12,9 @@ import { brandOf, readSavedCards, type SavedCardRow } from "./savedCardRows.ts";
 /** The assistants whose cards can carry the button; each has its own switch. */
 export type ChatApp = "CLAUDE" | "CHATGPT";
 export const switchOf = (app: ChatApp): "claude" | "chatgpt" => (app === "CLAUDE" ? "claude" : "chatgpt");
+
+/** How long one code works, and never longer than the price it belongs to (06 §5.9b). */
+const CODE_MS = 10 * MINUTE_MS;
 
 export interface OwnContact { readonly phoneEnc: Buffer | null; readonly firstName: string | null; readonly lastInitial: string | null }
 
@@ -53,13 +56,14 @@ export async function offerSavedPay(deps: Pick<CommerceDeps, "pool" | "clock" | 
     }
     if (!card) return null;
     const code = newToken();
+    const expiresAt = new Date(Math.min(quote.expiresAt.getTime(), now.getTime() + CODE_MS));
     await tx.query(
       `INSERT INTO saved_payment_confirmations (id, code_hash, user_id, channel, cart_id, quote_id, saved_method_id, amount_cents, created_at, expires_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-      [uuidv7(now.getTime()), tokenHash(deps.tokenPepper, "saved_pay", code), who.userId, who.app, quote.cartId, quote.id, card.id, quote.body.total_cents, now, quote.expiresAt]);
+      [uuidv7(now.getTime()), tokenHash(deps.tokenPepper, "saved_pay", code), who.userId, who.app, quote.cartId, quote.id, card.id, quote.body.total_cents, now, expiresAt]);
     return {
       payment_method_ref: card.id, brand: brandOf(card.brand), last4: card.last4, amount_cents: quote.body.total_cents,
-      confirm_nonce: code, expires_at: quote.expiresAt.toISOString(),
+      confirm_nonce: code, expires_at: expiresAt.toISOString(),
     };
   });
 }
