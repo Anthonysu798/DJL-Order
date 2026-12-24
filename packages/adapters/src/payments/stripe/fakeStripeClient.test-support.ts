@@ -47,6 +47,7 @@ export function fakeStripeClient() {
     setupIntents: {
       create: vi.fn<StripeClientLike["setupIntents"]["create"]>(async () => SETUP),
       retrieve: vi.fn<StripeClientLike["setupIntents"]["retrieve"]>(async () => ({ ...SETUP, status: "succeeded", payment_method: PM })),
+      cancel: vi.fn<StripeClientLike["setupIntents"]["cancel"]>(async () => ({ ...SETUP, status: "canceled" })),
     },
     paymentMethods: {
       retrieve: vi.fn<StripeClientLike["paymentMethods"]["retrieve"]>(async () => PM),

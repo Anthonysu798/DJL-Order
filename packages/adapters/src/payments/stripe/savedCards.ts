@@ -39,6 +39,15 @@ export async function retrieveCardSetup(client: StripeClientLike, setupId: strin
   return mapSetup(await callStripe("setupIntents.retrieve", () => client.setupIntents.retrieve(setupId, { expand: ["payment_method"] }, {})));
 }
 
+/** https://docs.stripe.com/api/setup_intents/cancel */
+export async function closeCardSetup(client: StripeClientLike, setupId: string): Promise<void> {
+  try {
+    await callStripe("setupIntents.cancel", () => client.setupIntents.cancel(setupId, { cancellation_reason: "abandoned" }, {}));
+  } catch (error) {
+    if (!(error instanceof PaymentsProviderError) || (error.kind !== "INVALID_STATE" && error.kind !== "NOT_FOUND")) throw error;
+  }
+}
+
 async function gone(run: () => Promise<unknown>): Promise<void> {
   try {
     await run();

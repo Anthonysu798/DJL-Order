@@ -350,3 +350,6 @@ Product-level decisions D1–D12 live in `PRD.md` §9; log build-time decisions 
 | 2026-12-23 | Payments | Re-check of the security code every 30 days | The whole card is typed again on our page | Stripe checks a code only as part of a payment | Yes |
 | 2026-12-23 | MCP | Which apps may use saved cards | A switch per app next to the main one, both off; other apps never | OpenAI's pages disagree with each other, so ChatGPT waits for their written answer | Yes |
 | 2026-12-23 | MCP | Result when the card can't be used after the tap | `PAY_ON_PAGE` in the result, and the card asks for a link, instead of an error carrying `checkout_url` | One place makes payment links | Yes |
+| 2026-12-23 | Payments | Trying stolen card numbers on the save-a-card page | Fresh sign-in, 10 forms a day, and each form closes after 15 minutes (`card.close_setup`) | The number goes straight to Stripe, so we can't count tries inside one form; its own card-testing checks still apply | Yes |
+| 2026-12-23 | Account | Adding a card while no app may pay with one | Refused, and the page says so | A stored card with no use is only a risk | Yes |
+| 2026-12-23 | Account | The same card typed again | Replaces the old one and keeps its answer about chats | People retype it because the 30 days ran out, not to change their mind | Yes |

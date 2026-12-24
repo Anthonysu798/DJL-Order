@@ -24,7 +24,7 @@ export function findMockSetup(s: MockPaymentsState, setupId: string): CardSetupS
   if (!setup) throw mockError("NOT_FOUND", "No such setupintent", "resource_missing");
   const card = setup.methodId ? s.savedCards?.[setup.methodId] : undefined;
   return {
-    id: setup.id, customerId: setup.customerId, livemode: false, createdAt: new Date(setup.createdAt), status: card ? "SUCCEEDED" : "OPEN",
+    id: setup.id, customerId: setup.customerId, livemode: false, createdAt: new Date(setup.createdAt), status: card ? "SUCCEEDED" : setup.closed ? "CANCELED" : "OPEN",
     card: card ? { methodId: card.id, customerId: setup.customerId, brand: "visa", last4: card.last4, expMonth: 12, expYear: card.expYear, fingerprint: `fp_${card.last4}` } : null,
   };
 }
@@ -32,10 +32,15 @@ export function findMockSetup(s: MockPaymentsState, setupId: string): CardSetupS
 /** Dev only: the person types a card on our page and the bank accepts it. */
 export function simulateMockSetup(s: MockPaymentsState, clientSecret: string, kind: MockCardKind, expYear: number): void {
   const setup = s.setups?.[clientSecret.replace(/_secret_mock$/, "")];
-  if (!setup || setup.methodId) throw mockError("NOT_FOUND", "No open setupintent", "resource_missing");
+  if (!setup || setup.methodId || setup.closed) throw mockError("NOT_FOUND", "No open setupintent", "resource_missing");
   const card: MockSavedCard = { id: nextMockId(s, "pm"), customerId: setup.customerId, last4: LAST4[kind], kind, expYear };
   s.savedCards = { ...s.savedCards, [card.id]: card };
   s.setups = { ...s.setups, [setup.id]: { ...setup, methodId: card.id } };
+}
+
+export function closeMockSetup(s: MockPaymentsState, setupId: string): void {
+  const setup = s.setups?.[setupId];
+  if (setup && !setup.methodId) s.setups = { ...s.setups, [setupId]: { ...setup, closed: true } };
 }
 
 export function detachMockCard(s: MockPaymentsState, methodId: string): void {

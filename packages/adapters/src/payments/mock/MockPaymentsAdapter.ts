@@ -14,7 +14,7 @@ import { createMockAccount, mockReadiness, registerMockDomain, restrictMockAccou
 import { confirmMockSession, createMockSession, expireMockSession, findMockSession } from "./mockCheckout.ts";
 import { accountThinEvent, readSnapshotEvent, readThinEvent, sessionObject, snapshotEvent, type MockStripeEvent, type MockThinEvent } from "./mockEvents.ts";
 import { cancelMockIntent, captureMockIntent, findMockIntent, listMockFees, listMockRefunds, refundMockFee, refundMockIntent, toIntentState } from "./mockIntents.ts";
-import { createMockCustomer, deleteMockCustomer, detachMockCard, findMockSetup, simulateMockSetup, startMockSetup, type MockCardKind } from "./mockSavedCards.ts";
+import { closeMockSetup, createMockCustomer, deleteMockCustomer, detachMockCard, findMockSetup, simulateMockSetup, startMockSetup, type MockCardKind } from "./mockSavedCards.ts";
 import { signMockPayload, verifyMockSignature, type SignedPayload } from "./mockSigning.ts";
 import { mockError, nextMockId, resolveMockAccount } from "./mockState.ts";
 import { InMemoryMockPaymentsStore, type MockPaymentsStore } from "./mockStore.ts";
@@ -118,6 +118,7 @@ export class MockPaymentsAdapter implements PaymentsAdapter {
   async createCardCustomer(userId: string, key: string) { return this.store.transact((s) => createMockCustomer(s, userId, key)); }
   async startCardSetup(customerId: string, key: string) { return this.store.transact((s) => startMockSetup(s, customerId, key, this.#now())); }
   async retrieveCardSetup(setupId: string) { return findMockSetup(this.store.read(), setupId); }
+  async closeCardSetup(setupId: string) { this.store.transact((s) => { closeMockSetup(s, setupId); }); }
   async detachCard(methodId: string) { this.store.transact((s) => { detachMockCard(s, methodId); }); }
   async deleteCardCustomer(customerId: string) { this.store.transact((s) => { deleteMockCustomer(s, customerId); }); }
 

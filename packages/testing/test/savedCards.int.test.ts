@@ -1,7 +1,7 @@
 // Saving a card for paying from a chat, over HTTP (04 §9, 07 §8.4): only after a fresh sign-in, only what the payment
 // company confirmed, only the owner's, with proof of consent and an email; removing works at once.
 import { buildApp, buildServices, loadConfig } from "@maple/app-api/testkit";
-import { detachRemovedCard, eraseAccounts, exportAccount, forgetCardCustomer, sendCardNotice } from "@maple/core";
+import { closeCardSetup, detachRemovedCard, eraseAccounts, exportAccount, forgetCardCustomer, sendCardNotice } from "@maple/core";
 import { seedProfile } from "@maple/db/seed";
 import { memoryLogger } from "@maple/observability";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -24,6 +24,7 @@ beforeAll(async () => {
   await seedProfile(db.owner, "dev");
   h = harness(db);
   const handlers = h.handlers as Record<string, unknown>;
+  handlers["card.close_setup"] = (row: never) => closeCardSetup(h.sys, row);
   handlers["card.detach"] = (row: never) => detachRemovedCard(h.sys, row);
   handlers["card.forget_customer"] = (row: never) => forgetCardCustomer(h.sys, row);
   handlers["account.card_notice"] = (row: never) => sendCardNotice({
@@ -122,6 +123,26 @@ describe("saved cards (04 §9)", () => {
     expect((await cards(await finish(alice, setup))).cards).toHaveLength(1); // sent twice
     await drain(h);
     expect(Object.values(h.mock.store.read().savedCards ?? {}).filter((c) => c.last4 === "4242" && c.customerId !== null)).toHaveLength(1);
+  });
+
+  it("a known card typed again with the box newly ticked sends the email too", async () => {
+    const owner = await signIn("staff@chatime.test");
+    await cards(await finish(owner, await begin(owner)));
+    await drain(h);
+    mails.length = 0;
+    const again = await cards(await finish(owner, await begin(owner), true));
+    expect(again.cards).toEqual([expect.objectContaining({ last4: "4242", chat_allowed: true })]);
+    await drain(h);
+    expect(mails.map((m) => m.template)).toEqual(["account.card_chat_on"]);
+  });
+
+  it("the card form stops working after 15 minutes", async () => {
+    const owner = await signIn("staff@chatime.test");
+    const open = (await (await send("POST", "/v1/me/cards/setup", owner)).json()) as { setup_id: string; client_secret: string };
+    h.clock.advance(15 * 60_000);
+    await drain(h);
+    expect((await h.mock.retrieveCardSetup(open.setup_id)).status).toBe("CANCELED");
+    expect((await send("POST", "/v1/dev/mock-payments/card", owner, { client_secret: open.client_secret, card: "works" })).status).not.toBe(200);
   });
 
   it("removing works at once, also at the payment company, and an old setup can't bring it back", async () => {

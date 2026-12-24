@@ -27,6 +27,8 @@ export interface SavedCardsPort {
   createCardCustomer(userId: string, idempotencyKey: string): Promise<{ customerId: string; livemode: boolean }>;
   startCardSetup(customerId: string, idempotencyKey: string): Promise<{ setupId: string; clientSecret: string }>;
   retrieveCardSetup(setupId: string): Promise<CardSetupState>;
+  /** Ends a setup nobody finished, so its form stops taking cards. One that is already finished or ended counts as done. */
+  closeCardSetup(setupId: string): Promise<void>;
   /** Forgets the card. A card that is already gone counts as done. */
   detachCard(methodId: string): Promise<void>;
   /** Forgets the person and every card with them. Already gone counts as done. */

@@ -129,6 +129,7 @@ export interface StripeClientLike {
   readonly setupIntents: {
     create(params: Stripe.SetupIntentCreateParams, options: Opts): Promise<StripeSetupIntentLike>;
     retrieve(id: string, params: Stripe.SetupIntentRetrieveParams, options: Opts): Promise<StripeSetupIntentLike>;
+    cancel(id: string, params: Stripe.SetupIntentCancelParams, options: Opts): Promise<StripeSetupIntentLike>;
   };
   readonly paymentMethods: {
     retrieve(id: string, params: Stripe.PaymentMethodRetrieveParams, options: Opts): Promise<StripePaymentMethodLike>;

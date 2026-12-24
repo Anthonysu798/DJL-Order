@@ -32,6 +32,14 @@ describe("saved cards on the platform account", () => {
     await expect(pay.retrieveCardSetup("seti_test_1")).rejects.toMatchObject({ kind: "INVALID_STATE" });
   });
 
+  it("closes a setup nobody finished; a finished one is left alone", async () => {
+    const { client, pay } = setup();
+    await pay.closeCardSetup("seti_test_1");
+    expect(client.setupIntents.cancel).toHaveBeenCalledWith("seti_test_1", { cancellation_reason: "abandoned" }, {});
+    client.setupIntents.cancel.mockRejectedValueOnce(new Stripe.errors.StripeInvalidRequestError({ message: "x", type: "invalid_request_error", code: "setup_intent_unexpected_state", statusCode: 400 } as never));
+    await expect(pay.closeCardSetup("seti_test_1")).resolves.toBeUndefined();
+  });
+
   it("removing a card twice is fine; a card Stripe still holds is not called removed", async () => {
     const { client, pay } = setup();
     client.paymentMethods.detach.mockRejectedValue(notAttached());

@@ -6,11 +6,14 @@ import { uuidv7, withActor } from "@maple/db";
 import type { ClientBase } from "pg";
 import type { CommerceDeps } from "../cart/index.ts";
 import { hitSharedLimit, type SharedLimit } from "../limits/index.ts";
+import { enqueueEffect } from "../outbox/index.ts";
 import { asProviderError } from "../payments/index.ts";
 import { assertRecentSignIn, cardNotice, cardsView, chatPaymentOn, CHAT_TEXT_VERSION, dropCard, own, recordChatConsent, type CardOwner } from "./manageCards.ts";
 import { MAX_SAVED_CARDS, readSavedCards } from "./savedCardRows.ts";
 
 type Deps = Pick<CommerceDeps, "pool" | "clock" | "payments">;
+/** How long the card form works. With ten forms a day this bounds how many numbers one account can try. */
+const FORM_OPEN_MS = 15 * 60_000;
 const SETUP_LIMIT: SharedLimit = { name: "cards.setup", max: 10, windowMs: 86_400_000 };
 
 async function ask<T>(run: () => Promise<T>): Promise<T> {
@@ -53,6 +56,10 @@ export async function startCardSetup(deps: Deps, owner: CardOwner, idempotencyKe
   if (retry !== null) throw new AppError("RATE_LIMITED", "Too many cards tried today. Try again tomorrow.", { retry_after_s: retry });
   const customerId = await customerFor(deps, owner.userId);
   const setup = await ask(() => deps.payments.startCardSetup(customerId, `card-setup:${owner.userId}:${idempotencyKey}`));
+  await withActor(deps.pool, own(owner.userId), (tx) => enqueueEffect(tx, {
+    topic: "card.close_setup", aggregateId: owner.userId, effectKey: `card-close:${setup.setupId}`, payload: { setup_id: setup.setupId },
+    availableAt: new Date(deps.clock.now().getTime() + FORM_OPEN_MS),
+  }));
   return { provider: deps.payments.provider, setup_id: setup.setupId, client_secret: setup.clientSecret, publishable_key: deps.payments.publishableKey };
 }
 
@@ -78,7 +85,8 @@ async function store(tx: ClientBase, deps: Deps, owner: CardOwner, setup: Setup,
     [id, owner.userId, deps.payments.provider, setup.livemode, card.customerId, card.methodId, card.brand.slice(0, 24), card.last4, card.expMonth, card.expYear, card.fingerprint,
       now, setup.createdAt, allowed ? now : null, allowed ? CHAT_TEXT_VERSION : null]);
   if (allowed && !kept) await recordChatConsent(tx, owner.userId, true, body.locale, now);
-  if (same.length === 0) await cardNotice(tx, id, allowed ? "account.card_chat_on" : "account.card_added", now);
+  if (allowed && !kept) await cardNotice(tx, id, "account.card_chat_on", now); // also when a known card is typed again
+  else if (same.length === 0) await cardNotice(tx, id, "account.card_added", now);
 }
 
 export async function finishCardSetup(deps: Deps, owner: CardOwner, body: FinishCardSetupBody): Promise<SavedCards> {
