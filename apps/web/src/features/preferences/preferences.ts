@@ -10,6 +10,8 @@ export type ThemePreference = "light" | "dark" | "system";
 export interface Preferences {
   readonly locale: Locale;
   readonly theme: ThemePreference;
+  /** The address itself names the language (/fr/…). */
+  readonly prefixed: boolean;
   /** en-XA pseudo-localization (QA only). */
   readonly pseudo: boolean;
 }
@@ -21,8 +23,9 @@ export async function readPreferences(): Promise<Preferences> {
   const h = await headers();
   const cookieLocale = jar.get(LOCALE_COOKIE)?.value ?? null;
   const pseudo = cookieLocale === PSEUDO_LOCALE && pseudoAllowed();
-  const locale = resolveLocale({ prefix: h.get(LOCALE_HEADER), cookie: pseudo ? "en-CA" : cookieLocale, acceptLanguage: h.get("accept-language") });
+  const prefix = h.get(LOCALE_HEADER);
+  const locale = resolveLocale({ prefix, cookie: pseudo ? "en-CA" : cookieLocale, acceptLanguage: h.get("accept-language") });
   const rawTheme = jar.get(THEME_COOKIE)?.value;
   const theme: ThemePreference = rawTheme === "light" || rawTheme === "dark" ? rawTheme : "system";
-  return { locale, theme, pseudo };
+  return { locale, theme, pseudo, prefixed: prefix !== null };
 }
