@@ -23,6 +23,11 @@ beforeAll(async () => {
   await guestDeliveryReadyToPay(h, 1);
   await guestDeliveryReadyToPay(h, 2);
   await db.owner.query("UPDATE stores SET notify_sms_e164_enc = $2, version = version + 1 WHERE id = $1", [seedIds.bobaLab, PHONES.map((p) => encryptPii(piiRing(OLD), p))]);
+  // Found by a hash, not by a uuid (0059): two of them, so that a second small step has to find its place.
+  for (const n of [1, 2]) {
+    await db.owner.query("INSERT INTO provider_connect_states (state_hash, store_id, user_id, provider, verifier_enc, expires_at) VALUES ($1, $2, '00000000-0000-7000-8000-000000000003', 'SQUARE', $3, now() + interval '10 minutes')",
+      [Buffer.alloc(32, n), seedIds.bobaLab, encryptPii(piiRing(OLD), `verifier-${n}`)]);
+  }
 });
 afterAll(async () => { await owner.end(); await db.dispose(); });
 
@@ -33,6 +38,7 @@ describe("PII key change", () => {
     expect(sealed("quotes.address_snapshot_enc")).toBeGreaterThan(0);
     expect(sealed("checkouts.contact_email_enc")).toBeGreaterThan(0);
     expect(sealed("stores.notify_sms_e164_enc")).toBe(1);
+    expect(sealed("provider_connect_states.verifier_enc")).toBe(2);
     expect(total(await rekeyPii(owner, ring, { checkOnly: true }), "changed")).toBe(total(before, "changed"));
   });
 
@@ -52,6 +58,8 @@ describe("PII key change", () => {
     const { rows } = await db.owner.query("SELECT notify_sms_e164_enc AS v FROM stores WHERE id = $1", [seedIds.bobaLab]);
     expect((rows[0].v as Buffer[]).map((b) => decryptPii(piiRing(NEW), b))).toEqual(PHONES);
     expect(() => decryptPii(piiRing(OLD), rows[0].v[0])).toThrow();
+    const states = await db.owner.query("SELECT verifier_enc AS v FROM provider_connect_states ORDER BY state_hash");
+    expect(states.rows.map((r) => decryptPii(piiRing(NEW), r.v as Buffer))).toEqual(["verifier-1", "verifier-2"]);
   });
 
   it("a saved quote still can't be changed", async () => {

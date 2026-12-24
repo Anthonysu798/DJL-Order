@@ -6,11 +6,11 @@ import { decryptBytes, encryptBytes, isCurrent } from "./piiCipher.ts";
 
 export interface RekeyColumn { readonly column: string; readonly changed: number; readonly current: number; /** Neither key opens these: left alone. */ readonly unreadable: number }
 export interface RekeyOptions { /** Count only, change nothing. */ readonly checkOnly?: boolean; readonly batch?: number }
-interface Target { readonly table: string; readonly column: string; readonly many: boolean; readonly pk: string; readonly versioned: boolean; readonly writeOnce: boolean }
+interface Target { readonly table: string; readonly column: string; readonly many: boolean; readonly pk: string; /** From the catalog: uuid, or bytea for the hashes some short-lived rows are found by. */ readonly pkType: string; readonly versioned: boolean; readonly writeOnce: boolean }
 type Sealed = Buffer | Buffer[];
 
 const TARGETS = `
-  SELECT c.relname AS "table", a.attname AS "column", a.atttypid = 'bytea[]'::regtype AS many, k.attname AS pk,
+  SELECT c.relname AS "table", a.attname AS "column", a.atttypid = 'bytea[]'::regtype AS many, k.attname AS pk, format_type(k.atttypid, k.atttypmod) AS "pkType",
     EXISTS (SELECT 1 FROM pg_trigger g WHERE g.tgrelid = c.oid AND g.tgname = 'version_bump') AS versioned,
     EXISTS (SELECT 1 FROM pg_trigger g WHERE g.tgrelid = c.oid AND g.tgname = 'append_only') AS "writeOnce"
   FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid AND c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace
@@ -40,7 +40,7 @@ async function rekeyBatch(pool: Pool, ring: Uint8Array, t: Target, after: string
     await tx.query("BEGIN");
     await tx.query("SET LOCAL lock_timeout = '5s'");
     const { rows } = await tx.query<{ id: string; sealed: Sealed }>(
-      `SELECT "${t.pk}"::text AS id, "${t.column}" AS sealed FROM "${t.table}" WHERE "${t.column}" IS NOT NULL AND ($1::uuid IS NULL OR "${t.pk}" > $1::uuid) ORDER BY "${t.pk}" LIMIT $2`, [after, size]);
+      `SELECT "${t.pk}"::text AS id, "${t.column}" AS sealed FROM "${t.table}" WHERE "${t.column}" IS NOT NULL AND ($1::${t.pkType} IS NULL OR "${t.pk}" > $1::${t.pkType}) ORDER BY "${t.pk}" LIMIT $2`, [after, size]);
     const tally = { changed: 0, current: 0, unreadable: 0 };
     const work = rows.flatMap((r) => {
       const next = reseal(ring, r.sealed);
