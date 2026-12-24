@@ -4,7 +4,7 @@ import { paintCard, type CardFace } from "./paint.ts";
 import { glowOf, poseAt, spinIn, TURN_FRAMES } from "./pose.ts";
 import { openSurface, type Surface } from "./surface.ts";
 
-export interface RingOptions { readonly cards: readonly CardFace[]; readonly ground: string; readonly family: string; readonly still: () => boolean; readonly onFront: (n: number) => void }
+export interface RingOptions { readonly cards: readonly CardFace[]; readonly ground: string; readonly family: string; readonly still: () => boolean; readonly onFront: (n: number) => void; readonly onLost: () => void }
 export interface Ring { readonly turn: (by: number) => void; readonly play: (on: boolean) => void; readonly end: () => void }
 const EVERY = 3.6667, STEP = 2, DRIFT = 0.06511, SLOTS = 4;
 type Mode = "rest" | "turn" | "drag" | "spring" | "fade";
@@ -79,6 +79,8 @@ export function mountRing(wrap: HTMLElement, canvas: HTMLCanvasElement, o: RingO
     if (o.still()) { s.fadeFrom = s.p; s.p = Math.round(s.p) + by; s.mode = "fade"; } else { s.to = Math.round(s.p - DRIFT) + by + DRIFT; s.from = s.p; s.frames = alone ? EVERY * 30 : TURN_FRAMES; s.mode = "turn"; }
     kick();
   }
+  // The graphics chip was reset or taken away: the page shows the numbers as a list instead of an empty box.
+  canvas.addEventListener("webglcontextlost", o.onLost, { signal: undo.signal });
   const scale = () => Math.min(wrap.clientWidth / 720, wrap.clientHeight / 440);
   const on = <K extends keyof HTMLElementEventMap>(name: K, fn: (e: HTMLElementEventMap[K]) => void) => { wrap.addEventListener(name, fn, { signal: undo.signal }); };
   on("pointerdown", (e) => { if (e.button > 0) return; wrap.setPointerCapture(e.pointerId); Object.assign(s, { mode: "drag", dragX: e.clientX, dragP: s.p, v: 0, moved: false, last: seconds() }); });

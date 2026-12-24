@@ -60,7 +60,7 @@ export function SiteNav() {
       </nav>
       {menus.panel ? <NavPanel panel={menus.panel} menus={menus} /> : null}
       {phone ? <PhoneMenu onPick={menus.closeSheet} /> : null}
-      {languages ? <LanguageMenu onPick={menus.closeSheet} /> : null}
+      {languages ? <LanguageMenu onPick={() => { document.querySelector<HTMLElement>(".nv-globe")?.focus(); menus.closeSheet(); }} /> : null}
     </header>
   );
 }

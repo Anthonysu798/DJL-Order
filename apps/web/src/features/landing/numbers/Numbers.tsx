@@ -24,7 +24,7 @@ function useRing(faces: readonly CardFace[], onFront: (n: number) => void) {
       near.disconnect();
       void import("./warp/ring.ts").then(({ mountRing }) => {
         if (gone) return;
-        ring.current = mountRing(box, sheet, { cards: faces, ground: "#f4f4f4", family: FAMILY, still, onFront });
+        ring.current = mountRing(box, sheet, { cards: faces, ground: "#f4f4f4", family: FAMILY, still, onFront, onLost: () => { ring.current?.end(); ring.current = null; setFailed(true); } });
         setFailed(!ring.current);
         if (ring.current && !still()) { ring.current.play(true); setPlaying(true); }
       });

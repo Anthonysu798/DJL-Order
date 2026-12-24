@@ -17,7 +17,7 @@ export const landing = {
   },
   hero: {
     fresh: "新", freshText: "一份菜單，通用所有助理", title: "來自 ChatGPT 和 Claude 的訂單，零佣金", lead: "顧客在聊天中點餐，訂單直接送到您的平板，按您自己的菜單價格。",
-    photo: "市場廚房裡，廚師們在冒著熱氣的烤架前忙碌", built: "為大家", builtEnd: "已經在用的助理而做",
+    photo: "市場廚房裡，廚師們在冒著熱氣的烤架前忙碌", built: "為大家", builtEnd: "已經在用的助理而做", stop: "停止捲動的名稱", move: "讓名稱捲動",
   },
   sample: {
     title: "點一下接單，\n看看顧客的手機。", choose: "選擇一筆訂單", askAnything: "想問什麼都可以", fee: "DJL Order 服務費", tax: "HST", total: "合計", taking: "正在接單", done: "今日完成", soundOn: "聲音已開", soundOff: "聲音已關",

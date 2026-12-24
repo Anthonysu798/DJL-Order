@@ -25,10 +25,12 @@ describe("a page in every language", () => {
 describe("robots.txt and sitemap.xml", () => {
   it("keep people's pages out, in every language, and point at the sitemap", () => {
     const text = robotsText(ORIGIN);
-    for (const path of ["/v1/", "/m/", "/admin", "/account", "/o/", "/c/", "/*/account"]) expect(text).toContain(`Disallow: ${path}\n`);
+    for (const path of ["/v1/", "/m/", "/admin$", "/admin/", "/account$", "/search?", "/o/", "/c/", "/*/account$"]) expect(text).toContain(`Disallow: ${path}\n`);
     expect(text).toContain("Sitemap: https://www.example.ca/sitemap.xml");
     // "/m" alone would also close /manifest.webmanifest.
     expect(text).not.toMatch(/^Disallow: \/m$/m);
+    // Every rule ends where the name does, so /s/cartel-coffee stays open.
+    for (const rule of text.match(/^Disallow: .*$/gm) ?? []) expect(rule).toMatch(/[/$?]$/);
   });
   it("list every public page in every language, each knowing the others", () => {
     const xml = sitemapXml(ORIGIN);

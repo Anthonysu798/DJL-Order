@@ -99,12 +99,21 @@ test.describe("its navigation", () => {
   });
 });
 
+test("the French page says in the browser what the server wrote", async ({ page }) => {
+  const wrong: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") wrong.push(m.text()); });
+  await page.goto("/fr/restaurants");
+  await expect(page.getByText(/150\sk\$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Arrêter les noms qui défilent" })).toBeAttached();
+  expect(wrong).toEqual([]);
+});
+
 test("scrolling brings every section in and leaves nothing hidden", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/restaurants");
   await page.waitForFunction(() => document.querySelectorAll(".ln").length > 0);
   const step = (page.viewportSize()?.height ?? 800) * 0.6;
-  for (let y = 0; y < await page.evaluate(() => document.body.scrollHeight); y += step) { await page.evaluate((to) => { window.scrollTo({ top: to, behavior: "instant" }); }, y); await page.waitForTimeout(90); }
+  for (let y = 0; y < await page.evaluate(() => document.body.scrollHeight); y += step) { await page.evaluate((to) => { window.scrollTo({ top: to, behavior: "instant" }); }, y); await page.waitForTimeout(90); expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `sideways at ${y}`).toBeLessThanOrEqual(0); }
   await page.waitForTimeout(1_800);
   const hidden = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#restaurants-page [data-m], #restaurants-page [data-m] > *")].filter((el) => el.dataset["m"] !== "words" && (el.style.visibility === "hidden" || el.style.opacity === "0")).map((el) => el.dataset["m"] ?? el.className));
   expect(hidden).toEqual([]);

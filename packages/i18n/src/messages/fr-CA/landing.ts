@@ -17,7 +17,7 @@ export const landing = {
   },
   hero: {
     fresh: "Nouveau", freshText: "Un seul menu pour tous les assistants", title: "Des commandes de ChatGPT et Claude, sans commission", lead: "Les gens demandent à manger dans un clavardage. La commande arrive sur votre tablette, aux prix de votre menu.",
-    photo: "Des cuisiniers devant un gril fumant dans la cuisine d’un marché", built: "Conçu pour les assistants", builtEnd: "que les gens utilisent déjà",
+    photo: "Des cuisiniers devant un gril fumant dans la cuisine d’un marché", built: "Conçu pour les assistants", builtEnd: "que les gens utilisent déjà", stop: "Arrêter les noms qui défilent", move: "Laisser défiler les noms",
   },
   sample: {
     title: "Touchez Accepter.\nRegardez leur téléphone.", choose: "Choisir une commande", askAnything: "Demandez n’importe quoi", fee: "Frais DJL Order", tax: "TVH", total: "Total", taking: "Commandes ouvertes", done: "Terminées aujourd’hui", soundOn: "Son activé", soundOff: "Son coupé",

@@ -3,7 +3,7 @@
 import { useLocale, useT } from "@maple/i18n";
 import { cn } from "@maple/ui";
 import { useEffect, useRef, useState } from "react";
-import { chartTop, dollars, type Estimate } from "./estimate.ts";
+import { chartTop, dollars, thousands, type Estimate } from "./estimate.ts";
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 const AXIS = "clamp(44px, 5cqi, 64px)";
@@ -32,7 +32,7 @@ export function SavingsChart({ sums, orders, rate }: { readonly sums: Estimate; 
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 text-[18px] tabular-nums"><span>{t("landing.keep.after", { months: month })}</span><b className="font-semibold text-sun">{sum(month)}</b></div>
       <div className="relative h-[clamp(280px,29cqi,400px)]">
-        <div aria-hidden className="absolute inset-0 flex flex-col justify-between text-[14px] text-[#a19e9a] tabular-nums"><span className="border-t border-seam pt-1">{dollars(top, locale, true)}</span><span className="border-t border-seam pt-1">{dollars(top / 2, locale, true)}</span><span className="border-t border-wire" /></div>
+        <div aria-hidden className="absolute inset-0 flex flex-col justify-between text-[14px] text-[#a19e9a] tabular-nums"><span className="border-t border-seam pt-1">{thousands(top, locale)}</span><span className="border-t border-seam pt-1">{thousands(top / 2, locale)}</span><span className="border-t border-wire" /></div>
         <div ref={ref} role="group" aria-label={t("landing.keep.chart")} className={cn("absolute inset-y-0 right-0 flex gap-[clamp(3px,.6cqi,8px)]", flat && "flat")} style={{ left: AXIS }}>
           {MONTHS.map((m) => {
             const pick = () => { setMonth(m); }, wait = { transitionDelay: `${(m - 1) * 24}ms` };

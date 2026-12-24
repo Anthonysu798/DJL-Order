@@ -4,7 +4,8 @@
 import { htmlLang, LOCALES } from "@maple/i18n/locale";
 import { localizedPath } from "./alternates.ts";
 
-const PRIVATE = ["m/", "m$", "admin", "onboarding", "account", "cart", "c/", "o/", "d$", "search"] as const;
+// Rules match by prefix, so each name is closed off: "/*/cart" alone would also hide a store called /s/cartel.
+const PRIVATE = ["c/", "o/", ...["m", "d", "admin", "onboarding", "account", "cart", "search"].flatMap((name) => [`${name}$`, `${name}/`, `${name}?`])];
 const PAGES = ["/", "/restaurants", "/help", "/legal/terms", "/legal/privacy", "/legal/refunds", "/legal/accessibility"] as const;
 
 export function robotsText(origin: URL | undefined): string {

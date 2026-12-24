@@ -23,9 +23,14 @@ export const chartTop = (e: Estimate, orders: number): number => TOPS.find((top)
 
 const whole = new Map<string, Intl.NumberFormat>();
 /** Whole dollars, as people say them. */
-export function dollars(cents: number, locale: string, compact = false): string {
-  const key = `${locale}|${compact}`;
-  let f = whole.get(key);
-  if (!f) { f = new Intl.NumberFormat(locale, { style: "currency", currency: "CAD", currencyDisplay: "narrowSymbol", maximumFractionDigits: 0, ...(compact ? { notation: "compact" } : {}) }); whole.set(key, f); }
+export function dollars(cents: number, locale: string): string {
+  let f = whole.get(locale);
+  if (!f) { f = new Intl.NumberFormat(locale, { style: "currency", currency: "CAD", currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }); whole.set(locale, f); }
   return f.format(Math.round(cents / 100));
+}
+/** "$150K", or "150 k$" where the sign comes last. Written here because browsers and Node shorten numbers differently, and the
+ * server's text must be the browser's. */
+export function thousands(cents: number, locale: string): string {
+  const text = dollars(Math.round(cents / 1000), locale);
+  return text.endsWith("$") ? text.replace("$", "k$") : `${text}K`;
 }

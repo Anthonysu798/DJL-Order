@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chartTop, dollars, estimate } from "./estimate.ts";
+import { chartTop, dollars, estimate, thousands } from "./estimate.ts";
 
 describe("what a restaurant keeps", () => {
   it("matches the sums written on the page: $40 leaves about $38 here and $30 at 25%", () => {
@@ -17,6 +17,7 @@ describe("what a restaurant keeps", () => {
   });
   it("writes whole dollars in the reader's way", () => {
     expect(dollars(256_200, "en-CA")).toBe("$2,562");
-    expect(dollars(15_000_000, "en-CA", true)).toBe("$150K");
+    expect([thousands(15_000_000, "en-CA"), thousands(150_000_000, "en-CA")]).toEqual(["$150K", "$1,500K"]);
+    expect(thousands(15_000_000, "fr-CA").replace(/\s/g, " ")).toBe("150 k$");
   });
 });
