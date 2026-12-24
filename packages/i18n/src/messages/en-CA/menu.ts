@@ -1,4 +1,6 @@
 // Menu editor (specs/08 §6, specs/02 §6–§8). Issue copy is keyed by validation code; merchant text is never echoed.
+import { allergen } from "./allergens.ts";
+
 export const menu = {
   title: "Menu",
   live: "Live menu · version {version}",
@@ -36,12 +38,11 @@ export const menu = {
     VEGAN: "Vegan", VEGETARIAN: "Vegetarian", HALAL: "Halal", KOSHER: "Kosher", GLUTEN_FREE_INGREDIENTS: "Gluten-free ingredients",
     DAIRY_FREE: "Dairy-free", NUT_FREE_KITCHEN_CLAIM: "Nut-free kitchen",
   },
-  allergen: {
-    PEANUTS: "Peanuts", TREE_NUTS: "Tree nuts", MILK: "Milk", EGGS: "Eggs", FISH: "Fish", CRUSTACEANS: "Crustaceans", SHELLFISH: "Shellfish",
-    SESAME: "Sesame", SOY: "Soy", WHEAT_GLUTEN: "Wheat / gluten", MUSTARD: "Mustard", SULPHITES: "Sulphites",
-  },
+  allergen,
   library: {
     title: "Option groups", open: "Option groups ({quantity})", body: "Make a group once, like Sugar level or Toppings, then add it to any item.", empty: "No option groups yet.", add: "New option group", editOne: "Edit {name}", usedBy: "{count, plural, =0 {not on any item} one {on # item} other {on # items}}", name: "Group name", nameHint: "Customers see this, like “Sugar level”.", rule: "How many can a customer choose?", min: "At least", max: "At most", perOption: "Most per option", options: "Options", optionName: "Option name", optionNumber: "Option {number}", extraFor: "Extra price for {name}", extraHint: "Leave the price empty if it costs nothing extra.", removeOption: "Remove {name}", addOption: "Add option", save: "Save group", attach: "Add an option group", detach: "Take {name} off this item", makeFirst: "Make one under Option groups first.",
+    allergens: "Allergens: {answer}",
+    allergensFor: "Allergens in {name}",
     problem: { needsName: "Give the group a name.", needsOption: "Add at least one option.", optionName: "Give every option a name.", optionPrice: "Enter an extra price like 0.75, or leave it empty.", rule: "These numbers don't work together: customers must be able to choose that many." },
   },
   order: { categories: "Change category order", items: "Change item order", save: "Save order" },

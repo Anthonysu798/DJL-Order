@@ -2,7 +2,7 @@
 "use client";
 import type { CartOperation, CartView } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, ChoiceSegments } from "@maple/ui";
+import { Button, ChoiceSegments, SwitchRow } from "@maple/ui";
 import { useId, useState } from "react";
 import type { Mode } from "../cart-memory/index.ts";
 
@@ -19,6 +19,12 @@ export function ModePicker({ modes, value, busy, onEdit }: { readonly modes: rea
       <ChoiceSegments label={t("shop.cart.mode")} rows={offered.map((m) => ({ value: m, label: name(m) }))} value={value} disabled={busy} onChange={(m) => onEdit({ op: "set_fulfillment", fulfillment: m })} />
     </div>
   );
+}
+
+/** Off until somebody asks (S7). Its own small call: it changes neither the price nor the cart's revision. */
+export function Cutlery({ on, busy, onChange }: { readonly on: boolean; readonly busy: boolean; readonly onChange: (on: boolean) => void }) {
+  const t = useT();
+  return <SwitchRow label={t("shop.cart.cutlery")} hint={t("shop.cart.cutleryHint")} checked={on} disabled={busy} onChange={onChange} />;
 }
 
 export function KitchenNote({ cart, busy, onEdit }: { readonly cart: CartView; readonly busy: boolean; readonly onEdit: Edit }) {

@@ -3,6 +3,7 @@
 // outbox row that already raised one is not raised again after ops resolves it.
 import { inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 import type { SweepReport } from "./reconcile.ts";
+import { raiseStuckReleases } from "./releaseHold.ts";
 
 const TYPE_BY_TOPIC: Readonly<Record<string, { type: string; severity: "P1" | "P2"; slaMinutes: number }>> = {
   "payment.capture": { type: "PAYMENT_UNKNOWN", severity: "P1", slaMinutes: 15 },
@@ -27,7 +28,7 @@ export async function raiseStuckEffects(deps: SystemPaymentsDeps): Promise<Sweep
        AND NOT EXISTS (SELECT 1 FROM order_exceptions x WHERE x.order_id = o.id AND x.details->>'outbox_id' = ob.id::text)
      LIMIT 100`,
     [Object.keys(TYPE_BY_TOPIC), new Date(now.getTime() - 10 * 60_000)]);
-  let changed = 0;
+  let changed = await raiseStuckReleases(deps);
   for (const r of rows) {
     const kind = TYPE_BY_TOPIC[r.topic];
     if (!kind) continue;

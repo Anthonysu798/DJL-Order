@@ -48,7 +48,8 @@ export function StoreDecision({ store, send, onStale }: { readonly store: AdminS
   const choices = role === "OPS" || role === "ADMIN" ? BY_STATUS[store.status] ?? [] : [];
   const waiting = store.approval ? t(store.approval.by_me ? "admin.stores.youApproved" : "admin.stores.firstDone") : t("admin.stores.twoPeople");
   if (choices.length === 0) return null;
-  const blocked = (d: Decision) => d === "approve" && (store.blockers.length > 0 || store.approval?.by_me === true);
+  // A store with an open food-safety stop comes back by lifting the stop, never from here (EC-244).
+  const blocked = (d: Decision) => (d === "approve" && (store.blockers.length > 0 || store.approval?.by_me === true)) || (d === "reinstate" && store.stops.length > 0);
   return (
     <Panel title={t("admin.stores.decide")} {...(store.status === "READY_FOR_REVIEW" ? { description: waiting } : store.pause_reason ? { description: t("admin.stores.pausedFor", { reason: store.pause_reason }) } : {})}>
       <div className="flex flex-wrap gap-2">

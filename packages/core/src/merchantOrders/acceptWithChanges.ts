@@ -9,8 +9,8 @@ import type { PoolClient } from "pg";
 import type { MerchantActor } from "../access/index.ts";
 import { mappingDomainErrors } from "../cart/index.ts";
 import { loadQuote } from "../quote/index.ts";
-import { markAccepted } from "./acceptOrder.ts";
-import { onOrder, onOrderOnce, orderEvent, type ActionContext, type BoardDeps, type TapInput } from "./orderAction.ts";
+import { acceptOnce, markAccepted } from "./acceptOrder.ts";
+import { onOrder, orderEvent, type ActionContext, type BoardDeps, type TapInput } from "./orderAction.ts";
 
 export interface Removal { readonly orderItemId: string; readonly quantity: number }
 export interface AcceptWithChangesInput extends TapInput { readonly prepMinutes: number; readonly removals: readonly Removal[] }
@@ -72,7 +72,7 @@ export async function previewChanges(deps: BoardDeps, actor: MerchantActor, orde
 }
 
 export async function acceptWithChanges(deps: BoardDeps, actor: MerchantActor, input: AcceptWithChangesInput): Promise<BoardOrder> {
-  return onOrderOnce(deps, actor, "accept-with-changes", input, async (ctx) => {
+  return acceptOnce(deps, actor, "accept-with-changes", input, async (ctx) => {
     if (ctx.order.fulfillment_status !== "PLACED") throw new AppError("INVALID_TRANSITION", "Only a new order can be accepted");
     const r = await reprice(ctx, input.removals);
     const kept = new Map(r.lines.map((l) => [l.lineId, l.qty]));

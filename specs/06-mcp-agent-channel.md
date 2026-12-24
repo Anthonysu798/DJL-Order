@@ -126,7 +126,8 @@ Ranking (v1, deterministic, logged with `ranking_version`): `0.45·text_match + 
 ```ts
 input  = { store_id: uuid, query?: string(≤60), category_id?: uuid, cursor?: string, page_size?: int 1..60 = 40
          , sort?: 'MENU'|'PRICE_LOW'|'PRICE_HIGH'|'POPULAR' = 'MENU' }  // anything but MENU: `ranked` instead of the lists
-output = { store: { store_id, name, open_now, accepts: ('PICKUP'|'DELIVERY')[], prep_min, notes?: string }
+output = { store: { store_id, name, open_now, accepts: ('PICKUP'|'DELIVERY')[], prep_min, notes?: string
+                  , service_fee_cents: int /* once per order, on top of the prices; 0 when the customer doesn't pay it */ }
          , menu_version: string                       // opaque; carts pin it
          , categories: Array<{ category_id, name, item_count }>
          , items: Array<{ item_id, name, description_short?: string(≤140), price_cents, category_id
@@ -148,6 +149,7 @@ output = { item_id, name, price_cents, max_quantity
          , option_groups: Array<{ group_id, name, min: int, max: int, max_per_option: int
                                 , only_when_opened?: true      // counts only once an option that opens it is chosen
                                 , options: Array<{ option_id, name, price_delta_cents, default: boolean, available: boolean
+                                                 , allergens: string[] | 'UNKNOWN'   // UNKNOWN is never "none" (02 §6)
                                                  , opens_group_key?: string }> }> }
 ```
 A choice inside a choice (`02` §2) is a group of its own, listed after the item's groups: "Make it a combo" → `opens_group_key: "drink"`.
@@ -164,7 +166,8 @@ Errors: `STORE_NOT_ORDERABLE` (paused/closed; `fix_hint` suggests similar open s
 *Use this to add, remove or change items. Always pass the latest `revision` you received. Option ids must come from `get_menu_item`.*
 ```ts
 input  = { cart_id: uuid, cart_token?: string, expected_revision: int
-         , operations: Array< // 1..20, applied atomically in order
+         , cutlery?: boolean          // cutlery and napkins, only when the user asks; no revision, no new quote (03 CART-016)
+         , operations?: Array< // 1..20, applied atomically in order; left out only when `cutlery` is sent alone
              | { op: 'add', item_id: uuid, quantity: int 1..99, options?: Array<{ option_id: uuid, quantity?: int 1..10 }>,
                  special_instructions?: string(≤140), for_person?: string(≤40) }
              | { op: 'set_quantity', line_id: uuid, quantity: int 0..99 }      // 0 removes
@@ -174,7 +177,9 @@ input  = { cart_id: uuid, cart_token?: string, expected_revision: int
              | { op: 'set_kitchen_note', note: string(≤200) | null } >
          , idempotency_key?: string }
 output = { cart_id, revision, store_id
-         , lines: Array<{ line_id, item_id, name, quantity, options: Array<{ name, price_delta_cents }>, line_subtotal_cents, for_person? }>
+         , lines: Array<{ line_id, item_id, name, quantity, options: Array<{ name, price_delta_cents }>, line_subtotal_cents, for_person?
+                       , allergens: { contains: string[], not_stated: boolean } }>   // the dish with its chosen options
+         , cutlery: boolean
          , subtotal_cents, item_count, warnings: Array<{ code: 'ITEM_PRICE_CHANGED'|'ITEM_REMOVED_UNAVAILABLE'|'OPTION_DEFAULTED'|'NEAR_MAX_ORDER', message }>
          , next_step_hint: string }   // e.g. "Call quote_order to get the total with tax and fees."
 ```
@@ -238,7 +243,7 @@ Pays with a card the customer saved on our website, after they tap "Pay $16.93 w
 Safeguards (all required):
 1. Linked account with `orders:write` + `payments:use_saved`, and "Allow payment from chat" ticked for that card.
 2. The quote is `FINAL`, unexpired and hash-matching; a delivery uses a saved `address_id`. Everything the payment page checks is checked again.
-3. A one-time code: 256 random bits, stored hashed, valid 10 minutes at most and never longer than the quote, tied to person, app, cart, quote, card and amount. It travels in `quote_order._meta["maple/saved_pay"]`, never in `structuredContent` or text. Without it: `CONFIRMATION_REQUIRED` (AT-102). Text-only apps never get one.
+3. A one-time code: 256 random bits, stored hashed, valid 10 minutes at most and never longer than the quote, tied to person, app, cart, quote, card and amount. It travels in `quote_order._meta["maple/saved_pay"]`, never in `structuredContent` or text. Without it: `CONFIRMATION_REQUIRED` (AT-102). Text-only apps never get one. The same `_meta` carries `terms_url` and the seller's legal name and address, never repeated in `structuredContent` or text: the card shows both with the button, and without them there is no button. The tap stores the terms' version (03 CHK-011).
 4. `destructiveHint: true, openWorldHint: true`, so apps may also ask for their own approval.
 5. ≤ $150 per order, ≤ 3 payments and < 3 declines in 24 hours, card typed on our page within 30 days, not expired. Otherwise `REQUIRES_CHECKOUT_PAGE` and the link.
 ```ts

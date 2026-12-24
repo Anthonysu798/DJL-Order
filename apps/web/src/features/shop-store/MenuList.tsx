@@ -25,7 +25,7 @@ function ItemCell({ item, groups, onOpen }: { readonly item: PublicItem; readonl
         {original ? <p className="text-sm break-words text-ink-subtle">{original}</p> : null}
         <p className={cx("m-tnum mt-0.5 text-[15px]", item.available ? "text-ink" : "text-ink-muted")}>{item.available ? (startsFrom(item, groups) ? t("shop.store.from", { price }) : price) : t(item.unavailable_reason === "NOT_SERVED_NOW" ? "shop.store.notServedNow" : "shop.store.soldOut")}</p>
         {about ? <p className="mt-2 line-clamp-2 text-[15px] break-words text-ink-muted">{about}</p> : null}
-        <div className="mt-1"><ItemFacts item={item} /></div>
+        <div className="mt-1"><ItemFacts item={item} groups={groups} /></div>
       </div>
       {item.available ? <span aria-hidden className="pointer-events-none grid size-9 shrink-0 place-items-center rounded-full bg-fill text-ink transition-colors duration-150 group-hover:bg-ink group-hover:text-surface"><Icon icon={AddIcon} size={18} /></span> : null}
     </li>

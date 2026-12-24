@@ -1,6 +1,7 @@
 // Live order board wire shapes (specs/08 §4, §10). Customer data on the board is the pickup name (first name + last
 // initial) only: no phone, email or address reaches the board (08 §4.8, AGENTS §5 Privacy).
 import { z } from "zod";
+import { PublicAllergens } from "../catalog/index.ts";
 import { IsoInstant, MemberRole, Uuid } from "../auth/index.ts";
 import { DriverProblem } from "../drivers/index.ts";
 
@@ -12,6 +13,8 @@ export const BoardItem = z.strictObject({
   name: z.string().max(120),
   quantity: z.number().int().min(1),
   options: z.array(z.string().max(160)).max(30),
+  /** One answer per entry of `options`, as the menu said when the order was placed; UNKNOWN is not "none" (S3). */
+  option_allergens: z.array(PublicAllergens).max(30),
   instructions: z.string().max(200).nullable(),
   for_person: z.string().max(40).nullable(),
 });
@@ -46,6 +49,8 @@ export const BoardOrder = z.strictObject({
   kitchen_note: z.string().max(500).nullable(),
   /** True when the kitchen note mentions an allergy keyword (EN/FR/ZH): print it red (08 §4.8). */
   allergy_flag: z.boolean(),
+  /** Cutlery and napkins asked for (S7); the ticket says so either way. */
+  cutlery: z.boolean(),
   total_cents: z.number().int(),
   subtotal_cents: z.number().int(),
   placed_at: IsoInstant,

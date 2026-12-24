@@ -46,7 +46,6 @@ export const tools = {
     copyTitle: "此申请的数据", once: "只显示一次，离开页面前请保存。", download: "下载文件", print: "打印或存为 PDF", hide: "隐藏",
   },
   store: {
-    cause: "原因类别", causes: { FOOD_SAFETY: "食品安全", OTHER: "其他" }, foodSafety: "店主会收到紧急邮件。随后请致电最近下单的顾客：名单会显示在此页。",
-    affected: "最近 7 天的订单", affectedHint: "食品安全：请致电这些顾客，先联系反馈过问题的人。", reported: "反馈过问题", noneAffected: "最近 7 天没有订单。",
+    cause: "原因类别", causes: { FOOD_SAFETY: "食品安全", OTHER: "其他" }, foodSafety: "店主会收到紧急邮件，没人接的订单会取消且不收费。随后请查看最近 7 天的每个订单：名单会显示在此页。解除停业需要两个人。",
   },
 } as const;

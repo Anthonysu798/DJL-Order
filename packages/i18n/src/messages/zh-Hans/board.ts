@@ -63,6 +63,7 @@ export const board = {
   sound: { on: "提示音开", off: "提示音关", toggle: "新订单提示音", prompt: "点一下看板，新订单才能响铃。", enable: "打开提示音" },
   courier: { someone: "骑手", WAITING: "正在寻找骑手。", ASSIGNED: "{name} 正在来取餐。", ARRIVED: "{name} 已到店取餐。", ON_THE_WAY: "{name} 正在送往顾客处。", DELIVERED: "{name} 已送达。", NOT_DELIVERED: "未送达。", here: "约 {time} 到店", there: "约 {time} 送达" },
   stores: { all: "所有门店", one: "只看{name}" },
+  kitchen: { cutlery: "要餐具", noCutlery: "不要餐具", optionAllergens: "{name}：含有{list}", optionNotStated: "未说明过敏原：{list}" },
   ticket: { print: "打印小票", title: "DJL ORDER 订单", PICKUP: "自取", DELIVERY: "外送", ready: "{time} 前做好", note: "备注", allergy: "过敏备注", paid: "已付款 — DJL Order（请勿收款）", placed: "{time} 下单", accepted: "{time} 接单", test: "测试订单" },
   done: { accepted: "已接受订单 {code}", rejected: "已拒绝订单 {code}", ready: "订单 {code} 已备好", handedOver: "订单 {code} 已交给顾客", canceled: "订单 {code} 已取消", updated: "订单 {code} 已更新" },
   notices: {

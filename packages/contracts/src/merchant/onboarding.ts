@@ -19,6 +19,7 @@ export const OnboardingStepStatus = z.enum(["DONE", "TODO", "PENDING_M3"]);
 export const LiveBlockerWire = z.enum([
   "AGREEMENT", "STRIPE_CARD_PAYMENTS", "GST_HST_NUMBER", "PHONE", "ADDRESS_GEOCODE", "MENU", "HOURS", "FULFILLMENT_MODE",
   "PICKUP_INSTRUCTIONS", "REVIEWER_CHECKS", "TEST_ORDER", "QUEBEC_POS", "QUEBEC_FRENCH", "RESTRICTED_ITEMS",
+  "FOOD_PERMIT", "AREA_CLOSED",
 ]);
 export type LiveBlockerWire = z.infer<typeof LiveBlockerWire>;
 

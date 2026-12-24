@@ -36,7 +36,8 @@ export const getRestaurantMenu = defineTool({
     const count = data.categories.reduce((n, c) => n + c.items.length, 0);
     const sample = data.categories.flatMap((c) => c.items).slice(0, 8).map((i) => `${i.name} ${formatCents(i.price_cents, "en-CA")}`).join(", ");
     const how = input.sort === "MENU" ? null : SORTED[input.sort];
+    const fee = data.store.service_fee_cents > 0 ? ` Plus a ${formatCents(data.store.service_fee_cents, "en-CA")} service fee per order.` : ""; // S4
     const text = data.ranked && how ? rankedText(data.store.name, how, data.ranked) : `${data.store.name} (${data.store.open_now ? "open now" : "closed now"}): ${count} items shown${data.truncated ? " (shortened)" : ""}. ${sample}.`;
-    return { ok: true, data, text, meta: { "maple/menu": menu, "maple/store_slug": menu.store.slug } };
+    return { ok: true, data, text: `${text}${fee}`, meta: { "maple/menu": menu, "maple/store_slug": menu.store.slug } };
   },
 });

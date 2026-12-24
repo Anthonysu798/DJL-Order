@@ -25,6 +25,15 @@ export async function feeFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow, t
   return { template: template === "fee.change" ? `fee.change_${p.payer.toLowerCase()}` : template, facts: { amount_cents: p.amount_cents, starts_at: p.effective_from.toISOString() } };
 }
 
+/** The last day of a permit and our note about it. Noon UTC is the same calendar day everywhere in Canada. */
+export async function permitFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow): Promise<Facts> {
+  const id = idOf(row, "permit_id");
+  if (!id) return {};
+  const { rows } = await deps.pool.query<{ expires_on: string; review_note: string | null }>("SELECT expires_on::text, review_note FROM store_permits WHERE id = $1", [id]);
+  if (!rows[0]) throw new Error("permit not found");
+  return { starts_at: `${rows[0].expires_on}T12:00:00.000Z`, message: rows[0].review_note ?? "" };
+}
+
 /** What the bank took back and the last day to answer it; without a day the text leaves it out. */
 export async function disputeFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow, template: string): Promise<{ readonly template: string; readonly facts: Facts }> {
   const id = idOf(row, "dispute_id");

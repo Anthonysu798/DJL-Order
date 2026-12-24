@@ -6,7 +6,7 @@ import { uuidv7 } from "@maple/db";
 import type { MerchantActor } from "../access/index.ts";
 import { onOrder, orderEvent, readBack, type ActionContext, type BoardDeps } from "../merchantOrders/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
-import { newPickupCode } from "../payments/index.ts";
+import { assertFoodMayLeave, newPickupCode } from "../payments/index.ts";
 import { DRIVER_LINK_TTL_MS, driverToken, driverTokenHash } from "./driverToken.ts";
 
 export interface AssignDeps extends BoardDeps { readonly tokenPepper: Uint8Array }
@@ -54,6 +54,8 @@ async function writeAssignment(ctx: ActionContext, deps: AssignDeps, driverId: s
 export async function assignDriver(deps: AssignDeps, actor: MerchantActor, input: { orderId: string; expectedVersion: number; driverId: string }): Promise<BoardOrder> {
   return onOrder(deps, actor, input.orderId, { minimum: "STAFF", expectedVersion: input.expectedVersion }, async (ctx) => {
     const takeover = await takesOver(ctx);
+    // EC-243: the stop itself opened a staff item for this order (safety/stopOrders.ts), so refusing here loses nothing.
+    await assertFoodMayLeave(ctx.tx, ctx.order.store_id);
     const driver = await ctx.tx.query("SELECT 1 FROM store_drivers WHERE id = $1 AND store_id = $2 AND status = 'ACTIVE' FOR SHARE", [input.driverId, ctx.order.store_id]);
     if (!driver.rowCount) throw new AppError("NOT_FOUND", "Driver not found");
     const active = (await ctx.tx.query<Active>(

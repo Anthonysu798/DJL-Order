@@ -8,7 +8,7 @@ import { uuidv7, withActor } from "@maple/db";
 import { MINUTE_MS, lockCart, supersedeCheckout } from "@maple/domain";
 import type { PoolClient } from "pg";
 import {
-  assertCartLive, customerDbContext, loadCart, loadStore, mappingDomainErrors, newToken, setCartStatus, tokenHash,
+  assertCartLive, customerDbContext, loadCart, loadSellingStore, mappingDomainErrors, newToken, setCartStatus, tokenHash,
   type CommerceDeps, type CustomerActor,
 } from "../cart/index.ts";
 import { assertCheckoutsOpen, assertOrderable, loadQuote, type QuoteRecord } from "../quote/index.ts";
@@ -45,7 +45,7 @@ async function bind(tx: PoolClient, existing: CheckoutRecord | null, row: {
   if (existing.status === "OPEN" && existing.quoteId !== row.quote.id) await mappingDomainErrors(async () => supersedeCheckout(existing.status, true));
   await tx.query(
     `UPDATE checkouts SET quote_id = $2, link_token_hash = $3, link_token_used_at = NULL, status = 'OPEN', livemode = $4, expires_at = $5,
-       stripe_checkout_session_id = NULL, saved_attempt_id = NULL, stripe_payment_intent_id = NULL, payment_started_at = NULL, last_payment_error = NULL,
+       stripe_checkout_session_id = NULL, saved_attempt_id = NULL, stripe_payment_intent_id = NULL, payment_started_at = NULL, last_payment_error = NULL, terms_version = NULL,
        page_session_hash = NULL, page_session_expires_at = NULL, -- a new link signs the old page out (review L2)
        payment_attempt = payment_attempt + 1, version = version + 1, locale = COALESCE($6, locale)
      WHERE id = $1`,
@@ -78,7 +78,7 @@ export async function bindCheckout(deps: CommerceDeps, tx: PoolClient, body: Cre
   }
   if (cart.status === "OPEN") await setCartStatus(tx, cart.id, await mappingDomainErrors(async () => lockCart(cart.status)), now);
   else if (cart.status !== "LOCKED") throw new AppError("CART_LOCKED", "This cart can no longer be checked out", { status: cart.status });
-  const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
+  const store = await loadSellingStore(tx, cart, now);
   await assertCheckoutsOpen(tx, store);
   const orderable = await assertOrderable(tx, store, quote.body.fulfillment, cart.channel, now);
   const key = newToken();

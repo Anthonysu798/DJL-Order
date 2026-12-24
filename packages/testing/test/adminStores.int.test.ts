@@ -247,6 +247,34 @@ describe("store review (09 §2)", () => {
     expect(await ok(ops, { action: "reinstate", reason: "Owner fixed the problem" })).toMatchObject({ status: "LIVE" });
   });
 
+  it("S5, EC-243 over HTTP: the owner hands in a licence, staff check it; a manager's stop is lifted by two people", async () => {
+    await db.owner.query("DELETE FROM store_permits WHERE store_id = $1", [STORE]);
+    await tickAll();
+    expect((await detail()).blockers).toEqual(["FOOD_PERMIT"]);
+    const owner = await emailSignIn("owner@chatime.test");
+    const mine = `/v1/merchant/stores/${STORE}`;
+    const paper = { kind: "FOOD_PREMISES", number: "B77-1234567", issuer: "City of Toronto", expires_on: "2030-06-30" };
+    const sent = await call(owner, "POST", `${mine}/permits`, paper);
+    expect(sent.status, await sent.clone().text()).toBe(200);
+    const id = ((await sent.json()) as { FOOD_PREMISES: { waiting: { id: string } } }).FOOD_PREMISES.waiting.id;
+    expect((await call(owner, "POST", `/v1/admin/permits/${id}/actions`, { action: "verify", note: "I checked it myself" })).status).toBe(404);
+    const verified = await call(ops, "POST", `/v1/admin/permits/${id}/actions`, { action: "verify", note: "Found on the city's list" });
+    expect((await verified.json()) as Detail).toMatchObject({ blockers: [] });
+    await db.owner.query("UPDATE stores SET status = 'LIVE', version = version + 1 WHERE id = $1", [STORE]);
+    const stop = { note: "The fridge was off all night", orders_since: clock.now().toISOString() };
+    expect((await call(owner, "POST", `/v1/merchant/stores/00000000-0000-7000-8000-000000002001/stop`, stop)).status).toBe(404);
+    expect(await (await call(owner, "POST", `${mine}/stop`, stop)).json()).toMatchObject({ stopped: true });
+    expect((await call(owner, "PUT", `${mine}/resume`)).status).toBe(200); // answers, and changes nothing
+    const stopped = (await detail()) as Detail & { stops: { id: string }[] };
+    expect(stopped).toMatchObject({ status: "SUSPENDED", stops: [{ opened_by: "RESTAURANT", affected: 0 }] });
+    const lift = (s: Session, body: unknown) => call(s, "POST", `/v1/admin/stops/${stopped.stops[0]?.id}/actions`, body);
+    expect(await (await call(ops, "GET", `/v1/admin/stops/${stopped.stops[0]?.id}/orders`)).json()).toEqual({ orders: [], next: null });
+    expect((await lift(ops, { action: "clear", note: "Food thrown away, fridge replaced" })).status).toBe(200);
+    expect((await lift(ops, { action: "close", reason: "Food thrown away, fridge replaced" })).status).toBe(409);
+    expect((await lift(owner, { action: "close", reason: "Food thrown away, fridge replaced" })).status).toBe(404);
+    expect(await (await lift(admin, { action: "close", reason: "Saw the invoice for the fridge" })).json()).toMatchObject({ status: "LIVE", stops: [] });
+  });
+
   it("SUPPORT cannot open the review queue", async () => {
     const support = await adminSignIn("support@test.maple");
     expect((await call(support, "GET", "/v1/admin/stores")).status).toBe(403);

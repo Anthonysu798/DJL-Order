@@ -1,7 +1,7 @@
 // Who this is and whether they are taking orders, before anything else on the page.
 "use client";
 import type { PublicMenuResponse } from "@maple/contracts";
-import { formatScheduled, useLocale, useT } from "@maple/i18n";
+import { formatCents, formatScheduled, useLocale, useT } from "@maple/i18n";
 import { Notice, StatusDot } from "@maple/ui";
 
 const STATES = { OPEN: "open", CLOSED: "closed", CLOSING_SOON: "closing", PAUSED: "paused", NOTHING_AVAILABLE: "nothing" } as const;
@@ -14,6 +14,7 @@ export function StoreIntro({ store }: { readonly store: PublicMenuResponse["stor
   const facts = [
     ...(store.accepts_pickup ? [t("shop.store.pickup")] : []), ...(store.accepts_delivery ? [t("shop.store.delivery")] : []),
     ...(state === "open" && store.prep_time_minutes > 0 ? [t("shop.store.prep", { minutes: store.prep_time_minutes })] : []),
+    ...(store.service_fee_cents > 0 ? [t("shop.store.serviceFee", { fee: formatCents(store.service_fee_cents, locale) })] : []), // S4: before any price
   ];
   return (
     <header className="pt-8 pb-6 sm:pt-12 sm:pb-8">

@@ -80,7 +80,7 @@ async function ownOption(tx: PoolClient, a: OwnArgs): Promise<ExactOption> {
 async function prepare(deps: CommerceDeps, tx: PoolClient, cartId: string, dropoff: DropoffSnapshot, hash: Buffer, now: Date): Promise<Prepared | DeliveryUnavailable> {
   const cart = await loadCart(tx, cartId);
   const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
-  const facts = await loadDeliveryFacts(tx, store.id);
+  const facts = await loadDeliveryFacts(tx, store.id, now);
   const ways = await deliveryWays(tx, facts, deps.fulfillment?.courier?.provider ?? null);
   if (typeof ways === "string") return ways;
   const zone = await zoneCheck(tx, store.id, dropoff);

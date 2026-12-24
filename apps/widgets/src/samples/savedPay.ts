@@ -8,6 +8,8 @@ import { sampleCart, sampleOrder, sampleQuote } from "./payloads.ts";
 export const sampleOffer: SavedPayOffer = {
   payment_method_ref: "01938f2e-7c1a-7d4e-9b2a-3c4d5e6f7a88", brand: "visa", last4: "4242", amount_cents: 4067,
   confirm_nonce: "SAMPLE-ONE-TIME-CODE-NOT-REAL-0000000000000", expires_at: "2030-01-01T00:00:00Z",
+  terms_url: "https://maple.test/legal/terms",
+  seller: { legal_name: "Maple Noodle Bar Inc.", address: "120 King St W, Toronto, ON M5H 1J9" },
 };
 
 const answer = (a: Partial<PayAnswer>): ToolOutcome => ok({ state: "SENDING", charged: "NOT_CHARGED", total_cents: 4067, message: "English text for the log", ...a });

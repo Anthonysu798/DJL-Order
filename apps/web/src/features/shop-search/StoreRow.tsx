@@ -42,6 +42,7 @@ export function StoreRow({ store }: { readonly store: SearchResult }) {
         </h2>
         <p className="m-tnum mt-0.5 text-[15px] text-ink-subtle">
           {facts.join(" · ")}{store.price_level ? <> · <span role="img" aria-label={t("shop.search.priceLevel", { level: store.price_level })}>{"$".repeat(store.price_level)}</span></> : null}
+          {store.service_fee_cents > 0 ? ` · ${t("shop.store.serviceFee", { fee: formatCents(store.service_fee_cents, locale) })}` : null}
         </p>
       </div>
       <p className="m-tnum flex items-center gap-2 text-[15px] text-ink-muted sm:self-start sm:leading-6"><StatusDot tone={store.open_now ? "success" : "neutral"} />{status}</p>

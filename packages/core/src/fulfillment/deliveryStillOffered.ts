@@ -17,10 +17,11 @@ export interface StillOfferedArgs {
   readonly deliveryQuoteId: string | null;
   readonly provider: CourierProvider | null;
   readonly piiKey: Uint8Array;
+  readonly now: Date;
 }
 
 export async function assertDeliveryStillOffered(tx: PoolClient, a: StillOfferedArgs): Promise<void> {
-  const facts = await loadDeliveryFacts(tx, a.storeId);
+  const facts = await loadDeliveryFacts(tx, a.storeId, a.now);
   const ways = await deliveryWays(tx, facts, a.provider);
   if (typeof ways === "string") refuseDelivery(ways);
   const row = a.deliveryQuoteId ? await loadCartDeliveryQuote(tx, a.cartId, a.deliveryQuoteId) : null;

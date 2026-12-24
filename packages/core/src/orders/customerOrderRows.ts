@@ -13,7 +13,7 @@ export interface CustomerOrderRow {
   readonly store_slug: string;
   /** IANA zone of the store: times on the order are shown in it, not the viewer's (M8 A10). */
   readonly store_timezone: string;
-  /** Null once the store left the public list. */
+  /** Null only when neither the public list nor the order's cart leads to the store. */
   readonly store_address: string | null;
   readonly fulfillment_type: "PICKUP" | "DELIVERY";
   readonly fulfillment_status: OrderStatus;
@@ -32,16 +32,17 @@ export interface CustomerOrderRow {
   readonly livemode: boolean;
 }
 
-// Stores keep their name in the public row only while LIVE/PAUSED; an offboarded store still shows on old orders.
+// A stopped or retired store has no public row any more; its name, clock and address come through the order's own cart (0056).
 const SELECT = `
-  SELECT o.id, o.short_code, o.cart_id, o.store_id, COALESCE(s.name, 'Restaurant') AS store_name, COALESCE(s.slug, 'unknown') AS store_slug,
-         COALESCE(s.timezone, 'America/Toronto') AS store_timezone,
-         CASE WHEN s.id IS NULL THEN NULL ELSE concat_ws(', ', s.address_line1, s.city, s.province || ' ' || s.postal_code) END AS store_address,
+  SELECT o.id, o.short_code, o.cart_id, o.store_id, COALESCE(s.name, k.name, 'Restaurant') AS store_name, COALESCE(s.slug, k.slug, 'unknown') AS store_slug,
+         COALESCE(s.timezone, k.timezone, 'America/Toronto') AS store_timezone,
+         CASE WHEN COALESCE(s.name, k.name) IS NULL THEN NULL ELSE concat_ws(', ', COALESCE(s.address_line1, k.address_line1), COALESCE(s.city, k.city),
+           COALESCE(s.province, k.province) || ' ' || COALESCE(s.postal_code, k.postal_code)) END AS store_address,
          o.fulfillment_type, o.fulfillment_status, o.payment_status, o.refund_status, o.placed_at, o.accept_deadline_at,
          o.promised_ready_at, o.promised_dropoff_at, o.pickup_code, o.dropoff_code, o.delivery_mode,
          (SELECT split_part(btrim(d.courier_first_name), ' ', 1) FROM deliveries d WHERE d.order_id = o.id AND d.status IN ('ASSIGNED','AT_PICKUP','PICKED_UP','AT_DROPOFF')
            ORDER BY d.attempt DESC LIMIT 1) AS courier_name, o.total_cents::int AS total_cents, o.livemode
-    FROM orders o LEFT JOIN stores s ON s.id = o.store_id`;
+    FROM orders o LEFT JOIN stores s ON s.id = o.store_id LEFT JOIN LATERAL cart_store(o.cart_id) k ON s.id IS NULL`;
 
 export async function orderById(tx: ClientBase, orderId: string, lock = false): Promise<CustomerOrderRow | null> {
   const { rows } = await tx.query<CustomerOrderRow>(`${SELECT} WHERE o.id = $1${lock ? " FOR UPDATE OF o" : ""}`, [orderId]);

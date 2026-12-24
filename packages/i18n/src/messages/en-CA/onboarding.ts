@@ -57,6 +57,7 @@ export const onboarding = {
     FULFILLMENT_MODE: "Turn on pickup or delivery", PICKUP_INSTRUCTIONS: "Add pickup instructions", REVIEWER_CHECKS: "DJL Order review",
     TEST_ORDER: "Try a test order", QUEBEC_POS: "Connect Square (Quebec)", QUEBEC_FRENCH: "Add French names for your menu (Quebec)",
     RESTRICTED_ITEMS: "Remove alcohol, cannabis or tobacco items",
+    FOOD_PERMIT: "Your food licence, checked by DJL Order", AREA_CLOSED: "DJL Order isn't open in your area yet",
   },
   notice: {
     GST_HST_MISSING: "Restaurants not registered for GST/HST can't go live yet. Our team will contact you.",

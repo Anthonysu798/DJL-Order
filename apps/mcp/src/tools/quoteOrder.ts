@@ -41,8 +41,8 @@ export const quoteOrder = defineTool({
     });
     const view = await coreGetCart(deps, actor, input.cart_id);
     const cart = mcpCart(view);
-    const offer = await savedPayOffer(ctx, actor, q.quote_id); // for our card only: never in data or text
     const locale = userLocale(ctx, input.locale);
+    const offer = await savedPayOffer(ctx, actor, q.quote_id, locale); // for our card only: never in data or text
     const data = quoteOutput(q, locale, view.store.timezone);
     // "9:13 p.m." ends with its own full stop.
     const ready = data.ready_at_local ? ` ${getTranslator(locale)("agent.quote.ready", { time: data.ready_at_local })}.`.replace(/\.\.$/, ".") : "";

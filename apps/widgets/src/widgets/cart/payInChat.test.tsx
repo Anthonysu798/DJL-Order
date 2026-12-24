@@ -41,6 +41,27 @@ describe("the offer", () => {
     expect(payments(bridge)).toEqual([]);
   });
 
+  it("S6: names the legal seller and its address above the button; without them there is no button", () => {
+    render(<CartView outcome={quoted()} bridge={fakeBridge()} />);
+    const seller = screen.getByText("Sold by Maple Noodle Bar Inc., 120 King St W, Toronto, ON M5H 1J9");
+    expect(seller.compareDocumentPosition(screen.getByRole("button", { name: PAY })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    render(<CartView outcome={quoted({ ...sampleOffer, seller: undefined })} bridge={fakeBridge()} />);
+    expect(button(PAY)).toBeNull();
+  });
+
+  it("S6: the terms stand with the button and open in the browser; without them there is no button", async () => {
+    const bridge = fakeBridge();
+    render(<CartView outcome={quoted()} bridge={bridge} />);
+    expect(screen.getByText(/By paying, you agree to the DJL Order terms of use/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Read the terms" }));
+    await pass(0);
+    expect(bridge.links).toEqual([sampleOffer.terms_url]);
+    cleanup();
+    render(<CartView outcome={quoted({ ...sampleOffer, terms_url: undefined })} bridge={bridge} />);
+    expect(button(PAY)).toBeNull();
+  });
+
   it.each([
     ["no offer", null, sampleQuote],
     ["another amount", { ...sampleOffer, amount_cents: 4066 }, sampleQuote],

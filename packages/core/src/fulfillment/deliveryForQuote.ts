@@ -34,7 +34,7 @@ export function refuseDelivery(reason: DeliveryUnavailable): never {
 }
 
 export async function deliveryForQuote(tx: PoolClient, a: QuoteDeliveryArgs): Promise<QuoteDelivery> {
-  const facts = await loadDeliveryFacts(tx, a.storeId);
+  const facts = await loadDeliveryFacts(tx, a.storeId, a.now);
   const ways = await deliveryWays(tx, facts, a.provider);
   if (typeof ways === "string") refuseDelivery(ways);
   if (a.optionId) {

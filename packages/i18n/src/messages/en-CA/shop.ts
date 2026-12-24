@@ -32,6 +32,11 @@ export const shop = {
     pickup: "Pickup", delivery: "Delivery", categories: "Menu sections", searchLabel: "Search this menu", noMatch: "Nothing on this menu matches “{query}”.", clearSearch: "Clear search",
     soldOut: "Sold out", servedAt: "Served {times}", notServedNow: "Not served right now", from: "From {price}", allergens: "Contains {list}", allergensNone: "The restaurant lists none of the 12 main allergens", allergensUnknown: "Allergens: ask the restaurant",
     allergenNote: "Allergen info comes from the restaurant and may be incomplete. If you have a severe allergy, call the restaurant before ordering.", spice: "Spice level {level} of 3", emptyMenu: "This menu is empty right now.",
+    serviceFee: "+ {fee} service fee per order",
+    allergensPartly: "Contains {list}. For the rest, ask the restaurant",
+    allergensByChoice: "Allergens depend on your choices",
+    allergensGroupUnknown: "Allergens of these choices: ask the restaurant",
+    allergensOptionNone: "None of the 12 main allergens listed",
   },
   item: {
     close: "Close", required: "Required", chooseOne: "Choose 1", chooseCount: "Choose {count}", chooseUpTo: "Choose up to {count}", chooseRange: "Choose {min} to {max}", chooseThis: "Choose an option for {group}.", quantity: "Quantity", more: "One more {name}", fewer: "One fewer {name}",
@@ -43,11 +48,13 @@ export const shop = {
   cart: {
     title: "Your cart", from: "From {store}", addMore: "Add more items", loading: "Loading your cart…", emptyTitle: "Your cart is empty", emptyBody: "Find something good nearby.", browse: "Find restaurants", errorTitle: "Your cart didn't load", errorBody: "Your items are saved. Try again.",
     remove: "Remove", removeItem: "Remove {name}", soldOut: "No longer available. Remove it to continue.", note: "Note", mode: "How you want it", kitchenNote: "Note for the kitchen", kitchenNoteHint: "For the whole order, up to 200 characters.", saveNote: "Save note",
+    cutlery: "Include cutlery and napkins",
+    cutleryHint: "Only if you need them. The price stays the same.",
     price: "Price", pricing: "Getting the full price…", priceWait: "Fees and tax come next.", deliveryNote: "Add your address at checkout to see the exact delivery price.", totalUpTo: "Total (up to)", total: "Total", checkout: "Continue to checkout", checkoutTotal: "Continue to checkout · {total}", nothingYet: "You won't be charged yet.",
     repriced: "The price was refreshed. Check the total, then continue.", inCheckout: "This order is already at checkout. Finish paying in that tab, or start a new cart.", startNew: "Start a new cart",
   },
   errors: {
-    paused: "The restaurant just paused online orders. Try again in a few minutes.", closed: "The restaurant is closed right now. Your cart is saved for a while.", ordering: "Ordering is paused right now. Try again soon.", payments: "The restaurant can't take card payments right now. Try again in a few minutes.",
+    paused: "The restaurant just paused online orders. Try again in a few minutes.", closed: "The restaurant is closed right now. Your cart is saved for a while.", ordering: "This restaurant isn't taking orders here right now. You haven't been charged.", payments: "The restaurant can't take card payments right now. Try again in a few minutes.",
     unavailable: "Something in this order just sold out. Remove it or pick something else.", options: "Choose the required options first.", fulfillment: "The restaurant doesn't offer that right now. Try the other option.", rate: "Too many changes in a row. Wait a minute, then try again.", offline: "You're offline. Reconnect and try again.",
     locked: "This order is already at checkout.", limit: "That's more than one order can hold.", minimum: "This restaurant's minimum order is {amount} before fees and tax.", generic: "That didn't work. Nothing was charged. Try again.",
   },

@@ -29,6 +29,23 @@ describe("cart", () => {
     });
   });
 
+  it("S7: cutlery is off until ticked, goes alone, and leaves the total on show", async () => {
+    const bridge = fakeBridge({ quote_order: ok(sampleQuote, { "maple/cart": sampleCart }), update_cart: ok({ ...sampleCart, cutlery: true }) });
+    render(<CartView outcome={cartOutcome} bridge={bridge} />);
+    await userEvent.click(screen.getByRole("button", { name: "Get total" }));
+    const box = await screen.findByRole("checkbox", { name: "Include cutlery and napkins" }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    await userEvent.click(box);
+    await waitFor(() => expect(box.checked).toBe(true));
+    expect(bridge.calls[1]?.args).toEqual({ cart_id: sampleCart.cart_id, cart_token: SAMPLE_TOKEN, expected_revision: 3, cutlery: true });
+    expect(screen.getByRole("button", { name: "Checkout · $40.67" })).toBeTruthy();
+  });
+
+  it("S3: a line says its allergens, and that part of it has no answer", () => {
+    render(<CartView outcome={cartOutcome} bridge={fakeBridge()} />);
+    expect(screen.getByText("Contains Sesame. For the rest, ask the restaurant")).toBeTruthy();
+  });
+
   it("Get total → quote rows from the server → Checkout opens the link", async () => {
     const bridge = fakeBridge({ quote_order: ok(sampleQuote, { "maple/cart": sampleCart }), create_checkout_link: ok(sampleCheckout) });
     render(<CartView outcome={cartOutcome} bridge={bridge} />);

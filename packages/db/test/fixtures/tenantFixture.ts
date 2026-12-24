@@ -45,6 +45,11 @@ INSERT INTO saved_payment_confirmations (id, code_hash, user_id, channel, cart_i
   VALUES (${n(25)}, sha256('code-${t}'), '${x.customer}', 'CLAUDE', '${x.cart}', '${x.quote}', ${n(24)}, 1808, now(), now() + interval '10 minutes');
 INSERT INTO saved_payment_attempts (id, checkout_id, payment_attempt, user_id, saved_method_id, confirmation_id, amount_cents, created_at, updated_at)
   VALUES (${n(26)}, '${x.checkout}', 0, '${x.customer}', ${n(24)}, ${n(25)}, 1808, now(), now());
+INSERT INTO store_permits (id, store_id, kind, number, issuer, expires_on, submitted_by, submitted_at)
+  VALUES (${n(27)}, '${x.store}', 'FOOD_PREMISES', 'permit-${t}', 'Toronto Public Health', '2030-01-01', '${x.merchantUser}', now());
+INSERT INTO safety_incidents (id, store_id, opened_kind, opened_by, note, orders_since, opened_at)
+  VALUES (${n(28)}, '${x.store}', 'RESTAURANT', '${x.merchantUser}', 'Fridge failed overnight', now() - interval '1 day', now());
+INSERT INTO safety_order_reviews (incident_id, order_id, outcome, reviewed_by, reviewed_at) VALUES (${n(28)}, '${x.order}', 'CONTACTED', '${x.merchantUser}', now());
 `;
 }
 

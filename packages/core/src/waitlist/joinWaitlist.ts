@@ -4,7 +4,7 @@ import { AppError, type WaitlistJoin } from "@maple/contracts";
 import { uuidv7, withActor } from "@maple/db";
 import type { Clock } from "@maple/domain";
 import type { Pool } from "pg";
-import { capabilityEnabled } from "../access/index.ts";
+import { capabilityEnabled, placeOpen } from "../access/index.ts";
 import type { AuthCrypto } from "../identity/index.ts";
 import { hitSharedLimit } from "../limits/index.ts";
 import { encryptPii } from "../pii/index.ts";
@@ -35,4 +35,9 @@ export async function joinWaitlist(deps: WaitlistDeps, input: WaitlistJoin, ip: 
     [uuidv7(now.getTime()), input.kind, encryptPii(deps.piiKey, email), hash, input.place, input.province, key, input.locale, WAITLIST_TEXT_VERSION, now]));
 }
 
-export const restaurantSignUpOpen = (pool: Pool): Promise<boolean> => withActor(pool, { kind: "anonymous" }, (tx) => capabilityEnabled(tx, "signup.merchants"));
+/** Whether restaurants can sign up, and with a place, whether they could go live there. Sign-up in a closed place still
+ *  works, as a draft (09 §3.4). */
+export const restaurantSignUpOpen = (pool: Pool, place?: { readonly province: string; readonly city: string }): Promise<{ open: boolean; place_open?: boolean }> =>
+  withActor(pool, { kind: "anonymous" }, async (tx) => ({
+    open: await capabilityEnabled(tx, "signup.merchants"), ...(place ? { place_open: await placeOpen(tx, place.province, place.city) } : {}),
+  }));

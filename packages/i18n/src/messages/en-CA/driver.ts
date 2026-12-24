@@ -137,5 +137,6 @@ export const driver = {
     },
     failed: "That didn't go through. Try again.",
     closed: "This delivery changed. The page is up to date.",
+    stopped: "Don't take this order. Orders are stopped at this restaurant.",
   },
 } as const;

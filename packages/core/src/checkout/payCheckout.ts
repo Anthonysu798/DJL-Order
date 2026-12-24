@@ -5,7 +5,7 @@ import { AppError, type PayCheckoutResponse } from "@maple/contracts";
 import { withActor } from "@maple/db";
 import { DomainError, startPayment } from "@maple/domain";
 import type { PoolClient } from "pg";
-import { customerDbContext, loadCart, mappingDomainErrors, type CommerceDeps, type CustomerActor } from "../cart/index.ts";
+import { customerDbContext, loadCart, loadSellingStore, mappingDomainErrors, type CommerceDeps, type CustomerActor } from "../cart/index.ts";
 import { asProviderError } from "../payments/index.ts";
 import { storePaymentsAccount } from "../quote/index.ts";
 import { loadCheckout } from "./checkoutRows.ts";
@@ -28,6 +28,8 @@ async function prepare(deps: CommerceDeps, tx: PoolClient, checkoutId: string, n
          version = version + 1 WHERE id = $1`,
       [checkout.id, now, account.accountId, account.provider]);
   }
+  // S6: the terms in force at this tap. Every tap counts, also one that gets the same payment form again.
+  await tx.query("UPDATE checkouts SET terms_version = $2, version = version + 1 WHERE id = $1 AND terms_version IS DISTINCT FROM $2", [checkout.id, deps.termsVersion]);
   const email = checkout.contactEmailEnc ? decryptPii(deps.piiKey, checkout.contactEmailEnc) : null;
   const request = buildSessionRequest({
     checkoutId: checkout.id, accountId: account.accountId, quote, customerEmail: email, paymentStartedAt: startedAt,
@@ -39,11 +41,15 @@ async function prepare(deps: CommerceDeps, tx: PoolClient, checkoutId: string, n
 const noCards = () => new AppError("MERCHANT_PAYMENTS_UNAVAILABLE", "This restaurant cannot take card payments right now");
 
 /** The restaurant's payment account, read as this customer: somebody else's checkout is NOT_FOUND here. */
-async function payingAccount(deps: CommerceDeps, actor: CustomerActor, checkoutId: string) {
+async function payingAccount(deps: CommerceDeps, actor: CustomerActor, checkoutId: string, now: Date) {
   return withActor(deps.pool, customerDbContext(actor), async (tx) => {
     const checkout = await loadCheckout(tx, checkoutId);
     const cart = await loadCart(tx, checkout.cartId);
-    return storePaymentsAccount(tx, cart.storeId);
+    const account = await storePaymentsAccount(tx, cart.storeId);
+    if (account) return account;
+    if (checkout.status === "COMPLETED") throw new AppError("CART_LOCKED", "This order is already paid", { reason: "PAID" });
+    await loadSellingStore(tx, cart, now); // a stopped store hides its account too: say paused, not "card payments" (EC-243)
+    return null;
   });
 }
 
@@ -87,7 +93,7 @@ const PAY_LIMIT: SharedLimit = { name: "checkout.pay", max: 12, windowMs: 60_000
 
 export async function payCheckout(deps: CommerceDeps, actor: CustomerActor, checkoutId: string): Promise<PayCheckoutResponse> {
   const now = deps.clock.now();
-  const account = await payingAccount(deps, actor, checkoutId); // RLS proves the checkout is the actor's
+  const account = await payingAccount(deps, actor, checkoutId, now); // RLS proves the checkout is the actor's
   const retry = await hitSharedLimit({ pool: deps.pool }, PAY_LIMIT, checkoutId); // before any call to the payment company
   if (retry !== null) throw new AppError("RATE_LIMITED", "Too many tries. Wait a moment and try again.", { retry_after_s: retry });
   await assertAccountReady(deps, account, now);

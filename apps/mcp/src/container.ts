@@ -3,6 +3,7 @@ import { createPaymentsAdapter, googleGeocoder, MockDeliveryAdapter, mockGeocode
 import { destinationHash, normalizeEmail, remoteKeys } from "@maple/auth";
 import { countedPayments, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type SharedLimit } from "@maple/core";
 import { createPool, databaseReady } from "@maple/db";
+import { TERMS_VERSION } from "@maple/i18n/server";
 import { optionalBearer } from "./auth/index.ts";
 import { loadConfig, type McpConfig } from "./config.ts";
 import type { AppDeps } from "./http/index.ts";
@@ -33,7 +34,7 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   const services = {
     commerce: {
       pool, clock, payments: countedPayments(createPaymentsAdapter(pay.adapter), pool), tokenPepper: pepper, piiKey: pay.piiKey,
-      webOrigin: pay.webOrigin, env: pay.env, normalizeEmail, emailHash: (n: string) => destinationHash(n, pepper), fulfillment,
+      webOrigin: pay.webOrigin, termsVersion: TERMS_VERSION, env: pay.env, normalizeEmail, emailHash: (n: string) => destinationHash(n, pepper), fulfillment,
     },
     search: { pool, clock, geocoder: area },
     resolveUser: (subject: string) => resolveLinkedUser({ pool, clock }, subject),

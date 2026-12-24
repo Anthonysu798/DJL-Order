@@ -42,11 +42,14 @@ export const admin = {
   exceptions: {
     title: "Exceptions", tabs: { OPEN: "Open", RESOLVED: "Resolved", ALL: "All" }, empty: "No open problems", emptyBody: "Orders that need a person show up here.",
     type: {
+      SAFETY_STOP: "Food from a stopped kitchen", WEBHOOK_CONFLICT: "Same payment event, different content",
       PAYMENT_UNKNOWN: "Payment outcome unknown", PAYMENT_MISMATCH: "Payment didn't match the quote", CAPTURE_FAILED: "Charge failed", POS_UNKNOWN: "POS didn't confirm the ticket", POS_FAILED: "POS refused the ticket",
       POS_PRICE_MISMATCH: "POS price is different", DELIVERY_NO_COURIER: "No courier found", DELIVERY_FAILED: "Delivery failed", DELIVERY_UNKNOWN: "Delivery status unknown", REFUND_FAILED: "Refund failed", REFUND_UNKNOWN: "Refund outcome unknown",
       DISPUTE_OPENED: "Customer disputed the charge", LATE_ORDER: "Order is late", ALLERGY_REPORT: "Allergic reaction reported", CUSTOMER_REPORT: "Customer reported a problem",
     },
     runbook: {
+      SAFETY_STOP: "Don't send a courier or a driver, and don't let the customer collect it. Call the store: the food must not go out. Cancel and refund the order, or, once the stop is lifted, ask for a new courier.",
+      WEBHOOK_CONFLICT: "Nothing of the second one was processed. Compare both objects in Stripe, then check that the payment and the order still agree. Tell a developer.",
       PAYMENT_UNKNOWN: "Ask Stripe again. Never charge a second time.", PAYMENT_MISMATCH: "The hold is already released. Tell the customer they were not charged.", CAPTURE_FAILED: "Call the store now: they may be cooking an unpaid order.",
       POS_UNKNOWN: "Call the store and ask if the ticket printed. Then record the answer.", POS_FAILED: "Check that the store sees the order on its tablet.", POS_PRICE_MISMATCH: "Check that the store sees the order on its tablet.",
       DELIVERY_NO_COURIER: "Ask the store to deliver, or offer the customer pickup or a refund.", DELIVERY_FAILED: "Find out who was at fault, then refund by the refund rules.", DELIVERY_UNKNOWN: "Contact the courier company with the delivery number.",

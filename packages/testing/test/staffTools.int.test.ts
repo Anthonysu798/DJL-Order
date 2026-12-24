@@ -3,7 +3,7 @@
 // ADMIN only, live numbers count, and accounts are erased a week after the last order (EC-200) or copied for someone (EC-202).
 import { MemoryNotifier } from "@maple/adapters";
 import {
-  actOnException, actOnPrivacyRequest, actOnStore, actOnSupportCase, createQuote, decideFeeProposal, eraseAccounts, exportAuditLog, getAdminStore, getOrderSupport, getSupportCase, listFeePolicies, listPrivacyRequests,
+  actOnException, actOnPrivacyRequest, actOnStore, actOnSupportCase, createQuote, decideFeeProposal, eraseAccounts, exportAuditLog, getAdminStore, getOrderSupport, getSupportCase, listAffected, listFeePolicies, listPrivacyRequests,
   listSupportCases, openAccessRequest, openCaseItem, proposeFeePolicy, readAuditLog, readLiveNumbers, readStoreFeeNotice, readStoreMessages, replyToSupport, reportTrackedIssue, requestDeletion,
   resetStaffSignIn, sendAdminAlert, sendCustomerNotification, sendFarewell, sendMerchantNotification, sendSupportMessage, trackingToken, type AdminActor, type AdminDeps, type MerchantActor, type NotifyDeps,
 } from "@maple/core";
@@ -197,14 +197,16 @@ describe("food safety, live numbers and the audit log", () => {
   it("EC-165: suspending over food safety tells the owner why and lists last week's orders", async () => {
     const o = await placed();
     const before = await getAdminStore(deps, ops(), seedIds.bobaLab);
-    expect(before.affected_orders).toEqual([]);
+    expect(before.stops).toEqual([]);
     const after = await actOnStore(deps, ops(), seedIds.bobaLab, { action: "suspend", expected_version: before.version, reason: REASON, cause: "FOOD_SAFETY" });
     expect(after).toMatchObject({ status: "SUSPENDED", pause_reason: "FOOD_SAFETY" });
-    expect(after.affected_orders.map((x) => x.id)).toContain(o.id);
+    expect(after.stops).toMatchObject([{ opened_by: "STAFF", note: REASON, reviewed: 0, cleared: null }]);
+    expect((await listAffected(deps, ops(), after.stops[0]?.id ?? "", null)).orders.map((x) => x.id)).toContain(o.id);
     await drain(h);
     expect(sent("store.suspended_food_safety").map((m) => m.to)).toContain("owner@chatime.test");
     await expect(createQuote(h.deps, o.actor, { cartId: o.cartId, body: { expected_revision: 2, fulfillment: "PICKUP" } })).rejects.toBeTruthy();
     await db.owner.query("UPDATE stores SET status = 'LIVE', pause_reason = NULL, version = version + 1 WHERE id = $1", [seedIds.bobaLab]);
+    await db.owner.query("DELETE FROM safety_incidents");
   });
 
   it("counts what is under way", async () => {

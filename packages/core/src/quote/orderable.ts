@@ -3,7 +3,7 @@ import { AppError } from "@maple/contracts";
 import { asapCutoff, closingTimeAfter, type Fulfillment, type StoreSchedule } from "@maple/domain";
 import type { PoolClient } from "pg";
 import { loadStoreSchedule, type CartChannel, type StoreFacts } from "../cart/index.ts";
-import { capabilityEnabled } from "../access/index.ts";
+import { assertPlaceOpen, capabilityEnabled } from "../access/index.ts";
 
 const CHANNEL_CAPABILITY: Partial<Record<CartChannel, string>> = {
   CHATGPT: "channel.chatgpt", CLAUDE: "channel.claude", OTHER_MCP: "channel.other_mcp",
@@ -44,12 +44,24 @@ export async function assertCheckoutsOpen(tx: PoolClient, store: StoreFacts): Pr
   }
 }
 
+/** S1, S2, S5: the place is open, no food-safety stop is on, and the food licence is valid. The `reason` is for staff and
+ *  logs; what a customer reads never says why (it is the restaurant's business). Test stores are exempt. */
+async function assertMaySell(tx: PoolClient, store: StoreFacts, now: Date): Promise<void> {
+  if (store.reviewOnly) return;
+  await assertPlaceOpen(tx, store);
+  const { rows } = await tx.query<{ stopped: boolean; licensed: boolean }>(
+    "SELECT store_safety_stopped($1) AS stopped, store_permit_valid($1, 'FOOD_PREMISES', $2) AS licensed", [store.id, now]);
+  const reason = rows[0]?.stopped !== false ? "SAFETY_STOP" : rows[0].licensed !== true ? "PERMIT" : null;
+  if (reason) throw new AppError("STORE_PAUSED", "This restaurant has paused online orders", { store_slug: store.slug, reason });
+}
+
 /** Throws the first failing precondition. Order matters: pause and hours before money, so the message is the useful one. */
 export async function assertOrderable(
   tx: PoolClient, store: StoreFacts, fulfillment: Fulfillment, channel: CartChannel, now: Date,
 ): Promise<Orderability> {
   const pausedNow = store.status === "PAUSED" && (store.pausedUntil === null || store.pausedUntil > now);
   if (pausedNow) throw new AppError("STORE_PAUSED", "This restaurant has paused online orders", { store_slug: store.slug });
+  await assertMaySell(tx, store, now);
   if (fulfillment === "PICKUP" && !store.acceptsPickup) throw new AppError("FULFILLMENT_UNAVAILABLE", "Pickup is not offered here");
   // Zones, couriers and the provider switch are checked by the delivery part of the quote (fulfillment/deliveryForQuote).
   if (fulfillment === "DELIVERY" && !store.acceptsDelivery) throw new AppError("FULFILLMENT_UNAVAILABLE", "This restaurant does not deliver");

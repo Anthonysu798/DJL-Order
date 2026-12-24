@@ -4,7 +4,7 @@ import type { SavedPayOffer } from "@maple/contracts";
 import { uuidv7, withActor } from "@maple/db";
 import { MINUTE_MS, quoteKind, savedPayRefusal, type SavedPayRefusal } from "@maple/domain";
 import type { ClientBase } from "pg";
-import { newToken, tokenHash, type CommerceDeps } from "../cart/index.ts";
+import { loadCartStore, newToken, tokenHash, type CommerceDeps } from "../cart/index.ts";
 import { loadQuote, type QuoteRecord } from "../quote/index.ts";
 import { chatPaymentOn, own } from "./manageCards.ts";
 import { brandOf, readSavedCards, type SavedCardRow } from "./savedCardRows.ts";
@@ -44,7 +44,7 @@ export async function refusalFor(tx: ClientBase, userId: string, quote: QuoteRec
 }
 
 /** Null whenever anything is missing: the total then simply comes with the payment link, as before. */
-export async function offerSavedPay(deps: Pick<CommerceDeps, "pool" | "clock" | "tokenPepper">, who: { userId: string; app: ChatApp }, quoteId: string): Promise<SavedPayOffer | null> {
+export async function offerSavedPay(deps: Pick<CommerceDeps, "pool" | "clock" | "tokenPepper">, who: { userId: string; app: ChatApp }, quoteId: string): Promise<Omit<SavedPayOffer, "terms_url"> | null> {
   const now = deps.clock.now();
   return withActor(deps.pool, own(who.userId), async (tx) => {
     if (!(await chatPaymentOn(tx, switchOf(who.app)))) return null;
@@ -55,6 +55,7 @@ export async function offerSavedPay(deps: Pick<CommerceDeps, "pool" | "clock" | 
       if (await refusalFor(tx, who.userId, quote, c, now) === null) { card = c; break; }
     }
     if (!card) return null;
+    const store = await loadCartStore(tx, quote.cartId);
     const code = newToken();
     const expiresAt = new Date(Math.min(quote.expiresAt.getTime(), now.getTime() + CODE_MS));
     await tx.query(
@@ -64,6 +65,7 @@ export async function offerSavedPay(deps: Pick<CommerceDeps, "pool" | "clock" | 
     return {
       payment_method_ref: card.id, brand: brandOf(card.brand), last4: card.last4, amount_cents: quote.body.total_cents,
       confirm_nonce: code, expires_at: expiresAt.toISOString(),
+      seller: { legal_name: store.legalName, address: store.address },
     };
   });
 }

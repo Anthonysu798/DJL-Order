@@ -9,8 +9,9 @@ import { useState } from "react";
 import { useAdminAction } from "../admin-actions/index.ts";
 import { AdminHeader } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
-import { AffectedOrders } from "./AffectedOrders.tsx";
+import { PermitReview } from "./PermitReview.tsx";
 import { ReviewChecks } from "./ReviewChecks.tsx";
+import { SafetyStops } from "./SafetyStops.tsx";
 import { StoreDecision } from "./StoreDecision.tsx";
 import { SamplePrices, StoreFacts } from "./StoreFacts.tsx";
 
@@ -25,6 +26,7 @@ export function StoreReview({ initial }: { readonly initial: AdminStoreDetail })
     setStore(await apiCall<AdminStoreDetail>("POST", `${path}/actions`, a));
     router.refresh(); // the rail badge and the list count
   };
+  const show = (s: AdminStoreDetail) => { setStore(s); router.refresh(); };
   const reviewing = store.status === "READY_FOR_REVIEW" || store.status === "SUSPENDED";
   return (
     <>
@@ -35,7 +37,7 @@ export function StoreReview({ initial }: { readonly initial: AdminStoreDetail })
         {tick.error ? <Banner tone="danger">{tick.error}</Banner> : null}
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-6">
-            {store.status === "SUSPENDED" && store.pause_reason === "FOOD_SAFETY" ? <AffectedOrders orders={store.affected_orders} /> : null}
+            {store.stops.length > 0 || (store.status === "SUSPENDED" && store.pause_reason === "FOOD_SAFETY") ? <SafetyStops store={store} onStore={show} onStale={reload} /> : null}
             <StoreFacts store={store} />
             <SamplePrices store={store} />
           </div>
@@ -54,6 +56,7 @@ export function StoreReview({ initial }: { readonly initial: AdminStoreDetail })
                 </Panel>
               </>
             ) : null}
+            <PermitReview store={store} onStore={show} onStale={reload} />
             <StoreDecision store={store} send={send} onStale={reload} />
           </div>
         </div>

@@ -56,6 +56,8 @@ export function liveFactsOf(m: MerchantFacts, s: StoreFacts): LiveFacts {
     posSrmCertified: s.posSrmCertified,
     frenchNamesPresent: s.frenchNamesPresent,
     hasRestrictedItems: s.hasRestrictedItems,
+    foodPermitValid: s.foodPermitValid,
+    placeOpen: s.placeOpen,
   };
 }
 

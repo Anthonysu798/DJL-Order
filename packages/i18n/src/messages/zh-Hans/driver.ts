@@ -97,5 +97,6 @@ export const driver = {
     ended: { DELIVERED: "已送达。谢谢。", NOT_DELIVERED: "这单已按未送达结束。", CANCELED: "此订单已取消。请勿配送。", body: "您可以关闭此页面。", callBody: "如果餐点还在您手上，请致电餐厅。" },
     failed: "操作没有成功。请重试。",
     closed: "这单配送有变化。页面已更新。",
+    stopped: "请不要取走这个订单。这家餐厅的订单已停止。",
   },
 } as const;

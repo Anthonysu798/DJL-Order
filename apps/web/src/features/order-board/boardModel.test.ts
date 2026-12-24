@@ -50,6 +50,7 @@ describe("ORDER_CHANGED handling (08 §10)", () => {
     const current = testOrder({ version: 4, status: "ACCEPTED", promised_ready_at: "2026-12-21T18:45:00.000Z" });
     const outcome = outcomeOf(new ApiFailure(409, "ORDER_CHANGED", "This order changed on another screen", { order: current }));
     expect(outcome.kind).toBe("changed");
+    expect(outcomeOf(new ApiFailure(409, "INVALID_TRANSITION", "Orders are stopped here", { reason: "SAFETY_STOP" })).kind).toBe("stopped"); // EC-243
     if (outcome.kind !== "changed") return;
     const board = upsertLive([mine], outcome.order);
     expect(board).toHaveLength(1);

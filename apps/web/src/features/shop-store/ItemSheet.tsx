@@ -2,7 +2,7 @@
 // server prices; the cart's answer is what counts (AGENTS §5 Money).
 "use client";
 import type { PublicItem } from "@maple/contracts";
-import { activeGroupKeys, initialSelection, missingGroups, previewCents, toCartOptions, type Selection } from "@maple/contracts/choices";
+import { activeGroupKeys, chosenAllergens, initialSelection, missingGroups, previewCents, toCartOptions, type Selection } from "@maple/contracts/choices";
 import { formatCents, useLocale, useT } from "@maple/i18n";
 import { Button, Notice, Sheet, Stepper } from "@maple/ui";
 import { useId, useMemo, useState } from "react";
@@ -67,7 +67,7 @@ export function ItemSheet({ item, groups, orderable, busy, problem, onClose, onA
         {!item.available ? <Notice tone="warning">{t(item.unavailable_reason === "NOT_SERVED_NOW" ? "shop.store.notServedNow" : "shop.store.soldOut")}</Notice> : null}
         <div className="flex flex-col gap-2">
           {item.description ?? item.description_short ? <p className="text-[15px] break-words text-ink-muted">{item.description ?? item.description_short}</p> : null}
-          <ItemFacts item={item} full />
+          <ItemFacts item={item} groups={groups} full chosen={chosenAllergens(item.allergens, choice, groups, selection)} />
         </div>
         {activeGroupKeys(choice, groups, selection).map((key) => {
           const group = groups.get(key);

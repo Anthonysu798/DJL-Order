@@ -56,6 +56,7 @@ export function ProblemState({ problem, checkoutId, onRetry }: { readonly proble
   const copy = problem === "link-used" ? { title: t("checkout.link.usedTitle"), body: t("checkout.link.usedBody") }
     : problem === "link-invalid" ? { title: t("checkout.link.invalidTitle"), body: t("checkout.link.invalidBody") }
     : problem === "expired" ? { title: t("checkout.link.expiredTitle"), body: t("checkout.link.expiredBody") }
+    : problem === "not-taken" ? { title: t("checkout.link.notTakenTitle"), body: t("checkout.link.notTakenBody") }
     : problem === "closed" ? { title: t("checkout.link.closedTitle"), body: t("checkout.link.closedBody") }
     : { title: t("common.states.errorTitle"), body: problem === "offline" ? t("checkout.offline") : t("checkout.loadError") };
   const cart = useSavedCart();
@@ -65,6 +66,7 @@ export function ProblemState({ problem, checkoutId, onRetry }: { readonly proble
       <PlainMessage title={copy.title} body={copy.body}
         action={retry ? <Button variant="primary" size="lg" shape="key" onClick={onRetry}>{t("common.actions.retry")}</Button>
           : problem === "link-used" ? <Link href={`/account/checkout/${checkoutId}`} className={NEXT_STEP}>{t("checkout.link.signIn")}</Link>
+          : problem === "not-taken" ? <Link href="/search" className={NEXT_STEP}>{t("shop.cart.browse")}</Link>
           : cart && cart.count > 0 ? <Link href="/cart" className={NEXT_STEP}>{t("shop.bar.view")}</Link> : undefined} />
     </div>
   );

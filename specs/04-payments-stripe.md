@@ -115,7 +115,7 @@ The order is created only from a re-retrieved PaymentIntent in `requires_capture
 
 Processing contract (applies to every provider webhook in the system):
 1. Verify signature on the **raw body** (`constructEvent`), tolerance 5 min. Reject → 400.
-2. Insert into `inbound_webhooks (provider, provider_event_id)`; on conflict → 200 (duplicate).
+2. Insert into `inbound_webhooks (provider, provider_event_id)`; on conflict → 200 (duplicate). The worker then compares type, account, object id and livemode of the two, never the raw bytes (a resend has other counters); a difference opens `WEBHOOK_CONFLICT` and the second event is not processed.
 3. Respond 200 within 2 s; enqueue processing job.
 4. Processor **re-retrieves** the object from Stripe (events can be stale/out of order) and acts on its current state.
 

@@ -135,19 +135,19 @@ Each screen lists purpose, layout, states, and acceptance criteria (AC). All cop
 - AC: changing filters updates URL (shareable); back button restores scroll position; results announce count via polite live region.
 
 ### UX-003 Store page `/s/[slug]`
-- Header image (16:9, lazy below fold except first), name (display-m), cuisines, rating (P1), address, hours today, prep time, Pickup/Delivery availability, badge "In-store prices".
+- Header image (16:9, lazy below fold except first), name (display-m), cuisines, rating (P1), address, hours today, prep time, Pickup/Delivery availability, the service fee the customer pays ("+ $1.00 service fee per order", S4), badge "In-store prices".
 - Sticky category chips (scroll-spy), in-menu search, item list. Sticky mini-cart bar at bottom when cart non-empty: "View cart · 3 items · $27.40".
 - States: closed (banner "Closed now · Opens tomorrow 11:00" — browsing allowed, add-to-cart disabled; P1 schedule-ahead); paused ("Not taking orders right now"); sold-out items greyed and sorted to the end of their category; item not served now (time window) shows window; menu changed while browsing (cart revalidation toast "Some items changed price").
 - Cart from another store: adding shows dialog "Start a new cart? Your cart from Chatime will be cleared." [Keep current cart] [Start new cart].
 - AC: menu interactive ≤ 2.5 s on 4G mid phone with 150 items (virtualize lists > 80 rows); allergen line shows "Allergens: milk, soy" or "Allergen info not provided"; disclaimer link "About allergens" always present.
 
 ### UX-004 Item sheet (ModifierSheet)
-- Photo, name, description, base price, dietary tags, allergens (declared or "not provided" — never blank), option groups in menu order, special instructions (140, optional, placeholder "e.g. no onions"), quantity stepper, sticky Add button with live total.
+- Photo, name, description, base price, dietary tags, allergens of the dish with the current choices (declared or "ask the restaurant", never blank), option groups with each option's own answer (`02` §6) in menu order, special instructions (140, optional, placeholder "e.g. no onions"), quantity stepper, sticky Add button with live total.
 - Validation: required groups show "Required" chip; tapping Add with missing choices scrolls to first invalid group, sets focus, shows inline error "Choose a size". Max reached → other options disabled with helper "Up to 3".
 - AC: option price deltas shown as "+$0.75"; negative deltas "−$1.00"; total = (base + Σ deltas) × qty matches server cart line to the cent (unit test with shared `domain/pricing`).
 
 ### UX-005 Cart `/cart`
-- Store header, lines (name, options text, instructions, qty stepper, remove), fulfillment toggle, kitchen note (200), PriceBreakdown (from latest quote; if no quote yet: subtotal + "Fees and tax calculated next"), tip selector (delivery only; options None / 10% / 15% / 18% / 20% / Custom per `03` §5.2; **default None**; copy "100% goes to your courier"), CTA "Continue to checkout · $X".
+- Store header, lines (name, options text, instructions, qty stepper, remove), fulfillment toggle, "Include cutlery and napkins" (off by default, `03` CART-016), kitchen note (200), PriceBreakdown (from latest quote; if no quote yet: subtotal + "Fees and tax calculated next"), tip selector (delivery only; options None / 10% / 15% / 18% / 20% / Custom per `03` §5.2; **default None**; copy "100% goes to your courier"), CTA "Continue to checkout · $X".
 - States: below minimum ("Add $3.50 more to order from this store"); item became unavailable (line flagged, CTA disabled until removed); store closed since added; revision conflict (silently refetch, toast if prices changed).
 - AC: CTA creates quote + checkout server-side and navigates to `/c/[id]` (same flow as chat link minus the fragment key; session-authenticated).
 
@@ -161,6 +161,7 @@ Goal: review → (address) → contact → pay in **one screen, one tap** for wa
 4. **Delivery address** (DELIVERY only, required when quote is PROVISIONAL or user has none): `AddressForm` with Places Autocomplete (Canada only), Unit/Apt, Buzzer, Drop-off notes, "Leave at door" toggle (default off). On blur/selection → server geocodes + final delivery quote; spinner on total; if out of zone: "We can't deliver there from {store}. Switch to pickup?" [Switch to pickup] keeps the cart.
 5. **Contact** (guests / missing info): first name, email, mobile phone (for order updates — transactional only). Separate unchecked checkbox: "Send me Maple offers by email (unsubscribe anytime)" (CASL). Link: "Have an account? Sign in" (OTP).
 6. **Tip** (delivery only): chips None/10/15/18/20/Custom, default None; percent of food subtotal pre-tax, rounded half-up to 10 cents (`03` §2 step 7).
+6a. **Cutlery and seller**: the cutlery switch, then "Who you buy from": legal name, address, phone, cancel and refund rules (`03` CHK-010). "By paying, you agree to" with the terms and refund links stands under every Pay button.
 7. **Price breakdown** — FINAL quote, every line, tax label, total in `price-l`.
 8. **Payment**: Stripe **Express Checkout Element** (Apple Pay / Google Pay / Link buttons, shown only if eligible) on top; divider "or pay with card"; **Payment Element** below. Never ask for card data outside Stripe elements.
 9. **Pay button**: "Pay $57.23" (always the all-in total; never "Continue"). Under it, `body-s`: "You won't be charged until {store} accepts your order. If they can't, the hold is released."

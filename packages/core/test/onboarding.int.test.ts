@@ -183,7 +183,7 @@ describe("happy path: sign-up → steps 2–9 → READY_FOR_REVIEW", () => {
     const r = await submitForReview(deps(), actor, { store_id: storeId, expected_version: version }, key());
     expect(r.body).toMatchObject({ store_status: "READY_FOR_REVIEW", next_step: null, completion_percent: 88 });
     expect(r.body.steps.find((x) => x.key === "payments")?.status).toBe("PENDING_M3");
-    expect(r.body.blockers.sort()).toEqual(["ADDRESS_GEOCODE", "PHONE", "REVIEWER_CHECKS", "STRIPE_CARD_PAYMENTS", "TEST_ORDER"]);
+    expect(r.body.blockers.sort()).toEqual(["ADDRESS_GEOCODE", "FOOD_PERMIT", "PHONE", "REVIEWER_CHECKS", "STRIPE_CARD_PAYMENTS", "TEST_ORDER"]);
     const out = await db.owner.query("SELECT topic, payload FROM outbox WHERE aggregate_id = $1", [storeId]);
     expect(out.rows).toEqual([{ topic: "merchant.notify", payload: { template: "merchant.store_in_review", store_id: storeId, channel: "EMAIL" } }]);
   });

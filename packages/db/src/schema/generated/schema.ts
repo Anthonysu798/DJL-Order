@@ -177,6 +177,7 @@ export const carts = pgTable("carts", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	claimedAt: timestamp("claimed_at", { withTimezone: true, mode: 'string' }),
+	cutlery: boolean().default(false).notNull(),
 }, (table) => [
 	check("carts_channel_check", sql`channel = ANY (ARRAY['CHATGPT'::text, 'CLAUDE'::text, 'OTHER_MCP'::text, 'WEB'::text, 'APP'::text])`),
 	check("carts_check", sql`(user_id IS NOT NULL) OR (guest_token_hash IS NOT NULL)`),
@@ -218,6 +219,7 @@ export const checkouts = pgTable("checkouts", {
 	paymentAttempt: integer("payment_attempt").default(0).notNull(),
 	locale: text(),
 	savedAttemptId: uuid("saved_attempt_id"),
+	termsVersion: text("terms_version"),
 }, (table) => [
 	check("checkouts_contact_email_masked_check", sql`char_length(contact_email_masked) <= 80`),
 	check("checkouts_contact_first_name_check", sql`char_length(contact_first_name) <= 40`),
@@ -228,11 +230,21 @@ export const checkouts = pgTable("checkouts", {
 	check("checkouts_payment_attempt_check", sql`(payment_attempt >= 0) AND (payment_attempt <= 1000)`),
 	check("checkouts_payment_provider_check", sql`payment_provider = ANY (ARRAY['stripe'::text, 'mock'::text])`),
 	check("checkouts_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'AWAITING_PAYMENT'::text, 'COMPLETED'::text, 'EXPIRED'::text, 'ABANDONED'::text, 'SUPERSEDED'::text])`),
+	check("checkouts_terms_version_check", sql`char_length(terms_version) <= 20`),
 	index("checkouts_awaiting").using("btree", table.paymentStartedAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = 'AWAITING_PAYMENT'::text)`),
 	index("checkouts_open_expiry").using("btree", table.expiresAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = ANY (ARRAY['OPEN'::text, 'AWAITING_PAYMENT'::text]))`),
 	unique("checkouts_cart_id_key").on(table.cartId),
 	unique("checkouts_quote_id_key").on(table.quoteId),
 	unique("checkouts_stripe_checkout_session_id_key").on(table.stripeCheckoutSessionId),
+]);
+
+export const cityAliases = pgTable("city_aliases", {
+	province: text().notNull(),
+	aliasKey: text("alias_key").notNull(),
+	cityKey: text("city_key").notNull(),
+}, (table) => [
+	check("city_aliases_check", sql`alias_key <> city_key`),
+	primaryKey({ columns: [table.province, table.aliasKey], name: "city_aliases_pkey"}),
 ]);
 
 export const consentRecords = pgTable("consent_records", {
@@ -774,7 +786,7 @@ export const orderExceptions = pgTable("order_exceptions", {
 }, (table) => [
 	check("order_exceptions_severity_check", sql`severity = ANY (ARRAY['P0'::text, 'P1'::text, 'P2'::text, 'P3'::text])`),
 	check("order_exceptions_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'IN_PROGRESS'::text, 'RESOLVED'::text])`),
-	check("order_exceptions_type_check", sql`type = ANY (ARRAY['PAYMENT_UNKNOWN'::text, 'PAYMENT_MISMATCH'::text, 'CAPTURE_FAILED'::text, 'POS_UNKNOWN'::text, 'POS_FAILED'::text, 'POS_PRICE_MISMATCH'::text, 'DELIVERY_NO_COURIER'::text, 'DELIVERY_FAILED'::text, 'DELIVERY_UNKNOWN'::text, 'REFUND_UNKNOWN'::text, 'REFUND_FAILED'::text, 'DISPUTE_OPENED'::text, 'LATE_ORDER'::text, 'ALLERGY_REPORT'::text, 'CUSTOMER_REPORT'::text])`),
+	check("order_exceptions_type_check", sql`type = ANY (ARRAY['PAYMENT_UNKNOWN'::text, 'PAYMENT_MISMATCH'::text, 'CAPTURE_FAILED'::text, 'POS_UNKNOWN'::text, 'POS_FAILED'::text, 'POS_PRICE_MISMATCH'::text, 'DELIVERY_NO_COURIER'::text, 'DELIVERY_FAILED'::text, 'DELIVERY_UNKNOWN'::text, 'REFUND_UNKNOWN'::text, 'REFUND_FAILED'::text, 'DISPUTE_OPENED'::text, 'LATE_ORDER'::text, 'ALLERGY_REPORT'::text, 'CUSTOMER_REPORT'::text, 'WEBHOOK_CONFLICT'::text, 'SAFETY_STOP'::text])`),
 	index("order_exceptions_open").using("btree", table.severity.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("timestamptz_ops")).where(sql`(status <> 'RESOLVED'::text)`),
 	uniqueIndex("order_exceptions_one_open").using("btree", table.orderId.asc().nullsLast().op("uuid_ops"), table.type.asc().nullsLast().op("text_ops")).where(sql`(status <> 'RESOLVED'::text)`),
 ]);
@@ -871,6 +883,8 @@ export const orders = pgTable("orders", {
 	pickupCodeFailures: smallint("pickup_code_failures").default(0).notNull(),
 	pickupCodeLockedUntil: timestamp("pickup_code_locked_until", { withTimezone: true, mode: 'string' }),
 	taxBreakdown: jsonb("tax_breakdown"),
+	cutlery: boolean().default(false).notNull(),
+	termsVersion: text("terms_version"),
 }, (table) => [
 	check("orders_cancel_reason_check", sql`cancel_reason = ANY (ARRAY['CUSTOMER_REQUEST'::text, 'MERCHANT_REJECTED'::text, 'ACCEPT_TIMEOUT'::text, 'ITEM_UNAVAILABLE'::text, 'STORE_CLOSED'::text, 'DELIVERY_UNAVAILABLE'::text, 'PAYMENT_FAILED'::text, 'FRAUD_SUSPECTED'::text, 'SUPPORT'::text, 'OTHER'::text])`),
 	check("orders_delivery_mode_check", sql`delivery_mode = ANY (ARRAY['PLATFORM_COURIER_API'::text, 'MERCHANT_DRIVERS'::text])`),
@@ -880,6 +894,7 @@ export const orders = pgTable("orders", {
 	check("orders_late_attribution_check", sql`late_attribution = ANY (ARRAY['MERCHANT'::text, 'COURIER'::text, 'PLATFORM'::text, 'CUSTOMER'::text, 'EXTERNAL'::text, 'UNKNOWN'::text])`),
 	check("orders_pos_status_ck", sql`pos_status = ANY (ARRAY['NOT_REQUIRED'::text, 'PENDING'::text, 'SUBMITTED'::text, 'CONFIRMED'::text, 'UNKNOWN'::text, 'FAILED'::text])`),
 	check("orders_prep_adjustments_check", sql`prep_adjustments <= 2`),
+	check("orders_terms_version_check", sql`char_length(terms_version) <= 20`),
 	index("orders_store_board").using("btree", table.storeId.asc().nullsLast().op("timestamptz_ops"), table.fulfillmentStatus.asc().nullsLast().op("text_ops"), table.placedAt.desc().nullsFirst().op("uuid_ops")),
 	index("orders_store_live").using("btree", table.storeId.asc().nullsLast().op("timestamptz_ops"), table.placedAt.desc().nullsFirst().op("timestamptz_ops")).where(sql`(fulfillment_status <> ALL (ARRAY['COMPLETED'::text, 'CANCELED'::text, 'REJECTED'::text, 'EXPIRED'::text]))`),
 	index("orders_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops"), table.placedAt.desc().nullsFirst().op("uuid_ops")),
@@ -1244,6 +1259,43 @@ export const reviews = pgTable("reviews", {
 	unique("reviews_order_id_key").on(table.orderId),
 ]);
 
+export const safetyIncidents = pgTable("safety_incidents", {
+	id: uuid().primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	openedKind: text("opened_kind").notNull(),
+	openedBy: uuid("opened_by").notNull(),
+	note: text().notNull(),
+	ordersSince: timestamp("orders_since", { withTimezone: true, mode: 'string' }).notNull(),
+	openedAt: timestamp("opened_at", { withTimezone: true, mode: 'string' }).notNull(),
+	storeBefore: text("store_before").default('LIVE').notNull(),
+	clearBy: uuid("clear_by"),
+	clearAt: timestamp("clear_at", { withTimezone: true, mode: 'string' }),
+	clearNote: text("clear_note"),
+	closedBy: uuid("closed_by"),
+	closedAt: timestamp("closed_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("safety_incidents_check", sql`orders_since <= opened_at`),
+	check("safety_incidents_check1", sql`(closed_at IS NULL) OR ((closed_by IS NOT NULL) AND (clear_by IS NOT NULL) AND (closed_by <> clear_by))`),
+	check("safety_incidents_clear_note_check", sql`char_length(clear_note) <= 1000`),
+	check("safety_incidents_note_check", sql`(char_length(note) >= 10) AND (char_length(note) <= 1000)`),
+	check("safety_incidents_opened_kind_check", sql`opened_kind = ANY (ARRAY['RESTAURANT'::text, 'STAFF'::text])`),
+	check("safety_incidents_store_before_check", sql`store_before = ANY (ARRAY['LIVE'::text, 'PAUSED'::text])`),
+	index("safety_incidents_open").using("btree", table.storeId.asc().nullsLast().op("uuid_ops")).where(sql`(closed_at IS NULL)`),
+]);
+
+export const safetyOrderReviews = pgTable("safety_order_reviews", {
+	incidentId: uuid("incident_id").notNull(),
+	orderId: uuid("order_id").notNull(),
+	outcome: text().notNull(),
+	note: text(),
+	reviewedBy: uuid("reviewed_by").notNull(),
+	reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("safety_order_reviews_note_check", sql`char_length(note) <= 500`),
+	check("safety_order_reviews_outcome_check", sql`outcome = ANY (ARRAY['CONTACTED'::text, 'NO_ANSWER'::text, 'NOT_AFFECTED'::text])`),
+	primaryKey({ columns: [table.incidentId, table.orderId], name: "safety_order_reviews_pkey"}),
+]);
+
 export const savedPaymentAttempts = pgTable("saved_payment_attempts", {
 	id: uuid().primaryKey().notNull(),
 	checkoutId: uuid("checkout_id").notNull(),
@@ -1309,6 +1361,32 @@ export const securityIncidents = pgTable("security_incidents", {
 	check("security_incidents_severity_check", sql`severity = ANY (ARRAY['SEV1'::text, 'SEV2'::text, 'SEV3'::text])`),
 ]);
 
+export const serviceAreas = pgTable("service_areas", {
+	id: uuid().primaryKey().notNull(),
+	province: text().notNull(),
+	cityKey: text("city_key").notNull(),
+	cityName: text("city_name"),
+	status: text().default('CLOSED').notNull(),
+	cityRule: text("city_rule"),
+	checklist: jsonb().default({}).notNull(),
+	reason: text().notNull(),
+	changedBy: uuid("changed_by"),
+	changedAt: timestamp("changed_at", { withTimezone: true, mode: 'string' }).notNull(),
+	version: integer().default(0).notNull(),
+}, (table) => [
+	check("service_areas_check", sql`(city_key = ''::text) = (city_rule IS NOT NULL)`),
+	check("service_areas_check1", sql`(city_key = ''::text) = (city_name IS NULL)`),
+	check("service_areas_check2", sql`(status = 'CLOSED'::text) OR (changed_by IS NOT NULL)`),
+	check("service_areas_city_key_check", sql`char_length(city_key) <= 80`),
+	check("service_areas_city_key_check1", sql`city_key = place_key(city_key)`),
+	check("service_areas_city_name_check", sql`(char_length(city_name) >= 1) AND (char_length(city_name) <= 80)`),
+	check("service_areas_city_rule_check", sql`city_rule = ANY (ARRAY['ALL'::text, 'LISTED'::text])`),
+	check("service_areas_province_check", sql`province = ANY (ARRAY['AB'::text, 'BC'::text, 'MB'::text, 'NB'::text, 'NL'::text, 'NS'::text, 'NT'::text, 'NU'::text, 'ON'::text, 'PE'::text, 'QC'::text, 'SK'::text, 'YT'::text])`),
+	check("service_areas_reason_check", sql`(char_length(reason) >= 1) AND (char_length(reason) <= 500)`),
+	check("service_areas_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'CLOSED'::text])`),
+	unique("service_areas_province_city_key_key").on(table.province, table.cityKey),
+]);
+
 export const srmCertifiedPos = pgTable("srm_certified_pos", {
 	provider: text().primaryKey().notNull(),
 	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }).notNull(),
@@ -1356,6 +1434,32 @@ export const storeHoursOverrides = pgTable("store_hours_overrides", {
 	closesAt: time("closes_at"),
 	note: text(),
 }, (table) => [
+]);
+
+export const storePermits = pgTable("store_permits", {
+	id: uuid().primaryKey().notNull(),
+	storeId: uuid("store_id").notNull(),
+	kind: text().notNull(),
+	number: text().notNull(),
+	issuer: text().notNull(),
+	expiresOn: date("expires_on").notNull(),
+	status: text().default('SUBMITTED').notNull(),
+	submittedBy: uuid("submitted_by").notNull(),
+	submittedAt: timestamp("submitted_at", { withTimezone: true, mode: 'string' }).notNull(),
+	reviewedBy: uuid("reviewed_by"),
+	reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: 'string' }),
+	reviewNote: text("review_note"),
+}, (table) => [
+	check("store_permits_check", sql`(status <> ALL (ARRAY['VERIFIED'::text, 'REJECTED'::text])) OR ((reviewed_by IS NOT NULL) AND (reviewed_at IS NOT NULL))`),
+	check("store_permits_check1", sql`(reviewed_by IS NULL) OR (reviewed_by <> submitted_by)`),
+	check("store_permits_issuer_check", sql`(char_length(issuer) >= 2) AND (char_length(issuer) <= 120)`),
+	check("store_permits_kind_check", sql`kind = ANY (ARRAY['FOOD_PREMISES'::text, 'DRIVER_INSURANCE'::text])`),
+	check("store_permits_number_check", sql`(char_length(number) >= 1) AND (char_length(number) <= 60)`),
+	check("store_permits_review_note_check", sql`char_length(review_note) <= 500`),
+	check("store_permits_status_check", sql`status = ANY (ARRAY['SUBMITTED'::text, 'VERIFIED'::text, 'REJECTED'::text, 'REPLACED'::text])`),
+	index("store_permits_expiry").using("btree", table.expiresOn.asc().nullsLast().op("date_ops")).where(sql`(status = 'VERIFIED'::text)`),
+	uniqueIndex("store_permits_one_verified").using("btree", table.storeId.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("text_ops")).where(sql`(status = 'VERIFIED'::text)`),
+	uniqueIndex("store_permits_one_waiting").using("btree", table.storeId.asc().nullsLast().op("text_ops"), table.kind.asc().nullsLast().op("uuid_ops")).where(sql`(status = 'SUBMITTED'::text)`),
 ]);
 
 export const stores = pgTable("stores", {
@@ -1416,6 +1520,7 @@ export const stores = pgTable("stores", {
 	reviewNote: text("review_note"),
 	reapplyAfter: timestamp("reapply_after", { withTimezone: true, mode: 'string' }),
 	locatedAt: timestamp("located_at", { withTimezone: true, mode: 'string' }),
+	cityKey: text("city_key").notNull(),
 }, (table) => [
 	check("stores_accept_timeout_seconds_check", sql`(accept_timeout_seconds >= 60) AND (accept_timeout_seconds <= 600)`),
 	check("stores_busy_extra_minutes_check", sql`(busy_extra_minutes >= 0) AND (busy_extra_minutes <= 90)`),

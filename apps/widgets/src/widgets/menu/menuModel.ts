@@ -1,5 +1,6 @@
 // The menu as the widget draws it. Built from the full tree in `_meta["maple/menu"]` when the server sent it (option
 // groups included), else from the compact structuredContent (items only; items that need options cannot be configured).
+import type { AllergenAnswer } from "@maple/contracts/choices";
 import type { CompactMenu, FullMenu, FullMenuGroup } from "../../payloads/index.ts";
 
 export interface MenuItemModel {
@@ -13,6 +14,8 @@ export interface MenuItemModel {
   readonly maxQty: number;
   readonly spice: number;
   readonly popular: boolean;
+  /** The dish itself, without its options. */
+  readonly allergens: AllergenAnswer;
   /** False when the item needs option choices we do not have (compact menu only). */
   readonly configurable: boolean;
 }
@@ -27,6 +30,8 @@ export interface MenuCategoryModel {
 export interface MenuModel {
   readonly storeSlug: string;
   readonly storeName: string;
+  /** Added once per order on top of the prices; 0 when the customer doesn't pay it (S4). */
+  readonly serviceFeeCents: number;
   readonly categories: readonly MenuCategoryModel[];
   readonly groups: ReadonlyMap<string, FullMenuGroup>;
 }
@@ -35,13 +40,14 @@ function fromFull(compact: CompactMenu, full: FullMenu): MenuModel {
   return {
     storeSlug: compact.store.store_slug,
     storeName: full.store.name,
+    serviceFeeCents: full.store.service_fee_cents,
     groups: new Map(full.groups.map((g) => [g.stable_key, g])),
     categories: full.categories.map((c) => ({
       id: c.category_id, name: c.name, servedNow: c.served_now,
       items: c.items.map((i) => ({
         key: i.stable_key, name: i.name, description: i.description_short ?? null, priceCents: i.price_cents,
         available: i.available, unavailableReason: i.unavailable_reason, groupKeys: i.group_keys,
-        maxQty: i.max_qty_per_order, spice: i.spice_level ?? 0, popular: i.popular_rank !== undefined, configurable: true,
+        maxQty: i.max_qty_per_order, spice: i.spice_level ?? 0, popular: i.popular_rank !== undefined, allergens: i.allergens, configurable: true,
       })),
     })),
   };
@@ -51,13 +57,14 @@ function fromCompact(compact: CompactMenu): MenuModel {
   return {
     storeSlug: compact.store.store_slug,
     storeName: compact.store.name,
+    serviceFeeCents: compact.store.service_fee_cents,
     groups: new Map(),
     categories: compact.categories.map((c) => ({
       id: c.category_id, name: c.name, servedNow: c.served_now,
       items: c.items.map((i) => ({
         key: i.item_key, name: i.name, description: i.short ?? null, priceCents: i.price_cents, available: i.available,
         unavailableReason: i.available ? null : c.served_now ? "SOLD_OUT" : "NOT_SERVED_NOW",
-        groupKeys: [], maxQty: 20, spice: 0, popular: i.popular === true, configurable: !i.has_required_options,
+        groupKeys: [], maxQty: 20, spice: 0, popular: i.popular === true, allergens: "UNKNOWN", configurable: !i.has_required_options,
       })),
     })),
   };

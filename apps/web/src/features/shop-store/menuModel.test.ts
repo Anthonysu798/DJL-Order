@@ -9,7 +9,7 @@ const item = (over: Partial<PublicItem>): PublicItem => ({
 const category: PublicCategory = { category_id: "00000000-0000-7000-8000-000000000001", name: "Soup", served_now: true, items: [item({}), item({ stable_key: "b", name: "Café glacé" })] };
 const groups = (min: number, deltas: readonly number[]): Groups => new Map([["g", {
   stable_key: "g", name: "Size", min_select: min, max_select: 1, max_qty_per_option: 1,
-  options: deltas.map((d, i) => ({ stable_key: `o${i}`, name: `O${i}`, price_delta_cents: d, is_default: i === 0, available: true, nested_group_key: null })),
+  options: deltas.map((d, i) => ({ stable_key: `o${i}`, name: `O${i}`, price_delta_cents: d, is_default: i === 0, available: true, allergens: "UNKNOWN" as const, nested_group_key: null })),
 }]]);
 
 describe("menu model", () => {

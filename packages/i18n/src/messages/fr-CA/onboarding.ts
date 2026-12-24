@@ -53,6 +53,7 @@ export const onboarding = {
     FULFILLMENT_MODE: "Activez la cueillette ou la livraison", PICKUP_INSTRUCTIONS: "Ajoutez des instructions de cueillette", REVIEWER_CHECKS: "Vérification par DJL Order",
     TEST_ORDER: "Essayez une commande test", QUEBEC_POS: "Connectez Square (Québec)", QUEBEC_FRENCH: "Ajoutez les noms en français (Québec)",
     RESTRICTED_ITEMS: "Retirez les articles d'alcool, de cannabis ou de tabac",
+    FOOD_PERMIT: "Votre permis alimentaire, vérifié par DJL Order", AREA_CLOSED: "DJL Order n'est pas encore ouvert dans votre région",
   },
   notice: {
     GST_HST_MISSING: "Les restaurants non inscrits à la TPS/TVH ne peuvent pas encore être mis en ligne. Notre équipe vous contactera.",

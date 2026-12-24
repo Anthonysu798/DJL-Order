@@ -1,10 +1,11 @@
 // Accept (08 §4.2, ADR-007): PLACED → ACCEPTED, ready time = now + chosen prep (the chips already start from
 // store default + busy extra, 08 §4.2, so busy minutes are not added again), then capture the
 // authorized amount, submit to the POS when connected, and tell the customer. All three are outbox rows.
-import type { BoardOrder } from "@maple/contracts";
+import { AppError, type BoardOrder } from "@maple/contracts";
 import { MINUTE_MS } from "@maple/domain";
 import type { MerchantActor } from "../access/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
+import { cancelForStop, safetyStopped } from "../payments/index.ts";
 import { notifyCustomer, onOrderOnce, orderEvent, transition, type ActionContext, type BoardDeps, type TapInput } from "./orderAction.ts";
 
 export interface AcceptInput extends TapInput { readonly prepMinutes: number }
@@ -36,8 +37,24 @@ export async function markAccepted(ctx: ActionContext, prepMinutes: number, capt
   if (effects.includes("NOTIFY_CUSTOMER")) await notifyCustomer(ctx, capture ? "order.accepted_with_changes" : "order.accepted");
 }
 
+/**
+ * EC-243: every way a person accepts goes through here. At a store stopped for food safety the order is canceled and its
+ * hold released instead, in the same transaction; the tablet gets ORDER_CHANGED with the canceled order, as when another
+ * screen was faster. A retry with the same key hears the same.
+ */
+export async function acceptOnce<I extends TapInput>(
+  deps: BoardDeps, actor: MerchantActor, kind: string, input: I, accept: (ctx: ActionContext) => Promise<void>,
+): Promise<BoardOrder> {
+  const order = await onOrderOnce(deps, actor, kind, input, async (ctx) => {
+    if (ctx.order.fulfillment_status === "PLACED" && await safetyStopped(ctx.tx, ctx.order.store_id)) return cancelForStop(ctx.tx, ctx.order, ctx.now);
+    return accept(ctx);
+  });
+  if (order.status === "CANCELED") throw new AppError("ORDER_CHANGED", "This order was canceled and the customer was not charged", { order, accepted_by: null });
+  return order;
+}
+
 export async function acceptOrder(deps: BoardDeps, actor: MerchantActor, input: AcceptInput): Promise<BoardOrder> {
-  return onOrderOnce(deps, actor, "accept", input, async (ctx) => {
+  return acceptOnce(deps, actor, "accept", input, async (ctx) => {
     await markAccepted(ctx, input.prepMinutes, null);
   });
 }

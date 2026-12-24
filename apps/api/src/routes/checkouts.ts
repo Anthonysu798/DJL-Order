@@ -3,9 +3,9 @@
 // only by that cookie (→ a guest actor for one cart).
 // Unsafe methods also need an allowed Origin: the cookie is SameSite=Lax, this closes the remaining CSRF gap.
 import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
-import { AppError, CheckoutAddressBody, CheckoutContactBody, CheckoutReview, CheckoutTipBody, OpenCheckoutBody, PayCheckoutResponse, RefreshCheckoutResponse } from "@maple/contracts";
+import { AppError, CheckoutAddressBody, CheckoutContactBody, CheckoutCutleryBody, CheckoutReview, CheckoutTipBody, OpenCheckoutBody, PayCheckoutResponse, RefreshCheckoutResponse } from "@maple/contracts";
 import {
-  abandonCheckout, CHECKOUT_PAGE_SESSION_MS, checkoutActor, getCheckoutReview, openCheckoutSession, payCheckout, refreshCheckout, resumeCheckoutSession, setCheckoutAddress, setCheckoutContact, type OpenedCheckout,
+  abandonCheckout, CHECKOUT_PAGE_SESSION_MS, checkoutActor, getCheckoutReview, openCheckoutSession, payCheckout, refreshCheckout, resumeCheckoutSession, setCheckoutAddress, setCheckoutContact, setCheckoutCutlery, type OpenedCheckout,
 } from "@maple/core";
 import type { Context, MiddlewareHandler } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
@@ -73,6 +73,14 @@ export function checkoutRoutes(app: App, services: ApiServices, origins: readonl
     idempotencyKey(c);
     const { id } = c.req.valid("param");
     return c.json(await setCheckoutContact(deps, await actor(c, id), id, c.req.valid("json")), 200);
+  });
+
+  // S7: no part of the price, so it can change at any time until the order is placed.
+  app.openapi(createRoute({ method: "post", path: "/v1/checkouts/{id}/cutlery", tags, request: { params, body: json(CheckoutCutleryBody) }, responses: review }),
+  async (c) => {
+    idempotencyKey(c);
+    const { id } = c.req.valid("param");
+    return c.json(await setCheckoutCutlery(deps, await actor(c, id), id, c.req.valid("json").cutlery), 200);
   });
 
   const refreshed = { 200: { description: "New quote bound to the checkout, with what changed", ...json(RefreshCheckoutResponse) } };

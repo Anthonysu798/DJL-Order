@@ -82,6 +82,8 @@ export const track = {
     gst: "GST/HST 稅號 {number}", qst: "QST 稅號 {number}", removed: "{quantity} 份無法供應，未收費", taxes: "{type} {rate}",
     refund: "{date} 退款", charged: "已從信用卡扣款", chargedTo: "已從 {card} 扣款", held: "信用卡已預先授權，尚未扣款", notCharged: "未扣款",
     collects: "餐廳為銷售方，並代收稅款。",
+    phone: "電話 {number}",
+    terms: "使用條款，版本 {version}",
   },
   updates: {
     title: "在此裝置上接收通知",

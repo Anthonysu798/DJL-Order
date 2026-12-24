@@ -15,7 +15,7 @@ export async function unpaidCheckout(tx: ClientBase, cartId: string, now: Date, 
     `SELECT c.status, c.expires_at, c.livemode, COALESCE(s.name, 'Restaurant') AS store_name, COALESCE(s.timezone, 'America/Toronto') AS store_timezone,
             q.fulfillment_type, q.total_cents::int AS total_cents,
             (SELECT jsonb_agg(jsonb_build_object('name', l->>'name', 'quantity', (l->>'qty')::int)) FROM jsonb_array_elements(q.lines) l) AS items
-       FROM checkouts c JOIN quotes q ON q.id = c.quote_id LEFT JOIN stores s ON s.id = q.store_id
+       FROM checkouts c JOIN quotes q ON q.id = c.quote_id LEFT JOIN LATERAL cart_store(c.cart_id) s ON true
       WHERE c.cart_id = $1`, [cartId]);
   const row = rows[0];
   if (!row) return null;

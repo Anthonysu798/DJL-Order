@@ -16,6 +16,7 @@ export const checkoutApi = {
   contact: (id: string, body: CheckoutContactBody, idem: string) => apiData<CheckoutReview>("POST", `/v1/checkouts/${enc(id)}/contact`, body, idem),
   address: (id: string, body: CheckoutAddressBody, idem: string) => apiData<RefreshCheckoutResponse>("POST", `/v1/checkouts/${enc(id)}/address`, body, idem),
   tip: (id: string, tip: TipInput, idem: string) => apiData<RefreshCheckoutResponse>("POST", `/v1/checkouts/${enc(id)}/tip`, { tip }, idem),
+  cutlery: (id: string, cutlery: boolean, idem: string) => apiData<CheckoutReview>("POST", `/v1/checkouts/${enc(id)}/cutlery`, { cutlery }, idem),
   refresh: (id: string, idem: string) => apiData<RefreshCheckoutResponse>("POST", `/v1/checkouts/${enc(id)}/refresh`, undefined, idem),
   pay: (id: string, idem: string) => apiData<PayCheckoutResponse>("POST", `/v1/checkouts/${enc(id)}/pay`, undefined, idem),
   abandon: (id: string, idem: string) => apiData<{ cart_id: string }>("POST", `/v1/checkouts/${enc(id)}/abandon`, undefined, idem),

@@ -90,8 +90,8 @@ async function take(deps: CommerceDeps, tx: PoolClient, tap: SavedPayTap, c: Con
     `INSERT INTO saved_payment_attempts (id, checkout_id, payment_attempt, user_id, saved_method_id, confirmation_id, amount_cents, created_at, updated_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`, [attemptId, checkout.id, checkout.paymentAttempt, tap.userId, c.saved_method_id, c.id, c.amount_cents, now]);
   await tx.query(
-    `UPDATE checkouts SET status = 'AWAITING_PAYMENT', payment_started_at = $2, stripe_account_id = $3, payment_provider = $4, saved_attempt_id = $5,
-       version = version + 1 WHERE id = $1`, [checkout.id, now, account.accountId, account.provider, attemptId]);
+    `UPDATE checkouts SET status = 'AWAITING_PAYMENT', payment_started_at = $2, stripe_account_id = $3, payment_provider = $4, saved_attempt_id = $5, terms_version = $6,
+       version = version + 1 WHERE id = $1`, [checkout.id, now, account.accountId, account.provider, attemptId, deps.termsVersion]);
   await tx.query("UPDATE saved_payment_confirmations SET used_at = $2 WHERE id = $1", [c.id, now]);
   await enqueueEffect(tx, {
     topic: "payment.saved_charge", aggregateId: checkout.id, effectKey: `saved:${checkout.id}:${checkout.paymentAttempt}`, availableAt: now, payload: { attempt_id: attemptId },

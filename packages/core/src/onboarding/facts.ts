@@ -37,6 +37,9 @@ export interface StoreFacts {
   readonly practiceOrderDone: boolean;
   /** Reviewer ticks recorded on the store (09 §2 #4, #6, #8, #9), e.g. ["ADDRESS", "PRICES"]. */
   readonly reviewChecks: readonly string[];
+  /** A checked food licence, still good today. The reviewers' test store needs neither this nor an open place. */
+  readonly foodPermitValid: boolean;
+  readonly placeOpen: boolean;
   readonly reviewNote: string | null;
   readonly reapplyAfter: Date | null;
 }
@@ -66,11 +69,12 @@ interface StoreRow {
   onboarding_steps: number[]; has_french: boolean; hours_set: boolean; menu_published: boolean; has_available_item: boolean;
   has_restricted: boolean; fee_policy_set: boolean; pos_srm: boolean; maple_couriers: boolean;
   phone_verified: boolean; practice_done: boolean; review_checks: string[];
-  review_note: string | null; reapply_after: Date | null;
+  review_note: string | null; reapply_after: Date | null; permit_ok: boolean; place_ok: boolean;
 }
 
 const STORE_SQL = `
-  SELECT s.review_note, s.reapply_after, s.id, s.status, s.version, s.province, s.city, s.order_source, s.accepts_pickup, s.accepts_delivery, s.pickup_instructions,
+  SELECT (s.review_only OR store_permit_valid(s.id, 'FOOD_PREMISES', $2)) AS permit_ok, (s.review_only OR place_open(s.province, s.city_key)) AS place_ok,
+    s.review_note, s.reapply_after, s.id, s.status, s.version, s.province, s.city, s.order_source, s.accepts_pickup, s.accepts_delivery, s.pickup_instructions,
     s.geocode_quality, s.onboarding_steps, (s.phone_verified_at IS NOT NULL) AS phone_verified, (s.practice_order_at IS NOT NULL) AS practice_done,
     -- A price check counts only for the menu it was made on: republishing afterwards needs a new check.
     ARRAY(SELECT k.key FROM jsonb_each(s.review_checks) k WHERE k.key <> 'PRICES' OR k.value->>'menu' = s.active_menu_version_id::text) AS review_checks, (s.name_i18n ? 'fr-CA') AS has_french,
@@ -102,6 +106,6 @@ export async function readStoreFacts(tx: PoolClient, storeId: string, now: Date)
     hasRestrictedItems: s.has_restricted, feePolicySet: s.fee_policy_set, posSrmCertified: s.pos_srm,
     mapleCouriersOff: s.maple_couriers && !await anyCourierEnabled(tx, { storeId: s.id, province: s.province, city: s.city }), unregisteredAllowed,
     phoneVerified: s.phone_verified, practiceOrderDone: s.practice_done, reviewChecks: s.review_checks,
-    reviewNote: s.review_note, reapplyAfter: s.reapply_after,
+    foodPermitValid: s.permit_ok, placeOpen: s.place_ok, reviewNote: s.review_note, reapplyAfter: s.reapply_after,
   };
 }

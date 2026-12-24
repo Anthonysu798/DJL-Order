@@ -6,6 +6,7 @@ import { formatCents, formatClock, useLocale, useT } from "@maple/i18n";
 import { Button, PrinterIcon } from "@maple/ui";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
+import { optionAllergenLines } from "./optionAllergens.ts";
 
 const MM_PER_PX = 25.4 / 96;
 const Rule = () => <div aria-hidden className="my-1.5 border-t border-dashed border-black" />;
@@ -31,6 +32,7 @@ export function Ticket({ order, timeZone, ref }: { readonly order: BoardOrder; r
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-bold">{i.name}</p>
               {i.options.map((o, n) => <p key={n}>- {o}</p>)}
+              {optionAllergenLines(i, t, locale).map((line) => <p key={line} className="font-bold">{line}</p>)}
               {i.instructions ? <p>{t("board.ticket.note")}: {i.instructions}</p> : null}
               {i.for_person ? <p>{t("board.card.forPerson", { name: i.for_person })}</p> : null}
             </div>
@@ -42,6 +44,7 @@ export function Ticket({ order, timeZone, ref }: { readonly order: BoardOrder; r
           {order.allergy_flag ? `!! ${t("board.ticket.allergy")}` : t("board.ticket.note")}{order.kitchen_note ? `: ${order.kitchen_note}` : ""}
         </p>
       ) : null}
+      <p className="mt-2 text-[13px] font-bold">{t(order.cutlery ? "board.kitchen.cutlery" : "board.kitchen.noCutlery")}</p>
       <Rule />
       <Pair left={t("board.ticket.paid")} right={formatCents(order.total_cents, locale)} />
       <Pair left={t("board.ticket.placed", { time: clock(order.placed_at) })} right={order.accepted_at ? t("board.ticket.accepted", { time: clock(order.accepted_at) }) : ""} />

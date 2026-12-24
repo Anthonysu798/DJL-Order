@@ -3,7 +3,7 @@
 "use client";
 import type { CheckoutReview } from "@maple/contracts";
 import { formatCents, useLocale, useT } from "@maple/i18n";
-import { Skeleton } from "@maple/ui";
+import { Skeleton, SwitchRow } from "@maple/ui";
 import { useRouter } from "next/navigation";
 import { lazy, Suspense, useCallback } from "react";
 import { forgetOrderedCart } from "../cart-memory/index.ts";
@@ -12,7 +12,7 @@ import { AddressSection } from "./AddressSection.tsx";
 import { rememberOrder } from "./channelMemory.ts";
 import { orderHref } from "./orderLink.ts";
 import { StoreHeader } from "./CheckoutChrome.tsx";
-import { BillPart, DetailsPart, LeadPart, SplitSheet } from "../plain-page/index.ts";
+import { BillPart, DetailsPart, LeadPart, PART, SplitSheet } from "../plain-page/index.ts";
 import type { LoadProblem } from "./checkoutErrors.ts";
 import type { ActionKeys } from "./checkoutModel.ts";
 import { ConfirmingPanel, EditedState } from "./CheckoutStates.tsx";
@@ -20,6 +20,7 @@ import { ContactSection } from "./ContactSection.tsx";
 import { MockPayment } from "./MockPayment.tsx";
 import { OrderSummary, TotalLine } from "./OrderSummary.tsx";
 import { NoticeArea, PaySection } from "./PaySection.tsx";
+import { SellerSection } from "./SellerSection.tsx";
 import { TipChips } from "./TipChips.tsx";
 import { useOrderPoll } from "./useOrderPoll.ts";
 import { usePayFlow } from "./usePayFlow.ts";
@@ -66,8 +67,11 @@ export function CheckoutReady({ review, keys, resume, setReview, onProblem }: Pr
           <ContactSection review={review} locked={locked} busy={flow.busy === "contact"} onSave={(b, done) => void flow.saveContact(b, done)} />
           <AddressSection review={review} locked={locked} busy={flow.busy === "address"} onSave={(b, done) => void flow.saveAddress(b, done)} />
           {review.quote.fulfillment === "DELIVERY" ? <TipChips selected={flow.tip} disabled={locked} onChoose={(p) => void flow.chooseTip(p)} /> : null}
+          <SwitchRow className={PART} label={t("checkout.cutlery.label")} hint={t("checkout.cutlery.hint")} checked={review.cutlery}
+            disabled={flow.busy !== null || stage.kind === "confirming"} onChange={(on) => void flow.setCutlery(on)} />
+          <SellerSection seller={review.seller} />
           <NoticeArea notice={flow.notice} />
-          {stage.kind === "confirming" ? <ConfirmingPanel phase={phase} sure={stage.sure} checkoutId={review.checkout_id} /> : (
+          {flow.notSelling ? null : stage.kind === "confirming" ? <ConfirmingPanel phase={phase} sure={stage.sure} checkoutId={review.checkout_id} /> : (
             <PaySection payLabel={payLabel} total={total} storeName={review.store.name} expiresAt={review.quote.expires_at}
               quoteExpired={flow.quoteExpired} needsContact={review.needs_contact} needsAddress={review.quote.quote_kind === "PROVISIONAL"} showPay={inReview}
               busy={flow.busy === "pay" || flow.busy === "refresh" ? flow.busy : null} locked={flow.busy !== null}

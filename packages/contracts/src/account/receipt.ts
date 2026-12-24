@@ -19,7 +19,7 @@ export const OrderReceipt = z.strictObject({
   /** The restaurant is the seller and collects the tax (04 §3.1). */
   seller: z.strictObject({
     store_name: z.string().max(120), legal_name: z.string().max(200), gst_hst_number: z.string().max(40).nullable(), qst_number: z.string().max(40).nullable(),
-    address: z.string().max(300),
+    address: z.string().max(300), phone: z.string().max(20).nullable(),
   }),
   lines: z.array(z.strictObject({
     name: z.string().max(120), quantity: z.number().int().min(0), /** Taken off by the restaurant and not charged. */ removed: z.number().int().min(0),
@@ -29,6 +29,8 @@ export const OrderReceipt = z.strictObject({
   taxes: z.array(z.strictObject({ type: z.string().max(12), rate_ppm: z.number().int(), tax_cents: Cents })).max(4),
   refunds: z.array(z.strictObject({ amount_cents: Cents, at: IsoInstant })).max(50),
   charged: ChargedState, card: PaidCard.optional(), test_order: z.boolean(),
+  /** The terms agreed to at Pay; null on orders from before we kept it (S6). */
+  terms_version: z.string().max(20).nullable(),
 });
 export type OrderReceipt = z.infer<typeof OrderReceipt>;
 

@@ -12,7 +12,7 @@ export function menuFromPublic(m: PublicMenuResponse): MenuWire {
     groups: m.groups.map((g) => ({
       stable_key: g.stable_key, name: g.name, min_select: g.min_select, max_select: g.max_select, max_qty_per_option: g.max_qty_per_option,
       options: g.options.map((o, i) => ({
-        stable_key: o.stable_key, name: o.name, price_delta_cents: o.price_delta_cents, is_default: o.is_default, allergens: null, nested_group_key: o.nested_group_key, sort: i,
+        stable_key: o.stable_key, name: o.name, price_delta_cents: o.price_delta_cents, is_default: o.is_default, allergens: o.allergens === "UNKNOWN" ? null : o.allergens, nested_group_key: o.nested_group_key, sort: i,
       })),
     })),
   };

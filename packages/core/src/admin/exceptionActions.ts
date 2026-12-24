@@ -9,7 +9,7 @@ import { redispatch, requeryDelivery } from "./courierActions.ts";
 import { EXCEPTION_SELECT, exceptionView, type ExceptionDbRow } from "./exceptionQueue.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const PAYMENT_TYPES = new Set(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED"]);
+const PAYMENT_TYPES = new Set(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "WEBHOOK_CONFLICT"]);
 
 async function lockException(tx: PoolClient, id: string): Promise<ExceptionDbRow> {
   if (!UUID.test(id)) throw new AppError("NOT_FOUND", "Exception not found");
@@ -52,7 +52,8 @@ async function closeIfLast(tx: PoolClient, orderId: string | null): Promise<void
 async function courierWrite(tx: PoolClient, actor: AdminActor, x: ExceptionDbRow, a: Extract<ExceptionAction, { action: "redispatch" | "requery_delivery" }>, now: Date) {
   checkVersion(x, a.expected_version);
   if (x.status === "RESOLVED") throw new AppError("VALIDATION_FAILED", "Already resolved");
-  if (!x.order_id || x.type !== (a.action === "redispatch" ? "DELIVERY_NO_COURIER" : "DELIVERY_UNKNOWN")) throw new AppError("VALIDATION_FAILED", "This action doesn't fit this item");
+  const fits = a.action === "redispatch" ? ["DELIVERY_NO_COURIER", "SAFETY_STOP"] : ["DELIVERY_UNKNOWN"];
+  if (!x.order_id || !fits.includes(x.type)) throw new AppError("VALIDATION_FAILED", "This action doesn't fit this item");
   const after = a.action === "redispatch" ? { attempt: await redispatch(tx, actor, x.order_id, now) } : null;
   if (!after) await requeryDelivery(tx, x.order_id, now);
   await tx.query("UPDATE order_exceptions SET details = details || $2::jsonb, version = version + 1 WHERE id = $1", [x.id, JSON.stringify({ [`last_${a.action}_at`]: now.toISOString() })]);

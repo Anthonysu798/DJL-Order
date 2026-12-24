@@ -17,7 +17,7 @@ function groupsOf(menu: PublicMenuResponse, keys: readonly string[]): Groups {
   const view = (g: PublicMenuResponse["groups"][number]) => ({
     group_key: g.stable_key, name: g.name, min: g.min_select, max: g.max_select, max_per_option: g.max_qty_per_option,
     options: g.options.map((o) => ({
-      option_key: o.stable_key, name: o.name, price_delta_cents: o.price_delta_cents, default: o.is_default, available: o.available,
+      option_key: o.stable_key, name: o.name, price_delta_cents: o.price_delta_cents, default: o.is_default, available: o.available, allergens: o.allergens,
       ...(o.nested_group_key ? { opens_group_key: o.nested_group_key } : {}),
     })),
   });
@@ -30,7 +30,8 @@ export const getMenuItem = defineTool({
   description:
     "Use this before adding an item that has options (size, sugar, ice, toppings, sides) to get the valid group_key and " +
     "option_key values and the min/max rules. Ask the user about required groups (min ≥ 1) instead of picking defaults. " +
-    "Also returns the restaurant's allergen information, which may be incomplete.",
+    "Also returns the restaurant's allergen information for the dish and for each option. It may be incomplete; UNKNOWN " +
+    "means the restaurant has not said, not that there are none.",
   input: GetMenuItemInput,
   output: GetMenuItemOutput,
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },

@@ -56,7 +56,7 @@ export function publicMenuView({ store, versionId, content, overlay, now, popula
     stable_key: g.stableKey, name: g.name, ...names(g), min_select: g.minSelect, max_select: g.maxSelect, max_qty_per_option: g.maxQtyPerOption,
     options: [...g.options].sort((a, b) => a.sort - b.sort).map((o) => ({
       stable_key: o.stableKey, name: o.name, ...names(o), price_delta_cents: o.priceDeltaCents, is_default: o.isDefault,
-      available: !overlay.options.has(o.stableKey), nested_group_key: o.nestedGroupKey,
+      available: !overlay.options.has(o.stableKey), allergens: o.allergens === null ? "UNKNOWN" : [...o.allergens], nested_group_key: o.nestedGroupKey,
     })),
   }));
   return { store, menu_version_id: versionId, categories, groups, allergen_disclaimer: ALLERGEN_DISCLAIMER_KEY };

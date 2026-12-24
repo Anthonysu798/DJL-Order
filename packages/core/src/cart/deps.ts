@@ -20,6 +20,8 @@ export interface CommerceDeps {
   readonly emailHash: (normalized: string) => Buffer;
   /** Public origin of the web app, e.g. https://www.maple.test (checkout links). */
   readonly webOrigin: string;
+  /** The terms a customer agrees to by tapping Pay (S6): TERMS_VERSION, kept next to the legal text in packages/i18n. */
+  readonly termsVersion: string;
   /** "local" | "ci" | "staging" | "production" (Stripe metadata). */
   readonly env: string;
   /** Delivery (05 §3). Absent or null parts = delivery unavailable (fail closed). */

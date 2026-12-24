@@ -78,6 +78,11 @@ describe("searchStores", () => {
     const pho = r.results.find((x) => x.slug === "pho-linh-spadina");
     expect(pho?.delivery).toEqual({ available: true, eta_min_range: [50, 60], fee_estimate_cents_range: [499, 499] });
     expect(r.results.every((x) => x.delivery.available)).toBe(true);
+    const insured = (until: string) => db.owner.query("UPDATE store_permits SET expires_on = $1 WHERE kind = 'DRIVER_INSURANCE' AND store_id = (SELECT id FROM stores WHERE slug = 'pho-linh-spadina')", [until]);
+    await insured("2026-12-15"); // EC-245: the day before
+    expect(slugs(await searchStores(deps, { ...base, fulfillment: "DELIVERY" }))).not.toContain("pho-linh-spadina");
+    expect(slugs(await searchStores(deps, base))).toContain("pho-linh-spadina"); // pickup stays
+    await insured("2035-12-31");
   });
 
   it("reviewers find the test kitchen and no real restaurant", async () => {

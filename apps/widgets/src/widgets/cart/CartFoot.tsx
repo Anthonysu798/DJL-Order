@@ -1,6 +1,7 @@
 // The foot of the cart: always one next step. The open payment link, else the saved card (its button or how that
 // payment went), else "Checkout · {total}", else "Get total".
 import { formatCents, useLocale, useT } from "@maple/i18n/agent";
+import { useState } from "react";
 import { Button, ExternalIcon, Icon, LinkToCopy } from "../../controls/index.ts";
 import type { HostBridge } from "../../host/index.ts";
 import { PayPanel, type PayStep } from "../../pay/index.ts";
@@ -25,6 +26,7 @@ export function CartFoot({ state, status, canPay, step, actions, bridge, editabl
   const t = useT();
   const locale = useLocale();
   const { quote, busy } = state;
+  const [termsBlocked, setTermsBlocked] = useState(false);
   if (state.checkoutUrl) {
     return (
       <div className="w-group-gap">
@@ -39,11 +41,16 @@ export function CartFoot({ state, status, canPay, step, actions, bridge, editabl
     );
   }
   if (quote?.offer && (canPay || step)) {
+    const { offer } = quote;
     return (
-      <PayPanel
-        offer={quote.offer} step={step} busy={busy && PANEL_BUSY[busy]} onPay={onPay} onLink={() => void actions.checkout()}
-        onTotal={() => void actions.getTotal()} onAsk={(message) => void actions.say(message)}
-      />
+      <>
+        <PayPanel
+          offer={offer} step={step} busy={busy && PANEL_BUSY[busy]} onPay={onPay} onLink={() => void actions.checkout()}
+          onTotal={() => void actions.getTotal()} onAsk={(message) => void actions.say(message)}
+          onTerms={() => void bridge.openLink(offer.terms_url).then((opened) => setTermsBlocked(!opened))}
+        />
+        {termsBlocked && <LinkToCopy url={offer.terms_url} />}
+      </>
     );
   }
   if (quote && status === "fresh") {

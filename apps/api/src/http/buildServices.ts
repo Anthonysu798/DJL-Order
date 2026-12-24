@@ -6,6 +6,7 @@ import {
 } from "@maple/auth";
 import { AppError } from "@maple/contracts";
 import { systemClock, type AdminDeps, type CodeSender, type CommerceDeps, type DriverCodeSender, type FulfillmentDeps, type Geocoder, type PhotoCleaner, type StorePhoneCodeSender } from "@maple/core";
+import { TERMS_VERSION } from "@maple/i18n/server";
 import type { Pool } from "pg";
 import type { ApiServices, TestCardDriver } from "./services.ts";
 
@@ -54,7 +55,7 @@ export function buildServices(inputs: ServiceInputs): ApiServices {
     testCard: inputs.testCard ?? null,
     admin: inputs.admin ?? null,
     commerce: {
-      pool, clock, payments, tokenPepper: pepper, piiKey: inputs.piiKey, webOrigin: inputs.webOrigin, env: inputs.env,
+      pool, clock, payments, tokenPepper: pepper, piiKey: inputs.piiKey, webOrigin: inputs.webOrigin, termsVersion: TERMS_VERSION, env: inputs.env,
       normalizeEmail, emailHash: (normalized) => destinationHash(normalized, pepper),
       ...(inputs.fulfillment ? { fulfillment: inputs.fulfillment } : {}),
     },

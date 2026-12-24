@@ -3,6 +3,7 @@
 import { AppError, type BoardOrder } from "@maple/contracts";
 import { verifyPickupCode } from "@maple/domain";
 import type { MerchantActor } from "../access/index.ts";
+import { assertFoodMayLeave } from "../payments/index.ts";
 import { onOrder, orderEvent, readBack, transition, type ActionContext, type BoardDeps } from "./orderAction.ts";
 
 export type PickupResult =
@@ -18,14 +19,15 @@ async function complete(ctx: ActionContext, via: "CODE" | "OVERRIDE", reason?: s
   await orderEvent(ctx, { type: via === "CODE" ? "order.picked_up" : "order.handover_override", to: "COMPLETED", data: reason ? { reason_given: true } : {} });
 }
 
-function assertReadyPickup(ctx: ActionContext): void {
+async function assertReadyPickup(ctx: ActionContext): Promise<void> {
   if (ctx.order.fulfillment_type !== "PICKUP") throw new AppError("INVALID_TRANSITION", "Only pickup orders use a pickup code");
   if (ctx.order.fulfillment_status !== "READY") throw new AppError("INVALID_TRANSITION", "Mark the order ready before handing it over");
+  await assertFoodMayLeave(ctx.tx, ctx.order.store_id); // before the code is looked at, so it costs no try
 }
 
 export async function verifyPickup(deps: BoardDeps, actor: MerchantActor, orderId: string, code: string): Promise<PickupResult> {
   return onOrder(deps, actor, orderId, { minimum: "STAFF", expectedVersion: null }, async (ctx) => {
-    assertReadyPickup(ctx);
+    await assertReadyPickup(ctx);
     const o = ctx.order;
     if (!o.pickup_code) throw new AppError("INVALID_TRANSITION", "This order has no pickup code");
     const verdict = verifyPickupCode(o.pickup_code, code, { failures: o.pickup_code_failures, lockedUntil: o.pickup_code_locked_until }, ctx.now);
@@ -46,7 +48,7 @@ export async function verifyPickup(deps: BoardDeps, actor: MerchantActor, orderI
 
 export async function handoverOverride(deps: BoardDeps, actor: MerchantActor, input: { orderId: string; expectedVersion: number; reason: string }): Promise<BoardOrder> {
   return onOrder(deps, actor, input.orderId, { minimum: "MANAGER", expectedVersion: input.expectedVersion }, async (ctx) => {
-    assertReadyPickup(ctx);
+    await assertReadyPickup(ctx);
     await complete(ctx, "OVERRIDE", input.reason);
     return readBack(ctx);
   });

@@ -8,6 +8,7 @@ import { loadSchedule } from "../stores/index.ts";
 import { findCandidates, findMatchedItems, type CandidateRow } from "./candidates.ts";
 import { decodeCursor, encodeCursor } from "./cursor.ts";
 import type { Geocoder, ResolvedPlace } from "./ports.ts";
+import { customerServiceFees } from "./serviceFee.ts";
 import { storeOffer, type StoreOffer } from "./storeOffer.ts";
 
 export interface SearchDeps { readonly pool: Pool; readonly clock: Clock; readonly geocoder: Geocoder }
@@ -43,13 +44,14 @@ function readyIn(f: SearchStoresRequest["fulfillment"], o: StoreOffer): number |
   return p === null ? d : d === null ? p : Math.min(p, d);
 }
 
-function toResult(r: CandidateRow, o: StoreOffer, at: Date, items: SearchResult["matched_items"]): SearchResult {
+function toResult(r: CandidateRow, o: StoreOffer, at: Date, feeCents: number, items?: SearchResult["matched_items"]): SearchResult {
   const isNew = at.getTime() - r.created_at.getTime() < NEW_STORE_DAYS * 86_400_000;
   return {
     store_id: r.id, slug: r.slug, name: r.name, cuisines: r.cuisine_tags, city: r.city,
     distance_km: Math.round(r.distance_km * 10) / 10, open_now: o.openNow, closes_at_local: o.closesAtLocal, opens_at_local: o.opensAtLocal,
     pickup: o.pickup.available ? { available: true, ready_in_min: o.pickup.readyInMin } : { available: false },
     delivery: o.delivery.available ? { available: true, eta_min_range: o.delivery.etaRange, fee_estimate_cents_range: o.delivery.feeRange } : { available: false },
+    service_fee_cents: feeCents,
     price_level: r.price_level ?? undefined,
     rating: r.rating_avg !== null && r.rating_count > 0 ? { avg: r.rating_avg, count: r.rating_count } : undefined,
     matched_items: items && items.length > 0 ? items : undefined,
@@ -66,9 +68,11 @@ type Tx = Parameters<typeof findCandidates>[0];
 /** Nothing matched the words: the nearest places that can take an order now, nearest first. */
 async function nearbyOpen(tx: Tx, near: readonly CandidateRow[], f: SearchStoresRequest["fulfillment"], at: Date): Promise<SearchResult[]> {
   const found: SearchResult[] = [];
-  for (const r of near.filter((n) => n.can_order).slice(0, NEARBY_LOOKED_AT)) {
+  const first = near.filter((n) => n.can_order).slice(0, NEARBY_LOOKED_AT);
+  const fees = await customerServiceFees(tx, first.map((r) => r.id), at);
+  for (const r of first) {
     const offer = storeOffer(r, await loadSchedule(tx, r.id, r.timezone), at);
-    if (wants(f, offer)) found.push(toResult(r, offer, at, undefined));
+    if (wants(f, offer)) found.push(toResult(r, offer, at, fees.get(r.id) ?? 0));
     if (found.length === NEARBY_MAX) break;
   }
   return found;
@@ -105,10 +109,11 @@ export async function searchStores(deps: SearchDeps, req: SearchStoresRequest, o
     const page = ranked.slice(offset, offset + req.page_size);
     const byId = new Map(ok.map((r) => [r.id, r]));
     const items = req.query ? await findMatchedItems(tx, page.map((p) => p.storeId), req.query) : [];
+    const fees = await customerServiceFees(tx, page.map((p) => p.storeId), at);
     const results = page.map((p) => {
       const row = byId.get(p.storeId) as CandidateRow;
       const mine = items.filter((i) => i.store_id === p.storeId).map((i) => ({ item_id: i.id, name: i.name, price_cents: Number(i.price_cents) }));
-      return toResult(row, offers.get(p.storeId) as StoreOffer, at, mine);
+      return toResult(row, offers.get(p.storeId) as StoreOffer, at, fees.get(p.storeId) ?? 0, mine);
     });
     const empty_reason = ranked.length > 0 ? undefined
       : nearby.length === 0 ? "NO_LIVE_STORES_NEARBY" as const

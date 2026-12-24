@@ -32,6 +32,8 @@ export * from "./merchantOrders/index.ts";
 export * from "./notifications/index.ts";
 export * from "./push/index.ts";
 export * from "./pos/index.ts";
+export * from "./safety/index.ts";
+export * from "./permits/index.ts";
 export * from "./admin/index.ts";
 export * from "./refunds/index.ts";
 export * from "./invariants/index.ts";

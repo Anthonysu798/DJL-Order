@@ -11,6 +11,7 @@ import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
 import { ALL_STORES, defaultPrep, type BoardView } from "./boardModel.ts";
 import { BoardSheets } from "./BoardSheets.tsx";
 import { BoardBanners, BoardSummary, ShiftBanner, SoundToggle } from "./BoardStatus.tsx";
+import { StopStoreButton, StoppedBanner } from "./StopStore.tsx";
 import { HistoryList } from "./HistoryList.tsx";
 import { LanesSkeleton, LiveLanes } from "./LiveLanes.tsx";
 import { useHistory } from "./useHistory.ts";
@@ -49,6 +50,7 @@ export function OrderBoard({ initial, serverNowMs, allStores = false }: OrderBoa
       <MerchantHeader title={t("board.title")} />
       <PageBody>
         <div aria-live="assertive" className="sr-only">{alert.announced.map((code) => t("board.notices.newOrder", { code })).join("\n")}</div>
+        <StoppedBanner />
         <BoardBanners connection={feed.connection} online={online} updatedAtMs={feed.updatedAtMs} timeZone={store.timezone}
           soundPrompt={shift.on && !alert.armed && !alert.muted} onEnableSound={alert.arm} />
         <ShiftBanner on={shift.on} onStart={() => { alert.arm(); shift.start(); }} />
@@ -65,6 +67,7 @@ export function OrderBoard({ initial, serverNowMs, allStores = false }: OrderBoa
                 <Icon icon={StoreIcon} size={18} />{allStores ? t("board.stores.one", { name: store.name }) : t("board.stores.all")}
               </Link>
             ) : null}
+            {allStores ? null : <StopStoreButton onStopped={feed.refresh} />}
             <SoundToggle muted={alert.muted} onToggle={alert.toggleMute} />
             {shift.on ? <Button variant="ghost" onClick={shift.end}>{t("board.shift.end")}</Button> : null}
           </div>

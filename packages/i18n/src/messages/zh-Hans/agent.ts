@@ -1,8 +1,10 @@
 // zh-Hans: AI 助手渠道（specs/06）。
+import { allergen } from "./allergens.ts";
 import { cuisineTag } from "./cuisines.ts";
 
 export const agent = {
   cuisine: cuisineTag,
+  allergen,
   quote: {
     tax: "税费",
     service: "服务费", delivery: "配送费", discount: "优惠", tip: "小费", total: "合计",
@@ -67,6 +69,9 @@ export const agent = {
     noTools: "这个聊天应用不能在这里付款，没有扣款。请索取付款链接。",
     check: "再查一次", ask: "询问我的订单", askMessage: "我的订单成功了吗？",
     askLink: "索取付款链接", linkMessage: "请给我这笔订单的付款链接。",
+    agree: "付款即表示您同意 DJL Order 使用条款。",
+    soldBy: "销售方：{name}，{address}",
+    terms: "查看条款",
   },
   issue: {
     next: "我们已创建工单 {ref}，团队会在几小时内回复。",
@@ -96,6 +101,15 @@ export const agent = {
     showMore: "{count, plural, other {再看 # 个}}", nearbyOpen: "附近现在营业的餐厅", opensAt: "{time} 开门", minutes: "{minutes} 分钟", pickup: "自取",
     ranked: { PRICE_LOW: "价格从低到高", PRICE_HIGH: "价格从高到低", POPULAR: "近 30 天点得最多" },
     wholeMenu: "查看完整菜单", spice: "辣度 {level}/3", feeLater: "付款页会在付款前显示准确的配送费。",
+    serviceFee: "每单另加服务费 {fee}",
+    contains: "含有{list}",
+    containsPartly: "含有{list}。其余部分请询问餐厅",
+    noAllergens: "餐厅未标明含 12 种主要过敏原",
+    allergensUnknown: "过敏原：请询问餐厅",
+    allergensByChoice: "过敏原取决于您的选择",
+    groupAllergensUnknown: "这些选项的过敏原：请询问餐厅",
+    optionNoAllergens: "未标明含 12 种主要过敏原",
+    cutlery: "需要餐具和纸巾",
     linkBlocked: "这个聊天应用没有打开页面。请复制链接，在浏览器中打开。",
     linkLabel: "页面链接", copyLink: "复制链接", linkCopied: "链接已复制，请粘贴到浏览器中。", linkSelected: "链接已选中，请复制后粘贴到浏览器中。",
     paid: "我已付款", paidMessage: "我已付款，订单现在怎么样了？", linkRanOut: "付款链接已失效，没有扣款。",

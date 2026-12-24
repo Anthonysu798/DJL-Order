@@ -12,6 +12,10 @@ export const ConfirmNonce = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const SavedPayOffer = z.strictObject({
   payment_method_ref: Uuid, brand: CardBrand, last4: z.string().regex(/^\d{4}$/),
   amount_cents: z.number().int().positive(), confirm_nonce: ConfirmNonce, expires_at: z.iso.datetime(),
+  /** The terms the person agrees to by tapping Pay (S6). */
+  terms_url: z.url().max(300),
+  /** Who sells the food (04 §3.1). Only here, for our card: never in structuredContent or text. */
+  seller: z.strictObject({ legal_name: z.string().max(200), address: z.string().max(300) }),
 });
 export type SavedPayOffer = z.infer<typeof SavedPayOffer>;
 

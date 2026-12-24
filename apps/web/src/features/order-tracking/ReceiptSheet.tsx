@@ -4,6 +4,7 @@ import type { OrderReceipt } from "@maple/contracts";
 import { formatCents, formatScheduled, useLocale, useT } from "@maple/i18n";
 import { AmountRow, cn } from "@maple/ui";
 import { formatTaxRate } from "../checkout/index.ts";
+import { displayPhone } from "../phone-number/index.ts";
 import { PAGE_TITLE } from "../plain-page/index.ts";
 import { cardName } from "./paymentLine.ts";
 
@@ -57,9 +58,11 @@ export function ReceiptSheet({ r, title: Title = "h1", flat = false }: { readonl
       <footer className="text-sm break-words text-ink-muted">
         <p>{t("track.receipt.soldBy", { name: s.legal_name })}</p>
         <p>{s.address}</p>
+        {s.phone ? <p className="m-tnum">{t("track.receipt.phone", { number: displayPhone(s.phone) })}</p> : null}
         {s.gst_hst_number ? <p className="m-tnum">{t("track.receipt.gst", { number: s.gst_hst_number })}</p> : null}
         {s.qst_number ? <p className="m-tnum">{t("track.receipt.qst", { number: s.qst_number })}</p> : null}
         <p className="mt-2">{t("track.receipt.collects")}</p>
+        {r.terms_version ? <a href={`/legal/terms?v=${encodeURIComponent(r.terms_version)}`} className="mt-1 inline-flex min-h-11 items-center underline decoration-line-strong underline-offset-4 hover:text-ink">{t("track.receipt.terms", { version: r.terms_version })}</a> : null}
       </footer>
     </article>
   );

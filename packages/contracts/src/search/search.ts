@@ -37,6 +37,8 @@ export const SearchResult = z.strictObject({
     eta_min_range: z.tuple([z.number().int(), z.number().int()]).optional(),
     fee_estimate_cents_range: z.tuple([z.number().int(), z.number().int()]).optional(),
   }),
+  /** DJL Order's fee per order that the customer pays; 0 when the restaurant pays it (S4). Not in any dish price. */
+  service_fee_cents: z.number().int().min(0),
   price_level: z.number().int().min(1).max(4).optional(),
   rating: z.strictObject({ avg: z.number(), count: z.number().int() }).optional(),
   matched_items: z.array(z.strictObject({ item_id: z.uuid(), name: z.string(), price_cents: z.number().int() })).max(3).optional(),

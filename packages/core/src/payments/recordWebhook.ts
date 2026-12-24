@@ -18,7 +18,8 @@ export interface InboundPaymentEvent {
 
 const NIL_AGGREGATE = "00000000-0000-0000-0000-000000000000";
 
-/** Returns false when the event was already recorded (EC-081: duplicates are a no-op). */
+/** Returns false when the event was already recorded (EC-081: duplicates are a no-op). The worker then compares the two:
+ *  the same id describing something else is a case for staff (webhookConflict.ts). */
 export async function recordPaymentWebhook(pool: Pool, e: InboundPaymentEvent, now: Date): Promise<boolean> {
   return withActor(pool, { kind: "anonymous", actorKey: `webhook:${e.provider}` }, async (tx) => {
     const minimized = { type: e.type, account: e.account, object_id: e.objectId, livemode: e.livemode };
@@ -31,8 +32,13 @@ export async function recordPaymentWebhook(pool: Pool, e: InboundPaymentEvent, n
       await tx.query("RELEASE SAVEPOINT record_webhook");
     } catch (error) {
       await tx.query("ROLLBACK TO SAVEPOINT record_webhook");
-      if ((error as { code?: string }).code === "23505") return false;
-      throw error;
+      if ((error as { code?: string }).code !== "23505") throw error;
+      const facts = createHash("sha256").update(JSON.stringify(minimized)).digest("hex").slice(0, 16); // resends repeat it, so one check each
+      await enqueueEffect(tx, {
+        topic: "webhook.conflict_check", aggregateId: NIL_AGGREGATE, effectKey: `webhook-check:${e.provider}:${e.eventId}:${facts}`,
+        payload: { provider: e.provider, event_id: e.eventId, ...minimized }, availableAt: now,
+      });
+      return false;
     }
     await enqueueEffect(tx, {
       topic: "webhook.process", aggregateId: NIL_AGGREGATE, effectKey: `webhook:${e.provider}:${e.eventId}`,

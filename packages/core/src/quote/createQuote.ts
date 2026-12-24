@@ -9,7 +9,7 @@ import {
 } from "@maple/domain";
 import type { PoolClient } from "pg";
 import {
-  assertCartLive, customerDbContext, loadCart, loadCartMenu, loadStore, mappingDomainErrors, type CommerceDeps, type CustomerActor, type StoreFacts,
+  assertCartLive, customerDbContext, loadCart, loadCartMenu, loadSellingStore, mappingDomainErrors, type CommerceDeps, type CustomerActor, type StoreFacts,
 } from "../cart/index.ts";
 import { cartFoodCents, deliveryForQuote, type QuoteDelivery } from "../fulfillment/index.ts";
 import { assertOrderable } from "./orderable.ts";
@@ -69,7 +69,7 @@ export async function priceCartAsQuote(
   const allowed = options.forCheckout ? cart.status === "LOCKED" : cart.status === "OPEN";
   if (!allowed) throw new AppError("CART_LOCKED", "This cart is already in checkout", { status: cart.status });
   if (cart.revision !== body.expected_revision) throw new AppError("REVISION_CONFLICT", "The cart changed; read it again", { revision: cart.revision });
-  const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
+  const store = await loadSellingStore(tx, cart, now);
   const orderable = await assertOrderable(tx, store, body.fulfillment, cart.channel, now);
   if ((await quotesInLastMinute(tx, cart.id, now)) >= QUOTES_PER_MINUTE) {
     throw new AppError("RATE_LIMITED", "Too many price checks for this cart; wait a minute", { retry_after_s: 60 });

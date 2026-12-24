@@ -65,6 +65,30 @@ describe("RT-021 cross-tenant isolation", () => {
     expect(await leakedTables(null, "0000000-0000-4000")).toEqual([]);
   });
 
+  it("0054: only the holder of the cart learns who sells on a checkout", async () => {
+    const seller = (ctx: DbActorContext | null, id: string) => asActor(db, ctx, async (c) => (await c.query("SELECT legal_name FROM checkout_seller($1)", [id])).rows);
+    expect(await seller(customerA, A.checkout)).toEqual([{ legal_name: "Tenant a Ltd" }]);
+    expect(await seller(guestA, A.checkout)).toEqual([{ legal_name: "Tenant a Ltd" }]);
+    for (const ctx of [customerA, guestA, merchantA]) expect(await seller(ctx, B.checkout)).toEqual([]);
+    expect(await seller(merchantA, A.checkout)).toEqual([]);
+    expect(await seller(null, A.checkout)).toEqual([]);
+  });
+
+  it("0056: the holder of a cart still reads its restaurant after it left the site; nobody else does", async () => {
+    const store = (ctx: DbActorContext | null, id: string) => asActor(db, ctx, async (c) => (await c.query("SELECT legal_name, name FROM cart_store($1)", [id])).rows);
+    const before = (await db.owner.query("SELECT status FROM stores WHERE id = $1", [A.store])).rows[0].status;
+    try {
+      for (const status of ["LIVE", "SUSPENDED", "RETIRED"]) {
+        await db.owner.query("UPDATE stores SET status = $2, version = version + 1 WHERE id = $1", [A.store, status]);
+        expect(await store(customerA, A.cart), status).toEqual([{ legal_name: "Tenant a Ltd", name: expect.any(String) }]);
+        expect(await store(guestA, A.cart), status).toHaveLength(1);
+        for (const ctx of [customerA, guestA, merchantA]) expect(await store(ctx, B.cart), status).toEqual([]);
+        expect(await store(merchantA, A.cart), status).toEqual([]);
+        expect(await store(null, A.cart), status).toEqual([]);
+      }
+    } finally { await db.owner.query("UPDATE stores SET status = $2, version = version + 1 WHERE id = $1", [A.store, before]); }
+  });
+
   it("customer A still sees their own order, items and payment (policies are not deny-all)", async () => {
     await asActor(db, customerA, async (c) => {
       for (const t of ["orders", "order_items", "payments", "carts", "addresses", "checkouts"]) {
@@ -175,7 +199,7 @@ describe("RT-021 cross-tenant isolation", () => {
 
   it("app_rw has no access to platform-only tables", async () => {
     await asActor(db, merchantA, async (c) => {
-      for (const t of ["platform_roles", "ledger_lines", "security_incidents", "schema_migrations", "passkey_challenges_used", "waitlist_entries", "support_photos"]) {
+      for (const t of ["platform_roles", "ledger_lines", "security_incidents", "schema_migrations", "passkey_challenges_used", "waitlist_entries", "support_photos", "service_areas", "city_aliases", "safety_incidents", "safety_order_reviews"]) {
         await c.query("SAVEPOINT s");
         await expect(c.query(`SELECT 1 FROM ${q(t)} LIMIT 1`), t).rejects.toThrow(/permission denied/);
         await c.query("ROLLBACK TO SAVEPOINT s");

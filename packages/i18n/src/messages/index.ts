@@ -3,3 +3,4 @@ export { CATALOGS, type Catalog } from "./catalogs.ts";
 export { getTranslator, messagesFor, messagesForNamespaces } from "./getTranslator.ts";
 export type { MessageKey } from "./keys.ts";
 export { AGENT_CATALOGS, type AgentCatalog } from "./agentCatalogs.ts";
+export { TERMS_VERSION, termsText, type ShownTerms } from "./termsVersion.ts";

@@ -42,11 +42,14 @@ export const admin = {
   exceptions: {
     title: "Exceptions", tabs: { OPEN: "Ouvertes", RESOLVED: "Réglées", ALL: "Toutes" }, empty: "Aucun problème ouvert", emptyBody: "Les commandes qui exigent une personne apparaissent ici.",
     type: {
+      SAFETY_STOP: "Nourriture d'une cuisine arrêtée", WEBHOOK_CONFLICT: "Même événement de paiement, contenu différent",
       PAYMENT_UNKNOWN: "Résultat du paiement inconnu", PAYMENT_MISMATCH: "Le paiement ne correspond pas au devis", CAPTURE_FAILED: "Le débit a échoué", POS_UNKNOWN: "Le point de vente n'a pas confirmé", POS_FAILED: "Le point de vente a refusé la commande",
       POS_PRICE_MISMATCH: "Prix différent au point de vente", DELIVERY_NO_COURIER: "Aucun coursier trouvé", DELIVERY_FAILED: "Livraison échouée", DELIVERY_UNKNOWN: "État de la livraison inconnu", REFUND_FAILED: "Remboursement échoué", REFUND_UNKNOWN: "Résultat du remboursement inconnu",
       DISPUTE_OPENED: "Le client conteste le débit", LATE_ORDER: "Commande en retard", ALLERGY_REPORT: "Réaction allergique signalée", CUSTOMER_REPORT: "Problème signalé par le client",
     },
     runbook: {
+      SAFETY_STOP: "N'envoyez ni coursier ni livreur, et ne laissez pas le client venir la chercher. Appelez le restaurant : la nourriture ne doit pas sortir. Annulez et remboursez la commande ou, une fois l'arrêt levé, demandez un nouveau coursier.",
+      WEBHOOK_CONFLICT: "Rien du deuxième événement n'a été traité. Comparez les deux objets dans Stripe, puis vérifiez que le paiement et la commande concordent. Prévenez un développeur.",
       PAYMENT_UNKNOWN: "Interrogez Stripe de nouveau. Ne débitez jamais une deuxième fois.", PAYMENT_MISMATCH: "La retenue est déjà annulée. Dites au client qu'il n'a pas été facturé.", CAPTURE_FAILED: "Appelez le restaurant maintenant : il prépare peut-être une commande impayée.",
       POS_UNKNOWN: "Appelez le restaurant et demandez si le billet est sorti. Notez ensuite la réponse.", POS_FAILED: "Vérifiez que le restaurant voit la commande sur sa tablette.", POS_PRICE_MISMATCH: "Vérifiez que le restaurant voit la commande sur sa tablette.",
       DELIVERY_NO_COURIER: "Demandez au restaurant de livrer, ou offrez le ramassage ou un remboursement au client.", DELIVERY_FAILED: "Trouvez le responsable, puis remboursez selon les règles.", DELIVERY_UNKNOWN: "Contactez le service de coursiers avec le numéro de livraison.",

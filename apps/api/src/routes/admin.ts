@@ -8,6 +8,7 @@ import type { ApiConfig } from "../config.ts";
 import { adminActorOf } from "../http/adminActor.ts";
 import type { ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
+import { adminAreaRoutes } from "./adminAreas.ts";
 import { adminControlRoutes } from "./adminControl.ts";
 import { adminMfaRoutes } from "./adminMfa.ts";
 import { adminWaitlistRoutes } from "./waitlist.ts";
@@ -15,6 +16,7 @@ import { adminPhotoRoutes } from "./reportPhotos.ts";
 import { staffAccessRoutes } from "./staffAccess.ts";
 import { adminRefundRoutes } from "./adminRefunds.ts";
 import { adminCapabilityRoutes, adminStoreRoutes } from "./adminStores.ts";
+import { adminSafetyRoutes } from "./adminSafety.ts";
 import { adminSupportRoutes } from "./adminSupport.ts";
 import { idempotencyKey } from "./carts.ts";
 
@@ -64,7 +66,9 @@ export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, ed
   adminPhotoRoutes(app, { ...deps, piiKey }, actorOf);
   adminRefundRoutes(app, deps, actorOf);
   adminStoreRoutes(app, deps, actorOf);
+  adminSafetyRoutes(app, deps, actorOf);
   adminCapabilityRoutes(app, deps, actorOf);
+  adminAreaRoutes(app, deps, actorOf);
   adminSupportRoutes(app, { ...deps, env: services.commerce.env }, actorOf);
   adminControlRoutes(app, { ...deps, piiKey }, actorOf);
 }

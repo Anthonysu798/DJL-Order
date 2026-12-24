@@ -1,8 +1,10 @@
 // fr-CA — MACHINE-DRAFTED, not yet reviewed. Canal agent (specs/06).
+import { allergen } from "./allergens.ts";
 import { cuisineTag } from "./cuisines.ts";
 
 export const agent = {
   cuisine: cuisineTag,
+  allergen,
   quote: {
     tax: "Taxes",
     service: "Frais de service", delivery: "Livraison", discount: "Rabais", tip: "Pourboire", total: "Total",
@@ -67,6 +69,9 @@ export const agent = {
     noTools: "Cette application de clavardage ne peut pas prendre le paiement ici. Rien n'a été débité. Demandez le lien de paiement.",
     check: "Vérifier de nouveau", ask: "Demander où en est ma commande", askMessage: "Est-ce que ma commande est passée ?",
     askLink: "Demander le lien de paiement", linkMessage: "Donne-moi le lien de paiement pour cette commande.",
+    agree: "En payant, vous acceptez les conditions d'utilisation de DJL Order.",
+    soldBy: "Vendu par {name}, {address}",
+    terms: "Lire les conditions",
   },
   issue: {
     next: "Nous avons ouvert le dossier {ref}. Notre équipe répond en quelques heures.",
@@ -96,6 +101,15 @@ export const agent = {
     showMore: "{count, plural, one {En voir # de plus} other {En voir # de plus}}", nearbyOpen: "Ouverts près de là maintenant", opensAt: "Ouvre à {time}", minutes: "{minutes} min", pickup: "Ramassage",
     ranked: { PRICE_LOW: "Du moins cher au plus cher", PRICE_HIGH: "Du plus cher au moins cher", POPULAR: "Les plus commandés depuis 30 jours" },
     wholeMenu: "Voir tout le menu", spice: "Piquant : {level} sur 3", feeLater: "La page de paiement affiche les frais de livraison exacts avant de payer.",
+    serviceFee: "+ {fee} de frais de service par commande",
+    contains: "Contient {list}",
+    containsPartly: "Contient {list}. Pour le reste, demandez au restaurant",
+    noAllergens: "Le restaurant n'indique aucun des 12 principaux allergènes",
+    allergensUnknown: "Allergènes : demandez au restaurant",
+    allergensByChoice: "Les allergènes dépendent de vos choix",
+    groupAllergensUnknown: "Allergènes de ces choix : demandez au restaurant",
+    optionNoAllergens: "Aucun des 12 principaux allergènes indiqué",
+    cutlery: "Ajouter des ustensiles et des serviettes",
     linkBlocked: "Cette application de clavardage n'a pas ouvert la page. Copiez le lien et ouvrez-le dans votre navigateur.",
     linkLabel: "Lien vers la page", copyLink: "Copier le lien", linkCopied: "Lien copié. Collez-le dans votre navigateur.", linkSelected: "Le lien est sélectionné. Copiez-le, puis collez-le dans votre navigateur.",
     paid: "J'ai payé", paidMessage: "J'ai payé. Où en est ma commande ?", linkRanOut: "Le lien de paiement a expiré. Rien n'a été débité.",

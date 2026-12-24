@@ -19,6 +19,7 @@ export interface Seller {
   legal_name: string; gst_hst_number: string | null; qst_number: string | null; store_name: string;
   address: string; city: string; province: string; postal_code: string;
 }
+interface Agreed { terms_version: string | null; phone: string | null }
 
 async function moneyOf(tx: PoolClient, orderId: string): Promise<Money> {
   const { rows } = await tx.query<Money>(
@@ -43,6 +44,14 @@ async function linesOf(tx: PoolClient, orderId: string): Promise<OrderReceipt["l
   });
 }
 
+/** The terms agreed to at Pay, and the seller's phone: for the customer through their checkout, for the restaurant its own store. */
+async function agreedOf(tx: PoolClient, orderId: string): Promise<Agreed> {
+  const { rows } = await tx.query<Agreed>(
+    `SELECT o.terms_version, COALESCE((SELECT c.phone FROM checkout_seller(o.checkout_id) c), (SELECT s.phone_e164 FROM stores s WHERE s.id = o.store_id)) AS phone
+       FROM orders o WHERE o.id = $1`, [orderId]);
+  return rows[0] ?? { terms_version: null, phone: null };
+}
+
 /** What a receipt needs of its order. */
 export interface ReceiptOrder {
   readonly id: string; readonly short_code: string; readonly placed_at: Date; readonly store_timezone: string; readonly fulfillment_type: "PICKUP" | "DELIVERY";
@@ -52,6 +61,7 @@ export interface ReceiptOrder {
 /** The receipt of an order the caller may already see; the reader's own database access still applies. */
 export async function receiptOf(tx: PoolClient, o: ReceiptOrder, seller: Seller): Promise<OrderReceipt> {
   const money = await moneyOf(tx, o.id);
+  const agreed = await agreedOf(tx, o.id);
   const refunds = await tx.query<{ amount: number; at: Date }>(
     "SELECT amount_cents::int AS amount, created_at AS at FROM refunds WHERE order_id = $1 AND status = 'SUCCEEDED' ORDER BY created_at", [o.id]);
   const charged = chargedState({ payment: o.payment_status, refund: o.refund_status });
@@ -60,7 +70,7 @@ export async function receiptOf(tx: PoolClient, o: ReceiptOrder, seller: Seller)
     order_id: o.id, short_code: o.short_code, placed_at: o.placed_at.toISOString(), store_timezone: o.store_timezone, fulfillment: o.fulfillment_type,
     seller: {
       store_name: seller.store_name, legal_name: seller.legal_name, gst_hst_number: seller.gst_hst_number, qst_number: seller.qst_number,
-      address: `${seller.address}, ${seller.city}, ${seller.province} ${seller.postal_code}`,
+      address: `${seller.address}, ${seller.city}, ${seller.province} ${seller.postal_code}`, phone: agreed.phone,
     },
     lines: await linesOf(tx, o.id),
     subtotal_cents: money.subtotal, discount_cents: money.discount, service_fee_cents: money.service,
@@ -68,7 +78,7 @@ export async function receiptOf(tx: PoolClient, o: ReceiptOrder, seller: Seller)
     taxes: (money.changed_tax ?? money.quote_tax).map((r) => ({ type: r.type, rate_ppm: r.rate_ppm, tax_cents: r.tax_cents })),
     refunds: refunds.rows.map((r) => ({ amount_cents: r.amount, at: r.at.toISOString() })),
     charged, ...(card ? { card } : {}),
-    test_order: !o.livemode,
+    test_order: !o.livemode, terms_version: agreed.terms_version,
   };
 }
 

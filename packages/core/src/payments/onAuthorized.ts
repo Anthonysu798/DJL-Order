@@ -11,6 +11,8 @@ import type { PaymentIntentState } from "@maple/adapters";
 import type { PoolClient } from "pg";
 import { decryptPii } from "../pii/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
+import { alreadyReleased, refuseHold } from "./releaseHold.ts";
+import { saleStopped } from "./storeStop.ts";
 import { insertOrderSnapshot, lightUserFor } from "./orderRows.ts";
 import { addOrderEvent, inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 
@@ -23,7 +25,8 @@ const TEST_ACCEPT_DELAY_MS = 20_000;
 /** With the worker's own pace this keeps the text within 30 s of the order (MRC-013). */
 const UNWATCHED_CHECK_MS = 20_000;
 
-type Outcome = "CREATED" | "DUPLICATE" | "NOT_AUTHORIZED" | "MISMATCH" | "STRAY" | "UNKNOWN_CHECKOUT" | "WAIT";
+/** STOPPED: the store may not sell any more; the checkout ended and the hold is released through the outbox (EC-243). */
+type Outcome = "CREATED" | "DUPLICATE" | "STOPPED" | "NOT_AUTHORIZED" | "MISMATCH" | "STRAY" | "UNKNOWN_CHECKOUT" | "WAIT";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -104,6 +107,11 @@ async function placeOrder(deps: AuthorizedDeps, tx: PoolClient, c: CheckoutJoin,
     });
     return "MISMATCH";
   }
+  const stop = await saleStopped(tx, c.store_id, now);
+  if (stop) {
+    await refuseHold(tx, { id: c.id, status: "AWAITING_PAYMENT" }, pi, stop, now);
+    return "STOPPED";
+  }
   const customer = await customerFor(deps, tx, c, now);
   const orderId = uuidv7(now.getTime());
   const { acceptDeadlineAt } = await insertOrderSnapshot(tx, {
@@ -151,6 +159,7 @@ export async function onAuthorized(deps: AuthorizedDeps, paymentIntentId: string
   const outcome = await inSystemTx(deps.pool, async (tx): Promise<Outcome> => {
     const c = await loadForOrder(tx, checkoutId);
     if (!c) return "UNKNOWN_CHECKOUT";
+    if (await alreadyReleased(tx, pi.id)) return "STOPPED";
     const existing = await tx.query<{ payment_intent_id: string }>(
       "SELECT p.payment_intent_id FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.checkout_id = $1", [c.id]);
     if (existing.rows[0]) {

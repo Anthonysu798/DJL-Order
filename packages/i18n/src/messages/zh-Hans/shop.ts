@@ -31,6 +31,11 @@ export const shop = {
     pickup: "自取", delivery: "配送", categories: "菜单分类", searchLabel: "搜索此菜单", noMatch: "此菜单中没有与“{query}”相符的菜品。", clearSearch: "清除搜索",
     soldOut: "售罄", servedAt: "供应时间：{times}", notServedNow: "当前时段不供应", from: "{price} 起", allergens: "含有{list}", allergensNone: "餐厅未标明含 12 种主要过敏原", allergensUnknown: "过敏原：请询问餐厅",
     allergenNote: "过敏原信息由餐厅提供，可能不完整。如有严重过敏，请在下单前致电餐厅。", spice: "辣度 {level}（最高 3）", emptyMenu: "此菜单目前是空的。",
+    serviceFee: "每单另加服务费 {fee}",
+    allergensPartly: "含有{list}。其余部分请询问餐厅",
+    allergensByChoice: "过敏原取决于您的选择",
+    allergensGroupUnknown: "这些选项的过敏原：请询问餐厅",
+    allergensOptionNone: "未标明含 12 种主要过敏原",
   },
   item: {
     close: "关闭", required: "必选", chooseOne: "选 1 项", chooseCount: "选 {count} 项", chooseUpTo: "最多选 {count} 项", chooseRange: "选 {min} 至 {max} 项", chooseThis: "请为“{group}”选择一项。", quantity: "数量", more: "增加一份{name}", fewer: "减少一份{name}",
@@ -42,11 +47,13 @@ export const shop = {
   cart: {
     title: "您的购物车", from: "来自 {store}", addMore: "继续加菜", loading: "正在加载购物车…", emptyTitle: "购物车是空的", emptyBody: "看看附近有什么好吃的。", browse: "找餐厅", errorTitle: "购物车没有加载出来", errorBody: "您的菜品已保存，请重试。",
     remove: "移除", removeItem: "移除{name}", soldOut: "已无法提供，请移除后继续。", note: "备注", mode: "取餐方式", kitchenNote: "给厨房的备注", kitchenNoteHint: "适用于整个订单，最多 200 字。", saveNote: "保存备注",
+    cutlery: "需要餐具和纸巾",
+    cutleryHint: "需要时再选，价格不变。",
     price: "价格", pricing: "正在计算全价…", priceWait: "接下来显示费用和税。", deliveryNote: "结账时填写地址即可看到确切配送费。", totalUpTo: "合计（最高）", total: "合计", checkout: "去结账", checkoutTotal: "去结账 · {total}", nothingYet: "现在还不会扣款。",
     repriced: "价格已更新。请核对合计后继续。", inCheckout: "此订单已在结账中。请在那个标签页完成付款，或新建购物车。", startNew: "新建购物车",
   },
   errors: {
-    paused: "餐厅刚刚暂停了线上订单，请几分钟后再试。", closed: "餐厅现在已打烊。购物车会为您保留一段时间。", ordering: "目前暂停下单，请稍后再试。", payments: "餐厅暂时无法收取银行卡付款，请几分钟后再试。",
+    paused: "餐厅刚刚暂停了线上订单，请几分钟后再试。", closed: "餐厅现在已打烊。购物车会为您保留一段时间。", ordering: "这家餐厅目前不在这里接单。您没有被扣款。", payments: "餐厅暂时无法收取银行卡付款，请几分钟后再试。",
     unavailable: "订单里有菜品刚刚售罄，请移除或另选。", options: "请先选择必选项。", fulfillment: "餐厅目前不提供这种取餐方式，请试试另一种。", rate: "操作太频繁，请等一分钟再试。", offline: "网络已断开，请恢复连接后重试。",
     locked: "此订单已在结账中。", limit: "超过了单个订单的上限。", minimum: "此餐厅的最低消费为 {amount}（不含费用和税）。", generic: "操作没有成功，没有任何扣款。请重试。",
   },

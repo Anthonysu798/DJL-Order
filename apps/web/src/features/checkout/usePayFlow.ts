@@ -5,7 +5,7 @@ import type { CheckoutAddressBody, CheckoutContactBody, CheckoutReview, PayCheck
 import { formatCents, useLocale, useT } from "@maple/i18n";
 import { useCallback, useState } from "react";
 import { checkoutApi } from "./checkoutApi.ts";
-import type { LoadProblem } from "./checkoutErrors.ts";
+import { endedProblem, type LoadProblem } from "./checkoutErrors.ts";
 import type { ActionKeys } from "./checkoutModel.ts";
 import { useActionRunner, type Notice } from "./useActionRunner.ts";
 
@@ -42,9 +42,11 @@ export function usePayFlow({ review, keys, resume, setReview, onProblem }: Optio
   const quoteId = review.quote.quote_id;
   const [stage, setStage] = useState<Stage>(resume ? { kind: "confirming", sure: resume === "authorized" } : { kind: "review" });
   const [quoteExpired, setQuoteExpired] = useState(false);
+  const [notSelling, setNotSelling] = useState(false);
   const [tip, setTip] = useState<TipPercent | null>(review.quote.tip_cents === 0 ? 0 : null);
   const onQuoteExpired = useCallback(() => { setQuoteExpired(true); setStage({ kind: "review" }); }, []);
-  const { busy, notice, setNotice, run } = useActionRunner({ keys, storeName: review.store.name, onProblem, onQuoteExpired });
+  const onNotSelling = useCallback(() => { setNotSelling(true); setStage({ kind: "review" }); }, []);
+  const { busy, notice, setNotice, run } = useActionRunner({ keys, storeName: review.store.name, onProblem, onQuoteExpired, onNotSelling });
   const diffNotice = useDiffNotice();
 
   const pay = () => run("pay", `pay:${quoteId}`, async (key) => {
@@ -71,6 +73,11 @@ export function usePayFlow({ review, keys, resume, setReview, onProblem }: Optio
     setTip(percent);
   });
 
+  // S7: no new price, so it also works while the card form is open, and that form stays.
+  const setCutlery = (on: boolean) => run("cutlery", `cutlery:${crypto.randomUUID()}`, async (key) => {
+    setReview(await checkoutApi.cutlery(id, on, key));
+  });
+
   const saveContact = (body: CheckoutContactBody, done: () => void) => run("contact", `contact:${JSON.stringify(body)}`, async (key) => {
     setReview(await checkoutApi.contact(id, body, key));
     done();
@@ -91,11 +98,15 @@ export function usePayFlow({ review, keys, resume, setReview, onProblem }: Optio
   });
 
   return {
-    stage, busy, notice, setNotice, quoteExpired, tip,
-    pay, refresh, chooseTip, saveContact, saveAddress, editOrder,
+    stage, busy, notice, setNotice, quoteExpired, notSelling, tip,
+    pay, refresh, chooseTip, setCutlery, saveContact, saveAddress, editOrder,
     authorized: () => { setNotice(null); setStage({ kind: "confirming", sure: true }); },
     uncertain: () => { setNotice(null); setStage({ kind: "confirming", sure: false }); },
-    unpaid: (r: CheckoutReview) => { setReview(r); setStage({ kind: "review" }); setNotice({ tone: "danger", text: t("checkout.card.failed") }); },
+    unpaid: (r: CheckoutReview) => {
+      const ended = endedProblem(r);
+      if (ended) { onProblem(ended); return; } // EC-243
+      setReview(r); setStage({ kind: "review" }); setNotice({ tone: "danger", text: t("checkout.card.failed") });
+    },
     declined: (text: string) => setNotice({ tone: "danger", text }),
   };
 }

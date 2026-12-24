@@ -3,12 +3,14 @@
 import type { CartLineView, CartOperation } from "@maple/contracts";
 import { formatCents, formatList, useLocale, useT } from "@maple/i18n";
 import { Button, Stepper } from "@maple/ui";
+import { useAllergenWords } from "../allergen-words/index.ts";
 
 type Edit = (op: CartOperation) => void;
 
 function Line({ line, busy, onEdit }: { readonly line: CartLineView; readonly busy: boolean; readonly onEdit: Edit }) {
   const t = useT();
   const locale = useLocale();
+  const allergens = useAllergenWords().dish(line.allergens);
   const options = formatList(line.options.map((o) => (o.quantity > 1 ? `${o.quantity} × ${o.name}` : o.name)), locale);
   return (
     <li className="flex flex-col gap-3 py-5">
@@ -19,6 +21,7 @@ function Line({ line, busy, onEdit }: { readonly line: CartLineView; readonly bu
         </div>
         <div className="pr-10">
           {options ? <p className="mt-0.5 text-sm break-words text-ink-subtle">{options}</p> : null}
+          <p className="mt-0.5 text-sm break-words text-ink-subtle">{allergens}</p>
           {line.special_instructions ? <p className="mt-0.5 text-sm break-words text-ink-muted">{t("shop.cart.note")}: {line.special_instructions}</p> : null}
           {!line.available ? <p className="mt-1 m-fault">{t("shop.cart.soldOut")}</p> : null}
         </div>

@@ -4,8 +4,9 @@ import { renderNotification } from "./orderJobs.ts";
 const vars = { code: "K7P-2QX", store: "Boba Lab", name: "Ana", track_url: "https://www.maple.test/o/x#t=y", ready_at: "", amount_cents: "1250" };
 const CUSTOMER = ["order.placed", "order.accepted", "order.accepted_with_changes", "order.rejected", "order.expired", "order.ready", "order.delayed.1", "order.delayed.2", "order.cancel_declined", "order.canceled_after_accept", "order.canceled_by_restaurant", "refund.issued"];
 const CUSTOMER_SMS = ["order.placed", "order.accepted_with_changes", "order.rejected", "order.expired", "order.ready", "order.delayed.1", "order.delayed.2", "order.canceled_by_restaurant"];
-const MERCHANT_EMAIL = ["merchant.store_in_review", "store.live", "store.changes_requested", "store.rejected", "store.suspended", "team.invite"];
+const MERCHANT_EMAIL = ["merchant.store_in_review", "store.live", "store.stop_lifted_paused", "store.changes_requested", "store.rejected", "store.suspended", "team.invite"];
 const ADMIN_EMAIL = ["admin.switch_on", "admin.switch_off"];
+const PERMIT_EMAIL = ["permit.food_ending", "permit.insurance_ending", "permit.food_refused", "permit.insurance_refused"];
 const MERCHANT_SMS = ["order.new", "order.missed", "store.auto_paused_missed_orders", "merchant.store_in_review"];
 
 describe("notification templates (08 §6)", () => {
@@ -24,6 +25,12 @@ describe("notification templates (08 §6)", () => {
         expect(`${m?.subject} ${m?.body}`, t).toContain(MERCHANT_EMAIL.includes(t) ? "Boba Lab" : "orders.new");
         expect(`${m?.subject} ${m?.body}`, t).not.toMatch(/\{[a-z_]+\}/);
       }
+      for (const t of PERMIT_EMAIL) { // EC-245: the day on the paper, not the day before it
+        const m = renderNotification("MERCHANT", t, locale, "EMAIL", { ...more, starts_at: "2027-03-31T12:00:00.000Z", message: "Wrong number" });
+        expect(`${m?.subject} ${m?.body}`, t).toMatch(t.endsWith("ending") ? /31/ : /Wrong number/);
+        expect(`${m?.subject} ${m?.body}`, t).not.toMatch(/\{[a-z_]+\}/);
+      }
+      expect(renderNotification("MERCHANT", "admin.food_safety", locale, "EMAIL", more)?.body).toContain("GLOBAL");
       for (const t of MERCHANT_SMS) expect(renderNotification("MERCHANT", t, locale, "SMS", vars)?.body, t).toContain("Boba Lab");
     });
   }

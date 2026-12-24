@@ -3,7 +3,7 @@
 import { AppError, type CheckoutDeliveryView, type CheckoutReview } from "@maple/contracts";
 import type { CheckoutStatus } from "@maple/domain";
 import type { ClientBase } from "pg";
-import type { CartChannel, StoreFacts } from "../cart/index.ts";
+import type { CartRecord, CartStore } from "../cart/index.ts";
 import { quoteView, type QuoteRecord } from "../quote/index.ts";
 
 export interface CheckoutRecord {
@@ -78,16 +78,27 @@ export function needsContact(c: CheckoutRecord, delivery = false): boolean {
   return c.userId === null && (c.contactEmailEnc === null || c.contactFirstName === null);
 }
 
+/** The restaurant is the seller (04 §3.1). `checkout_seller` answers only to the holder of this checkout's cart (S6). */
+export async function sellerOf(tx: ClientBase, checkoutId: string): Promise<CheckoutReview["seller"]> {
+  const { rows } = await tx.query<{ legal_name: string; address: string; city: string; province: string; postal_code: string; phone: string }>(
+    "SELECT legal_name, address, city, province, postal_code, phone FROM checkout_seller($1)", [checkoutId]);
+  const s = rows[0];
+  if (!s) throw new AppError("NOT_FOUND", "Checkout not found");
+  return { legal_name: s.legal_name, address: `${s.address}, ${s.city}, ${s.province} ${s.postal_code}`, phone: s.phone };
+}
+
 export function reviewView(
-  c: CheckoutRecord, store: StoreFacts, quote: QuoteRecord, channel: CartChannel, order: PlacedOrderRef | null, delivery: CheckoutDeliveryView | null = null,
+  c: CheckoutRecord, store: CartStore, seller: CheckoutReview["seller"], quote: QuoteRecord, cart: Pick<CartRecord, "channel" | "cutlery">,
+  order: PlacedOrderRef | null, delivery: CheckoutDeliveryView | null = null,
 ): CheckoutReview {
   return {
     checkout_id: c.id, status: c.status,
     store: { name: store.name, slug: store.slug, pickup_instructions: store.pickupInstructions, timezone: store.timezone },
-    quote: quoteView(quote), expires_at: c.expiresAt.toISOString(), needs_contact: needsContact(c, quote.body.fulfillment === "DELIVERY"), delivery,
+    seller, cutlery: cart.cutlery, quote: quoteView(quote), expires_at: c.expiresAt.toISOString(), needs_contact: needsContact(c, quote.body.fulfillment === "DELIVERY"), delivery,
     contact: c.contactFirstName && c.contactEmailMasked
       ? { display_name: `${c.contactFirstName} ${c.contactLastInitial ?? ""}`.trim(), email_masked: c.contactEmailMasked }
       : null,
-    livemode: c.livemode, order_id: order?.id ?? null, order_code: order?.shortCode ?? null, channel,
+    livemode: c.livemode, order_id: order?.id ?? null, order_code: order?.shortCode ?? null, channel: cart.channel,
+    ...(c.status === "ABANDONED" && c.lastPaymentError === "STORE_STOPPED" ? { not_taken: true as const } : {}), // EC-243: set when the hold was refused
   };
 }

@@ -82,6 +82,8 @@ export const track = {
     gst: "GST/HST number {number}", qst: "QST number {number}", removed: "{quantity} not available, not charged", taxes: "{type} {rate}",
     refund: "Refunded {date}", charged: "Charged to your card", chargedTo: "Charged to {card}", held: "Held on your card, not charged yet", notCharged: "Not charged",
     collects: "The restaurant is the seller and collects the taxes.",
+    phone: "Phone {number}",
+    terms: "Terms of use, version {version}",
   },
   updates: {
     title: "Get updates on this device",

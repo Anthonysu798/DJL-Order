@@ -11,7 +11,7 @@ import { PLAIN_WIDTH } from "../plain-page/index.ts";
 import { rememberOrder } from "./channelMemory.ts";
 import { orderHref } from "./orderLink.ts";
 import { CheckoutHeader, TestModeBanner } from "./CheckoutChrome.tsx";
-import { reviewProblem } from "./checkoutErrors.ts";
+import { endedProblem } from "./checkoutErrors.ts";
 import { createActionKeys } from "./checkoutModel.ts";
 import { CheckoutReady } from "./CheckoutReady.tsx";
 import { CheckoutSkeleton, ProblemState } from "./CheckoutStates.tsx";
@@ -43,7 +43,7 @@ export function CheckoutPage({ checkoutId, first, paidReturn }: Props) {
   const [keys] = useState(() => createActionKeys());
   const { state, reload, setReview, setProblem, returnedFromPayment } = useCheckoutLoad(checkoutId, keys, first, paidReturn);
   const review = state.kind === "ready" ? state.review : null;
-  const blocked = review ? reviewProblem(review.status) : null;
+  const blocked = review ? endedProblem(review) : null;
 
   let body;
   if (state.kind === "loading") body = <CheckoutSkeleton />;

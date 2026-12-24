@@ -1,6 +1,7 @@
 // search_restaurants (specs/06 §5.1). Anonymous. Location is a postal code or place name only (AGENTS §5).
 import { type SearchResult, SearchRestaurantsInput, SearchRestaurantsOutput, SearchStoresRequest } from "@maple/contracts";
 import { searchStores } from "@maple/core";
+import { formatCents } from "@maple/i18n/server";
 import { LIMITS } from "../limits/index.ts";
 import { scopedUser } from "./actors.ts";
 import { defineTool } from "./defineTool.ts";
@@ -18,14 +19,15 @@ const card = (r: SearchResult) => ({
   store_slug: r.slug, name: r.name, cuisines: r.cuisines.slice(0, 5), city: r.city, distance_km: r.distance_km, open_now: r.open_now,
   ...(r.closes_at_local ? { closes_at_local: r.closes_at_local } : {}), ...(r.opens_at_local ? { opens_at_local: r.opens_at_local } : {}),
   ...(r.pickup.ready_in_min !== undefined ? { pickup_ready_in_min: r.pickup.ready_in_min } : {}),
-  delivery_available: r.delivery.available, ...(r.price_level ? { price_level: r.price_level } : {}), badges: r.badges.slice(0, 3),
+  delivery_available: r.delivery.available, service_fee_cents: r.service_fee_cents, ...(r.price_level ? { price_level: r.price_level } : {}), badges: r.badges.slice(0, 3),
   ...(r.matched_items ? { matched_items: r.matched_items.map((m) => ({ name: m.name, price_cents: m.price_cents })) } : {}),
 });
 type Card = ReturnType<typeof card>;
 
 const line = (r: Card) => {
   const state = r.open_now ? "open" : r.opens_at_local ? `opens at ${r.opens_at_local}, can't take orders yet` : "closed";
-  return `${r.name} (${state}, ${r.distance_km} km${r.pickup_ready_in_min !== undefined ? `, pickup in ${r.pickup_ready_in_min} min` : ""}${r.delivery_available ? ", delivers" : ""})`;
+  const fee = r.service_fee_cents > 0 ? `, + ${formatCents(r.service_fee_cents, "en-CA")} service fee per order` : "";
+  return `${r.name} (${state}, ${r.distance_km} km${r.pickup_ready_in_min !== undefined ? `, pickup in ${r.pickup_ready_in_min} min` : ""}${r.delivery_available ? ", delivers" : ""}${fee})`;
 };
 
 /** EC-238: nothing matches, so say what is open instead, and that it is something else. */
@@ -47,7 +49,7 @@ export const searchRestaurants = defineTool({
     "(for example M5V 2T6) or a city or neighbourhood name; never a street address or exact coordinates. Ask for one if " +
     "you do not have it. The optional query matches restaurant names, cuisines and dishes. Use sort NEAREST when the user " +
     "asks for the closest place. If nothing matches, nearby_open lists other open places. Returns open status, pickup " +
-    "time and whether delivery is offered; use store_slug with get_restaurant_menu.",
+    "time, the service fee added once per order, and whether delivery is offered; use store_slug with get_restaurant_menu.",
   input: SearchRestaurantsInput,
   output: SearchRestaurantsOutput,
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },

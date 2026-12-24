@@ -13,11 +13,11 @@ import { apiCall } from "../api/index.ts";
 type Step = "requery_payment" | "mark_pos_confirmed" | "redispatch" | "requery_delivery" | "resolve";
 type Code = Extract<ExceptionAction, { action: "resolve" }>["code"];
 const CODES = ["PROVIDER_CONFIRMED", "CUSTOMER_CONTACTED", "MERCHANT_CONTACTED", "NO_ACTION_NEEDED", "DUPLICATE", "OTHER"] as const satisfies readonly Code[];
-const PAYMENT = new Set<ExceptionRow["type"]>(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED"]);
+const PAYMENT = new Set<ExceptionRow["type"]>(["PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "WEBHOOK_CONFLICT"]);
 const REPORTS = new Set<ExceptionRow["type"]>(["ALLERGY_REPORT", "CUSTOMER_REPORT"]);
 /** The one step that fits this kind of item, besides closing it. */
 const OWN_STEP: Partial<Record<ExceptionRow["type"], Step>> = {
-  PAYMENT_UNKNOWN: "requery_payment", POS_UNKNOWN: "mark_pos_confirmed", DELIVERY_NO_COURIER: "redispatch", DELIVERY_UNKNOWN: "requery_delivery",
+  PAYMENT_UNKNOWN: "requery_payment", POS_UNKNOWN: "mark_pos_confirmed", DELIVERY_NO_COURIER: "redispatch", SAFETY_STOP: "redispatch", DELIVERY_UNKNOWN: "requery_delivery",
 };
 const STEP_LABEL = { requery_payment: "admin.exceptions.requery", mark_pos_confirmed: "admin.exceptions.confirmPos", redispatch: "admin.exceptions.redispatch", requery_delivery: "admin.exceptions.requeryDelivery", resolve: "admin.exceptions.resolve" } as const;
 
@@ -41,7 +41,7 @@ export function ExceptionSheet({ x, onClose, onChanged }: { readonly x: Exceptio
   const [code, setCode] = useState<Code>(REPORTS.has(x.type) ? "CUSTOMER_CONTACTED" : "PROVIDER_CONFIRMED");
   const [result, setResult] = useState<string | null>(null);
   const mayAct = x.status !== "RESOLVED" && (role === "OPS" || role === "ADMIN" || (role === "FINANCE" && PAYMENT.has(x.type)) || (role === "SUPPORT" && REPORTS.has(x.type)));
-  const own = OWN_STEP[x.type];
+  const own = x.type === "SAFETY_STOP" && x.details["fulfillment"] !== "DELIVERY" ? undefined : OWN_STEP[x.type]; // a pickup order needs no courier
   const steps: Step[] = own ? [own, "resolve"] : ["resolve"];
 
   const post = (body: ExceptionAction) => action.run(async () => {

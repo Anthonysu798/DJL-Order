@@ -39,6 +39,7 @@ export function RestaurantCard({ card, disabled, sharedPrices, onOpen }: {
     t("agent.widget.km", { distance: formatKm(card.distance_km, locale) }),
   ];
   const more = [
+    ...(card.service_fee_cents > 0 ? [t("agent.widget.serviceFee", { fee: formatCents(card.service_fee_cents, locale) })] : []),
     ...(card.delivery_available ? [t("agent.widget.delivers")] : []),
     ...(card.open_now && card.closes_at_local ? [t("agent.widget.closesAt", { time: card.closes_at_local })] : []),
     ...BADGES.filter((b) => card.badges.includes(b) && !(sharedPrices && b === "IN_STORE_PRICES")).map((b) => t(`agent.widget.badge.${b}`)),

@@ -7,6 +7,7 @@ import { Field } from "@maple/ui";
 import { useState } from "react";
 import { CuisinePicker } from "../../store-settings/index.ts";
 import { slugify, toE164, toPostal } from "../normalize.ts";
+import { PlaceNotice } from "../PlaceNotice.tsx";
 import { StepFrame } from "../StepFrame.tsx";
 import { useStepDraft } from "../useStepDraft.ts";
 import type { StepProps } from "./stepProps.ts";
@@ -55,6 +56,7 @@ export function StoreForm({ status, busy, error, notices, post, onBack }: StepPr
         </div>
         <Field label={t("onboarding.store.postal")} autoComplete="postal-code" value={f.postal} error={errors["postal"]} onChange={(e) => set({ postal: e.target.value })} inputClassName="m-tnum uppercase" />
       </div>
+      <PlaceNotice province={f.province} city={f.city} />
       {f.province === "QC" && !notices.includes("QUEBEC_POS_REQUIRED") ? <p className="text-sm text-warning">{t("onboarding.store.quebec")}</p> : null}
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label={t("onboarding.store.phone")} type="tel" value={f.phone} error={errors["phone"]} onChange={(e) => set({ phone: e.target.value })} inputClassName="m-tnum" />

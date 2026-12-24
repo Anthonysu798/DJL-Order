@@ -57,6 +57,12 @@ export function CartView({ outcome, bridge, timeZone }: { readonly outcome: Tool
       ) : (
         <EmptyState>{t("agent.widget.empty")}</EmptyState>
       )}
+      {hasLines && (
+        <label className="w-option">
+          <input type="checkbox" checked={cart.cutlery} disabled={!editable} onChange={(e) => void actions.setCutlery(e.currentTarget.checked)} />
+          <span className="w-option__name">{t("agent.widget.cutlery")}</span>
+        </label>
+      )}
       {quote && status !== "none" ? (
         <QuoteBlock quote={quote.quote} stale={status === "stale" && step === null} delivery={cart.fulfillment === "DELIVERY"} />
       ) : (

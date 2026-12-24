@@ -74,7 +74,7 @@ export async function getDeliveryOptions(deps: CommerceDeps, actor: CustomerActo
   return withActor(deps.pool, customerDbContext(actor), async (tx): Promise<DeliveryView> => {
     const cart = await loadCart(tx, input.cartId);
     const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
-    const facts = await loadDeliveryFacts(tx, store.id);
+    const facts = await loadDeliveryFacts(tx, store.id, now);
     const ways = await deliveryWays(tx, facts, courier?.provider ?? null);
     if (typeof ways === "string") return { available: false, precision: "ESTIMATE", reason_if_unavailable: ways };
     const est = await estimateDelivery(tx, facts, ways, await cartFoodCents(tx, cart, store, now), store.prepMinutes + store.busyExtraMinutes, point);

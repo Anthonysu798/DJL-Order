@@ -1,5 +1,7 @@
 // zh-Hant (Traditional Chinese): machine-drafted, pending professional review (07 §8).
 // 菜單編輯器。
+import { allergen } from "./allergens.ts";
+
 export const menu = {
   title: "菜單",
   live: "線上菜單 · 第 {version} 版",
@@ -37,12 +39,11 @@ export const menu = {
     VEGAN: "純素", VEGETARIAN: "素食", HALAL: "清真", KOSHER: "猶太潔食", GLUTEN_FREE_INGREDIENTS: "無麩質食材",
     DAIRY_FREE: "無乳製品", NUT_FREE_KITCHEN_CLAIM: "無堅果廚房",
   },
-  allergen: {
-    PEANUTS: "花生", TREE_NUTS: "堅果", MILK: "牛奶", EGGS: "雞蛋", FISH: "魚類", CRUSTACEANS: "甲殼類", SHELLFISH: "貝類",
-    SESAME: "芝麻", SOY: "大豆", WHEAT_GLUTEN: "小麥 / 麩質", MUSTARD: "黃芥末", SULPHITES: "亞硫酸鹽",
-  },
+  allergen,
   library: {
     title: "選項組", open: "選項組（{quantity}）", body: "選項組只需建立一次，例如甜度或加料，然後可加到任何餐點。", empty: "還沒有選項組。", add: "新增選項組", editOne: "編輯{name}", usedBy: "{count, plural, =0 {尚未用於任何餐點} other {用於 # 個餐點}}", name: "選項組名稱", nameHint: "顧客會看到，例如「甜度」。", rule: "顧客可以選幾項？", min: "最少", max: "最多", perOption: "每項最多", options: "選項", optionName: "選項名稱", optionNumber: "選項 {number}", extraFor: "{name}的加價", extraHint: "不加價就留空。", removeOption: "移除{name}", addOption: "新增選項", save: "儲存選項組", attach: "加入選項組", detach: "從此餐點移除{name}", makeFirst: "請先在「選項組」中建立一個。",
+    allergens: "過敏原：{answer}",
+    allergensFor: "{name}的過敏原",
     problem: { needsName: "請填寫選項組名稱。", needsOption: "請至少加入一個選項。", optionName: "請填寫每個選項的名稱。", optionPrice: "請輸入加價，例如 0.75，或留空。", rule: "這些數字不相符：顧客必須能選到這麼多項。" },
   },
   order: { categories: "調整分類順序", items: "調整餐點順序", save: "儲存順序" },

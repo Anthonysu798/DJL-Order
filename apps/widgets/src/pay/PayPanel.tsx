@@ -16,6 +16,7 @@ export interface PayPanelProps {
   readonly onLink: () => void;
   readonly onTotal: () => void;
   readonly onAsk: (message: string) => void;
+  readonly onTerms: () => void;
 }
 
 type Result = Exclude<NonNullable<PayPanelProps["step"]>, { kind: "sending" }>;
@@ -36,7 +37,7 @@ function useResultText(): (step: Result) => string {
   }
 }
 
-function NextStep({ step, busy, onPay, onLink, onTotal, onAsk }: { readonly step: Result } & Omit<PayPanelProps, "offer" | "step">): ReactNode {
+function NextStep({ step, busy, onPay, onLink, onTotal, onAsk }: { readonly step: Result } & Omit<PayPanelProps, "offer" | "step" | "onTerms">): ReactNode {
   const t = useT();
   const idle = busy === null;
   switch (step.kind) {
@@ -67,7 +68,7 @@ export function takeFocus(el: HTMLElement | null): void {
   if (document.hasFocus() && (document.activeElement === null || document.activeElement === document.body)) el?.focus({ preventScroll: true });
 }
 
-export function PayPanel({ offer, step, busy, onPay, onLink, onTotal, onAsk }: PayPanelProps) {
+export function PayPanel({ offer, step, busy, onPay, onLink, onTotal, onAsk, onTerms }: PayPanelProps) {
   const t = useT();
   const locale = useLocale();
   const resultText = useResultText();
@@ -80,10 +81,14 @@ export function PayPanel({ offer, step, busy, onPay, onLink, onTotal, onAsk }: P
   const card = t("agent.pay.card", { brand: t(`agent.pay.brand.${offer.brand}`), last4: offer.last4 });
   return (
     <div className="w-pay" ref={ref} tabIndex={-1}>
+      {!result && <p className="w-small">{t("agent.pay.soldBy", { name: offer.seller.legal_name, address: offer.seller.address })}</p>}
       {!result && (
         <Button variant="primary" block busy={sending} disabled={busy !== null} onClick={onPay}>
           {t("agent.pay.button", { total: formatCents(offer.amount_cents, locale), card })}
         </Button>
+      )}
+      {!result && (
+        <p className="w-small">{t("agent.pay.agree")} <button type="button" className="w-inline-link" onClick={onTerms}>{t("agent.pay.terms")}</button></p>
       )}
       {step === null && <Button variant="quiet" block busy={busy === "link"} disabled={busy !== null} onClick={onLink}>{t("agent.pay.other")}</Button>}
       <div className="w-pay__say" role={declined ? "alert" : "status"}>

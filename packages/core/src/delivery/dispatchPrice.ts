@@ -28,7 +28,7 @@ export type PriceDecision =
 
 export type RefusedPrice = "price_drift" | "no_quote" | "unpriced" | "provider_mismatch" | "provider_off";
 
-export async function loadDispatchPricing(tx: PoolClient, orderId: string, req: DeliveryCreateRequest, provider: CourierProvider): Promise<DispatchPricing> {
+export async function loadDispatchPricing(tx: PoolClient, orderId: string, req: DeliveryCreateRequest, provider: CourierProvider, now: Date): Promise<DispatchPricing> {
   const { rows } = await tx.query<{ paid: string | null; external_quote_id: string | null; expires_at: Date | null; dq_provider: CourierProvider | null; store_id: string; lat: number; lng: number; province: string; postal_code: string }>(
     `SELECT q.body->'delivery'->>'provider_fee_cents' AS paid, dq.external_quote_id, dq.expires_at, dq.provider AS dq_provider, o.store_id,
        ST_Y(s.location::geometry) AS lat, ST_X(s.location::geometry) AS lng, s.province, s.postal_code
@@ -36,7 +36,7 @@ export async function loadDispatchPricing(tx: PoolClient, orderId: string, req: 
        LEFT JOIN delivery_quotes dq ON dq.id = q.delivery_quote_id AND dq.precision = 'EXACT'
      WHERE o.id = $1`, [orderId]);
   const r = rows[0];
-  const providerEnabled = r ? await courierEnabled(tx, provider, await loadDeliveryFacts(tx, r.store_id)) : false;
+  const providerEnabled = r ? await courierEnabled(tx, provider, await loadDeliveryFacts(tx, r.store_id, now)) : false;
   return {
     paidProviderFeeCents: r?.paid ? BigInt(r.paid) : null, quoteId: r?.external_quote_id ?? null, quoteExpiresAt: r?.expires_at ?? null,
     quoteProvider: r?.dq_provider ?? null, providerEnabled,

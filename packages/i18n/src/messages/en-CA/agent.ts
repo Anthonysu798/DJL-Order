@@ -1,9 +1,11 @@
 // Agent channel (specs/06): text the MCP server puts in tool results and the widgets render. Fixed text only; merchant
 // and user strings are passed in as variables and never become instructions.
+import { allergen } from "./allergens.ts";
 import { cuisineTag } from "./cuisines.ts";
 
 export const agent = {
   cuisine: cuisineTag,
+  allergen,
   quote: {
     tax: "Tax",
     service: "Service fee", delivery: "Delivery", discount: "Discount", tip: "Tip", total: "Total",
@@ -68,6 +70,9 @@ export const agent = {
     noTools: "This chat app can't take the payment here. Nothing was charged. Ask for the payment link.",
     check: "Check again", ask: "Ask about my order", askMessage: "Did my order go through?",
     askLink: "Ask for the payment link", linkMessage: "Please give me the payment link for this order.",
+    agree: "By paying, you agree to the DJL Order terms of use.",
+    soldBy: "Sold by {name}, {address}",
+    terms: "Read the terms",
   },
   issue: {
     next: "We've opened case {ref}. Our team replies within a few hours.",
@@ -98,6 +103,15 @@ export const agent = {
     showMore: "{count, plural, one {Show # more} other {Show # more}}", nearbyOpen: "Open near there now", opensAt: "Opens {time}", minutes: "{minutes} min", pickup: "Pickup",
     ranked: { PRICE_LOW: "Cheapest first", PRICE_HIGH: "Most expensive first", POPULAR: "Most ordered in the last 30 days" },
     wholeMenu: "See the whole menu", spice: "Spice level {level} of 3", feeLater: "The payment page shows the exact delivery fee before you pay.",
+    serviceFee: "+ {fee} service fee per order",
+    contains: "Contains {list}",
+    containsPartly: "Contains {list}. For the rest, ask the restaurant",
+    noAllergens: "The restaurant lists none of the 12 main allergens",
+    allergensUnknown: "Allergens: ask the restaurant",
+    allergensByChoice: "Allergens depend on your choices",
+    groupAllergensUnknown: "Allergens of these choices: ask the restaurant",
+    optionNoAllergens: "None of the 12 main allergens listed",
+    cutlery: "Include cutlery and napkins",
     linkBlocked: "This chat app didn't open the page. Copy the link and open it in your browser.",
     linkLabel: "Link to the page", copyLink: "Copy link", linkCopied: "Link copied. Paste it into your browser.", linkSelected: "The link is selected. Copy it, then paste it into your browser.",
     paid: "I've paid", paidMessage: "I've paid. How is my order?", linkRanOut: "The payment link ran out. Nothing was charged.",

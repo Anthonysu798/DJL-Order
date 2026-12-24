@@ -38,10 +38,13 @@ export const admin = {
   exceptions: {
     title: "异常", tabs: { OPEN: "未处理", RESOLVED: "已处理", ALL: "全部" }, empty: "没有未处理的问题", emptyBody: "需要人工处理的订单会显示在这里。",
     type: {
+      SAFETY_STOP: "停业厨房的食物", WEBHOOK_CONFLICT: "同一支付事件，内容不同",
       PAYMENT_UNKNOWN: "付款结果未知", PAYMENT_MISMATCH: "付款与报价不符", CAPTURE_FAILED: "扣款失败", POS_UNKNOWN: "POS 未确认订单", POS_FAILED: "POS 拒绝了订单", POS_PRICE_MISMATCH: "POS 价格不一致", DELIVERY_NO_COURIER: "找不到骑手",
       DELIVERY_FAILED: "配送失败", DELIVERY_UNKNOWN: "配送状态未知", REFUND_FAILED: "退款失败", REFUND_UNKNOWN: "退款结果未知", DISPUTE_OPENED: "顾客对扣款提出争议", LATE_ORDER: "订单延误", ALLERGY_REPORT: "顾客报告过敏反应", CUSTOMER_REPORT: "顾客反馈问题",
     },
     runbook: {
+      SAFETY_STOP: "不要派骑手或司机，也不要让顾客自取。请致电餐厅：食物不能出店。取消订单并退款；或者等停业解除后，再请求新的骑手。",
+      WEBHOOK_CONFLICT: "第二个事件没有做任何处理。请在 Stripe 里比较两个对象，再核对付款和订单是否一致，并告诉开发人员。",
       PAYMENT_UNKNOWN: "再次查询 Stripe，绝不要重复扣款。", PAYMENT_MISMATCH: "预授权已释放，请告诉顾客没有被扣款。", CAPTURE_FAILED: "立即致电门店：他们可能正在制作未付款的订单。",
       POS_UNKNOWN: "致电门店，询问小票是否已打印，然后记录答复。", POS_FAILED: "确认门店在平板上看到了订单。", POS_PRICE_MISMATCH: "确认门店在平板上看到了订单。",
       DELIVERY_NO_COURIER: "请门店自行配送，或让顾客选择自取或退款。", DELIVERY_FAILED: "查明责任方，再按退款规则退款。", DELIVERY_UNKNOWN: "用配送编号联系配送公司。",

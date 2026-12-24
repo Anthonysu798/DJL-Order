@@ -27,6 +27,18 @@ describe("option group form", () => {
     const f = { ...typed, options: [{ ...emptyRow("a"), name: "No egg", price: "-0.50" }] };
     expect(groupOperation(f, null)).toMatchObject({ op: { group: { options: [{ price_delta_cents: -50 }] } } });
   });
+  it("S3: a new option says nothing about allergens until somebody answers; none and a list are sent as chosen", () => {
+    const row = { ...emptyRow("a"), name: "Peanuts" };
+    const sent = (allergens: typeof row.allergens) => groupOperation({ ...typed, options: [{ ...row, allergens }] }, null);
+    expect(sent(null)).toMatchObject({ op: { group: { options: [{ allergens: null }] } } });
+    expect(sent([])).toMatchObject({ op: { group: { options: [{ allergens: [] }] } } });
+    expect(sent(["PEANUTS"])).toMatchObject({ op: { group: { options: [{ allergens: ["PEANUTS"] }] } } });
+  });
+  it("S3: an answer can be taken back to not sure", () => {
+    const f = formFromGroup(sugar, "en-CA");
+    const r = groupOperation({ ...f, options: f.options.map((o) => ({ ...o, allergens: null })) }, sugar);
+    expect(r).toMatchObject({ op: { group: { options: [{ stable_key: "opt-full", allergens: null }, { allergens: null }] } } });
+  });
   it("names the first thing to fix", () => {
     expect(groupOperation({ ...typed, name: "" }, null)).toEqual({ problem: "needsName" });
     expect(groupOperation({ ...typed, options: [emptyRow("a")] }, null)).toEqual({ problem: "needsOption" });

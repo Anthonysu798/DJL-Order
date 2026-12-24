@@ -71,16 +71,17 @@ export function useCart() {
     setProblem(null);
     try { await work(); } finally { working.current = false; setBusy(null); }
   };
-  const edit = (operation: CartOperation) => once("edit", async () => {
+  const change = (send: (cart: CartView, saved: SavedCart) => Promise<CartView>) => once("edit", async () => {
     if (!cart || !saved) return;
-    setRepriced(false);
     try {
-      accept(await cartApi.update(saved, cart.revision, [operation], crypto.randomUUID()), saved);
+      accept(await send(cart, saved), saved);
     } catch (e) {
       if (isGone(e) || (e instanceof ApiFailure && e.code === "REVISION_CONFLICT")) await load();
       setProblem(cartProblem(e));
     }
   });
+  const edit = (operation: CartOperation) => { setRepriced(false); return change((c, held) => cartApi.update(held, c.revision, [operation], crypto.randomUUID())); };
+  const setCutlery = (on: boolean) => change((c, held) => cartApi.cutlery(held, c.revision, on));
   const quote = priced && priced.revision === revision && priced.quote.fulfillment === mode ? priced.quote : null;
   const checkout = () => once("checkout", async () => {
     if (!saved || !quote) return;
@@ -94,5 +95,5 @@ export function useCart() {
       else setProblem(cartProblem(e));
     }
   });
-  return { state, quote, mode, problem, repriced, busy, edit, checkout, reload: load, startOver: () => { writeSavedCart(null); setState({ kind: "empty" }); } };
+  return { state, quote, mode, problem, repriced, busy, edit, setCutlery, checkout, reload: load, startOver: () => { writeSavedCart(null); setState({ kind: "empty" }); } };
 }

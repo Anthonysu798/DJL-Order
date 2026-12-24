@@ -9,6 +9,8 @@ const COPY: Readonly<Record<string, MessageKey>> = {
 };
 
 export interface CartProblem { readonly code: string; readonly key: MessageKey; readonly minCents: number | null }
+/** Asking again gives the same answer, so there is no "Try again" beside it. */
+export const isFinal = (p: CartProblem | null) => p?.code === "ORDERING_PAUSED";
 
 export function cartProblem(e: unknown): CartProblem {
   const code = e instanceof ApiFailure ? e.code : "INTERNAL";

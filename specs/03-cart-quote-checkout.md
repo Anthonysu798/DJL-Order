@@ -21,6 +21,7 @@
 | CART-012 | Guest cart claim: when a guest cart's checkout is completed or a linked token appears, the cart's `user_id` is set in the same transaction that invalidates `guest_token_hash`. | After claim, the old cart token can only read order status for 24 h. |
 | CART-013 | Limits: ≤ 50 lines, ≤ 99 qty per line, subtotal ≤ store `max_order_cents` (default $500). | Exceed → `CART_LIMIT` with which limit. |
 | CART-014 | Kitchen note ≤ 200 chars; per-line instructions ≤ 140 chars; both pass the content filter (no phone numbers/URLs/profanity). | Note with URL → stripped and `warnings[NOTE_SANITIZED]`. |
+| CART-016 | Cutlery and napkins are asked for, never assumed (S7): `carts.cutlery`, off by default. The answer is outside the revision, the quote and its hash, can change until the order is placed (also at checkout), and is copied to the order. | Change it with a quote and a payment form open → same quote, same session; the order and the ticket carry the last answer. |
 | CART-015 (P1) | Group order: host shares a link; participants add lines tagged `for_person`; host locks and pays. | — |
 
 ## 2. Pricing engine (`domain/pricing.ts`)
@@ -99,7 +100,7 @@ Per line, half-up to the cent, per tax type (QST computed on the same base as GS
 3. Address (DELIVERY with PROVISIONAL quote, or user wants a different address): Places autocomplete (session tokens), unit, buzzer, drop-off notes, "leave at door" toggle → `POST /v1/checkouts/{id}/address` → geocode (quality ≥ RANGE_INTERPOLATED else ask to confirm pin on map) → zone check → delivery adapters quote → new FINAL quote → checkout bound to it (old quote SUPERSEDED). Address saved to account only with an explicit checkbox ("Save for next time", default on for linked users, off for guests).
 4. Tip (delivery): chips None / 10% / 15% / 18% / 20% / Custom; default **None**; "100% goes to your courier". Changing tip → new quote (fast path, no provider call).
 5. Pay: `POST /v1/checkouts/{id}/pay` → re-validate everything (§4 QUOTE-004 + quote unexpired + hash) → create Stripe Checkout Session (04 §4) → return `client_secret` for the custom UI. Button label always the all-in total: "Pay $16.93".
-6. After authorization: page polls `GET /v1/checkouts/{id}` (or SSE) until `order_id` appears (webhook creates order; p95 < 3 s; after 15 s show "Payment received — confirming with the restaurant…" and keep polling up to 2 min, then show support link; never show a failure for a payment that might have succeeded).
+6. After authorization: page polls `GET /v1/checkouts/{id}` (or SSE) until `order_id` appears (webhook creates order; p95 < 3 s; after 15 s show "Payment received — confirming with the restaurant…" and keep polling up to 2 min, then show support link; never show a failure for a payment that might have succeeded). A checkout that was closed meanwhile (EC-243) can't become an order: the review carries `not_taken`, and the page stops waiting and says that nothing was charged and the restaurant can't take the order now, also after a reload.
 7. Redirect to `/o/{order_id}` (tracking) with a signed order-view cookie for guests; show "Return to ChatGPT/Claude" hint based on `carts.channel`.
 
 ### 5.3 Checkout requirements
@@ -114,6 +115,8 @@ Per line, half-up to the cent, per tax type (QST computed on the same base as GS
 | CHK-006 | Payment authorized but order creation fails validation (amount mismatch) → PI canceled, user sees "We couldn't confirm your order. You were not charged." + support code. | Test 13 in 04 §12. |
 | CHK-007 | Guest email/phone stored encrypted; marketing consent is a separate unchecked checkbox (CASL). | Default unchecked; consent text + timestamp stored. |
 | CHK-008 | Fraud gates (04 §10) run before session creation. | — |
+| CHK-010 | Before Pay the page names the seller: legal name, store address and phone, with the cancel and refund rules and links to the terms (S6). `checkout_seller` answers only to the holder of the cart. The review stays readable when the restaurant left the site since (`cart_store`); paying then answers `STORE_PAUSED`. | Another guest → 404. Store SUSPENDED or RETIRED → 200, no payment. |
+| CHK-011 | Tapping Pay, on the page or in a chat, stores `checkouts.terms_version` (`TERMS_VERSION`, next to the legal text); the order copies it and the receipt links to that text (`/legal/terms?v=…`). `packages/i18n/src/messages/termsVersion.ts` is the one list of versions: an older one shows its own words, or says it is older when they are gone; an unknown one shows the current text. | Text changed while the form was open → the new tap's version is kept. |
 | CHK-009 | `livemode=false` checkouts (review mode) show a persistent "Test order — no real charge" banner. | — |
 
 ## 6. REST surface (this domain)
@@ -122,7 +125,7 @@ Per line, half-up to the cent, per tax type (QST computed on the same base as GS
 |---|---|---|---|
 | POST | `/v1/carts` | user/guest | body `{store_id, fulfillment?}`; returns cart (+ `cart_token` for guest) |
 | GET | `/v1/carts/{id}` | owner | |
-| PATCH | `/v1/carts/{id}` | owner | `{expected_revision, operations[]}` (same ops as MCP `update_cart`) |
+| PATCH | `/v1/carts/{id}` | owner | `{expected_revision, operations[]?, cutlery?}` (same as MCP `update_cart`; at least one of the two) |
 | POST | `/v1/carts/{id}/fulfillment-options` | owner | `{address_id? , postal_code?}` |
 | POST | `/v1/carts/{id}/quotes` | owner | `{expected_revision, fulfillment, delivery_option_id?, tip?}` |
 | POST | `/v1/checkouts` | owner | `{quote_id, quote_hash}` → `{checkout_id, checkout_url}` |
@@ -131,9 +134,12 @@ Per line, half-up to the cent, per tax type (QST computed on the same base as GS
 | POST | `/v1/checkouts/{id}/contact` | checkout cookie | guest contact |
 | POST | `/v1/checkouts/{id}/address` | checkout cookie | finalize delivery quote |
 | POST | `/v1/checkouts/{id}/tip` | checkout cookie | new quote with tip |
+| POST | `/v1/checkouts/{id}/cutlery` | checkout cookie | `{cutlery}`; no new quote (CART-016) |
 | POST | `/v1/checkouts/{id}/refresh` | checkout cookie | re-quote after expiry |
 | POST | `/v1/checkouts/{id}/pay` | checkout cookie | creates Stripe session, returns client secret |
 | POST | `/v1/checkouts/{id}/abandon` | checkout cookie | "Edit order" → unlock cart if allowed |
+
+`details.reason` = `SAFETY_STOP`, `PERMIT` or `AREA_CLOSED` is written to the server log and left out of every answer except on merchant, staff and driver routes.
 
 All writes require `Idempotency-Key`. Errors use the envelope in 00 §5.
 

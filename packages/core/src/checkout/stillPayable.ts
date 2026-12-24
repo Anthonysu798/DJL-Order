@@ -3,7 +3,7 @@
 import { AppError } from "@maple/contracts";
 import { quoteKind, quoteLines } from "@maple/domain";
 import type { PoolClient } from "pg";
-import { loadCart, loadCartMenu, loadStore, mappingDomainErrors, type CommerceDeps } from "../cart/index.ts";
+import { loadCart, loadCartMenu, loadSellingStore, mappingDomainErrors, type CommerceDeps } from "../cart/index.ts";
 import { assertDeliveryStillOffered } from "../fulfillment/index.ts";
 import { assertCheckoutsOpen, assertOrderable, loadQuote, quoteHash, type PaymentsAccountRow, type QuoteRecord } from "../quote/index.ts";
 import { needsContact, type CheckoutRecord } from "./checkoutRows.ts";
@@ -36,13 +36,13 @@ export async function assertStillPayable(
   }
   const cart = await loadCart(tx, checkout.cartId);
   if (cart.status !== "LOCKED" || cart.revision !== quote.cartRevision) throw new AppError("QUOTE_MISMATCH", "The cart changed after this price");
-  const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
+  const store = await loadSellingStore(tx, cart, now);
   await assertCheckoutsOpen(tx, store);
   const { account } = await assertOrderable(tx, store, quote.body.fulfillment, cart.channel, now);
   if (delivery) {
     await assertDeliveryStillOffered(tx, {
       quoteId: quote.id, cartId: cart.id, storeId: store.id, deliveryQuoteId: quote.body.delivery_quote_id,
-      provider: deps.fulfillment?.courier?.provider ?? null, piiKey: deps.piiKey,
+      provider: deps.fulfillment?.courier?.provider ?? null, piiKey: deps.piiKey, now,
     });
   }
   if (account.provider !== deps.payments.provider) throw new AppError("MERCHANT_PAYMENTS_UNAVAILABLE", "Payments are not set up for this restaurant");

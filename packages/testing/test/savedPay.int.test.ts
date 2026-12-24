@@ -101,6 +101,21 @@ describe("paying from a chat with a saved card", () => {
     expect(rows).toEqual([{ own: true, status: "AUTHORIZED", mails: 1 }]);
   });
 
+  it("EC-243: a food-safety stop between the tap and the charge: no order, nothing held, and the chat says not charged", async () => {
+    await keepCard();
+    const t = await total();
+    expect(await pay(t.tap)).toMatchObject({ data: { state: "SENDING" } });
+    await w.db.owner.query("INSERT INTO safety_incidents (id, store_id, opened_kind, opened_by, note, orders_since, opened_at) SELECT gen_random_uuid(), id, 'STAFF', $2, 'Two people got sick.', now(), now() FROM stores WHERE slug = $1", [BOBA, "00000000-0000-7000-8000-000000000005"]);
+    try {
+      await worker();
+      expect(charges).toBe(1); // it was on its way already; the hold is released
+      expect((await pay(t.tap)).data).toMatchObject({ state: "PAY_ON_PAGE", charged: "NOT_CHARGED", reason: "NOT_SENT" });
+      expect(await orders(t.cart_id)).toEqual([]);
+      expect(await holds(t.cart_id)).toBe(0);
+      expect((await w.db.owner.query("SELECT c.status, k.status AS cart FROM checkouts c JOIN carts k ON k.id = c.cart_id WHERE k.id = $1", [t.cart_id])).rows).toEqual([{ status: "ABANDONED", cart: "OPEN" }]);
+    } finally { await w.db.owner.query("DELETE FROM safety_incidents"); }
+  });
+
   it("AT-102 / EC-181: called without the tap, nothing is paid", async () => {
     await keepCard();
     const t = await total();

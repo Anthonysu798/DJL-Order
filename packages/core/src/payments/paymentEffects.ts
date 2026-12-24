@@ -8,6 +8,7 @@ import type { Outcome, OutboxRow } from "../outbox/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { asProviderError } from "./providerError.ts";
 import { pauseAfterMissedOrders } from "./missedOrders.ts";
+import { releaseHold } from "./releaseHold.ts";
 import { addOrderEvent, CAPTURED_FEE, inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 
 interface PaymentRow { id: string; order_id: string; store_id: string; status: string; stripe_account_id: string; payment_intent_id: string }
@@ -82,8 +83,9 @@ export async function capturePayment(deps: SystemPaymentsDeps, row: OutboxRow): 
   }
 }
 
-/** payment.void {order_id, reason} */
+/** payment.void {order_id, reason}, or a hold that never became an order (releaseHold.ts). */
 export async function voidPayment(deps: SystemPaymentsDeps, row: OutboxRow): Promise<Outcome> {
+  if (row.payload["order_id"] === undefined) return releaseHold(deps, row);
   const orderId = String(row.payload["order_id"]);
   const p = await paymentFor(deps, orderId);
   if (!p) return { kind: "DEAD", error: "no payment for order" };

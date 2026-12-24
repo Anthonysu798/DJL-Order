@@ -3,8 +3,9 @@
 // customer/merchant data: rendered as text nodes only, never as HTML or links (AGENTS §5 untrusted input, RT-003).
 "use client";
 import type { BoardOrder } from "@maple/contracts";
-import { useT } from "@maple/i18n";
+import { useLocale, useT } from "@maple/i18n";
 import { AlertIcon, Icon } from "@maple/ui";
+import { optionAllergenLines } from "./optionAllergens.ts";
 
 export function AllergyBanner({ note }: { readonly note: string | null }) {
   const t = useT();
@@ -32,6 +33,7 @@ function KitchenNote({ note }: { readonly note: string }) {
 
 export function CardItems({ order }: { readonly order: BoardOrder }) {
   const t = useT();
+  const locale = useLocale();
   return (
     <div className="flex flex-col gap-3">
       {order.allergy_flag ? <AllergyBanner note={order.kitchen_note} /> : order.kitchen_note ? <KitchenNote note={order.kitchen_note} /> : null}
@@ -42,12 +44,14 @@ export function CardItems({ order }: { readonly order: BoardOrder }) {
             <div className="min-w-0 flex-1">
               <p className="text-[17px] leading-6 font-medium break-words text-ink">{it.name}</p>
               {it.options.length ? <p className="text-sm break-words text-ink-muted">{it.options.join(" · ")}</p> : null}
+              {optionAllergenLines(it, t, locale).map((line) => <p key={line} className="text-sm break-words text-ink">{line}</p>)}
               {it.instructions ? <p className="text-sm break-words whitespace-pre-line text-ink-muted">{it.instructions}</p> : null}
               {it.for_person ? <p className="text-[13px] text-ink-subtle">{t("board.card.forPerson", { name: it.for_person })}</p> : null}
             </div>
           </li>
         ))}
       </ul>
+      <p className="text-[15px] font-medium text-ink">{t(order.cutlery ? "board.kitchen.cutlery" : "board.kitchen.noCutlery")}</p>
     </div>
   );
 }

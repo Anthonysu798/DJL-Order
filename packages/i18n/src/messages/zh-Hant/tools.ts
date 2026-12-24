@@ -46,7 +46,6 @@ export const tools = {
     copyTitle: "此申請的資料", once: "只顯示一次，離開頁面前請儲存。", download: "下載檔案", print: "列印或存為 PDF", hide: "隱藏",
   },
   store: {
-    cause: "原因類別", causes: { FOOD_SAFETY: "食品安全", OTHER: "其他" }, foodSafety: "店主會收到緊急郵件。隨後請致電最近下單的顧客：名單會顯示在此頁。",
-    affected: "最近 7 天的訂單", affectedHint: "食品安全：請致電這些顧客，先聯絡回報過問題的人。", reported: "回報過問題", noneAffected: "最近 7 天沒有訂單。",
+    cause: "原因類別", causes: { FOOD_SAFETY: "食品安全", OTHER: "其他" }, foodSafety: "店主會收到緊急郵件，沒人接的訂單會取消且不收費。隨後請查看最近 7 天的每個訂單：名單會顯示在此頁。解除停業需要兩個人。",
   },
 } as const;

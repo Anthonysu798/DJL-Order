@@ -6,7 +6,7 @@ import type { CourierProvider, DeliveryCreateRequest, DeliverySnapshot } from "@
 import { uuidv7 } from "@maple/db";
 import type { PoolClient } from "pg";
 import type { Outcome, OutboxRow } from "../outbox/index.ts";
-import { addOrderEvent, inSystemTx, openException } from "../payments/index.ts";
+import { addOrderEvent, inSystemTx, openException, safetyStopped } from "../payments/index.ts";
 import { applyDeliverySnapshot } from "./applySnapshot.ts";
 import { deliveryErrorKind, externalIdFor, lockAttempt, lockAttemptOf, type DeliveryDeps, type DeliveryRow } from "./deliveryDeps.ts";
 import { loadDispatchPricing, priceForDispatch, type DispatchPricing, type RefusedPrice } from "./dispatchPrice.ts";
@@ -15,7 +15,11 @@ import { withProviderTimeout } from "./providerTimeout.ts";
 
 type Prepared =
   | { readonly skip: string }
-  | { readonly row: DeliveryRow; readonly req: DeliveryCreateRequest; readonly lookup: boolean; readonly pricing: DispatchPricing };
+  | { readonly row: DeliveryRow; readonly req: DeliveryCreateRequest; readonly lookup: boolean; readonly stopped: boolean; readonly pricing: DispatchPricing };
+
+const stopException = (tx: PoolClient, orderId: string, storeId: string, attempt: number, now: Date) => openException(tx, {
+  orderId, storeId, type: "SAFETY_STOP", severity: "P1", slaMinutes: 10, details: { reason: "courier_not_booked", attempt, fulfillment: "DELIVERY" }, now,
+});
 
 async function prepare(tx: PoolClient, deps: DeliveryDeps, provider: CourierProvider, orderId: string, attempt: number): Promise<Prepared> {
   const now = deps.clock.now();
@@ -33,19 +37,25 @@ async function prepare(tx: PoolClient, deps: DeliveryDeps, provider: CourierProv
     const active = await tx.query("SELECT 1 FROM deliveries WHERE order_id = $1 AND status NOT IN ('DELIVERED','CANCELED','FAILED','RETURNED')", [orderId]);
     if (active.rowCount) return { skip: "another attempt is active" };
   }
+  // EC-243: food from a stopped kitchen gets no courier. An earlier request that may have worked is still looked up below.
+  const stopped = await safetyStopped(tx, o.store_id);
+  if (stopped && !mine) {
+    await stopException(tx, orderId, o.store_id, attempt, now);
+    return { skip: "store is stopped for food safety" };
+  }
   const req = await loadDispatchRequest(tx, deps.piiKey, orderId, externalId, now);
   if (!req) {
     await openException(tx, { orderId, storeId: o.store_id, type: "DELIVERY_NO_COURIER", severity: "P1", slaMinutes: 10, details: { reason: "missing_dropoff" }, now });
     return { skip: "no drop-off address or phone" };
   }
-  const pricing = await loadDispatchPricing(tx, orderId, req, provider);
-  if (mine) return { row: mine, req, lookup: true, pricing };
+  const pricing = await loadDispatchPricing(tx, orderId, req, provider, now);
+  if (mine) return { row: mine, req, lookup: true, stopped, pricing };
   const id = uuidv7();
   await tx.query(
     `INSERT INTO deliveries (id, order_id, attempt, provider, external_delivery_id, status, tip_cents, pickup_ready_at, created_at)
      VALUES ($1, $2, $3, $4, $5, 'UNKNOWN', $6, $7, $8)`, [id, orderId, attempt, provider, externalId, o.tip_cents, req.pickupReadyAt, now]);
   await addOrderEvent(tx, { orderId, type: "delivery.requested", dimension: "NOTE", data: { attempt }, now });
-  return { row: { id, order_id: orderId, store_id: o.store_id, attempt, status: "UNKNOWN", external_delivery_id: externalId }, req, lookup: false, pricing };
+  return { row: { id, order_id: orderId, store_id: o.store_id, attempt, status: "UNKNOWN", external_delivery_id: externalId }, req, lookup: false, stopped, pricing };
 }
 
 async function settle(deps: DeliveryDeps, rowId: string, apply: (tx: PoolClient, row: DeliveryRow) => Promise<void>): Promise<void> {
@@ -71,6 +81,8 @@ export async function dispatchDelivery(deps: DeliveryDeps, row: OutboxRow): Prom
     const found = p.lookup ? await withProviderTimeout(adapter.get(p.row.external_delivery_id)) : null;
     if (found) {
       snap = found;
+    } else if (p.stopped) {
+      return await endForStop(deps, p.row.id, orderId, attempt); // the provider never had it: now it never will
     } else {
       const price = await priceForDispatch(adapter, p.pricing, attempt, deps.clock.now()); // EC-121, before any create
       if (!price.ok) return await refusePrice(deps, p.row.id, orderId, attempt, price.reason);
@@ -91,6 +103,15 @@ export async function dispatchDelivery(deps: DeliveryDeps, row: OutboxRow): Prom
   await settle(deps, p.row.id, async (tx, d) => {
     if (absorbed > 0n) await tx.query("UPDATE deliveries SET platform_absorbed_cents = $2::bigint, version = version + 1 WHERE id = $1", [d.id, absorbed.toString()]);
     await applyDeliverySnapshot(tx, d, snap, deps.clock.now());
+  });
+  return { kind: "DONE" };
+}
+
+async function endForStop(deps: DeliveryDeps, rowId: string, orderId: string, attempt: number): Promise<Outcome> {
+  const now = deps.clock.now();
+  await settle(deps, rowId, async (tx, d) => {
+    await tx.query("UPDATE deliveries SET status = 'FAILED', failure_reason = 'SAFETY_STOP', cancel_reason = 'OTHER', version = version + 1 WHERE id = $1", [d.id]);
+    await stopException(tx, orderId, d.store_id, attempt, now);
   });
   return { kind: "DONE" };
 }

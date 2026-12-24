@@ -42,7 +42,7 @@ export async function addOrderEvent(tx: PoolClient, e: {
 }
 
 export async function openException(tx: PoolClient, x: {
-  orderId: string | null; storeId: string; type: string; severity: "P0" | "P1" | "P2"; slaMinutes: number; details: Record<string, unknown>; now: Date;
+  orderId: string | null; storeId: string | null; type: string; severity: "P0" | "P1" | "P2"; slaMinutes: number; details: Record<string, unknown>; now: Date;
 }): Promise<void> {
   await tx.query(
     `INSERT INTO order_exceptions (id, order_id, store_id, type, severity, sla_due_at, details, created_at)

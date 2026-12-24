@@ -7,6 +7,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useNow } from "../clock/index.ts";
 import { PART } from "../plain-page/index.ts";
 import { HOLD_ANNOUNCE_MS, holdRemainingMs, holdState } from "./checkoutModel.ts";
+import { TermsNote } from "./SellerSection.tsx";
 import type { Notice } from "./useActionRunner.ts";
 
 export function NoticeArea({ notice }: { readonly notice: Notice | null }) {
@@ -81,6 +82,7 @@ export function PaySection({ payLabel, total, storeName, expiresAt, quoteExpired
             {blocker ? <p id="pay-blocker" className="text-sm text-ink">{blocker}</p> : null}
           </>
         ) : null)}
+        <TermsNote />
         <p className="max-w-[60ch] text-sm text-ink-subtle">{t("checkout.pay.holdNote", { store: storeName })}</p>
       </div>
     </Section>

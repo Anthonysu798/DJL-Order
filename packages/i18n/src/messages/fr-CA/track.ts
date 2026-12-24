@@ -81,6 +81,8 @@ export const track = {
     gst: "Numéro de TPS/TVH {number}", qst: "Numéro de TVQ {number}", removed: "{quantity} non disponible, non facturé", taxes: "{type} {rate}",
     refund: "Remboursé le {date}", charged: "Débité de votre carte", chargedTo: "Débité de votre {card}", held: "Retenu sur votre carte, pas encore débité", notCharged: "Non débité",
     collects: "Le restaurant est le vendeur et perçoit les taxes.",
+    phone: "Téléphone {number}",
+    terms: "Conditions d'utilisation, version {version}",
   },
   updates: {
     title: "Recevoir les nouvelles sur cet appareil",

@@ -31,6 +31,11 @@ export const shop = {
     pickup: "À emporter", delivery: "Livraison", categories: "Sections du menu", searchLabel: "Chercher dans ce menu", noMatch: "Rien dans ce menu ne correspond à « {query} ».", clearSearch: "Effacer la recherche",
     soldOut: "Épuisé", servedAt: "Servi {times}", notServedNow: "Non servi en ce moment", from: "À partir de {price}", allergens: "Contient {list}", allergensNone: "Le restaurant n'indique aucun des 12 principaux allergènes", allergensUnknown: "Allergènes : demandez au restaurant",
     allergenNote: "Les renseignements sur les allergènes viennent du restaurant et peuvent être incomplets. En cas d'allergie grave, appelez le restaurant avant de commander.", spice: "Piquant : {level} sur 3", emptyMenu: "Ce menu est vide pour l'instant.",
+    serviceFee: "+ {fee} de frais de service par commande",
+    allergensPartly: "Contient {list}. Pour le reste, demandez au restaurant",
+    allergensByChoice: "Les allergènes dépendent de vos choix",
+    allergensGroupUnknown: "Allergènes de ces choix : demandez au restaurant",
+    allergensOptionNone: "Aucun des 12 principaux allergènes indiqué",
   },
   item: {
     close: "Fermer", required: "Obligatoire", chooseOne: "Choisissez-en 1", chooseCount: "Choisissez-en {count}", chooseUpTo: "Jusqu'à {count} choix", chooseRange: "De {min} à {max} choix", chooseThis: "Choisissez une option pour {group}.", quantity: "Quantité", more: "Ajouter un {name}", fewer: "Retirer un {name}",
@@ -42,11 +47,13 @@ export const shop = {
   cart: {
     title: "Votre panier", from: "De {store}", addMore: "Ajouter des articles", loading: "Chargement du panier…", emptyTitle: "Votre panier est vide", emptyBody: "Trouvez quelque chose de bon près de vous.", browse: "Trouver un restaurant", errorTitle: "Votre panier ne s'est pas chargé", errorBody: "Vos articles sont enregistrés. Réessayez.",
     remove: "Retirer", removeItem: "Retirer {name}", soldOut: "N'est plus offert. Retirez-le pour continuer.", note: "Note", mode: "Mode de réception", kitchenNote: "Note pour la cuisine", kitchenNoteHint: "Pour toute la commande, 200 caractères au maximum.", saveNote: "Enregistrer la note",
+    cutlery: "Ajouter des ustensiles et des serviettes",
+    cutleryHint: "Seulement si vous en avez besoin. Le prix ne change pas.",
     price: "Prix", pricing: "Calcul du prix complet…", priceWait: "Les frais et les taxes suivent.", deliveryNote: "Ajoutez votre adresse au paiement pour voir le prix exact de la livraison.", totalUpTo: "Total (jusqu'à)", total: "Total", checkout: "Passer au paiement", checkoutTotal: "Passer au paiement · {total}", nothingYet: "Rien n'est débité pour l'instant.",
     repriced: "Le prix a été actualisé. Vérifiez le total, puis continuez.", inCheckout: "Cette commande est déjà au paiement. Terminez dans cet onglet ou commencez un nouveau panier.", startNew: "Nouveau panier",
   },
   errors: {
-    paused: "Le restaurant vient de suspendre les commandes en ligne. Réessayez dans quelques minutes.", closed: "Le restaurant est fermé en ce moment. Votre panier est conservé un certain temps.", ordering: "Les commandes sont suspendues pour l'instant. Réessayez bientôt.", payments: "Le restaurant ne peut pas accepter les cartes en ce moment. Réessayez dans quelques minutes.",
+    paused: "Le restaurant vient de suspendre les commandes en ligne. Réessayez dans quelques minutes.", closed: "Le restaurant est fermé en ce moment. Votre panier est conservé un certain temps.", ordering: "Ce restaurant ne prend pas de commandes ici pour l'instant. Rien n'a été débité.", payments: "Le restaurant ne peut pas accepter les cartes en ce moment. Réessayez dans quelques minutes.",
     unavailable: "Un article vient d'être épuisé. Retirez-le ou choisissez autre chose.", options: "Choisissez d'abord les options obligatoires.", fulfillment: "Le restaurant n'offre pas ce mode en ce moment. Essayez l'autre.", rate: "Trop de changements d'affilée. Attendez une minute, puis réessayez.", offline: "Vous êtes hors ligne. Reconnectez-vous et réessayez.",
     locked: "Cette commande est déjà au paiement.", limit: "C'est plus que ce qu'une commande peut contenir.", minimum: "La commande minimale de ce restaurant est de {amount} avant les frais et les taxes.", generic: "Cela n'a pas fonctionné. Rien n'a été débité. Réessayez.",
   },

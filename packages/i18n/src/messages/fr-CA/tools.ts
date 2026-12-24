@@ -58,7 +58,6 @@ export const tools = {
     copyTitle: "Données pour cette demande", once: "Affichées une seule fois. Enregistrez-les avant de quitter cette page.", download: "Télécharger le fichier", print: "Imprimer ou enregistrer en PDF", hide: "Masquer",
   },
   store: {
-    cause: "Pourquoi", causes: { FOOD_SAFETY: "Salubrité des aliments", OTHER: "Autre chose" }, foodSafety: "Le propriétaire reçoit un courriel urgent. Appelez ensuite les clients récents : la liste apparaît sur cette page.",
-    affected: "Commandes des 7 derniers jours", affectedHint: "Salubrité des aliments : appelez ces clients. Commencez par ceux qui ont signalé un problème.", reported: "Problème signalé", noneAffected: "Aucune commande dans les 7 derniers jours.",
+    cause: "Pourquoi", causes: { FOOD_SAFETY: "Salubrité des aliments", OTHER: "Autre chose" }, foodSafety: "Le propriétaire reçoit un courriel urgent et les commandes que personne n'a acceptées sont annulées sans frais. Vérifiez ensuite chaque commande des 7 derniers jours : la liste apparaît sur cette page. Deux personnes doivent lever l'arrêt.",
   },
 } as const;

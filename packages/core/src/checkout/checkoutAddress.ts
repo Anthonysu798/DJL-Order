@@ -33,7 +33,7 @@ export async function setCheckoutAddress(
       throw new AppError("VALIDATION_FAILED", "This order is for pickup", { field: "fulfillment" });
     }
     const cart = await loadCart(tx, checkout.cartId);
-    const ways = await deliveryWays(tx, await loadDeliveryFacts(tx, cart.storeId), deps.fulfillment?.courier?.provider ?? null);
+    const ways = await deliveryWays(tx, await loadDeliveryFacts(tx, cart.storeId, now), deps.fulfillment?.courier?.provider ?? null);
     if (typeof ways === "string") refuseDelivery(ways); // before any geocode: delivery off ⇒ no paid lookups (review L-1)
     return { cartId: checkout.cartId, userId: cart.userId };
   });

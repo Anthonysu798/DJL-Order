@@ -16,7 +16,7 @@ workflow in `.github/`, which needs a person's approval (AGENTS.md §5).
    |---|---|
    | api, mcp, worker | `MAPLE_ENV` (`staging` or `production`), `AUTH_PEPPER_HEX`, `PII_KEY_HEX`, `GOOGLE_MAPS_API_KEY`, `STRIPE_PUBLISHABLE_KEY`, `WEB_PUBLIC_ORIGIN`. The pepper and the PII key are the same in all three |
    | api, mcp | `DATABASE_URL` (the `app_rw` login), `STRIPE_RK_API` |
-   | api | `EDGE_PROXY_SECRET`, `WEB_ORIGINS`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_V2_WEBHOOK_SECRET`; for the staff console `ADMIN_DATABASE_URL` and `ADMIN_ORIGIN`; `VAPID_PUBLIC_KEY` |
+   | api | `EDGE_PROXY_SECRET`, `WEB_ORIGINS`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_V2_WEBHOOK_SECRET`; `ADMIN_DATABASE_URL` (an `app_system` login) and `ADMIN_ORIGIN`, for the staff console and for a restaurant's own food-safety stop, which fails without them; `VAPID_PUBLIC_KEY` |
    | mcp | `MCP_PUBLIC_URL`, `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, `OAUTH_AUTHORIZATION_ENDPOINT`, `OAUTH_TOKEN_ENDPOINT`; for saved cards in chats `SAVED_PAY_CLAUDE_CLIENT_IDS`, `SAVED_PAY_CHATGPT_CLIENT_IDS` (`saved-card-payments.md`, also the Stripe permissions) |
    | worker | `WORKER_DATABASE_URL` (the `app_system` login), `STRIPE_RK_WORKER`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM`; Twilio, `VAPID_*` |
    | Vercel | `MAPLE_API_ORIGIN`, `EDGE_PROXY_SECRET` (the same value as the api), `ADMIN_HOST`, `SUPPORT_EMAIL`, `PRIVACY_EMAIL` |

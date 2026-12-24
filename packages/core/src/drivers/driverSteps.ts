@@ -5,6 +5,7 @@ import { uuidv7 } from "@maple/db";
 import { verifyDropoffCode } from "@maple/domain";
 import { moveOrder } from "../delivery/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
+import { assertFoodMayLeave } from "../payments/index.ts";
 import { onDriverLink, type DriverContext, type DriverDeps } from "./driverDelivery.ts";
 import { DRIVER_LINK_AFTER_MS } from "./driverToken.ts";
 import { driverView, loadDropoff } from "./driverView.ts";
@@ -28,6 +29,7 @@ export async function driverPickedUp(deps: DriverDeps, token: string | undefined
     if (inHand(ctx)) return;
     if (d.status !== "ASSIGNED" || !BEFORE_PICKUP.includes(d.order_status)) throw new AppError("INVALID_TRANSITION", "This delivery is closed. Call the restaurant.");
     if (d.payment_status !== "CAPTURED" && d.payment_status !== "CAPTURE_PENDING") throw new AppError("INVALID_TRANSITION", "Check with the restaurant before you take this order.", { reason: "NOT_CHARGED" });
+    await assertFoodMayLeave(tx, d.store_id); // EC-243
     await tx.query("UPDATE deliveries SET status = 'PICKED_UP', picked_up_at = $2, version = version + 1 WHERE id = $1", [d.id, now]);
     await logStep(ctx, "PICKED_UP", "picked_up");
     await moveOrder(tx, { orderId: d.order_id, from: d.order_status, to: "OUT_FOR_DELIVERY", now, own: true, actor: driver });

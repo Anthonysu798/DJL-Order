@@ -21,6 +21,8 @@ export interface DeliveryFacts {
   readonly hasCourierZone: boolean;
   /** The restaurant's own-driver zones: flat fee (lowest and highest across zones) and minutes. Null without one. */
   readonly ownDrivers: OwnDriverTerms | null;
+  /** Checked insurance for its own drivers that has not run out (EC-245); without it they are not offered. */
+  readonly driversInsured: boolean;
   /** Somebody can drive right now: at least one confirmed, active driver. */
   readonly hasDriver: boolean;
 }
@@ -30,14 +32,14 @@ export interface OwnDriverTerms { readonly feeLowCents: bigint; readonly feeHigh
 interface FactsRow {
   id: string; accepts_delivery: boolean; delivery_mode: string; province: string; city: string; postal_code: string; lat: number; lng: number;
   subsidy: string; threshold: string | null; radius: number | null; has_courier_zone: boolean;
-  own_low: string | null; own_high: string | null; own_eta: number | null; has_driver: boolean;
+  own_low: string | null; own_high: string | null; own_eta: number | null; has_driver: boolean; insured: boolean;
 }
 
 /** An own-driver zone counts only with a fee and minutes: never a delivery at an unknown price. */
 const OWN_ZONE = "z.mode = 'MERCHANT_DRIVERS' AND z.merchant_delivery_fee_cents IS NOT NULL AND z.merchant_delivery_eta_minutes IS NOT NULL";
 const IN_ZONE = `((z.kind = 'RADIUS' AND ST_DWithin(s.location, p.pt, z.radius_m)) OR (z.kind = 'POLYGON' AND ST_Covers(z.polygon, p.pt)))`;
 
-export async function loadDeliveryFacts(tx: PoolClient, storeId: string): Promise<DeliveryFacts> {
+export async function loadDeliveryFacts(tx: PoolClient, storeId: string, now: Date): Promise<DeliveryFacts> {
   const { rows } = await tx.query<FactsRow>(
     `SELECT s.id, s.accepts_delivery, s.delivery_mode, s.province, s.city, s.postal_code,
        ST_Y(s.location::geometry) AS lat, ST_X(s.location::geometry) AS lng,
@@ -46,11 +48,12 @@ export async function loadDeliveryFacts(tx: PoolClient, storeId: string): Promis
                    ELSE (SELECT max(ST_Distance(s.location, (dp).geom::geography)) FROM ST_DumpPoints(z.polygon::geometry) dp) END)
           FROM delivery_zones z WHERE z.store_id = s.id AND z.active AND z.mode = 'PLATFORM_COURIER_API') AS radius,
        EXISTS (SELECT 1 FROM delivery_zones z WHERE z.store_id = s.id AND z.active AND z.mode = 'PLATFORM_COURIER_API') AS has_courier_zone,
-       own.low::text AS own_low, own.high::text AS own_high, own.eta AS own_eta, store_has_driver(s.id) AS has_driver
+       own.low::text AS own_low, own.high::text AS own_high, own.eta AS own_eta, store_has_driver(s.id) AS has_driver,
+       (s.review_only OR store_permit_valid(s.id, 'DRIVER_INSURANCE', $2)) AS insured
      FROM stores s LEFT JOIN LATERAL (
        SELECT min(z.merchant_delivery_fee_cents) AS low, max(z.merchant_delivery_fee_cents) AS high, max(z.merchant_delivery_eta_minutes)::int AS eta
          FROM delivery_zones z WHERE z.store_id = s.id AND z.active AND ${OWN_ZONE}) own ON true
-     WHERE s.id = $1`, [storeId]);
+     WHERE s.id = $1`, [storeId, now]);
   const r = rows[0];
   if (!r) throw new Error("store facts missing for a visible cart"); // RLS already showed the cart's store
   const courierMode = r.delivery_mode === "PLATFORM_COURIER_API" || r.delivery_mode === "BOTH";
@@ -61,7 +64,7 @@ export async function loadDeliveryFacts(tx: PoolClient, storeId: string): Promis
   return {
     storeId: r.id, acceptsDelivery: r.accepts_delivery, province: r.province, city: r.city, postalCode: r.postal_code, lat: r.lat, lng: r.lng,
     subsidyCents: BigInt(r.subsidy), freeThresholdCents: r.threshold === null ? null : BigInt(r.threshold),
-    courierRadiusM: hasCourierZone ? r.radius : null, hasCourierZone, ownDrivers, hasDriver: r.has_driver,
+    courierRadiusM: hasCourierZone ? r.radius : null, hasCourierZone, ownDrivers, driversInsured: r.insured, hasDriver: r.has_driver,
   };
 }
 
@@ -101,7 +104,7 @@ export async function courierEnabled(tx: PoolClient, provider: CourierProvider |
   return capabilityEnabled(tx, PROVIDER_CAPABILITY[provider], { storeId: facts.storeId, province: facts.province, city: facts.city });
 }
 
-/** The restaurant's drivers may be offered: switched on for the store's scope (09 §3.2), a zone with terms, and a driver. */
+/** The restaurant's drivers may be offered: insured, switched on for the store's scope (09 §3.2), a zone with terms, and a driver. */
 export async function ownDriversEnabled(tx: PoolClient, facts: DeliveryFacts): Promise<boolean> {
-  return capabilityEnabled(tx, "delivery.merchant_drivers", { storeId: facts.storeId, province: facts.province, city: facts.city });
+  return facts.driversInsured && await capabilityEnabled(tx, "delivery.merchant_drivers", { storeId: facts.storeId, province: facts.province, city: facts.city });
 }

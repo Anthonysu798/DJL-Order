@@ -10,6 +10,8 @@ export type ActionOutcome =
   | { readonly kind: "stepUp" }
   | { readonly kind: "gone" }
   | { readonly kind: "invalid" }
+  /** EC-243: the store is stopped for food safety, so no food leaves the kitchen. */
+  | { readonly kind: "stopped" }
   | { readonly kind: "offline" }
   | { readonly kind: "failed" };
 
@@ -26,7 +28,7 @@ export function outcomeOf(error: unknown): ActionOutcome {
     case "ROLE_NOT_ALLOWED": return { kind: "role" };
     case "STEP_UP_REQUIRED": return { kind: "stepUp" }; // refunds need a fresh sign-in (AGENTS §5)
     case "NOT_FOUND": return { kind: "gone" };
-    case "INVALID_TRANSITION": return { kind: "invalid" };
+    case "INVALID_TRANSITION": return { kind: error.details["reason"] === "SAFETY_STOP" ? "stopped" : "invalid" };
     case "OFFLINE": return { kind: "offline" };
     default: return { kind: "failed" };
   }

@@ -1,4 +1,6 @@
 // fr-CA (machine-drafted, flagged for review).
+import { allergen } from "./allergens.ts";
+
 export const menu = {
   title: "Menu",
   live: "Menu en ligne · version {version}",
@@ -36,12 +38,11 @@ export const menu = {
     VEGAN: "Végane", VEGETARIAN: "Végétarien", HALAL: "Halal", KOSHER: "Casher", GLUTEN_FREE_INGREDIENTS: "Ingrédients sans gluten",
     DAIRY_FREE: "Sans produits laitiers", NUT_FREE_KITCHEN_CLAIM: "Cuisine sans noix",
   },
-  allergen: {
-    PEANUTS: "Arachides", TREE_NUTS: "Noix", MILK: "Lait", EGGS: "Œufs", FISH: "Poisson", CRUSTACEANS: "Crustacés", SHELLFISH: "Mollusques",
-    SESAME: "Sésame", SOY: "Soya", WHEAT_GLUTEN: "Blé / gluten", MUSTARD: "Moutarde", SULPHITES: "Sulfites",
-  },
+  allergen,
   library: {
     title: "Groupes d'options", open: "Groupes d'options ({quantity})", body: "Créez un groupe une fois, comme Sucre ou Garnitures, puis ajoutez-le à vos articles.", empty: "Aucun groupe d'options.", add: "Nouveau groupe d'options", editOne: "Modifier {name}", usedBy: "{count, plural, =0 {sur aucun article} one {sur # article} other {sur # articles}}", name: "Nom du groupe", nameHint: "Visible par les clients, comme « Sucre ».", rule: "Combien le client peut-il en choisir?", min: "Au moins", max: "Au plus", perOption: "Max par option", options: "Options", optionName: "Nom de l'option", optionNumber: "Option {number}", extraFor: "Supplément pour {name}", extraHint: "Laissez le prix vide s'il n'y a pas de supplément.", removeOption: "Retirer {name}", addOption: "Ajouter une option", save: "Enregistrer le groupe", attach: "Ajouter un groupe d'options", detach: "Retirer {name} de cet article", makeFirst: "Créez-en un d'abord sous Groupes d'options.",
+    allergens: "Allergènes : {answer}",
+    allergensFor: "Allergènes de {name}",
     problem: { needsName: "Donnez un nom au groupe.", needsOption: "Ajoutez au moins une option.", optionName: "Donnez un nom à chaque option.", optionPrice: "Entrez un supplément comme 0,75 ou laissez vide.", rule: "Ces nombres ne vont pas ensemble : le client doit pouvoir en choisir autant." },
   },
   order: { categories: "Changer l'ordre des catégories", items: "Changer l'ordre des articles", save: "Enregistrer l'ordre" },

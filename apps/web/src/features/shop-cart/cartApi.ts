@@ -12,6 +12,9 @@ export const cartApi = {
   get: (c: CartRef) => apiCall<CartView>("GET", `/v1/carts/${c.cartId}`, undefined, auth(c)),
   update: (c: CartRef, revision: number, operations: readonly CartOperation[], key: string) =>
     apiCall<CartView>("PATCH", `/v1/carts/${c.cartId}`, { expected_revision: revision, operations }, { ...auth(c), "Idempotency-Key": key }),
+  /** The revision and the open price stay as they are (S7). */
+  cutlery: (c: CartRef, revision: number, cutlery: boolean) =>
+    apiCall<CartView>("PATCH", `/v1/carts/${c.cartId}`, { expected_revision: revision, cutlery }, { ...auth(c), "Idempotency-Key": crypto.randomUUID() }),
   quote: (c: CartRef, revision: number, fulfillment: Mode) =>
     apiCall<QuoteView>("POST", `/v1/carts/${c.cartId}/quotes`, { expected_revision: revision, fulfillment }, auth(c)),
   checkout: (c: CartRef, quote: Pick<QuoteView, "quote_id" | "quote_hash">, locale: Locale) =>

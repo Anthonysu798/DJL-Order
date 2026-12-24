@@ -20,7 +20,7 @@ const RULES: readonly Rule[] = [
   { from: ["PLACED"], to: "ACCEPTED", actors: ["MERCHANT", "POS", "SYSTEM"], effects: ["CAPTURE_PAYMENT", "NOTIFY_CUSTOMER"] },
   { from: ["PLACED"], to: "REJECTED", actors: ["MERCHANT", "POS"], effects: ["VOID_PAYMENT", "NOTIFY_CUSTOMER"], needsReason: true },
   { from: ["PLACED"], to: "EXPIRED", actors: ["SYSTEM"], effects: ["VOID_PAYMENT", "NOTIFY_CUSTOMER"] },
-  { from: ["PLACED"], to: "CANCELED", actors: ["CUSTOMER"], effects: ["VOID_PAYMENT", "NOTIFY_CUSTOMER"] },
+  { from: ["PLACED"], to: "CANCELED", actors: ["CUSTOMER", "SYSTEM"], effects: ["VOID_PAYMENT", "NOTIFY_CUSTOMER"] }, // SYSTEM: food-safety stop (EC-243)
   { from: ["ACCEPTED"], to: "PREPARING", actors: ["MERCHANT", "POS"], effects: [] },
   { from: ["ACCEPTED", "PREPARING"], to: "READY", actors: ["MERCHANT", "POS"], effects: ["NOTIFY_CUSTOMER"] },
   { from: ["READY"], to: "COMPLETED", actors: ["MERCHANT", "SYSTEM"], only: "PICKUP", effects: [] },

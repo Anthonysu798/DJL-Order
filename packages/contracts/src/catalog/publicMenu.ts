@@ -13,7 +13,7 @@ export const PublicAllergens = z.union([z.array(AllergenWire).max(12), z.literal
 
 export const PublicOption = z.strictObject({
   stable_key: StableKey, name: z.string().max(120), name_i18n: NameI18nWire.optional(), price_delta_cents: z.number().int().min(-5_000).max(10_000),
-  is_default: z.boolean(), available: z.boolean(), nested_group_key: StableKey.nullable(),
+  is_default: z.boolean(), available: z.boolean(), allergens: PublicAllergens, nested_group_key: StableKey.nullable(),
 });
 
 export const PublicGroup = z.strictObject({
@@ -66,6 +66,8 @@ export const PublicStoreBasics = z.strictObject({
   /** When a closed store opens next; null when open or unknown. */
   opens_at: IsoInstant.nullable(),
   accepts_pickup: z.boolean(), accepts_delivery: z.boolean(), prep_time_minutes: z.number().int().min(0).max(240),
+  /** DJL Order's fee the customer pays on top, per order; 0 when they don't pay it (S4). */
+  service_fee_cents: z.number().int().min(0),
   /** The restaurant's own public address, where a pickup order is collected. */
   address: z.string().max(200).optional(),
 });

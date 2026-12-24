@@ -4,6 +4,7 @@ import type { CreateCartBody, CreateCartResponse } from "@maple/contracts";
 import { uuidv7, withActor } from "@maple/db";
 import { HOUR_MS, type CartDraft } from "@maple/domain";
 import type { ClientBase } from "pg";
+import { assertPlaceOpen } from "../access/index.ts";
 import { reviewerIn } from "../identity/index.ts";
 import { loadCart, type CartChannel } from "./cartRows.ts";
 import { cartView } from "./cartView.ts";
@@ -51,6 +52,7 @@ export async function createCart(deps: CommerceDeps, input: CreateCartInput): Pr
   const actor = input.userId ? { kind: "user" as const, userId: input.userId } : { kind: "guest_cart" as const, cartId: id };
   return withActor(deps.pool, customerDbContext(actor), async (tx) => {
     const store = await loadStore(tx, { slug: input.body.store_slug }, now, await audienceOf(tx, input.userId, now));
+    await assertPlaceOpen(tx, store); // EC-242: also when a cart is there already; get_cart still reads that one
     const { menu } = await loadCartMenu(tx, store, now);
     const draft: CartDraft = { lines: [], fulfillment: input.body.fulfillment ?? null, kitchenNote: null };
     if (input.userId) {

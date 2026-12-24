@@ -4,6 +4,8 @@ import { AppError, type AdminStoreDetail, type AdminStoreRow } from "@maple/cont
 import type { PoolClient } from "pg";
 import { readLiveFacts, type LiveCheck } from "../onboarding/index.ts";
 import { inSystemTx } from "../payments/index.ts";
+import { readPermits } from "../permits/index.ts";
+import { openIncidents } from "../safety/index.ts";
 import { allowRoles, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -60,16 +62,6 @@ async function menuSample(tx: PoolClient, menuId: string | null) {
   };
 }
 
-/** EC-165: who ate from here in the last week. Staff open the order to reach the customer; `reported` ones first. */
-async function recentOrders(tx: PoolClient, storeId: string, now: Date): Promise<AdminStoreDetail["affected_orders"]> {
-  const { rows } = await tx.query<{ id: string; short_code: string; status: string; placed_at: Date; reported: boolean }>(
-    `SELECT o.id, o.short_code, o.fulfillment_status AS status, o.placed_at,
-       EXISTS (SELECT 1 FROM support_cases c WHERE c.order_id = o.id AND c.category IN ('ALLERGY', 'QUALITY')) AS reported
-     FROM orders o WHERE o.store_id = $1 AND o.placed_at > $2::timestamptz - interval '7 days' AND o.fulfillment_status NOT IN ('REJECTED', 'EXPIRED', 'CANCELED')
-     ORDER BY reported DESC, o.placed_at DESC LIMIT 200`, [storeId, now]);
-  return rows.map((r) => ({ ...r, placed_at: r.placed_at.toISOString() }));
-}
-
 export async function readAdminStore(tx: PoolClient, deps: AdminDeps, actor: AdminActor, id: string): Promise<AdminStoreDetail> {
   if (!UUID.test(id)) throw new AppError("NOT_FOUND", "Store not found");
   const s = (await tx.query<AdminStoreDbRow>(`${SELECT} WHERE s.id = $1`, [id])).rows[0];
@@ -83,7 +75,7 @@ export async function readAdminStore(tx: PoolClient, deps: AdminDeps, actor: Adm
     checks: { ADDRESS: ticked("ADDRESS"), PRICES: ticked("PRICES"), PHOTOS: ticked("PHOTOS"), ZONES: ticked("ZONES") },
     needs_address_check: !check.geocodeRooftop,
     approval: s.approval_by && s.approval_at ? { by_me: s.approval_by === actor.userId, requested_at: s.approval_at.toISOString() } : null,
-    affected_orders: s.status === "SUSPENDED" && s.pause_reason === "FOOD_SAFETY" ? await recentOrders(tx, s.id, deps.clock.now()) : [],
+    stops: await openIncidents(tx, s.id, actor.userId), permits: await readPermits(tx, s.id, deps.clock.now()),
     pause_reason: s.pause_reason, review_note: s.review_note,
   };
 }

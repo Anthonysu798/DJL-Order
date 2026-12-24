@@ -120,9 +120,16 @@ Exact event names must be verified against each provider's sandbox before build 
 ### 4.6 Reconciliation poller
 Every 60 s (EC-125), for each delivery still under way: `get()` from provider and apply. Webhooks are an optimization; polling is the guarantee.
 
+### 4.7 A store stopped for food safety (EC-243)
+
+- `delivery.create` looks at the stop right before booking: no courier is asked, and staff get a `SAFETY_STOP` item (not `DELIVERY_NO_COURIER`, so the customer is never offered to collect food from a stopped kitchen). An attempt whose outcome is unknown is still looked up under its own id; if the provider never had it, it ends as `FAILED`/`SAFETY_STOP`.
+- Assigning an own driver, and the driver's "Picked up", are refused with `reason: SAFETY_STOP`. Food already picked up is delivered. A courier company's own pickup is recorded as fact and opens or keeps the `SAFETY_STOP` item.
+- When the stop is lifted, staff ask for a new courier from the same item.
+
 ## 5. Merchant drivers (`MERCHANT_DRIVERS`, P0)
 
 - **Drivers** (`store_drivers`): invited by MANAGER/OWNER by name + mobile; driver confirms by SMS code; can be deactivated anytime (history kept). Drivers are the restaurant's staff — not our workers; the merchant agreement states the restaurant employs/pays them and passes tips through 100%.
+- **Insurance (EC-245):** own-driver delivery is offered only while the store has a checked `DRIVER_INSURANCE` permit that has not run out (`store_permit_valid`, its last day in the store's time zone counts). Without it pickup and courier delivery stay, and orders already placed are still delivered. Permits: 08 §7.
 - **Assign:** on an ACCEPTED/READY delivery order, staff taps **Assign driver** (08 §4.5) → `deliveries` row (`provider='MERCHANT'`, `driver_id`, status `ASSIGNED`) → SMS to the driver with a **single-assignment link** `https://merchant.<domain>/d/{token}`. Token: 32 random bytes, stored as SHA-256 hash, valid until the delivery is terminal + 1 h, revoked on reassignment. No app install, no password.
 - **Driver page** (mobile-first, big buttons, readable while parked; no actions require typing except the code):
   - Before pickup: store, order short code, items count, customer first name + initial, drop-off area (neighbourhood + postal FSA).

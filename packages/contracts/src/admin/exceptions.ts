@@ -6,12 +6,14 @@ import { IsoInstant, Uuid } from "../auth/index.ts";
 export const ExceptionType = z.enum([
   "PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "POS_UNKNOWN", "POS_FAILED", "POS_PRICE_MISMATCH", "DELIVERY_NO_COURIER",
   "DELIVERY_FAILED", "DELIVERY_UNKNOWN", "REFUND_UNKNOWN", "REFUND_FAILED", "DISPUTE_OPENED", "LATE_ORDER", "ALLERGY_REPORT", "CUSTOMER_REPORT",
+  "SAFETY_STOP", "WEBHOOK_CONFLICT",
 ]);
 export const ExceptionStatus = z.enum(["OPEN", "IN_PROGRESS", "RESOLVED"]);
 
 export const ExceptionRow = z.strictObject({
   id: Uuid, type: ExceptionType, severity: z.enum(["P0", "P1", "P2", "P3"]), status: ExceptionStatus,
-  order_id: Uuid.nullable(), short_code: z.string().max(12).nullable(), store_id: Uuid, store_name: z.string().max(120),
+  order_id: Uuid.nullable(), short_code: z.string().max(12).nullable(), /** Null when a payment event belongs to no restaurant of ours (WEBHOOK_CONFLICT). */
+  store_id: Uuid.nullable(), store_name: z.string().max(120),
   created_at: IsoInstant, sla_due_at: IsoInstant, overdue: z.boolean(), assigned_to_me: z.boolean(), assigned: z.boolean(),
   /** Machine facts only (ids, provider states, reasons) — never PII. */
   details: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),

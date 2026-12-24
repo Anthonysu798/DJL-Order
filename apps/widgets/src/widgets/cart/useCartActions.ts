@@ -28,6 +28,15 @@ export function useCartActions(bridge: HostBridge, state: CartWidgetState, dispa
     else await fail(res);
   }, [bridge, cart, dispatch, fail, ref]);
 
+  /** S7: the revision stays, so an open total stays good. The latest cart is shown whatever the answer. */
+  const setCutlery = useCallback(async (cutlery: boolean) => {
+    if (!cart || !ref) return;
+    dispatch({ type: "busy", busy: "update" });
+    const res = await bridge.callTool("update_cart", { ...ref, expected_revision: cart.revision, cutlery });
+    if (res.ok && isCart(res.data)) dispatch({ type: "cart", cart: res.data });
+    else await fail(res);
+  }, [bridge, cart, dispatch, fail, ref]);
+
   const setQuantity = useCallback((line: CartLine, quantity: number) => update({ op: "set_quantity", line_id: line.line_id, quantity }), [update]);
   const remove = useCallback((line: CartLine) => update({ op: "remove", line_id: line.line_id }), [update]);
 
@@ -73,5 +82,5 @@ export function useCartActions(bridge: HostBridge, state: CartWidgetState, dispa
     if (!(await bridge.sendMessage(message))) dispatch({ type: "error", error: { code: "MESSAGE_FAILED", message: "" } });
   }, [bridge, dispatch]);
 
-  return { setQuantity, remove, reread, getTotal, checkout, reopen, say };
+  return { setCutlery, setQuantity, remove, reread, getTotal, checkout, reopen, say };
 }

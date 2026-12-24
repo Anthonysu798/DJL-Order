@@ -45,6 +45,8 @@ export type CheckoutContactBody = z.infer<typeof CheckoutContactBody>;
 
 export const CheckoutTipBody = z.strictObject({ tip: TipInput });
 
+export const CheckoutCutleryBody = z.strictObject({ cutlery: z.boolean() });
+
 export const AddressProvince = z.enum(["ON", "QC", "BC", "AB", "MB", "SK", "NS", "NB", "NL", "PE", "YT", "NT", "NU"]);
 
 /** POST /v1/checkouts/{id}/address (03 §5.2 step 3). Entered only on our page, never in chat (06 §5.7). */
@@ -79,6 +81,10 @@ export const CheckoutReview = z.strictObject({
   checkout_id: Uuid,
   status: CheckoutStatusWire,
   store: z.strictObject({ name: z.string(), slug: z.string(), pickup_instructions: z.string().nullable(), timezone: z.string().max(64) }),
+  /** Who sells the food, shown before Pay (S6): the restaurant's legal name, address and phone. */
+  seller: z.strictObject({ legal_name: z.string().max(200), address: z.string().max(300), phone: z.string().max(20) }),
+  /** Cutlery and napkins asked for (S7). */
+  cutlery: z.boolean(),
   quote: QuoteView,
   expires_at: IsoInstant,
   needs_contact: z.boolean(),
@@ -98,6 +104,8 @@ export const CheckoutReview = z.strictObject({
    * way, never offer to pay again. false: the provider says it is still unpaid. Absent: not known.
    */
   payment_received: z.boolean().optional(),
+  /** EC-243: the customer had paid, and the restaurant could no longer take the order. Nothing was charged. Never says why. */
+  not_taken: z.literal(true).optional(),
 });
 export type CheckoutReview = z.infer<typeof CheckoutReview>;
 

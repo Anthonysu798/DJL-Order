@@ -3,8 +3,9 @@
 "use client";
 import type { BoardOrder } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, Field, Sheet } from "@maple/ui";
+import { Banner, Button, Field, Sheet } from "@maple/ui";
 import { useEffect, useReducer, useState } from "react";
+import { outcomeOf } from "./actionOutcome.ts";
 import { verifyPickup } from "./boardApi.ts";
 import { Keypad } from "./Keypad.tsx";
 import { KEYPAD_START, keypadReducer } from "./pickupKeypad.ts";
@@ -45,13 +46,14 @@ function Override({ code, busy, onConfirm }: { readonly code: string; readonly b
 export function PickupDialog({ order, nowMs, timeZone, canOverride, busy, onClose, onVerified, onOverride }: PickupDialogProps) {
   const t = useT();
   const [state, dispatch] = useReducer(keypadReducer, KEYPAD_START);
+  const [stopped, setStopped] = useState(false);
 
   useEffect(() => {
     if (state.phase !== "checking") return;
     let live = true;
     verifyPickup(order.order_id, state.digits, crypto.randomUUID()).then(
       (result) => { if (!live) return; dispatch({ type: "result", result }); if (result.result === "VERIFIED") onVerified(); },
-      () => { if (live) dispatch({ type: "failed" }); },
+      (e: unknown) => { if (!live) return; setStopped(outcomeOf(e).kind === "stopped"); dispatch({ type: "failed" }); },
     );
     return () => { live = false; };
   }, [state.phase, state.digits, order.order_id, onVerified]);
@@ -61,6 +63,7 @@ export function PickupDialog({ order, nowMs, timeZone, canOverride, busy, onClos
     <Sheet open side="center" tone={done ? "success" : "plain"} onOpenChange={(o) => !o && onClose()} title={t("board.pickup.title", { code: order.short_code })} closeLabel={t("common.actions.close")}
       footer={done ? <Button variant="primary" size="lg" onClick={onClose}>{t("common.actions.close")}</Button> : undefined}>
       <div className="flex flex-col gap-5">
+        {stopped ? <Banner tone="danger">{t("safety.stop.holdBack")}</Banner> : null}
         <Keypad state={state} nowMs={nowMs} timeZone={timeZone} code={order.short_code} onEvent={dispatch} />
         {canOverride && !done ? <Override code={order.short_code} busy={busy} onConfirm={onOverride} /> : null}
       </div>

@@ -15,6 +15,7 @@ describe("restaurant-list", () => {
     expect(container.querySelector("b")).toBeNull();
     expect(screen.getByText("15 min")).toBeTruthy();
     expect(screen.getByText("$14.50")).toBeTruthy();
+    expect(screen.getAllByText(/\+ \$1\.00 service fee per order/)).toHaveLength(2); // S4: said where a price is first shown
     expect(screen.getByText(/In-store prices/)).toBeTruthy();
     expect(screen.queryByText(/UNKNOWN_BADGE/)).toBeNull();
   });

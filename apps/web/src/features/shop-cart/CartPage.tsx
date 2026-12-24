@@ -7,8 +7,9 @@ import type { ReactNode } from "react";
 import { useOnline } from "../connectivity/index.ts";
 import { BillPart, DetailsPart, LeadPart, PAGE_TITLE, PLAIN_WIDTH, SplitSheet } from "../plain-page/index.ts";
 import { CartLines } from "./CartLines.tsx";
-import { KitchenNote, ModePicker } from "./CartOptions.tsx";
+import { Cutlery, KitchenNote, ModePicker } from "./CartOptions.tsx";
 import { PriceSummary } from "./PriceSummary.tsx";
+import { isFinal } from "./cartErrors.ts";
 import { useCart, type CartState } from "./useCart.ts";
 
 type Cart = ReturnType<typeof useCart>;
@@ -33,14 +34,14 @@ function ReadyCart({ flow, state }: { readonly flow: Cart; readonly state: Extra
       </LeadPart>
       {locked ? null : (
         <DetailsPart>
-          <div className="flex flex-col gap-6 md:max-w-[480px]"><ModePicker modes={saved.modes} value={mode ?? "PICKUP"} busy={busy !== null} onEdit={edit} /><KitchenNote cart={cart} busy={busy !== null} onEdit={edit} /></div>
+          <div className="flex flex-col gap-6 md:max-w-[480px]"><ModePicker modes={saved.modes} value={mode ?? "PICKUP"} busy={busy !== null} onEdit={edit} /><Cutlery on={cart.cutlery} busy={busy !== null} onChange={(on) => void flow.setCutlery(on)} /><KitchenNote cart={cart} busy={busy !== null} onEdit={edit} /></div>
         </DetailsPart>
       )}
       <BillPart>
         <PriceSummary cart={cart} quote={quote} pricing={!blocked && !problem}>
           <div className="mt-4 flex flex-col gap-3">
             {flow.repriced && quote ? <Notice tone="warning">{t("shop.cart.repriced")}</Notice> : null}
-            {text ? <Notice tone="danger" role="alert" action={quote ? undefined : <Button size="sm" shape="key" className="min-h-11" onClick={() => void flow.reload()}>{t("common.actions.retry")}</Button>}>{text}</Notice> : null}
+            {text ? <Notice tone="danger" role="alert" action={quote || isFinal(problem) ? undefined : <Button size="sm" shape="key" className="min-h-11" onClick={() => void flow.reload()}>{t("common.actions.retry")}</Button>}>{text}</Notice> : null}
             <Button variant="primary" size="lg" shape="key" className="m-tnum w-full whitespace-normal" disabled={!quote || blocked || busy === "edit"} busy={busy === "checkout"} onClick={() => void flow.checkout()}>
               {quote ? t("shop.cart.checkoutTotal", { total: formatCents(quote.total_cents, locale) }) : t("shop.cart.checkout")}
             </Button>

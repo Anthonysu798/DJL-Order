@@ -18,3 +18,6 @@ export {
   SupportStatus, SupportThread,
 } from "./support.ts";
 export { PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequestRow, PrivacyRequests } from "./privacy.ts";
+export {
+  Area, AREA_CHECKS, AreaChange, AreaCheck, AreaCheckChange, AreaCheckKey, areaChecksFor, AreaCity, AreaCityChange, AreaImpact, AreaImpactQuery, AreaList, CityRule, PlaceStatus,
+} from "./areas.ts";

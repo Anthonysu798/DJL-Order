@@ -9,7 +9,7 @@ describe("cart contracts", () => {
       { op: "add", item_key: "taro-milk-tea", quantity: 1, options: [{ group_key: "size", option_key: "large" }] },
       { op: "set_quantity", line_id: ID, quantity: 0 },
     ] });
-    const add = body.operations[0];
+    const add = body.operations?.[0];
     expect(add?.op === "add" && add.options[0]?.quantity).toBe(1);
   });
 

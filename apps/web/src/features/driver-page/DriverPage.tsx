@@ -22,7 +22,7 @@ export function DriverPage() {
       <PlainHeader />
       <main id="main" className="mx-auto flex w-full max-w-[480px] flex-col gap-6 px-4 pt-6 pb-16">
         {!online ? <Notice tone="offline">{t("driver.page.offline")}</Notice> : null}
-        {notice ? <Notice tone={notice === "failed" ? "danger" : "info"}>{t(`driver.page.${notice}`)}</Notice> : null}
+        {notice ? <Notice tone={notice === "closed" ? "info" : "danger"}>{t(`driver.page.${notice}`)}</Notice> : null}
         {state.kind === "loading" ? <Loading /> : null}
         {state.kind === "invalid" ? <div role="status"><Blank icon={ClockIcon} title={<h1>{t("driver.page.invalid.title")}</h1>} body={t("driver.page.invalid.body")} /></div> : null}
         {state.kind === "error" ? (

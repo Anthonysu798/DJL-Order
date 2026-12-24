@@ -1,6 +1,8 @@
 export { asProviderError, type ProviderErrorLike } from "./providerError.ts";
 export { recordPaymentWebhook, type InboundPaymentEvent } from "./recordWebhook.ts";
 export { processPaymentEvent } from "./processPaymentEvent.ts";
+export { checkWebhookConflict } from "./webhookConflict.ts";
+export { assertFoodMayLeave, cancelForStop, safetyStopped, saleStopped, type SaleStop, type WaitingOrder } from "./storeStop.ts";
 export { onAuthorized, type AuthorizedDeps } from "./onAuthorized.ts";
 export { onDispute, onIntentSettled, onPaymentFailed, onSessionExpired } from "./paymentEvents.ts";
 export { refreshAccountStatus } from "./accountStatus.ts";

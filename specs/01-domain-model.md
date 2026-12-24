@@ -903,6 +903,10 @@ RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (
 | 0050 | `store_search_doc_refresh` reads the whole menu and its category names; `popular_dishes(store, now)`; index `order_items(order_id)` | EC-238, EC-239. The function returns dish keys, never a count |
 | 0051 | `payment_customers`, `payment_methods_saved`, `saved_payment_confirmations` (hash of a one-time code), `saved_payment_attempts` (RLS `own`; app_rw can add a QUEUED attempt and never write its outcome) · `erase_person` forgets the cards and queues `card.forget_customer` | Paying from a chat with a saved card (`06` §5.9b, `04` §9) |
 | 0052 | `checkouts.saved_attempt_id` and a check that it never stands next to a page session | A payment from a chat holds its checkout; every path that opens, replaces, expires or reconciles a payment looks at it (`06` §5.9b) |
+| 0053 | `service_areas`, `city_aliases`, `stores.city_key` (kept by a trigger; Ontario postal codes starting with M are Toronto), `place_open(province, city)` · `store_permits`, `store_permit_valid(store, kind, now)` · `safety_incidents`, `safety_order_reviews`, `store_safety_stopped(store)` · `carts.cutlery`, `orders.cutlery` · `checkouts.terms_version`, `orders.terms_version` | Before the first restaurants (`tasks/M11-LAUNCH-PLAN.md` §3, §4.1). A place without a row is closed; a permit is checked by someone other than who handed it in; a stop is lifted by two people; EC-242–245 |
+| 0054 | `checkout_seller(checkout)` | The restaurant's legal name, address and phone before Pay, for the holder of that cart only |
+| 0055 | Exception types `SAFETY_STOP`, `WEBHOOK_CONFLICT` | A stopped kitchen gets no courier and no "collect it instead"; an event id that changes its content is never processed |
+| 0056 | `cart_store(cart)` | The restaurant's name, address, clock, pickup note and legal name for the holder of the cart, whatever the store's state is now. A stopped or retired store is hidden by `public_read`, but its checkout page and orders must stay readable (EC-243) |
 
 The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
 
@@ -932,6 +936,7 @@ Any transition not listed is **rejected** with `409 INVALID_TRANSITION`. Transit
 | PLACED | REJECTED | merchant user, POS | reason required; triggers void job |
 | PLACED | EXPIRED | system timer | `now ≥ accept_deadline_at`; triggers void job + customer notification |
 | PLACED | CANCELED | customer | always allowed in PLACED; triggers void job |
+| PLACED | CANCELED | system | the store is stopped for food safety (EC-243); triggers void job + "not charged" notification |
 | ACCEPTED | PREPARING | merchant | — (optional state; kitchens may skip) |
 | ACCEPTED, PREPARING | READY | merchant, POS | — |
 | READY | COMPLETED | merchant (pickup code verified) or system no-show timer | pickup only |
@@ -976,7 +981,7 @@ Rules: capture only from AUTHORIZED; void only from AUTHORIZED; never create a s
 
 ### 4.8 Store
 
-`DRAFT → READY_FOR_REVIEW → LIVE ⇄ PAUSED`; `LIVE|PAUSED → SUSPENDED` (admin) `→ LIVE` (admin); any non-terminal → `RETIRED` (no open orders). **LIVE requires**: Stripe `card_payments=active`, published menu with ≥ 1 available item, hours set, phone verified, merchant agreement accepted, at least one fulfillment mode, admin approval (pilot).
+`DRAFT → READY_FOR_REVIEW → LIVE ⇄ PAUSED`; `LIVE|PAUSED → SUSPENDED` (admin; OWNER or MANAGER for a food-safety stop only) `→ LIVE` (admin, never while a stop is open) or `→ PAUSED` with its own reason and end, when the store was paused before a food-safety stop; any non-terminal → `RETIRED` (no open orders). **LIVE requires**: Stripe `card_payments=active`, published menu with ≥ 1 available item, hours set, phone verified, merchant agreement accepted, at least one fulfillment mode, a valid food licence, an open place (both not for `review_only`), admin approval (pilot).
 
 ## 5. Invariants (each must have a test)
 

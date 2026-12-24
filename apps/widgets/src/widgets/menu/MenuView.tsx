@@ -26,6 +26,7 @@ function MiniCartBar({ count, subtotalCents, onReview }: { readonly count: numbe
 
 export function MenuView({ menu, fullMenu, bridge }: { readonly menu: CompactMenu; readonly fullMenu: FullMenu | null; readonly bridge: HostBridge }) {
   const t = useT();
+  const locale = useLocale();
   const model = useMemo(() => buildMenuModel(menu, fullMenu), [menu, fullMenu]);
   const [open, setOpen] = useState<MenuItemModel | null>(null);
   const [added, setAdded] = useState<string | null>(null);
@@ -53,6 +54,7 @@ export function MenuView({ menu, fullMenu, bridge }: { readonly menu: CompactMen
           <h2 id="w-menu-title" className="w-title">{model.storeName}</h2>
           <span className="w-small">{menu.store.open_now ? t("agent.widget.openNow") : t("agent.widget.closed")}</span>
         </header>
+        {model.serviceFeeCents > 0 && <p className="w-small w-num">{t("agent.widget.serviceFee", { fee: formatCents(model.serviceFeeCents, locale) })}</p>}
         {added && <Notice tone="done">{t("agent.widget.added")}: {added}</Notice>}
         {!open && errorNote}
         <MenuBrowser menu={menu} model={model} onOpen={(item) => { setAdded(null); setReturnTo(item.key); setOpen(item); }} />

@@ -2,6 +2,9 @@
 // TODO(legal): counsel must review before launch: PIPEDA, Law 25, CASL, provincial consumer law, limitation of liability.
 export const legal = {
   draft: "这是草稿，尚未经过律师审阅，上线前可能修改。",
+  version: "版本 {version}",
+  older: "这是版本 {version}，现已被取代。如果您的收据写的是这个版本，这就是您当时同意的内容。",
+  olderGone: "版本 {version} 是旧版本，原文已不在此处。以下是当前内容。",
   terms: {
     title: "使用条款", lead: "简单说：您向餐厅购买，DJL Order 负责下单。",
     seller: { title: "您向谁购买", body: "餐厅向您出售食物并收款。餐厅是登记商户，收据上显示的是餐厅名称。" },

@@ -16,6 +16,7 @@ export async function seedProfile(c: ClientBase, profile: SeedProfile): Promise<
   await seedBobaLab(c);
   if (profile === "review") {
     await seedStore(c, MAPLE_TEST_KITCHEN);
+    await seedPermits(c);
     return;
   }
   await seedStore(c, PHO_LINH);
@@ -25,6 +26,17 @@ export async function seedProfile(c: ClientBase, profile: SeedProfile): Promise<
   await seedOwner(c, SLICE_HOUSE.merchant.id, SEED.sliceOwner, "owner@slicehouse.test", "Marco");
   for (const store of SMALL_STORES) await seedStore(c, store);
   await seedSoldOut(c);
+  await seedPermits(c);
+}
+
+/** Every seeded store has a checked food licence, and insurance where its own drivers deliver (09 §2, 05 §5). */
+async function seedPermits(c: ClientBase): Promise<void> {
+  await c.query(
+    `INSERT INTO store_permits (id, store_id, kind, number, issuer, expires_on, status, submitted_by, submitted_at, reviewed_by, reviewed_at)
+     SELECT gen_random_uuid(), s.id, k.kind, 'SEED-' || s.slug, 'Seed data', DATE '2035-12-31', 'VERIFIED', $1, now(), $2, now()
+       FROM stores s CROSS JOIN (VALUES ('FOOD_PREMISES'), ('DRIVER_INSURANCE')) k(kind)
+      WHERE (k.kind = 'FOOD_PREMISES' OR s.delivery_mode IN ('MERCHANT_DRIVERS', 'BOTH'))
+     ON CONFLICT DO NOTHING`, [SEED.owner, SEED.admin]);
 }
 
 /** Someone to sign in as at a store, so its orders can be accepted: Pho Linh has its own drivers (05 §5), Slice House a POS. */

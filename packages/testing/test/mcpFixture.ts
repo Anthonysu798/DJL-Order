@@ -44,7 +44,7 @@ export async function createWorld(opts: { delivery?: boolean; template?: string 
     pool, clock, payments: mock, tokenPepper: pepper, piiKey: Buffer.alloc(32, 9),
     normalizeEmail: (e) => (e.includes("@") ? e.trim().toLowerCase() : null),
     emailHash: (e) => createHmac("sha256", pepper).update(e).digest(),
-    webOrigin: "https://www.maple.test", env: "ci",
+    webOrigin: "https://www.maple.test", termsVersion: "test-terms-1", env: "ci",
     ...(opts.delivery ? { fulfillment: {
       courier: new MockDeliveryAdapter({ clock: () => clock.now() }), geocodeAddress: mockAddressGeocoder().geocodeAddress,
       resolvePostal: async (postalCode: string) => mockGeocoder().resolve({ postalCode }),

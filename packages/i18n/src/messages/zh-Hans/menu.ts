@@ -1,4 +1,6 @@
 // zh-Hans: 菜单编辑器。
+import { allergen } from "./allergens.ts";
+
 export const menu = {
   title: "菜单",
   live: "线上菜单 · 第 {version} 版",
@@ -36,12 +38,11 @@ export const menu = {
     VEGAN: "纯素", VEGETARIAN: "素食", HALAL: "清真", KOSHER: "犹太洁食", GLUTEN_FREE_INGREDIENTS: "无麸质原料",
     DAIRY_FREE: "无乳制品", NUT_FREE_KITCHEN_CLAIM: "无坚果厨房",
   },
-  allergen: {
-    PEANUTS: "花生", TREE_NUTS: "坚果", MILK: "牛奶", EGGS: "鸡蛋", FISH: "鱼", CRUSTACEANS: "甲壳类", SHELLFISH: "贝类",
-    SESAME: "芝麻", SOY: "大豆", WHEAT_GLUTEN: "小麦 / 麸质", MUSTARD: "黄芥末", SULPHITES: "亚硫酸盐",
-  },
+  allergen,
   library: {
     title: "选项组", open: "选项组（{quantity}）", body: "选项组只需创建一次，例如甜度或加料，然后可添加到任意菜品。", empty: "还没有选项组。", add: "新建选项组", editOne: "编辑{name}", usedBy: "{count, plural, =0 {尚未用于任何菜品} other {用于 # 个菜品}}", name: "选项组名称", nameHint: "顾客会看到，例如“甜度”。", rule: "顾客可以选几项？", min: "最少", max: "最多", perOption: "每项最多", options: "选项", optionName: "选项名称", optionNumber: "选项 {number}", extraFor: "{name}的加价", extraHint: "不加价就留空。", removeOption: "移除{name}", addOption: "添加选项", save: "保存选项组", attach: "添加选项组", detach: "从此菜品移除{name}", makeFirst: "请先在“选项组”中创建一个。",
+    allergens: "过敏原：{answer}",
+    allergensFor: "{name}的过敏原",
     problem: { needsName: "请填写选项组名称。", needsOption: "请至少添加一个选项。", optionName: "请填写每个选项的名称。", optionPrice: "请输入加价，例如 0.75，或留空。", rule: "这些数字不匹配：顾客必须能选到这么多项。" },
   },
   order: { categories: "调整分类顺序", items: "调整菜品顺序", save: "保存顺序" },

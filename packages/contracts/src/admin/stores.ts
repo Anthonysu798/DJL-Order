@@ -2,6 +2,8 @@
 import { z } from "zod";
 import { IsoInstant, StoreStatusWire, Uuid } from "../auth/index.ts";
 import { LiveBlockerWire } from "../merchant/index.ts";
+import { StorePermits } from "../permits/index.ts";
+import { SafetyIncident } from "../safety/index.ts";
 
 /** Manual reviewer ticks: #4 address on the map (only without a rooftop geocode), #6 prices, #8 zones, #9 photos. */
 export const ReviewCheckKey = z.enum(["ADDRESS", "PRICES", "PHOTOS", "ZONES"]);
@@ -26,8 +28,9 @@ export const AdminStoreDetail = AdminStoreRow.extend({
   sample_items: z.array(z.strictObject({ name: z.string().max(200), price_cents: z.number().int() })).max(5),
   checks: z.record(ReviewCheckKey, z.boolean()), needs_address_check: z.boolean(),
   approval: z.strictObject({ by_me: z.boolean(), requested_at: IsoInstant }).nullable(),
-  /** EC-165: only while suspended for food safety; orders of the last 7 days whose customers should hear from us. */
-  affected_orders: z.array(z.strictObject({ id: Uuid, short_code: z.string().max(12), status: z.string().max(30), placed_at: IsoInstant, reported: z.boolean() })).max(200),
+  /** EC-165, EC-244: food-safety stops that are still open. The store sells again when the last one is closed. */
+  stops: z.array(SafetyIncident).max(20),
+  permits: StorePermits,
   pause_reason: z.string().max(40).nullable(), review_note: z.string().max(1000).nullable(),
 });
 export type AdminStoreDetail = z.infer<typeof AdminStoreDetail>;

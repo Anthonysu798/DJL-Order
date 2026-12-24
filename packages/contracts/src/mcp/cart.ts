@@ -3,7 +3,7 @@ import { z } from "zod";
 import { LocaleCode } from "../locale/index.ts";
 import { IsoInstant, Uuid } from "../auth/index.ts";
 import { StableKey } from "../catalog/index.ts";
-import { CartOperation, CartWarningCode, FulfillmentWire, QuoteHash, TipInput } from "../cart/index.ts";
+import { CartOperation, CartWarningCode, FulfillmentWire, LineAllergens, QuoteHash, TipInput } from "../cart/index.ts";
 import { CartTokenInput, IdempotencyKeyInput, StoreSlug } from "./common.ts";
 
 export const McpLocale = LocaleCode;
@@ -25,7 +25,7 @@ export const CreateCartInput = z.strictObject({
 export const McpCartLine = z.strictObject({
   line_id: Uuid, item_key: StableKey, name: z.string().max(120), quantity: z.number().int(),
   options: z.array(z.strictObject({ name: z.string().max(120), price_delta_cents: z.number().int() })).max(30),
-  line_subtotal_cents: z.number().int(), for_person: z.string().max(40).optional(), available: z.boolean(),
+  line_subtotal_cents: z.number().int(), for_person: z.string().max(40).optional(), allergens: LineAllergens, available: z.boolean(),
 });
 
 export const McpCart = z.strictObject({
@@ -35,6 +35,7 @@ export const McpCart = z.strictObject({
   status: z.enum(["OPEN", "LOCKED", "CONVERTED", "ABANDONED", "EXPIRED"]),
   revision: z.number().int(),
   fulfillment: FulfillmentWire.nullable(),
+  cutlery: z.boolean(),
   lines: z.array(McpCartLine).max(50),
   subtotal_cents: z.number().int(),
   item_count: z.number().int(),
@@ -53,7 +54,9 @@ export const CreateCartOutput = McpCart.extend({
 export const UpdateCartInput = z.strictObject({
   ...CartRef,
   expected_revision: z.number().int().min(0),
-  operations: z.array(CartOperation).min(1).max(20),
+  operations: z.array(CartOperation).min(1).max(20).optional(),
+  /** Include cutlery and napkins. Off unless the user asks; never changes the price. */
+  cutlery: z.boolean().optional(),
   idempotency_key: IdempotencyKeyInput.optional(),
 });
 

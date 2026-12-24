@@ -1,9 +1,11 @@
 // zh-Hant (Traditional Chinese): machine-drafted, pending professional review (07 §8).
 // AI 助理管道（specs/06）。與 en-CA/agent.ts 鍵相同。
+import { allergen } from "./allergens.ts";
 import { cuisineTag } from "./cuisines.ts";
 
 export const agent = {
   cuisine: cuisineTag,
+  allergen,
   quote: {
     tax: "稅金",
     service: "服務費", delivery: "外送費", discount: "優惠", tip: "小費", total: "合計",
@@ -68,6 +70,9 @@ export const agent = {
     noTools: "這個聊天應用程式不能在這裡付款，沒有扣款。請索取付款連結。",
     check: "再查一次", ask: "詢問我的訂單", askMessage: "我的訂單成功了嗎？",
     askLink: "索取付款連結", linkMessage: "請給我這筆訂單的付款連結。",
+    agree: "付款即表示您同意 DJL Order 使用條款。",
+    soldBy: "銷售方：{name}，{address}",
+    terms: "查看條款",
   },
   issue: {
     next: "我們已建立案件 {ref}，團隊會在幾小時內回覆。",
@@ -97,6 +102,15 @@ export const agent = {
     showMore: "{count, plural, other {再看 # 個}}", nearbyOpen: "附近現在營業的餐廳", opensAt: "{time} 開門", minutes: "{minutes} 分鐘", pickup: "自取",
     ranked: { PRICE_LOW: "價格由低到高", PRICE_HIGH: "價格由高到低", POPULAR: "近 30 天最多人點" },
     wholeMenu: "查看完整菜單", spice: "辣度 {level}/3", feeLater: "付款頁會在付款前顯示準確的外送費。",
+    serviceFee: "每筆訂單另加服務費 {fee}",
+    contains: "含有{list}",
+    containsPartly: "含有{list}。其餘部分請詢問餐廳",
+    noAllergens: "餐廳未標示含 12 種主要過敏原",
+    allergensUnknown: "過敏原：請詢問餐廳",
+    allergensByChoice: "過敏原取決於您的選擇",
+    groupAllergensUnknown: "這些選項的過敏原：請詢問餐廳",
+    optionNoAllergens: "未標示含 12 種主要過敏原",
+    cutlery: "需要餐具和紙巾",
     linkBlocked: "這個聊天應用程式沒有開啟頁面。請複製連結，在瀏覽器中開啟。",
     linkLabel: "頁面連結", copyLink: "複製連結", linkCopied: "連結已複製，請貼到瀏覽器中。", linkSelected: "連結已選取，請複製後貼到瀏覽器中。",
     paid: "我已付款", paidMessage: "我已付款，訂單現在怎麼樣了？", linkRanOut: "付款連結已失效，沒有扣款。",

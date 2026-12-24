@@ -6,6 +6,7 @@ import { AddIcon, Banner, Button, CloseIcon, Field, Icon, SortableList } from "@
 import { useRef, useState } from "react";
 import { GroupTranslations } from "./GroupTranslations.tsx";
 import { groupRule } from "./groupRule.ts";
+import { OptionAllergens } from "./OptionAllergens.tsx";
 import { emptyRow, formFromGroup, groupOperation, type GroupForm, type GroupProblem, type OptionRow } from "./optionGroupForm.ts";
 
 interface Props {
@@ -60,6 +61,7 @@ export function OptionGroupEditor({ group, pending, onSave, onDone }: Props) {
               <input className={`${input} m-tnum`} aria-label={t("menu.library.extraFor", { name: o.name })} placeholder="+0.00" inputMode="decimal" value={o.price} onChange={(e) => setRow(o.id, { price: e.target.value })} />
               <button type="button" aria-label={t("menu.library.removeOption", { name: o.name })} onClick={() => set({ options: form.options.filter((x) => x.id !== o.id) })}
                 className="m-press grid size-11 place-items-center rounded-full text-ink-muted hover:bg-sunken hover:text-danger"><Icon icon={CloseIcon} size={15} /></button>
+              <div className="col-span-full"><OptionAllergens name={o.name} value={o.allergens} onChange={(allergens) => setRow(o.id, { allergens })} /></div>
             </div>
           )} />
         <p className="text-sm text-ink-subtle">{t("menu.library.extraHint")}</p>

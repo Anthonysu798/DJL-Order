@@ -1,8 +1,8 @@
 // Staff side of the waitlist: who waits where, and the one email that tells them. The email must be true when it goes
-// out, so it needs a live restaurant in that city, or restaurant sign-ups switched on there.
+// out, so it needs a live restaurant in that city, or restaurant sign-ups switched on there, and the place itself open (EC-242).
 import { AppError, type WaitlistInvite, type WaitlistPlace } from "@maple/contracts";
 import type { PoolClient } from "pg";
-import { capabilityEnabled } from "../access/index.ts";
+import { capabilityEnabled, placeOpen } from "../access/index.ts";
 import { allowRoles, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "../admin/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { inSystemTx } from "../payments/index.ts";
@@ -36,8 +36,8 @@ async function readPlaces(tx: PoolClient): Promise<WaitlistPlace[]> {
   const places: WaitlistPlace[] = [];
   for (const r of rows) {
     const stores = live.get(`${r.province}:${r.place_key}`) ?? 0;
-    const can = r.kind === "CUSTOMER" ? stores > 0 : await capabilityEnabled(tx, "signup.merchants", { province: r.province, city: r.place });
-    places.push({ ...r, since: r.since.toISOString(), live_stores: r.kind === "CUSTOMER" ? stores : null, can_invite: can });
+    const ready = r.kind === "CUSTOMER" ? stores > 0 : await capabilityEnabled(tx, "signup.merchants", { province: r.province, city: r.place });
+    places.push({ ...r, since: r.since.toISOString(), live_stores: r.kind === "CUSTOMER" ? stores : null, can_invite: ready && await placeOpen(tx, r.province, r.place) });
   }
   return places;
 }

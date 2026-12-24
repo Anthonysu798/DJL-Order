@@ -53,6 +53,7 @@ export const onboarding = {
     FULFILLMENT_MODE: "开启自取或外送", PICKUP_INSTRUCTIONS: "添加自取说明", REVIEWER_CHECKS: "DJL Order 审核",
     TEST_ORDER: "完成一笔测试订单", QUEBEC_POS: "连接 Square（魁北克）", QUEBEC_FRENCH: "为菜单添加法语名称（魁北克）",
     RESTRICTED_ITEMS: "删除酒类、大麻或烟草商品",
+    FOOD_PERMIT: "食品执照（由 DJL Order 核对）", AREA_CLOSED: "DJL Order 还没有在您的地区开放",
   },
   notice: {
     GST_HST_MISSING: "未注册 GST/HST 的餐厅暂时无法上线。我们的团队会联系您。",

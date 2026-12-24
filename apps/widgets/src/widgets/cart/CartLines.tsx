@@ -1,6 +1,7 @@
 // Cart lines with their options, quantity stepper and remove. Amounts are the server's line_subtotal_cents.
 import { formatCents, useLocale, useT } from "@maple/i18n/agent";
 import { Icon, IconButton, RemoveIcon, Stepper } from "../../controls/index.ts";
+import { useAllergenWords } from "../../format/index.ts";
 import type { CartLine } from "../../payloads/index.ts";
 
 interface CartLinesProps {
@@ -13,6 +14,7 @@ interface CartLinesProps {
 function LineRow({ line, editable, onQuantity, onRemove }: Omit<CartLinesProps, "lines"> & { readonly line: CartLine }) {
   const t = useT();
   const locale = useLocale();
+  const allergens = useAllergenWords().dish(line.allergens);
   return (
     <li>
       <div className="w-spread">
@@ -20,6 +22,7 @@ function LineRow({ line, editable, onQuantity, onRemove }: Omit<CartLinesProps, 
         <span className="w-num">{formatCents(line.line_subtotal_cents, locale)}</span>
       </div>
       {line.options.length > 0 && <span className="w-small">{line.options.map((o) => o.name).join(", ")}</span>}
+      <span className="w-small">{allergens}</span>
       {line.for_person && <span className="w-small">{line.for_person}</span>}
       {!line.available && <span className="w-small w-need">{t("agent.widget.unavailable")}</span>}
       <div className="w-lines__tools">
