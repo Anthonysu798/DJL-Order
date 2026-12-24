@@ -807,6 +807,7 @@ export const orderItems = pgTable("order_items", {
 	specialInstructions: text("special_instructions"),
 	forPerson: text("for_person"),
 }, (table) => [
+	index("order_items_order").using("btree", table.orderId.asc().nullsLast().op("uuid_ops")),
 ]);
 
 export const orders = pgTable("orders", {
