@@ -19,7 +19,8 @@ function screened(field: MerchantTextField, value: string, path: string): string
 
 /** One spelling per city, so its switch finds the restaurant (09 §3.4): "Toronto , ON" and "St. John’s" are Toronto and St. John's. */
 export const tidyCity = (city: string, province: string): string =>
-  city.normalize("NFC").replace(/[’‘`]/g, "'").replace(/\s+/g, " ").replace(new RegExp(`[ ,]+${province}$`, "i"), "").replace(/[ ,.]+$/, "").trim() || city.trim();
+  city.normalize("NFC").replace(/[’‘`]/g, "'").replace(/\s+/g, " ")
+    .replace(/[ ,]+([a-z]{2})$/i, (all, code: string) => (code.toUpperCase() === province ? "" : all)).replace(/[ ,.]+$/, "").trim() || city.trim();
 
 interface StoreValues { name: string; city: string; description: string | null; place: StorePlace }
 
