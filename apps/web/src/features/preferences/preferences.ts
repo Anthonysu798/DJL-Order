@@ -7,6 +7,8 @@ import { LOCALE_COOKIE, LOCALE_HEADER, PSEUDO_LOCALE } from "./cookieNames.ts";
 
 export interface Preferences {
   readonly locale: Locale;
+  /** The address itself names the language (/fr/…). */
+  readonly prefixed: boolean;
   /** en-XA pseudo-localization (QA only). */
   readonly pseudo: boolean;
 }
@@ -18,6 +20,7 @@ export async function readPreferences(): Promise<Preferences> {
   const h = await headers();
   const cookieLocale = jar.get(LOCALE_COOKIE)?.value ?? null;
   const pseudo = cookieLocale === PSEUDO_LOCALE && pseudoAllowed();
-  const locale = resolveLocale({ prefix: h.get(LOCALE_HEADER), cookie: pseudo ? "en-CA" : cookieLocale, acceptLanguage: h.get("accept-language") });
-  return { locale, pseudo };
+  const prefix = h.get(LOCALE_HEADER);
+  const locale = resolveLocale({ prefix, cookie: pseudo ? "en-CA" : cookieLocale, acceptLanguage: h.get("accept-language") });
+  return { locale, pseudo, prefixed: prefix !== null };
 }

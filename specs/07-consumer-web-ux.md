@@ -105,6 +105,7 @@ Each component: React, typed props, Storybook story per state, axe test, RTL sna
 
 ```
 /                         Landing (address + "Order with ChatGPT / Claude" + search)
+/restaurants              For restaurants: the offer, an order to try, what they keep, questions (no account needed)
 /search?q=&at=             Results (list; map view ≥ 1024)
 /s/[storeSlug]            Store page (menu)
 /cart                     Cart (single store); a group order is started and followed here
@@ -125,9 +126,16 @@ Each screen lists purpose, layout, states, and acceptance criteria (AC). All cop
 - Hero: display-l "Restaurant prices. One flat $1 fee." Sub: "Order from local restaurants here — or just ask ChatGPT or Claude." (no fake stats).
 - Primary: address/postal-code field ("Enter your postal code or address") → `/search`. Uses browser geolocation **only** after the user taps "Use my location" (permission prompt never on load).
 - Secondary row: two equal buttons "Order in ChatGPT" / "Order in Claude" → deep links to our app/connector listing pages (or `/how-it-works#chatgpt` until listed). Short 3-step explainer with original illustrations.
-- "For restaurants" link → merchant signup.
+- "For restaurants" link → `/restaurants`.
 - States: returning user with saved address → address pre-filled chip "Home · M5V"; offline → banner "You're offline. Reconnect to order."
 - AC: LCP element is the hero text (not an image); no layout shift > 0.05; language switcher visible in header on all breakpoints.
+
+### UX-001b For restaurants `/restaurants`
+- Built one to one from the owner's design. Its look is its own (docs/DESIGN.md, "Restaurants page"): black, white, one yellow, Geist.
+- An order that really runs (three samples, marked as made up), a calculator (an estimate, never a price), the assistants with what we have tried, fourteen questions with a search, and the way to sign up.
+- 32 languages for its opening: the site's four change the whole site; the other 28 are drafts of the main lines (`packages/i18n/src/openings`).
+- Scroll motion with GSAP, loaded after the page is usable and only without reduced motion. Nothing depends on it.
+- Told to search engines and assistants: one address per language, `sitemap.xml`, `robots.txt`, `llms.txt`, schema.org facts that repeat only what the page says. `PUBLIC_WEB_URL` (13 §3) must be set for any of them to carry addresses.
 
 ### UX-002 Search results `/search`
 - Header: address chip (editable), fulfillment toggle Pickup | Delivery, filter chips: dietary, price level, "Open now" (default on).

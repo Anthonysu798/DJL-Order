@@ -12,3 +12,10 @@ export {
   Tick02Icon as TickIcon, ToggleOnIcon as SwitchIcon, UserCircleIcon as AccountIcon, UserGroupIcon as TeamIcon, VolumeHighIcon as SoundOnIcon, VolumeOffIcon as SoundOffIcon, Wifi01Icon as OnlineIcon,
   WifiDisconnected01Icon as OfflineIcon, CreditCardIcon as CardIcon, SquareLock02Icon as LockIcon, ArrowLeft01Icon as BackIcon,
 } from "@hugeicons/core-free-icons";
+
+// The restaurants page (apps/web features/landing). Assistant marks are drawn in one colour, never in brand colours.
+export {
+  ArrowLeft01Icon as PreviousIcon, ArrowRight02Icon as GoIcon, BankIcon, Calendar03Icon as CalendarIcon, ChatGptIcon, ClaudeIcon, Copy01Icon as CopyIcon, CopilotIcon, CreditCardPosIcon as CardReaderIcon, FileUploadIcon as UploadIcon,
+  FireIcon, GlobalIcon as GlobeIcon, Home01Icon as HomeIcon, GoogleGeminiIcon, IdIcon, LanguageCircleIcon as LanguagesIcon, MistralIcon, MoneySendSquareIcon as RefundIcon, Notification03Icon as RingingIcon, Restaurant01Icon as CutleryIcon,
+  Scooter01Icon as ScooterIcon, Tablet01Icon as TabletIcon, TouchInteraction01Icon as TapIcon, UnavailableIcon, VisualStudioCodeIcon,
+} from "@hugeicons/core-free-icons";

@@ -10,5 +10,5 @@ import { openCheckout, paidOrder } from "./samples.ts";
 const SITE = "http://localhost:3100"; // lighthouserc.mjs serves the build there
 await freshStack();
 const checkout = await openCheckout();
-const paths = ["/", "/search", "/s/boba-lab-king", `/c/${checkout.id}`, await paidOrder()];
+const paths = ["/", "/restaurants", "/search", "/s/boba-lab-king", `/c/${checkout.id}`, await paidOrder()];
 await writeFile(join(import.meta.dirname, "targets.json"), JSON.stringify({ urls: paths.map((p) => SITE + p), cookie: checkout.cookie, chrome: chromium.executablePath() }));

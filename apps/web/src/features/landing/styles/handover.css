@@ -1,0 +1,33 @@
+/* Pickup, drivers and couriers. */
+@keyframes lp-road { 0%,4% { stroke-dashoffset:100 } 78%,100% { stroke-dashoffset:0 } }
+@keyframes lp-ride { 0%,4% { offset-distance:0% } 78%,100% { offset-distance:100% } }
+@keyframes lp-dig { 0% { transform:translateY(26px);opacity:0 } 9%,88% { transform:none;opacity:1 } 96%,100% { transform:translateY(-18px);opacity:0 } }
+
+@layer components {
+  .lp {
+    .pickside { transition: color .24s ease-out; }
+    .pickside:hover { color: #0c0b0a!important; }
+    .way { transition: flex-grow .5s cubic-bezier(.2,.8,.2,1),background-color .3s ease-out,color .2s ease-out!important; }
+    .scene { transition: opacity .35s ease-out; }
+    .ghost { transition: opacity .24s ease-out,transform .4s cubic-bezier(.2,.8,.2,1); }
+    .road { stroke-dasharray: 100; animation: lp-road 6s linear infinite; }
+    .ride { offset-rotate: 0deg; offset-distance: 60%; animation: lp-ride 6s linear infinite; }
+    .ra { offset-path: path("M158 232V98H330V170H502V98"); }
+    .rb { offset-path: path("M158 98V170H250V232H420V98H502"); }
+    .dig { animation: lp-dig 5s cubic-bezier(.2,.8,.2,1) infinite; }
+    .way:not(.on) .mini { display: none!important; }
+    .way:not(.on) .road, .way:not(.on) .ride, .way:not(.on) .dig { animation-play-state: paused; }
+    @container page (max-width:860px) {
+      .ways { flex-direction: column; }
+      .way { flex: none!important; height: 76px!important; transition: height .4s cubic-bezier(.2,.8,.2,1),background-color .3s ease-out!important; }
+      .way.on { height: 404px!important; }
+      .say { width: auto!important; }
+      .ghost { display: none; }
+      .way:not(.on) .mini { display: flex!important; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .road, .ride, .dig { animation: none!important; }
+      .way, .scene, .ghost, .pickside { transition: none!important; }
+    }
+  }
+}

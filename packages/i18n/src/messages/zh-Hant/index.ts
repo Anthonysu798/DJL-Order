@@ -30,6 +30,7 @@ import { waitlist, waitlistConsole } from "./waitlist.ts";
 import { shop } from "./shop.ts";
 import { group } from "./group.ts";
 import { growth, growthConsole } from "./growth.ts";
+import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
 
 export const zhHant = {
@@ -118,6 +119,6 @@ export const zhHant = {
   waitlistConsole,
   shop,
   group, growth, growthConsole,
-  legal,
+  landing, legal,
   account, cards,
 } as const satisfies CatalogShape<Catalog>;

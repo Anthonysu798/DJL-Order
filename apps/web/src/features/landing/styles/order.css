@@ -1,0 +1,77 @@
+/* The order you can try: phone, tablet and the ticket that moves between lanes. */
+@keyframes lp-tick { from { stroke-dashoffset:24 } }
+@keyframes lp-lift { from { translate:0 56px } to { translate:0 -56px } }
+@keyframes lp-dot { to { transform:translateY(-5px);background:#0c0b0a } }
+@keyframes lp-pop { from { opacity:0;transform:translateY(14px) } }
+@keyframes lp-fly { 0% { transform:translate(0,0) scale(.7);opacity:0 } 15% { opacity:1 } 100% { transform:translate(214px,-190px) scale(1.1) } }
+@keyframes lp-out { to { transform:translateY(-36px);opacity:0 } }
+@keyframes lp-a1 { from { opacity:0;transform:translateY(12px) } to { opacity:1;transform:none } }
+@keyframes lp-z0 { 20%,60% { transform:translateX(-3px) } 40%,80% { transform:translateX(3px) } }
+@keyframes lp-d1 { from { transform:translateY(-28px);opacity:0 } }
+@keyframes lp-n1 { 40% { transform:translateY(-7px) } }
+@keyframes lp-d0 { from { transform:translateY(-28px);opacity:0 } }
+@keyframes lp-a0 { from { opacity:0;transform:translateY(12px) } to { opacity:1;transform:none } }
+@keyframes lp-z1 { 20%,60% { transform:translateX(-3px) } 40%,80% { transform:translateX(3px) } }
+@keyframes lp-n0 { 40% { transform:translateY(-7px) } }
+
+@layer components {
+  .lp {
+    .t0 { animation: lp-a0 .36s cubic-bezier(.2,.8,.2,1); }
+    .t1 { animation: lp-a1 .36s cubic-bezier(.2,.8,.2,1); }
+    .slide { transition: transform .32s cubic-bezier(.2,.8,.2,1),background-color .2s ease-out,border-color .2s ease-out; }
+    .move { transition: transform .52s cubic-bezier(.3,.7,.1,1); }
+    .fade { transition: opacity .2s ease-out; }
+    .band { transition: background-color .4s ease-out,color .2s ease-out; }
+    & .tap { transition: background-color .16s ease-out,transform .12s ease-out; }
+    .tap:active { transform: scale(.97); }
+    .caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; background: #0c0b0a; vertical-align: -.2em; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #8a8a8a; animation: lp-dot .7s ease-in-out infinite alternate; }
+    .pop { animation: lp-pop .32s cubic-bezier(.2,.8,.2,1) backwards; }
+    .rig { --x: 0; --y: 0; }
+    .slab { transform: translate3d(calc(var(--x) * -8px),calc(var(--y) * -5px),0); }
+    .handset { transform: translate3d(calc(var(--x) * 18px),calc(var(--y) * 12px),0); }
+    .cast { transform: translate3d(calc(var(--x) * 16px),calc(var(--y) * 12px),0); }
+    .rig .slab, .rig .handset, .rig .cast { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+    @supports (animation-timeline:view()) { @media (prefers-reduced-motion:no-preference) {
+      .handset { animation: lp-lift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+    } }
+    .z0 { animation: lp-z0 .3s linear; }
+    .z1 { animation: lp-z1 .3s linear; }
+    .fly { animation: lp-fly .56s cubic-bezier(.5,0,.2,1) forwards; }
+    .d0 { animation: lp-d0 .4s cubic-bezier(.2,.8,.2,1); }
+    .d1 { animation: lp-d1 .4s cubic-bezier(.2,.8,.2,1); }
+    .gone { animation: lp-out .32s ease-in forwards; }
+    .tick { stroke-dasharray: 24; animation: lp-tick .26s ease-out; }
+    .n0 { animation: lp-n0 .34s ease-out; }
+    .n1 { animation: lp-n1 .34s ease-out; }
+    @container page (max-width:1140px) {
+      .rig { flex-direction: column; padding: 0!important; }
+      .handset { margin: 0 0 -88px!important; align-self: center!important; flex-basis: auto!important; width: min(326px,100%); }
+      .slab { width: 100%; box-sizing: border-box; flex: none!important; }
+      .screen { padding: 112px 20px 20px!important; }
+      .handset { animation: none!important; }
+      .echo { display: block!important; }
+      .fly { display: none; }
+      .lanes { min-height: 592px!important; }
+    }
+    @container page (max-width:720px) {
+      .slab { border-radius: 34px!important; }
+      .bezel { padding: 9px!important; border-radius: 30px!important; }
+      .screen { padding: 104px 16px 16px!important; border-radius: 21px!important; }
+      .lanes { grid-template-columns: 1fr!important; }
+      .side { display: none!important; }
+      .heads { grid-template-columns: auto auto auto!important; justify-content: space-between; }
+      .glass { height: 596px!important; }
+      .tk { width: 100%!important; height: 100%!important; transform: none!important; }
+      .screen { min-height: 0!important; }
+      .lanes { min-height: 452px!important; }
+    }
+    @container page (max-width:860px) {
+      .demo { margin-top: -112px!important; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .t0, .t1, .dot, .pop, .z0, .z1, .fly, .d0, .d1, .gone, .tick, .n0, .n1 { animation: none!important; }
+      .slide, .move, .fade, & .tap, .rig .slab, .rig .handset, .rig .cast { transition: none!important; }
+    }
+  }
+}

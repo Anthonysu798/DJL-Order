@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CATALOGS, messagesForNamespaces } from "@maple/i18n/server";
 import { describe, expect, it } from "vitest";
-import { areaOf, CUSTOMER_NAMESPACES, SERVER_ONLY_NAMESPACES } from "./areas.ts";
+import { areaOf, CUSTOMER_NAMESPACES, LANDING_NAMESPACES, SERVER_ONLY_NAMESPACES } from "./areas.ts";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const APP = join(WEB, "app");
@@ -36,19 +36,33 @@ function reach(start: readonly string[]): Set<string> {
   return seen;
 }
 
+const namespaces = Object.keys(CATALOGS["en-CA"]);
+const filesOf = (area: ReturnType<typeof areaOf>) => [...reach(pages(APP).filter((p) => areaOf(p.route) === area).map((p) => p.file))].filter((f) => !f.includes(".test."));
+/** Literal keys in those files from a namespace their pages do not receive. */
+function strangers(files: readonly string[], received: readonly string[]): string[] {
+  const allowed = (key: string) => [...received, ...SERVER_ONLY_NAMESPACES].some((ns) => key === ns || key.startsWith(`${ns}.`));
+  const keyLike = new RegExp(`["\`](${namespaces.join("|")})\\.[A-Za-z][\\w.]*`, "g");
+  return files.flatMap((f) => [...readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "").matchAll(keyLike)].map((m) => m[0].slice(1)).filter((k) => !allowed(k)).map((k) => `${f.slice(WEB.length + 1)}: ${k}`));
+}
+
 describe("customer page messages", () => {
-  const namespaces = Object.keys(CATALOGS["en-CA"]);
-  const allowed = (key: string) => [...CUSTOMER_NAMESPACES, ...SERVER_ONLY_NAMESPACES].some((ns) => key === ns || key.startsWith(`${ns}.`));
-  const files = [...reach(pages(APP).filter((p) => areaOf(p.route) === "customer").map((p) => p.file))].filter((f) => !f.includes(".test."));
+  const files = filesOf("customer");
 
   it("covers the customer pages", () => {
     expect(files.some((f) => f.endsWith("CheckoutPage.tsx"))).toBe(true);
     expect(files.some((f) => f.endsWith("AccountPage.tsx"))).toBe(true);
   });
-  it("uses only keys those pages receive", () => {
-    const keyLike = new RegExp(`["\`](${namespaces.join("|")})\\.[A-Za-z][\\w.]*`, "g");
-    const missing = files.flatMap((f) => [...readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "").matchAll(keyLike)].map((m) => m[0].slice(1)).filter((k) => !allowed(k)).map((k) => `${f.slice(WEB.length + 1)}: ${k}`));
-    expect(missing).toEqual([]);
+  it("uses only keys those pages receive", () => { expect(strangers(files, CUSTOMER_NAMESPACES)).toEqual([]); });
+});
+
+describe("the restaurants page's messages", () => {
+  it("is an area of its own, with and without a trailing slash", () => {
+    expect([areaOf("/restaurants"), areaOf("/restaurants/"), areaOf("/restaurants/x"), areaOf("/restaurantsx")]).toEqual(["landing", "landing", "full", "full"]);
+  });
+  it("uses only its own words", () => {
+    const own = filesOf("landing").filter((f) => f.includes("features/landing"));
+    expect(own.length).toBeGreaterThan(20);
+    expect(strangers(own, LANDING_NAMESPACES)).toEqual([]);
   });
   it("every name in the list really brings words, a single message too", () => {
     for (const ns of CUSTOMER_NAMESPACES) expect(Object.keys(messagesForNamespaces("fr-CA", [ns])).length, ns).toBeGreaterThan(0);
