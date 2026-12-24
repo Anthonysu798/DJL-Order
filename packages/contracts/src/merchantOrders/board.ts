@@ -19,6 +19,10 @@ export const BoardItem = z.strictObject({
   for_person: z.string().max(40).nullable(),
 });
 
+/** The courier company bills the restaurant itself for this delivery (M11 §4.6). `extra_cents`: above what the customer paid for it. */
+export const OwnCourierBill = z.strictObject({ company: z.enum(["UBER_DIRECT", "DOORDASH_DRIVE", "MOCK"]), extra_cents: z.number().int().min(0) });
+export type OwnCourierBill = z.infer<typeof OwnCourierBill>;
+
 /** Who carries a delivery order and how far it is. First name only; no phone, address or code (08 §4.8). */
 export const BoardDelivery = z.strictObject({
   by: z.enum(["COURIER", "OWN_DRIVER"]),
@@ -32,6 +36,8 @@ export const BoardDelivery = z.strictObject({
   /** The courier now costs this much more than the order paid, over $1.00, and the restaurant pays the courier itself: it may
    *  book anyway (M11 §4.6). Absent = no question open. */
   price_rise_cents: z.number().int().positive().optional(),
+  /** Absent: DJL Order pays the courier, the restaurant's own driver goes, or no courier is booked yet. */
+  own_bill: OwnCourierBill.optional(),
   problems: z.array(DriverProblem).max(4),
 });
 export type BoardDelivery = z.infer<typeof BoardDelivery>;

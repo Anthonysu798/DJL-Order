@@ -1,7 +1,7 @@
 // /account/invite: the person's link, how far each friend has come, and the invitation they used themselves.
 "use client";
 import type { InviteStep, MyInvite } from "@maple/contracts";
-import { FALLBACK_TIME_ZONE, formatCents, formatDay, useLocale, useT } from "@maple/i18n";
+import { formatCents, formatDay, useLocale, useT } from "@maple/i18n";
 import { buttonVariants, Notice, Section, StatusChip, type Tone } from "@maple/ui";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,6 +10,8 @@ import { ConfirmPhone } from "./ConfirmPhone.tsx";
 import { InviteLink } from "./InviteLink.tsx";
 import { InviteRules } from "./InviteRules.tsx";
 
+/** The server sends days, not moments. */
+const noon = (day: string) => new Date(`${day}T12:00:00Z`);
 const PART = "border-t border-line pt-8 mt-8";
 const TONE: Readonly<Record<InviteStep, Tone>> = { JOINED: "neutral", ORDERED: "info", CHECKING: "info", NEXT_MONTH: "info", PAID: "success", NOT_COUNTED: "danger" };
 
@@ -27,7 +29,7 @@ function Used({ invite, onChange }: { readonly invite: MyInvite; readonly onChan
           <Link href="/search" className={buttonVariants({ variant: "primary", shape: "key", className: "mt-4 min-h-12" })}>{t("growth.invite.find")}</Link>
         </>
       ) : null}
-      {u.pays_after ? <p className="text-[15px] text-ink-muted">{t("growth.invite.paysAfter", { date: formatDay(u.pays_after, locale, FALLBACK_TIME_ZONE) })}</p> : null}
+      {u.pays_after ? <p className="text-[15px] text-ink-muted">{t("growth.invite.paysAfter", { date: formatDay(noon(u.pays_after), locale, "UTC") })}</p> : null}
     </Section>
   );
 }
@@ -38,7 +40,7 @@ export function InvitePage({ first }: { readonly first: MyInvite }) {
   const [invite, setInvite] = useState(first);
   const { offer, friends, link } = invite;
   const money = (cents: number) => formatCents(cents, locale);
-  const day = (at: string) => formatDay(at, locale, FALLBACK_TIME_ZONE);
+  const day = (at: string) => formatDay(noon(at), locale, "UTC");
   const unusable = invite.earning_stopped ? "growth.credits.stopped" : offer.invitations === "PAUSED" ? "growth.invite.paused" : link ? null : "growth.invite.noLink";
   return (
     <TitlePage title={t("growth.invite.title")} lead={t("growth.invite.lead", { min: money(offer.min_food_cents), amount: money(offer.each_cents) })}
@@ -50,9 +52,9 @@ export function InvitePage({ first }: { readonly first: MyInvite }) {
           {friends.length === 0 ? <p className="text-[15px] text-ink-muted">{t("growth.invite.friendsNone")}</p> : (
             <ul className="divide-y divide-line border-y border-line">
               {friends.map((f, i) => (
-                <li key={`${f.joined_at}-${i}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                <li key={`${f.joined_on}-${i}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
                   <div className="min-w-0">
-                    <p className="text-[15px] text-ink">{t("growth.invite.joined", { date: day(f.joined_at) })}</p>
+                    <p className="text-[15px] text-ink">{t("growth.invite.joined", { date: day(f.joined_on) })}</p>
                     {f.pays_after ? <p className="text-sm text-ink-subtle">{t("growth.invite.paysAfter", { date: day(f.pays_after) })}</p> : null}
                   </div>
                   <StatusChip tone={TONE[f.step]}>{t(`growth.invite.step.${f.step}`)}</StatusChip>

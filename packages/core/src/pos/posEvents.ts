@@ -5,13 +5,14 @@ import type { PosOrderStatus, PosTicketStep } from "@maple/adapters";
 import { inSystemTx, type SweepReport } from "../payments/index.ts";
 import { CONNECTION_COLUMNS, noteOf, toRef, type ConnectionRow } from "./connectionRows.ts";
 import { askAccess, endAccess } from "./endAccess.ts";
+import { TRIES, TRY_DUE, tryLater } from "./eventTries.ts";
 import { posError, type PosDeps } from "./posDeps.ts";
 import { forgetOlderMenus, MENU_EVENT, SOLD_OUT_EVENT } from "./pushedMenu.ts";
 import { applySoldOut, type SoldOutNews } from "./soldOutAtTill.ts";
 import { ticketKey } from "./ticketState.ts";
 import { ticketNews } from "./tillNews.ts";
 
-interface EventRow { readonly id: string; readonly account: string | null; readonly type: string; readonly object_id: string | null; readonly step: string | null; readonly sold_out: unknown }
+interface EventRow { readonly id: string; readonly provider: string; readonly tries: number; readonly account: string | null; readonly type: string; readonly object_id: string | null; readonly step: string | null; readonly sold_out: unknown }
 
 const LINKS = `SELECT ${CONNECTION_COLUMNS} FROM pos_connections c WHERE c.provider = 'SQUARE' AND c.external_merchant_id = $1 AND c.status <> 'REVOKED' ORDER BY c.created_at`;
 
@@ -82,17 +83,23 @@ async function handle(deps: PosDeps, e: EventRow): Promise<boolean> {
 export async function processPosEvents(deps: PosDeps): Promise<SweepReport> {
   const now = deps.clock.now();
   const { rows } = await deps.pool.query<EventRow>(
-    `SELECT id::text, account_ref AS account, payload->>'type' AS type, payload->>'object_id' AS object_id, payload->>'step' AS step, payload->'sold_out' AS sold_out FROM inbound_webhooks
-     WHERE provider IN ('square','deliverect') AND processed_at IS NULL AND received_at > $1::timestamptz - interval '1 day' ORDER BY id LIMIT 50`, [now]);
+    `SELECT id::text, provider, ${TRIES} AS tries, account_ref AS account, payload->>'type' AS type, payload->>'object_id' AS object_id, payload->>'step' AS step, payload->'sold_out' AS sold_out FROM inbound_webhooks
+     WHERE provider IN ('square','deliverect') AND processed_at IS NULL AND received_at > $1::timestamptz - interval '1 day' AND ${TRY_DUE} ORDER BY tries, id LIMIT 50`, [now]);
   const report = { checked: rows.length, changed: 0, failed: 0 };
   for (const e of rows) {
     let done: boolean;
+    let why = "NO_ANSWER";
     try { done = await handle(deps, e); } catch (thrown) {
       const p = posError(thrown);
       if (!p) deps.logger.error("pos.event_failed", { event_type: e.type, err: thrown });
-      done = !p?.retryable; // a refused read is final; no answer is asked again
+      why = p?.kind ?? "ERROR";
+      done = p !== null && !p.retryable; // a refused read is final; no answer is asked again
     }
-    if (!done) { report.failed++; continue; }
+    if (!done) {
+      report.failed++;
+      if (await tryLater(deps.pool, e, why, now)) deps.logger.error("pos.event_given_up", { event_type: e.type, webhook_id: e.id, reason: why });
+      continue;
+    }
     await deps.pool.query("UPDATE inbound_webhooks SET processed_at = $2 WHERE id = $1", [e.id, now]);
     report.changed++;
   }

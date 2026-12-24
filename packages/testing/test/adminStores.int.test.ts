@@ -275,6 +275,25 @@ describe("store review (09 §2)", () => {
     expect(await (await lift(admin, { action: "close", reason: "Saw the invoice for the fridge" })).json()).toMatchObject({ status: "LIVE", stops: [] });
   });
 
+  it("how it joined: a reason, a fresh code, audited once, and never by somebody of the restaurant (06 §5.1)", async () => {
+    const joined = async () => (await db.owner.query("SELECT joined_via, version FROM stores WHERE id = $1", [STORE])).rows[0];
+    const set = { action: "set_joined", via: "PARTNER", reason: "Signed up through Deliverect" };
+    clock.advance(6 * 60_000);
+    expect(await code(await act(ops, set))).toBe("STEP_UP_REQUIRED");
+    ops = await totp(ops, "ops@test.maple");
+    expect((await act(ops, { ...set, reason: "short" })).status).toBe(400);
+    expect(await ok(ops, set)).toMatchObject({ joined_via: "PARTNER" });
+    const after = await joined();
+    expect(await ok(ops, set)).toMatchObject({ joined_via: "PARTNER" });
+    expect(await joined()).toEqual(after); // the same answer again changes nothing
+    const log = await db.owner.query("SELECT before, after, reason FROM audit_log WHERE action = 'store.set_joined'");
+    expect(log.rows).toEqual([{ before: { joined_via: "DIRECT" }, after: { joined_via: "PARTNER" }, reason: set.reason }]);
+    await db.owner.query("INSERT INTO merchant_members (merchant_id, user_id, role, created_at) SELECT merchant_id, '00000000-0000-7000-8000-000000000006', 'STAFF', now() FROM stores WHERE id = $1", [STORE]);
+    expect(await code(await act(ops, { ...set, via: "DIRECT" }))).toBe("INVALID_TRANSITION");
+    await db.owner.query("DELETE FROM merchant_members WHERE user_id = '00000000-0000-7000-8000-000000000006'");
+    expect(await ok(ops, { ...set, via: "DIRECT" })).toMatchObject({ joined_via: "DIRECT" });
+  });
+
   it("SUPPORT cannot open the review queue", async () => {
     const support = await adminSignIn("support@test.maple");
     expect((await call(support, "GET", "/v1/admin/stores")).status).toBe(403);

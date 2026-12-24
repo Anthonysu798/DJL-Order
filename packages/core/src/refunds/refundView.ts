@@ -67,6 +67,6 @@ export async function priceRefund(tx: PoolClient, orderId: string, want: RefundW
   const total = after.refundedCents + after.pendingCents;
   return {
     preview: { amount_cents: toJsonCents(s.amountCents), left_after_cents: toJsonCents(after.capturedCents - total), decision: decide(total) } satisfies RefundPreview,
-    feeReturned: toJsonCents(s.feeRefundCents + s.repaidUndoneCents), owed: toJsonCents(s.platformCreditCents),
+    feeReturned: toJsonCents(s.feeRefundCents + s.repaidBackCents + s.coveredBackCents), owed: toJsonCents(s.platformCreditCents),
   };
 }

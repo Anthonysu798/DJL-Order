@@ -147,11 +147,12 @@ Templates (en-CA examples; all with fr-CA and zh-Hans):
 
 ### 6.1 Credits (`/admin/growth`, M11 §4.4, §4.5)
 - **Read:** every staff role. This month's money (limit, used, waiting), what people could spend, invitations to check, what each restaurant is owed, people who stopped earning, the offer.
-- **Invitations:** SUPPORT, OPS and ADMIN approve or refuse with a note, never their own. Flags: handed over without the code, closed by itself, same address, many at one restaurant, unknown phone type, card not compared. Approving asks everything again (refund, dispute, both accounts) and pays both or nobody. Nothing can be approved while `growth.earn` is off.
-- **Restaurants:** FINANCE and ADMIN write down an Interac e-Transfer that was already sent: never more than is owed, only against the balance they saw, never for their own restaurant. The restaurant reads the note, so names, emails and numbers are refused.
-- **Stopped people:** OPS and ADMIN allow earning again; what was taken back stays taken back.
-- **Offer:** ADMIN. A new row from now on; invitations and stamp cards already started keep theirs. This month's limit follows, never below what is promised.
-- **Daily check** (`growth.check`): balances = Σ entries, reserved credits have a live payment, charged orders have a spent credit, owed = Σ entries, month used = Σ paid and set aside, every earned credit has its invitation or reward. A difference opens `CREDIT_MISMATCH`, switches `growth.earn` off and emails the ADMINs. It repairs nothing.
+- **Invitations:** SUPPORT writes down what they found; OPS or ADMIN approves or refuses with a note. Never somebody who is part of it or shares a phone, email or card with either side. Flags: handed over without the code, closed by itself, same address, many at one restaurant, card not compared. That a phone line couldn't be checked is said once for the page (`docs/runbooks/phone-line-check.md`). Approving asks everything again (refund, dispute, both accounts) and pays both or nobody. Nothing can be approved while `growth.earn` is off.
+- **Two people for money** (`growth_proposals`): FINANCE or ADMIN asks, somebody else approves, one of the two is an ADMIN today. Whoever asked may take it back; an ADMIN may turn it down.
+- **Restaurants:** an Interac e-Transfer that was already sent is written down with Interac's reference number, once: at most what is owed when it is approved, never for their own restaurant. Until then fees don't pay the same money back. The owners get an email with the amount and the number. The restaurant reads the note, so names, emails and numbers are refused.
+- **Stopped people:** OPS and ADMIN allow earning again. A credit that was used before its order was refunded is shown as owed; the next credits cover it before they can be spent, also after earning is allowed again. Nobody is asked for money.
+- **Offer:** two people. A new row from now on; invitations and stamp cards already started keep theirs. This month's limit follows, never below what is promised.
+- **Daily check** (`growth.check`): balances and what people owe = Σ entries, reserved credits have a live payment, charged orders have a spent credit, owed = Σ entries, month used = Σ paid and set aside, every earned credit has its invitation or reward. A difference opens `CREDIT_MISMATCH`, switches `growth.earn` off and emails the ADMINs. It repairs nothing.
 
 ## 7. Finance & reconciliation (`/admin/finance`)
 

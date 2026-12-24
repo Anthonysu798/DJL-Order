@@ -80,6 +80,12 @@ export const couriers = {
     tooMany: "Trop d'essais. Attendez une heure et réessayez.",
     notHere: "{company} ne peut pas encore être connecté dans votre secteur.",
   },
+  /** Qui paie l'entreprise de livraison, sur la commande et dans le relevé. */
+  bill: {
+    board: "{company} vous facture cette livraison.", extra: "Elle vous coûte {amount} de plus que ce que le client a payé pour la livraison.",
+    staff: "Facture du livreur", staffRestaurant: "Le restaurant paie {company}", staffExtra: "Payé en plus par le restaurant",
+    month: "{count, plural, one {# livraison sur votre propre facture de livreur.} other {# livraisons sur votre propre facture de livreur.}}", monthExtra: "Elles vous coûtent {amount} de plus que ce que les clients ont payé pour la livraison.",
+  },
   board: {
     rise: "Le coursier coûte maintenant {amount} de plus que ce que la commande a payé. Vous pouvez le réserver quand même ou envoyer votre propre livreur. Le client peut aussi choisir de venir chercher la commande.",
     manager: "Un gérant peut le réserver.",

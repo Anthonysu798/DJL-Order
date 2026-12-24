@@ -81,9 +81,11 @@ export async function recheckPayouts(deps: SystemPaymentsDeps): Promise<SweepRep
   const report = { checked: rows.length, changed: 0, failed: 0 };
   for (const r of rows) {
     try { if (await refreshPayout(deps, r.ref, r.account)) report.changed++; } catch (error) {
-      if (!asProviderError(error)) throw error;
+      deps.logger.warn("payouts.recheck_failed", { payout_ref: r.ref, kind: asProviderError(error)?.kind ?? "ERROR" });
       report.failed++;
     }
+    // Looked at, whatever came of it: one that can never be read goes to the end of the line instead of blocking the others.
+    await deps.pool.query("UPDATE merchant_payouts SET updated_at = $3 WHERE stripe_account_id = $1 AND payout_ref = $2 AND updated_at < $3", [r.account, r.ref, deps.clock.now()]);
   }
   return report;
 }

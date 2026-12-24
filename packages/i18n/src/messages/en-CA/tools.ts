@@ -58,6 +58,7 @@ export const tools = {
     copyTitle: "Data for this request", once: "Shown once. Save it before you leave this page.", download: "Download file", print: "Print or save as PDF", hide: "Hide",
   },
   store: {
+    joined: { title: "How it joined", hint: "Of two equally good restaurants, one that joined directly is listed first. No restaurant can pay for this.", DIRECT: "Joined directly", PARTNER: "Came through a partner", change: "Change", confirm: "Change how {store} joined?", effect: { DIRECT: "It is listed first when it is as good as another restaurant.", PARTNER: "It is listed after an equally good restaurant that joined directly." } },
     cause: "Why", causes: { FOOD_SAFETY: "Food safety", OTHER: "Something else" }, foodSafety: "The owner gets an urgent email and orders nobody accepted are canceled without a charge. Then look at every order of the last 7 days: the list appears on this page. Two people have to lift the stop.",
   },
 } as const;

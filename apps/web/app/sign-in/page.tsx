@@ -6,6 +6,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PasskeySignIn } from "@/features/passkeys/index.ts";
 import { KitchenPhoto, SignInForm, SignUpForm } from "@/features/sign-in/index.ts";
+import { partnerIn, RememberPartner } from "@/features/sign-up-partner/index.ts";
 import { readPreferences } from "@/features/preferences/index.ts";
 import { serverGet } from "@/features/server-api/index.ts";
 import { LanguagePicker } from "@/features/language-picker/index.ts";
@@ -31,6 +32,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const next = safeNext(params["next"]);
   const signUp = params["mode"] === "signup";
+  const partner = signUp ? partnerIn(params["via"]) : null; // a partner's link: kept until the store is created (06 §5.1)
   if (signUp) {
     // Closed sign-ups go to the waitlist (09 §3). If the check itself fails, the form still opens: the API decides again.
     const state = await serverGet<{ open: boolean }>("/v1/restaurant-sign-up").catch(() => null);
@@ -44,6 +46,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         <div className="my-auto w-full max-w-[384px] py-14 max-[767px]:mx-auto">
           <h1 className="text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-balance">{signUp ? t("auth.signUp.title") : t("auth.title")}</h1>
           <p className="mt-3 mb-8 text-[15px] text-pretty text-ink-muted">{signUp ? t("auth.signUp.lead") : t("auth.lead")}</p>
+          {partner ? <RememberPartner partner={partner} /> : null}
           {signUp ? <SignUpForm showDevMailbox={false} /> : <><SignInForm next={next} showDevMailbox={false} /><PasskeySignIn next={next} /></>}
           <p className="mt-8 text-sm text-ink-muted">
             {signUp ? t("auth.signUp.haveAccount") : t("auth.signUp.newHere")}{" "}

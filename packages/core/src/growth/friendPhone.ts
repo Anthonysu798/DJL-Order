@@ -7,6 +7,7 @@ import { assertPhoneCodeAllowed, codeSubject, type StorePhoneCodeSender } from "
 import type { AuthCrypto, IdentityPolicy } from "../identity/index.ts";
 import { inSystemTx } from "../payments/index.ts";
 import type { GrowthDeps } from "./growthDeps.ts";
+import { cannotUse } from "./joinReferral.ts";
 import { identityHash, refuseIfSeen, whoseIs } from "./identities.ts";
 
 export type PhoneLineAnswer = "MOBILE" | "INTERNET" | "OTHER" | "UNKNOWN";
@@ -20,11 +21,13 @@ export interface FriendPhoneDeps extends GrowthDeps {
 const NORTH_AMERICA = /^\+1[2-9]\d{2}[2-9]\d{6}$/;
 const badNumber = (reason: string, message: string) => new AppError("VALIDATION_FAILED", message, { reason, fields: [{ path: "phone_e164", code: reason.toLowerCase() }] });
 
-async function assertWaiting(tx: PoolClient, userId: string): Promise<void> {
-  const { rows } = await tx.query<{ confirmed: boolean }>(
-    "SELECT u.phone_hash IS NOT NULL AS confirmed FROM referrals r JOIN users u ON u.id = r.friend_id WHERE r.friend_id = $1 AND r.status = 'JOINED' AND u.status = 'ACTIVE'", [userId]);
+/** The deal this friend joined under decides about numbers we can't check. */
+async function assertWaiting(tx: PoolClient, userId: string): Promise<"FLAG" | "REFUSE"> {
+  const { rows } = await tx.query<{ confirmed: boolean; unknown_phone: "FLAG" | "REFUSE" }>(
+    "SELECT u.phone_hash IS NOT NULL AS confirmed, t.unknown_phone FROM referrals r JOIN users u ON u.id = r.friend_id JOIN growth_terms t ON t.id = r.terms_id WHERE r.friend_id = $1 AND r.status = 'JOINED' AND u.status = 'ACTIVE'", [userId]);
   if (!rows[0]) throw new AppError("NOT_FOUND", "Invitation not found");
   if (rows[0].confirmed) throw new AppError("INVALID_TRANSITION", "Your mobile number is already confirmed.", { reason: "ALREADY_CONFIRMED" });
+  return rows[0].unknown_phone;
 }
 
 export async function sendFriendPhoneCode(deps: FriendPhoneDeps, userId: string, e164: string, locale: LocaleCodeValue): Promise<{ challenge_id: string; expires_at: string }> {
@@ -33,16 +36,18 @@ export async function sendFriendPhoneCode(deps: FriendPhoneDeps, userId: string,
   const challengeId = uuidv7(now.getTime());
   const { code, hash } = deps.crypto.issueOtp(codeSubject(challengeId, userId));
   const expiresAt = new Date(now.getTime() + deps.policy.otpTtlMs);
-  await inSystemTx(deps.pool, async (tx) => {
-    await assertWaiting(tx, userId);
+  const unknown = await inSystemTx(deps.pool, async (tx) => {
+    const rule = await assertWaiting(tx, userId);
     const destination = deps.crypto.destinationHash(e164);
     await assertPhoneCodeAllowed(tx, { destination, userId, now }); // before the paid lookup
     await tx.query(
       `INSERT INTO auth_challenges (id, channel, destination_hash, user_id, purpose, code_hash, expires_at, created_at) VALUES ($1, 'SMS', $2, $3, 'FRIEND_PHONE', $4, $5, $6)`,
       [challengeId, destination, userId, hash, expiresAt, now]);
+    return rule;
   });
   const line = await deps.lineOf(e164);
   if (line === "INTERNET") throw badNumber("INTERNET_NUMBER", "Internet phone numbers don't work here. Use your mobile number.");
+  if (line !== "MOBILE" && unknown === "REFUSE") throw badNumber("NOT_CHECKED", "We couldn't check that this is a mobile number. Try another one.");
   if (line !== "MOBILE") {
     await deps.pool.query("UPDATE referrals SET flags = array_append(flags, 'PHONE_TYPE_UNKNOWN'), version = version + 1 WHERE friend_id = $1 AND status = 'JOINED' AND NOT ('PHONE_TYPE_UNKNOWN' = ANY (flags))", [userId]);
   }
@@ -73,5 +78,5 @@ export async function confirmFriendPhone(deps: Omit<FriendPhoneDeps, "phoneCodes
   });
   if (result === "EXPIRED") throw new AppError("OTP_INVALID", "This code has expired. Send a new one.", { reason: result });
   if (result === "WRONG_CODE") throw new AppError("OTP_INVALID", "That code is not right. Check the latest text and try again.", { reason: result });
-  if (result === "SEEN") throw new AppError("INVALID_TRANSITION", "This number was already used here, so the invitation doesn't count.", { reason: "SEEN_BEFORE" });
+  if (result === "SEEN") throw cannotUse();
 }

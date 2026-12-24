@@ -3,7 +3,7 @@ import { fromInput, toInput } from "./offerForm.ts";
 
 const TERMS = {
   monthly_budget_cents: 20_000, referral_each_cents: 500, referral_min_food_cents: 2_500, hold_days: 7, per_month_max: 5, lifetime_max: 20, review_every_referral: true,
-  reward_cents: 300, reward_orders: 10, reward_min_food_cents: 2_500,
+  reward_cents: 300, reward_orders: 10, reward_min_food_cents: 2_500, unknown_phone: "FLAG" as const,
 };
 
 describe("the offer form (M11 §4.4)", () => {

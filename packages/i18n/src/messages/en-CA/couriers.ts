@@ -80,6 +80,12 @@ export const couriers = {
     tooMany: "Too many tries. Wait an hour and try again.",
     notHere: "{company} can't be connected in your area yet.",
   },
+  /** Who pays the courier company, on the order and in the statement. */
+  bill: {
+    board: "{company} bills you for this courier.", extra: "It costs you {amount} more than the customer paid for delivery.",
+    staff: "Courier bill", staffRestaurant: "Restaurant pays {company}", staffExtra: "Restaurant paid on top",
+    month: "{count, plural, one {# delivery on your own courier bill.} other {# deliveries on your own courier bill.}}", monthExtra: "They cost you {amount} more than customers paid for delivery.",
+  },
   board: {
     rise: "The courier now costs {amount} more than the order paid. You can book it anyway or send your own driver. The customer can also choose to collect the order.",
     manager: "A manager can book it.",

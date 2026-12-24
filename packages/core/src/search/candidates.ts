@@ -38,7 +38,10 @@ export async function findCandidates(tx: ClientBase, q: CandidateQuery): Promise
          AND s.delivery_mode IN (dz.mode, 'BOTH') -- as when quoting (loadDeliveryFacts)
          AND (dz.mode <> 'MERCHANT_DRIVERS' OR (store_has_driver(s.id) AND (s.review_only OR store_permit_valid(s.id, 'DRIVER_INSURANCE', $8)))) -- nobody insured to drive (EC-245): not offered, as when quoting
          AND (dz.mode <> 'PLATFORM_COURIER_API' OR EXISTS (SELECT 1 FROM capabilities k WHERE k.scope_kind = 'GLOBAL' AND k.enabled AND (k.key = 'delivery.mock'
-           OR k.key IN (SELECT 'delivery.' || lower(c.provider) FROM store_couriers(s.id) c)))) -- no courier company connected: not offered, as when quoting
+           OR k.key IN (SELECT 'delivery.' || lower(c.provider) FROM store_couriers(s.id) c)) -- no courier company connected: not offered, as when quoting
+           AND NOT EXISTS (SELECT 1 FROM capabilities off WHERE off.key = k.key AND NOT off.enabled AND ( -- the rule of access/capability.ts: every switch that covers the store is on
+             (off.scope_kind = 'PROVINCE' AND off.scope_value = s.province) OR (off.scope_kind = 'STORE' AND off.scope_value = s.id::text)
+             OR (off.scope_kind = 'CITY' AND city_key_of(s.province, off.scope_value) = s.city_key)))))
          AND ((dz.kind = 'RADIUS' AND ST_DWithin(s.location, here.g, dz.radius_m)) OR (dz.kind = 'POLYGON' AND ST_Covers(dz.polygon, here.g)))
        ORDER BY dz.mode LIMIT 1) z ON true
      WHERE s.status IN ('LIVE', 'PAUSED') AND s.active_menu_version_id IS NOT NULL

@@ -1,5 +1,6 @@
 // Exception queue and order timeline reads (09 §4, §12). Sorted by severity, then age. No PII in either model.
-import { AppError, type ExceptionRow, type OrderTimeline } from "@maple/contracts";
+import { AppError, type ExceptionRow, type OrderTimeline, type OwnCourierBill } from "@maple/contracts";
+import { ownBillOf } from "../payments/index.ts";
 import { allowRoles, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 
 const VIEWERS = ["SUPPORT", "OPS", "FINANCE", "ADMIN"] as const;
@@ -53,6 +54,7 @@ export async function orderTimeline(deps: AdminDeps, actor: AdminActor, orderId:
   const exceptions = await deps.pool.query<ExceptionDbRow>(`${EXCEPTION_SELECT} WHERE x.order_id = $1 ORDER BY x.created_at LIMIT 50`, [orderId]);
   const reports = await deps.pool.query<{ id: string; category: string; channel: string; status: string; created_at: Date; description: string | null }>(
     "SELECT id, category, channel, status, created_at, description FROM support_cases WHERE order_id = $1 ORDER BY created_at LIMIT 50", [orderId]);
+  const bill = (await deps.pool.query<{ company: OwnCourierBill["company"]; extra: string }>(ownBillOf("$1"), [orderId])).rows[0];
   const now = deps.clock.now();
   const readsWords = actor.role !== "FINANCE"; // 09 §1: cases are not a finance task
   return {
@@ -61,6 +63,7 @@ export async function orderTimeline(deps: AdminDeps, actor: AdminActor, orderId:
     total_cents: Number(o.total_cents), captured_cents: Number(o.captured ?? 0), refunded_cents: Number(o.refunded ?? 0), placed_at: o.placed_at.toISOString(),
     events: events.rows.map((e) => ({ at: e.at.toISOString(), type: e.type, dimension: e.dimension, from: e.from_status, to: e.to_status, actor_kind: e.actor_kind })),
     exceptions: exceptions.rows.map((r) => exceptionView(r, actor, now)),
+    own_bill: bill ? { company: bill.company, extra_cents: Number(bill.extra) } : null,
     reports: reports.rows.map((r) => ({ ...r, created_at: r.created_at.toISOString(), description: readsWords ? r.description : null })),
   };
 }

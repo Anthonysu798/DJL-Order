@@ -13,12 +13,14 @@ export const StartGroupOrderInput = z.strictObject({
   limit_cents: z.number().int().min(100).max(50_000).optional(),
   /** How long friends can choose. Left out: 60 minutes. */
   closes_in_minutes: z.number().int().min(GROUP_MINUTES.min).max(GROUP_MINUTES.max).optional(),
+  /** Only when the user asks for another link while friends are choosing. The old link stops working; everybody who joined stays. */
+  new_link: z.boolean().optional(),
   idempotency_key: IdempotencyKeyInput.optional(),
 });
 
 export const StartGroupOrderOutput = z.strictObject({
   cart_id: Uuid,
-  /** For the user to send to friends. Null when this cart's group had already started: its link was given then. */
+  /** For the user to send to friends. Null when a group is running and no new_link was asked for: its link was given at the start. */
   join_url: z.url().max(300).nullable(),
   state: z.enum(["OPEN", "CLOSED"]),
   closes_at: IsoInstant,

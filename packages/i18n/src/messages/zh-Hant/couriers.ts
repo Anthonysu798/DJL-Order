@@ -80,6 +80,12 @@ export const couriers = {
     tooMany: "嘗試次數過多，請一小時後再試。",
     notHere: "您所在的地區暫時還不能連接 {company}。",
   },
+  /** 配送公司的帳單由誰支付：訂單和月結單上顯示。 */
+  bill: {
+    board: "這次配送由 {company} 向您收費。", extra: "比顧客付的配送費多 {amount}，由您負擔。",
+    staff: "配送帳單", staffRestaurant: "餐廳付給 {company}", staffExtra: "餐廳額外負擔",
+    month: "{count, plural, other {# 次配送計入您自己的配送帳單。}}", monthExtra: "比顧客付的配送費多 {amount}，由您負擔。",
+  },
   board: {
     rise: "外送員現在比訂單支付的價格貴 {amount}。您可以照樣預訂，或派自己的外送員。顧客也可以選擇自取。",
     manager: "經理可以預訂。",

@@ -50,5 +50,9 @@ export const StoreCredits = z.strictObject({
 export type StoreCredits = z.infer<typeof StoreCredits>;
 
 export const StatementMonth = z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/);
-export const StatementMonths = z.strictObject({ months: z.array(StatementMonth).max(24) });
+export const StatementMonths = z.strictObject({
+  months: z.array(StatementMonth).max(24),
+  /** Months with deliveries the courier company bills the restaurant for, and what those cost above the customers' delivery fees. */
+  couriers: z.array(z.strictObject({ month: StatementMonth, deliveries: Count, extra_cents: z.number().int().min(0) })).max(24),
+});
 export type StatementMonths = z.infer<typeof StatementMonths>;

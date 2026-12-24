@@ -81,6 +81,13 @@ async function stampable(deps: GrowthJobDeps, now: Date): Promise<Stampable[]> {
   return rows;
 }
 
+/** An order whose phone, email and card weren't compared yet can't count (EC-255). The comparison only reads and writes down hashes, so
+ *  one that gave up is simply asked again. */
+const COMPARED = "EXISTS (SELECT 1 FROM outbox ob WHERE ob.effect_key = 'growth-order:' || o.id AND ob.status = 'DONE')";
+const askAgain = (deps: GrowthJobDeps, now: Date) => deps.pool.query(
+  "UPDATE outbox SET status = 'PENDING', attempts = 0, available_at = $1, last_error = NULL WHERE topic = 'growth.order_placed' AND status IN ('DEAD','UNKNOWN') AND available_at < $2",
+  [now, new Date(now.getTime() - 10 * 60_000)]);
+
 async function stamp(deps: GrowthJobDeps, o: Stampable): Promise<boolean> {
   if (!provenHandover(o.proof)) return false;
   return inSystemTx(deps.pool, async (tx) => {
@@ -97,10 +104,11 @@ async function stamp(deps: GrowthJobDeps, o: Stampable): Promise<boolean> {
 export async function collectFinishedOrders(deps: GrowthJobDeps): Promise<SweepReport> {
   if (!(await inSystemTx(deps.pool, earningOn))) return { checked: 0, changed: 0, failed: 0 };
   const now = deps.clock.now();
+  await askAgain(deps, now);
   const friends = await deps.pool.query<{ id: string; order_id: string }>(
     `SELECT r.id, o.id AS order_id FROM referrals r CROSS JOIN LATERAL (
        SELECT x.id, x.completed_at FROM orders x WHERE x.user_id = r.friend_id AND x.fulfillment_status = 'COMPLETED' AND x.payment_status = 'CAPTURED' AND (x.livemode OR $1)
-       ORDER BY x.completed_at LIMIT 1) o WHERE r.status = 'JOINED' ORDER BY o.completed_at LIMIT $2`, [deps.testOrders, BATCH]);
+       ORDER BY x.completed_at LIMIT 1) o WHERE r.status = 'JOINED' AND ${COMPARED} ORDER BY o.completed_at LIMIT $2`, [deps.testOrders, BATCH]);
   const report = { checked: 0, changed: 0, failed: 0 };
   const each = async (id: string, run: () => Promise<boolean>) => {
     report.checked++;

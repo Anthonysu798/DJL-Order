@@ -5,6 +5,7 @@ import { withActor } from "@maple/db";
 import { feeTaxes, taxRulesOf, type Province } from "@maple/domain";
 import type { ClientBase } from "pg";
 import { merchantDbContext, requireRole, type MerchantActor } from "../access/index.ts";
+import { ON_OWN_BILL, ownBillOf } from "../payments/index.ts";
 import { csvCents, csvText } from "./csv.ts";
 import { creditMonth, type CreditMonth } from "./storeCredits.ts";
 import { countsTestOrders, timezoneOf, type FiguresDeps } from "./todayFigures.ts";
@@ -14,12 +15,12 @@ export interface StatementDeps extends FiguresDeps { /** DJL Order's own GST/HST
 
 const COLUMNS = ["period", "merchant_legal_name", "merchant_gst_hst", "store", "order_date_local", "short_code", "order_id", "channel", "fulfillment_type",
   "food_subtotal", "service_fee", "service_fee_payer", "service_fee_tax", "delivery_fee", "delivery_tax", "courier_tip", "application_fee_total",
-  "application_fee_refunded", "platform_credit", "djl_credit_used", "djl_credit_owed", "djl_credit_repaid", "maple_gst_hst_number"] as const;
+  "application_fee_refunded", "platform_credit", "djl_credit_used", "djl_credit_owed", "djl_credit_repaid", "courier_billed_to", "courier_extra", "maple_gst_hst_number"] as const;
 const LOCAL_MONTH = "to_char(o.placed_at AT TIME ZONE $2, 'YYYY-MM')";
 
 interface Row {
   id: string; short_code: string; day: string; channel: string; fulfillment_type: string; food: string; service_fee: string; payer: string;
-  delivery_fee: string; tip: string; fee: string; fee_returned: string; credit: string; legal_name: string; gst: string | null; store: string; province: string; tax_rules: string; used: string; owed: string; repaid: string;
+  delivery_fee: string; tip: string; fee: string; fee_returned: string; credit: string; legal_name: string; gst: string | null; store: string; province: string; tax_rules: string; used: string; owed: string; repaid: string; courier: "RESTAURANT" | "DJL_ORDER" | null; extra: string;
 }
 
 async function paidOrders(tx: ClientBase, storeId: string, tz: string, month: string, testOrders: boolean): Promise<Row[]> {
@@ -31,8 +32,10 @@ async function paidOrders(tx: ClientBase, storeId: string, tz: string, month: st
        o.credit_cents AS used,
        COALESCE((SELECT sum(e.delta_cents) FROM store_credit_entries e WHERE e.order_id = o.id AND e.kind IN ('OWED','OWED_UNDONE')), 0) AS owed,
        COALESCE((SELECT -sum(e.delta_cents) FROM store_credit_entries e WHERE e.order_id = o.id AND e.kind IN ('REPAID','REPAID_UNDONE')), 0) AS repaid,
+       CASE WHEN bill.company IS NOT NULL THEN 'RESTAURANT' WHEN EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = o.id AND d.provider <> 'MERCHANT' AND d.provider_delivery_id IS NOT NULL) THEN 'DJL_ORDER' END AS courier,
+       COALESCE(bill.extra, '0') AS extra,
        m.legal_name, m.gst_hst_number AS gst, s.name AS store, s.province
-     FROM orders o JOIN payments p ON p.order_id = o.id JOIN quotes q ON q.id = o.quote_id JOIN stores s ON s.id = o.store_id JOIN merchants m ON m.id = o.merchant_id
+     FROM orders o JOIN payments p ON p.order_id = o.id JOIN quotes q ON q.id = o.quote_id JOIN stores s ON s.id = o.store_id JOIN merchants m ON m.id = o.merchant_id LEFT JOIN LATERAL (${ownBillOf("o.id")}) bill ON true
      WHERE o.store_id = $1 AND ${LOCAL_MONTH} = $3 AND (o.livemode OR $4) AND p.amount_captured_cents > 0
      ORDER BY o.placed_at, o.id LIMIT 100000`, [storeId, tz, month, testOrders]);
   return rows;
@@ -53,10 +56,11 @@ function toCsv(rows: readonly Row[], month: string, mapleNumber: string, credits
     money.forEach((v, i) => { sums[i] = (sums[i] ?? 0n) + v; });
     const m = money.map(csvCents);
     return [month, r.legal_name, r.gst ?? "", r.store, r.day, r.short_code, r.id, r.channel, r.fulfillment_type].map(csvText)
-      .concat([m[0], m[1], r.payer, ...m.slice(2)].map((x) => x ?? ""), [csvText(mapleNumber)]).join(",");
+      .concat([m[0], m[1], r.payer, ...m.slice(2)].map((x) => x ?? ""), [r.courier ?? "", csvCents(BigInt(r.extra)), csvText(mapleNumber)]).join(",");
   });
+  const extra = rows.reduce((sum, r) => sum + BigInt(r.extra), 0n);
   const s = Array.from({ length: 12 }, (_, i) => csvCents(sums[i] ?? 0n));
-  const totals = [month, "TOTAL", "", "", "", "", "", "", "", s[0], s[1], "", ...s.slice(2), ""].join(",");
+  const totals = [month, "TOTAL", "", "", "", "", "", "", "", s[0], s[1], "", ...s.slice(2), "", csvCents(extra), ""].join(",");
   return `\uFEFF${[COLUMNS.join(","), ...lines, totals, ...creditLines(credits, month)].join("\r\n")}\r\n`;
 }
 
@@ -77,6 +81,10 @@ export async function listStatementMonths(deps: FiguresDeps, actor: MerchantActo
     const { rows } = await tx.query<{ month: string }>(
       `SELECT DISTINCT ${LOCAL_MONTH} AS month FROM orders o JOIN payments p ON p.order_id = o.id
        WHERE o.store_id = $1 AND (o.livemode OR $3) AND p.amount_captured_cents > 0 ORDER BY month DESC LIMIT 24`, [storeId, await timezoneOf(tx, storeId), countsTestOrders(deps.env)]);
-    return { months: rows.map((r) => r.month) };
+    const own = await tx.query<{ month: string; deliveries: number; extra: string }>(
+      `SELECT ${LOCAL_MONTH} AS month, count(*)::int AS deliveries, sum(d.restaurant_extra_cents)::text AS extra FROM orders o JOIN payments p ON p.order_id = o.id JOIN deliveries d ON d.order_id = o.id
+       WHERE o.store_id = $1 AND (o.livemode OR $3) AND p.amount_captured_cents > 0 AND ${ON_OWN_BILL} GROUP BY 1`, [storeId, await timezoneOf(tx, storeId), countsTestOrders(deps.env)]);
+    const months = rows.map((r) => r.month);
+    return { months, couriers: own.rows.filter((r) => months.includes(r.month)).map((r) => ({ month: r.month, deliveries: r.deliveries, extra_cents: Number(r.extra) })) };
   });
 }

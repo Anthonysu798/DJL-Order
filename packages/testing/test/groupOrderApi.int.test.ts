@@ -15,23 +15,26 @@ type Body = Record<string, unknown> & { error?: { code: string; message: string;
 
 let db: TestDb;
 let app: ReturnType<typeof buildApp>;
+let withoutLogin: ReturnType<typeof buildApp>;
 const log = memoryLogger("api");
 let seq = 0;
 
 beforeAll(async () => {
   db = await createTestDb();
   await seedProfile(db.owner, "dev");
-  const services = buildServices({
-    pool: db.poolAs("app_rw"), groupPool: db.poolAs("app_system"), pepper: new Uint8Array(32).fill(7), geocoder: mockGeocoder(), clock: { now: () => NOW }, secureCookies: false,
+  const build = (groupPool: Parameters<typeof buildServices>[0]["groupPool"]) => buildServices({
+    pool: db.poolAs("app_rw"), groupPool: groupPool ?? null, pepper: new Uint8Array(32).fill(7), geocoder: mockGeocoder(), clock: { now: () => NOW }, secureCookies: false,
     sender: { sendSignInCode: async () => undefined }, payments: new MockPaymentsAdapter({ store: new InMemoryMockPaymentsStore(), clock: () => NOW }),
     piiKey: new Uint8Array(32).fill(9), webOrigin: ORIGIN, env: "ci",
   });
-  app = buildApp({ config: { ...loadConfig({}), trustedIpHeader: "fly-client-ip" }, logger: log, ready: async () => true, services });
+  const make = (services: ReturnType<typeof buildServices>) => buildApp({ config: { ...loadConfig({}), trustedIpHeader: "fly-client-ip" }, logger: log, ready: async () => true, services });
+  app = make(build(db.poolAs("app_system")));
+  withoutLogin = make(build(null));
 });
 afterAll(async () => { await db.dispose(); });
 
-async function send(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
-  const res = await app.request(path, {
+async function send(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, at = app) {
+  const res = await at.request(path, {
     method, headers: { "Content-Type": "application/json", Origin: ORIGIN, "Idempotency-Key": `group-http-${++seq}`, "fly-client-ip": "203.0.113.9", ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -68,6 +71,19 @@ describe("group orders over HTTP", () => {
     const host = await send("GET", `/v1/carts/${g.id}/group`, undefined, g.token);
     expect(host.body).toMatchObject({ offered: true, group: { people: [{ name: "Mei", done: true, item_count: 1 }] } });
     expect(JSON.stringify(host.body)).not.toContain(g.key);
+  });
+
+  it("without the api's system login no group is offered and no link is made, neither a first one nor a new one", async () => {
+    const g = await group();
+    const made = await send("POST", "/v1/carts", { store_slug: "boba-lab-king" }, {}, withoutLogin);
+    const id = (made.body["cart"] as { cart_id: string }).cart_id;
+    const token = { "X-Cart-Token": String(made.body["cart_token"]) };
+    expect((await send("GET", `/v1/carts/${id}/group`, undefined, token, withoutLogin)).body).toEqual({ offered: false, group: null });
+    expect((await send("GET", `/v1/carts/${id}/group`, undefined, token)).body).toEqual({ offered: true, group: null });
+    expect((await send("POST", `/v1/carts/${id}/group`, { organizer_name: "Alex" }, token, withoutLogin)).body.error?.code).toBe("ORDERING_PAUSED");
+    expect((await send("POST", `/v1/carts/${g.id}/group/link`, { keep: [] }, g.token, withoutLogin)).body.error?.code).toBe("ORDERING_PAUSED");
+    expect((await send("POST", `/v1/groups/${g.id}/look`, { key: g.key })).status).toBe(200); // its link was left alone
+    expect((await db.owner.query("SELECT 1 FROM group_carts WHERE cart_id = $1", [id])).rowCount).toBe(0);
   });
 
   it("RT: a friend can't send a name, a price, a revision or the other cart operations", async () => {

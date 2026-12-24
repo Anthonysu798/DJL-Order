@@ -94,6 +94,20 @@ it("a lost event is caught by the daily check", async () => {
   expect((await recheckPayouts(h.sys)).checked).toBe(0);
 });
 
+it("payouts that can never be read again don't block newer ones", async () => {
+  const now = h.clock.now();
+  await db.owner.query(`INSERT INTO merchant_payouts (id, merchant_id, stripe_account_id, payout_ref, amount_cents, status, arrival_on, livemode, created_at, updated_at)
+    SELECT gen_random_uuid(), '00000000-0000-7000-8000-000000000100', $1, 'po_gone_' || n, 100, 'pending', $2::timestamptz::date - 9, false, $2::timestamptz - interval '10 days', $2::timestamptz - interval '9 days' FROM generate_series(1, 100) n`, [BOBA_ACCOUNT, now]);
+  await deliver(h, [payout("po_4", "pending", { arrivalOn: now.toISOString().slice(0, 10) })]);
+  payout("po_4", "paid");
+  h.clock.advance(3 * 86_400_000);
+  expect(await recheckPayouts(h.sys)).toMatchObject({ checked: 100, failed: 100 });
+  await recheckPayouts(h.sys);
+  expect((await rows("po_4"))[0]?.status).toBe("paid");
+  expect((await recheckPayouts(h.sys)).checked).toBe(0); // each one is looked at once a day
+  await db.owner.query("DELETE FROM merchant_payouts WHERE payout_ref LIKE 'po_gone_%'");
+});
+
 it("only the owner sees them; another restaurant's owner sees none", async () => {
   const deps = { pool: h.deps.pool, clock: h.clock, env: "ci" };
   await expect(listPayouts(deps, owner(me.userId, me.merchantIds[0] as string, [seedIds.bobaLab], "MANAGER"), seedIds.bobaLab)).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });

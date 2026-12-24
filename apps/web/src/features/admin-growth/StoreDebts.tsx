@@ -1,4 +1,4 @@
-// What we owe each restaurant for credits, and writing down the e-Transfer that pays it (EC-264). The money itself is sent by
+// What we owe each restaurant for credits, and writing down the e-Transfer that pays it: one person asks, a second approves (EC-264). The money itself is sent by
 // hand, from the bank; nothing here moves any.
 "use client";
 import type { AdminGrowth, StoreCreditRow } from "@maple/contracts";
@@ -15,14 +15,19 @@ function PaidOut({ store, onChanged, onStale, onClose }: Omit<PartProps, "data">
   const t = useT();
   const locale = useLocale();
   const action = useAdminAction(onStale);
+  const [reference, setReference] = useState("");
   const [amount, setAmount] = useState(centsToInput(store.owed_cents, locale));
   const cents = parsePriceToCents(amount);
   const ok = cents !== null && cents > 0 && cents <= store.owed_cents;
+  const number = reference.toUpperCase().replace(/[\s-]/g, "");
+  const known = /^[A-Z0-9]{6,40}$/.test(number);
   return (
-    <ConfirmSheet title={t("growthConsole.stores.paidTitle", { store: store.store_name })} effect={t("growthConsole.stores.paidEffect", { owed: formatCents(store.owed_cents, locale) })} confirm={t("growthConsole.stores.paid")}
-      ask="reason" max={MAX_REASON} ready={ok} action={action} onClose={onClose}
-      onConfirm={async (note) => onChanged(await apiCall<AdminGrowth>("POST", `/v1/admin/growth/stores/${store.store_id}/paid`, { amount_cents: cents, expected_owed_cents: store.owed_cents, note }))}>
+    <ConfirmSheet title={t("growthConsole.stores.paidTitle", { store: store.store_name })} effect={t("growthConsole.stores.paidEffect", { owed: formatCents(store.owed_cents, locale) })} confirm={t("growthConsole.terms.ask")}
+      ask="reason" max={MAX_REASON} ready={ok && known} action={action} onClose={onClose}
+      onConfirm={async (note) => onChanged(await apiCall<AdminGrowth>("POST", `/v1/admin/growth/stores/${store.store_id}/paid`, { amount_cents: cents, reference: number, note }))}>
       <Field label={t("growthConsole.stores.amount")} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} inputClassName="m-tnum" error={ok ? null : t("growthConsole.terms.bad")} />
+      <Field label={t("growthConsole.stores.reference")} hint={t("growthConsole.stores.referenceHint")} autoComplete="off" maxLength={60} value={reference} onChange={(e) => setReference(e.target.value)} inputClassName="m-tnum"
+        error={reference && !known ? t("growthConsole.stores.referenceBad") : null} />
       <Notice tone="warning">{t("growthConsole.stores.noteWarning")}</Notice>
     </ConfirmSheet>
   );
@@ -45,7 +50,7 @@ export function StoreDebts({ data, onChanged, onStale }: PartProps) {
                 </span>
               </span>
               <span className="m-tnum text-lg font-medium text-ink">{formatCents(s.owed_cents, locale)}</span>
-              {s.owed_cents > 0 ? <Button size="sm" className="min-h-11" onClick={() => setPaying(s)} aria-label={`${t("growthConsole.stores.paid")}: ${s.store_name}`}>{t("growthConsole.stores.paid")}</Button> : null}
+              {s.owed_cents > 0 && data.may_ask ? <Button size="sm" className="min-h-11" onClick={() => setPaying(s)} aria-label={`${t("growthConsole.stores.paid")}: ${s.store_name}`}>{t("growthConsole.stores.paid")}</Button> : null}
             </li>
           ))}
         </ul>

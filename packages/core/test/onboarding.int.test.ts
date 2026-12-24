@@ -264,3 +264,20 @@ describe("roles, tenancy and rules", () => {
     expect(name.rows[0]?.display_name).toBe("Owner");
   });
 });
+
+describe("how a restaurant joined (06 §5.1)", () => {
+  it("a partner's sign-up link counts for the store that is created, never for one that exists; without it the store is direct", async () => {
+    const via = async (id: string) => (await db.owner.query("SELECT joined_via FROM stores WHERE id = $1", [id])).rows[0].joined_via;
+    const joined = async (email: string, first: Partial<StoreStep>) => {
+      const m = (await saveBusiness(deps(), (await auth.signIn(email, { firstName: "Mei", lastName: "Chen", locale: "en-CA" })).actor, business(), key())).body.merchant_id as string;
+      const s = (await saveStore(deps(), (await auth.signIn(email)).actor, store(m, first), key())).body;
+      return { m, id: s.store_id as string, version: s.store_version ?? 0 };
+    };
+    const partner = await joined("partner-link@test.maple", { via: "deliverect" });
+    expect(await via(partner.id)).toBe("PARTNER");
+    const direct = await joined("direct@test.maple", {});
+    expect(await via(direct.id)).toBe("DIRECT");
+    await saveStore(deps(), (await auth.signIn("direct@test.maple")).actor, store(direct.m, { store_id: direct.id, expected_version: direct.version, via: "deliverect" }), key());
+    expect(await via(direct.id)).toBe("DIRECT");
+  });
+});

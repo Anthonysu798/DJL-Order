@@ -66,6 +66,11 @@ export const BusinessStep = z.strictObject({
 });
 export type BusinessStep = z.infer<typeof BusinessStep>;
 
+/** Companies whose sign-up link we know (`/sign-in?mode=signup&via=deliverect`). */
+export const SIGN_UP_PARTNERS = ["deliverect"] as const;
+export const SignUpPartner = z.enum(SIGN_UP_PARTNERS);
+export type SignUpPartner = z.infer<typeof SignUpPartner>;
+
 /** Step 3. Without store_id a DRAFT store is created; with it, the DRAFT store is updated (expected_version required). */
 export const StoreStep = z.strictObject({
   merchant_id: Uuid,
@@ -80,6 +85,8 @@ export const StoreStep = z.strictObject({
   phone_e164: Phone,
   cuisine_tags: z.array(z.string().regex(/^[a-z_]{2,24}$/)).max(5),
   description: z.string().max(300).nullable(),
+  /** The owner first signed up through this partner's link. Counts only when the store is created; staff can correct it. */
+  via: SignUpPartner.optional(),
 });
 export type StoreStep = z.infer<typeof StoreStep>;
 

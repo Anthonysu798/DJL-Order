@@ -82,6 +82,18 @@ function Sum({ figures: f }: { readonly figures: PeriodFigures }) {
   );
 }
 
+/** Deliveries the courier company bills to the restaurant, outside Stripe and outside our fee (M11 §4.6). */
+function OwnCouriers({ of }: { readonly of: StatementMonths["couriers"][number] | undefined }) {
+  const t = useT();
+  const locale = useLocale();
+  if (!of) return null;
+  return (
+    <span className="block text-sm text-ink-muted">
+      {t("couriers.bill.month", { count: of.deliveries })}{of.extra_cents > 0 ? ` ${t("couriers.bill.monthExtra", { amount: formatCents(of.extra_cents, locale) })}` : null}
+    </span>
+  );
+}
+
 export function Statements({ storeId }: { readonly storeId: string }) {
   const t = useT();
   const locale = useLocale();
@@ -101,7 +113,7 @@ export function Statements({ storeId }: { readonly storeId: string }) {
         <ul className="-my-1 divide-y divide-line">
           {state.data.months.map((m) => (
             <li key={m} className="flex min-h-12 items-center justify-between gap-4 text-[15px]">
-              <span className="text-ink">{name(m)}</span>
+              <span className="min-w-0 py-2 text-ink">{name(m)}<OwnCouriers of={state.data.couriers.find((c) => c.month === m)} /></span>
               <Button variant="ghost" busy={saving === m} onClick={() => void save(m)} aria-label={t("payments.finance.statements.downloadLabel", { month: name(m) })}>{t("payments.finance.statements.download")}</Button>
             </li>
           ))}

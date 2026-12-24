@@ -5,6 +5,7 @@ import { uuidv7 } from "@maple/db";
 import { addCreditEntry, lockCreditAccount } from "../credits/index.ts";
 import { inSystemTx, type SweepReport } from "../payments/index.ts";
 import { LIVE_REWARD, setAside, somebodyWaits } from "./budget.ts";
+import { takeBack } from "./debt.ts";
 import { currentTerms, earningOn, termsById, type GrowthJobDeps } from "./growthDeps.ts";
 import { payReferral } from "./payReferral.ts";
 import { costOf, lockReferral } from "./referralRows.ts";
@@ -16,6 +17,7 @@ interface RewardRow { id: string; user_id: string; amount_cents: number }
 async function payReward(tx: PoolClient, w: RewardRow, month: string, now: Date): Promise<void> {
   await tx.query("UPDATE rewards SET status = 'PAID', budget_month = $2::date, paid_at = $3 WHERE id = $1", [w.id, month, now]);
   await addCreditEntry(tx, { userId: w.user_id, kind: "EARN", cents: w.amount_cents, source: "REWARD", sourceId: w.id, key: `reward:${w.id}`, now });
+  await takeBack(tx, w.user_id, now);
 }
 
 /** Oldest first, and nobody overtakes: when the first one doesn't fit, everybody waits. True: somebody got money. */

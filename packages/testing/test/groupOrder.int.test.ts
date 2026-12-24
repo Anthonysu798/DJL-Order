@@ -311,6 +311,50 @@ describe("EC-249: a leaked link", () => {
     expect(await names(h)).toEqual([[null, 1]]);
   });
 
+  it("a running group gives another link only when asked by name: the old one stops, everybody stays", async () => {
+    const h = await host(w);
+    const mei = await friend(w, h, "Mei");
+    await choose(w, mei);
+    const again = await startGroup(w.commerce, h.actor, h.cartId, { organizer_name: "Alex", limit_cents: null, closes_in_minutes: 60 }, true);
+    expect(again.people.map((p) => p.name)).toEqual(["Mei"]);
+    expect(await codeOf(friend(w, h, "Sam"))).toBe("NOT_FOUND");
+    expect(await codeOf(friend(w, { cartId: h.cartId, key: keyOf(again.join_url) }, "Sam"))).toBe("OK");
+    expect(await codeOf(choose(w, mei))).toBe("OK");
+    expect(await names(h)).toEqual([["Mei", 2]]);
+  });
+
+  it.each([
+    ["stopped", async (h: Host) => { await updateGroup(w.commerce, h.actor, h.cartId, { closed: true }); }],
+    ["past its time", async () => { w.clock.advance(61 * 60_000); }],
+  ])("a group that is %s starts afresh: a new link, no old people, their dishes gone, the organizer's own kept", async (_, end) => {
+    const h = await host(w);
+    await hostAdds(w, h);
+    const mei = await friend(w, h, "Mei");
+    await choose(w, mei);
+    const { revision } = await cartOf(w, h);
+    await end(h);
+    const fresh = await startGroup(w.commerce, h.actor, h.cartId, { organizer_name: "Alex", limit_cents: 900, closes_in_minutes: 30 });
+    expect(fresh).toMatchObject({ state: "OPEN", people: [], limit_cents: 900 });
+    expect(await codeOf(getJoinedGroup(groupDeps(w), mei))).toBe("NOT_FOUND");
+    expect(await codeOf(friend(w, h, "Zed"))).toBe("NOT_FOUND");
+    expect(await codeOf(friend(w, { cartId: h.cartId, key: keyOf(fresh.join_url) }, "Mei"))).toBe("OK");
+    expect(await names(h)).toEqual([[null, 1]]);
+    expect((await cartOf(w, h)).revision).toBeGreaterThan(revision); // a price with Mei's dish is void
+    w.clock.set("2027-01-15T17:00:00Z");
+  });
+
+  it("after ordering, the next group at the same restaurant is a new cart with its own link; the ordered cart takes none", async () => {
+    await sql("UPDATE carts SET status = 'EXPIRED' WHERE user_id = $1 AND status = 'OPEN'", [seedIds.alice]); // left by an earlier test
+    const h = await host(w, {}, seedIds.alice);
+    await hostAdds(w, h);
+    const { checkout } = await order(h);
+    await pay(w, h.actor, checkout.checkout_url, checkout.checkout_id);
+    await expect(startGroup(w.commerce, h.actor, h.cartId, { organizer_name: "Alex", limit_cents: null, closes_in_minutes: 60 })).rejects.toMatchObject({ code: "CART_LOCKED", details: { reason: "ORDERED" } });
+    const next = await host(w, {}, seedIds.alice);
+    expect(next.cartId).not.toBe(h.cartId);
+    expect(await codeOf(friend(w, next, "Mei"))).toBe("OK");
+  });
+
   it("starting twice gives the running group and leaves its link alone", async () => {
     const h = await host(w);
     const again = await startGroup(w.commerce, h.actor, h.cartId, { organizer_name: "Alex", limit_cents: 500, closes_in_minutes: 10 });

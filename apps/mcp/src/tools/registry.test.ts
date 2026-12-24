@@ -17,8 +17,8 @@ describe("tool registry (06 §5)", () => {
     expect(tool.description.startsWith("Use this")).toBe(true);
   });
 
-  it("only paying and cancelling are destructive; every read-only tool is idempotent", () => {
-    expect(TOOLS.filter((t) => t.annotations.destructiveHint).map((t) => t.name)).toEqual(["pay_with_saved_method", "cancel_order"]);
+  it("only paying, cancelling and starting a group over are destructive; every read-only tool is idempotent", () => {
+    expect(TOOLS.filter((t) => t.annotations.destructiveHint).map((t) => t.name)).toEqual(["start_group_order", "pay_with_saved_method", "cancel_order"]);
     for (const t of TOOLS.filter((x) => x.annotations.readOnlyHint)) expect(t.annotations.idempotentHint).toBe(true);
   });
 

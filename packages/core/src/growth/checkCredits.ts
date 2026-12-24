@@ -4,6 +4,7 @@
 import type { PoolClient } from "pg";
 import { enqueueEffect } from "../outbox/index.ts";
 import { inSystemTx, openException, type SweepReport } from "../payments/index.ts";
+import { NO_LONGER_EARNED } from "./debt.ts";
 import type { GrowthJobDeps } from "./growthDeps.ts";
 
 /** Each query names what doesn't add up. Ids only. */
@@ -15,9 +16,12 @@ const CHECKS: Readonly<Record<string, string>> = {
   RESERVED_SUM: `SELECT a.user_id::text AS id FROM credit_accounts a WHERE a.reserved_cents <> COALESCE((SELECT sum(c.reserved_cents) FROM order_credits c WHERE c.user_id = a.user_id AND c.status = 'RESERVED'), 0)`,
   CHARGED_NOT_SPENT: `SELECT o.id::text AS id FROM orders o LEFT JOIN order_credits c ON c.order_id = o.id WHERE o.credit_cents > 0 AND o.payment_status = 'CAPTURED'
     AND (c.status IS NULL OR c.status NOT IN ('SPENT','RETURNED','ENDED') OR c.spent_cents <> o.credit_cents)`,
+  DEBT: `SELECT a.user_id::text AS id FROM credit_accounts a LEFT JOIN credit_entries e ON e.user_id = a.user_id AND e.kind = 'EARN' AND ${NO_LONGER_EARNED} GROUP BY a.user_id, a.debt_cents
+    HAVING a.debt_cents <> COALESCE(sum(e.available_delta_cents), 0) - COALESCE((SELECT -sum(c.available_delta_cents) FROM credit_entries c WHERE c.user_id = a.user_id AND c.kind = 'CANCEL' AND c.source IN ('REFERRAL_INVITER','REFERRAL_FRIEND','REWARD')), 0)`,
   STORE_BALANCE: `SELECT a.store_id::text AS id FROM store_credit_accounts a LEFT JOIN store_credit_entries e ON e.store_id = a.store_id GROUP BY a.store_id HAVING a.owed_cents <> COALESCE(sum(e.delta_cents), 0)`,
   OWED_PER_ORDER: `SELECT c.order_id::text AS id FROM order_credits c LEFT JOIN store_credit_entries e ON e.order_id = c.order_id AND e.kind IN ('OWED','OWED_UNDONE')
-    WHERE c.order_id IS NOT NULL GROUP BY c.order_id, c.owed_cents HAVING COALESCE(sum(e.delta_cents) FILTER (WHERE e.kind = 'OWED'), 0) <> c.owed_cents OR COALESCE(sum(e.delta_cents), 0) < 0`,
+    WHERE c.order_id IS NOT NULL GROUP BY c.order_id, c.owed_cents, c.spent_cents HAVING COALESCE(sum(e.delta_cents) FILTER (WHERE e.effect_key = 'owed:' || c.order_id), 0) <> c.owed_cents
+      OR COALESCE(-sum(e.delta_cents) FILTER (WHERE e.kind = 'OWED_UNDONE'), 0) > c.spent_cents OR COALESCE(sum(e.delta_cents), 0) > c.spent_cents`,
   MONTH_USED: `SELECT m.month::text AS id FROM growth_budget_months m WHERE m.used_cents <> COALESCE((SELECT sum(2 * t.referral_each_cents) FROM referrals r JOIN growth_terms t ON t.id = r.terms_id WHERE r.budget_month = m.month), 0)
     + COALESCE((SELECT sum(w.amount_cents) FROM rewards w WHERE w.budget_month = m.month AND w.status = 'PAID'), 0)`,
   EARNED_WITHOUT_REASON: `SELECT e.id::text AS id FROM credit_entries e WHERE e.kind = 'EARN' AND e.source <> 'STAFF' AND NOT EXISTS (

@@ -25,7 +25,9 @@ const intent = async (id: string) => {
 };
 const cases = (type: string) => w.all("SELECT details FROM order_exceptions WHERE type = $1", [type]);
 /** Nobody is owed anything before the test's own order. */
-const clean = async () => { await w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, note, created_by, effect_key, created_at) SELECT store_id, 'PAID_OUT', -owed_cents, NULL, 'x', $1, gen_random_uuid()::text, $2 FROM store_credit_accounts WHERE owed_cents > 0", [owner.userId, w.h.clock.now()]); };
+const clean = async () => { await w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, note, created_by, approved_by, effect_key, created_at) SELECT store_id, 'PAID_OUT', -owed_cents, NULL, 'x', $1, $3, gen_random_uuid()::text, $2 FROM store_credit_accounts WHERE owed_cents > 0", [owner.userId, w.h.clock.now(), staff.userId]);
+  await w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, effect_key, created_at) SELECT a.store_id, 'OWED', -a.owed_cents, (SELECT id FROM orders o WHERE o.store_id = a.store_id LIMIT 1), gen_random_uuid()::text, $1 FROM store_credit_accounts a WHERE a.owed_cents < 0", [w.h.clock.now()]);
+};
 
 describe("paying with a credit", () => {
   it("EC-252, golden: $25.00 of food, $5.00 credit: pays $24.38, our fee is $0.00, we owe $3.87, and the receipt shows it in that order", async () => {
@@ -229,6 +231,23 @@ describe("the kitchen's answer", () => {
     expect([await w.balance(li), await w.owed()]).toEqual([[0, 0], 387 - 52]);
   });
 
+  it("called failed, the credit spent elsewhere, then the charge went through after all: a full refund returns only what was really taken", async () => {
+    const li = await w.person({ credit: 500 });
+    const o = await w.placed(li);
+    const capture = w.h.mock.capture.bind(w.h.mock);
+    w.h.mock.capture = async () => { throw new PaymentsProviderError("DECLINED", "no", "card_declined"); };
+    try { await w.accept(o.id); } finally { w.h.mock.capture = capture; }
+    await w.db.owner.query("INSERT INTO credit_entries (user_id, kind, available_delta_cents, reserved_delta_cents, source, source_id, effect_key, created_at) VALUES ($1, 'CANCEL', -400, 0, 'STAFF', $1, $2, now())", [li, `spent:${li}`]);
+    const p = await w.one<{ pi: string; account: string }>("SELECT payment_intent_id AS pi, stripe_account_id AS account FROM payments WHERE order_id = $1", [o.id]);
+    await w.h.mock.capture({ paymentIntentId: p.pi, accountId: p.account }, `capture:${o.id}`);
+    await requeryPayment(w.h.sys, o.id);
+    expect([await w.balance(li), (await paid(o.id)).state]).toEqual([[0, 0], "SPENT"]);
+    expect(await w.all("SELECT details->>'short_cents' AS short FROM order_exceptions WHERE order_id = $1 AND type = 'CREDIT_MISMATCH'", [o.id])).toEqual([{ short: "400" }]);
+    await w.db.owner.query("UPDATE orders SET fulfillment_status = 'COMPLETED', version = version + 1 WHERE id = $1", [o.id]);
+    await w.refund(o.id, 2438);
+    expect(await w.balance(li)).toEqual([100, 0]);
+  });
+
   it("the answer is lost: the same fee goes out under the same key, and the debt is repaid once", async () => {
     await clean();
     await w.accept((await w.placed(await w.person({ credit: 500 }))).id);
@@ -271,16 +290,34 @@ describe("refunds", () => {
   const admin = (): AdminDeps => ({ ...w.h.sys, requireMfa: false });
   const support = (): AdminActor => ({ userId: "00000000-0000-7000-8000-000000000005", role: "ADMIN", requestId: "req_test", ip: null, recentAuthAt: w.h.clock.now() });
 
-  it("EC-254: part, then the rest: only the card's money goes back, our debt shrinks by the same share, the credit returns once", async () => {
+  it("EC-254: part, then the rest: only the card's money goes back, the restaurant bears the dish's full price as without a credit, the credit returns once", async () => {
     await clean();
     const mei = await w.person({ credit: 500 });
     const o = await w.placed(mei);
     await w.accept(o.id);
     await w.refund(o.id, 1219); // half of $24.38
-    expect([await w.owed(), await w.balance(mei)]).toEqual([387 - 193, [0, 0]]);
+    expect([await w.owed(), await w.balance(mei)]).toEqual([387 - 250, [0, 0]]); // $12.19 in cash and $2.50 of the credit
     await expect(w.refund(o.id, 1220)).rejects.toMatchObject({ code: "REFUND_EXCEEDS_CAPTURED" });
     await w.refund(o.id, 1219);
-    expect([await w.owed(), await w.balance(mei), await status(o.checkoutId)]).toEqual([0, [500, 0], "RETURNED"]);
+    expect([await w.owed(), await w.balance(mei), await status(o.checkoutId)]).toEqual([387 - 500, [500, 0], "RETURNED"]); // our $1.13 stays ours, as for any order the restaurant spoiled (04 §7.1)
+  });
+
+  it("every dish refunded one by one: the last cents and the credit go back, once; the service fee is still there to refund", async () => {
+    await clean();
+    const mei = await w.person({ credit: 500 });
+    const o = await w.placed(mei);
+    await w.accept(o.id);
+    const { id } = await w.one<{ id: string }>("SELECT id FROM order_items WHERE order_id = $1", [o.id]);
+    for (let i = 0; i < 4; i++) {
+      expect(await w.balance(mei)).toEqual([0, 0]);
+      await issueMerchantRefund(w.board, owner, { orderId: o.id, expectedVersion: await w.version(o.id), want: { lines: [{ order_item_id: id, quantity: 1 }] }, reason: "QUALITY", recentAuthAt: w.h.clock.now() });
+      await w.settle();
+    }
+    const { sum, n } = await w.one<{ sum: number; n: number }>("SELECT sum(amount_cents)::int AS sum, count(*)::int AS n FROM refunds WHERE order_id = $1", [o.id]);
+    expect([sum, n]).toEqual([Math.floor((2825 * 2438) / 2938), 4]);
+    expect([await w.balance(mei), await status(o.checkoutId)]).toEqual([[500, 0], "RETURNED"]);
+    await w.refund(o.id, 2438 - sum);
+    expect([await w.balance(mei), await w.owed()]).toEqual([[500, 0], 387 - 500]);
   });
 
   it("a chosen dish is worth its share of what the card paid", async () => {
@@ -341,7 +378,7 @@ describe("refunds", () => {
     expect([await w.owed(), await status(o.checkoutId)]).toEqual([387, "SPENT"]);
     await news("lost");
     await news("lost");
-    expect([await w.owed(), await status(o.checkoutId), await w.balance(mei)]).toEqual([0, "ENDED", [0, 0]]);
+    expect([await w.owed(), await status(o.checkoutId), await w.balance(mei)]).toEqual([387 - 500, "ENDED", [0, 0]]);
   });
 
   it("random orders, removed dishes, failures and refunds, in any order: every balance still adds up (afterEach) and no credit is made", async () => {

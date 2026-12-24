@@ -14,11 +14,11 @@ function inFlight(status: string): boolean {
   return status === "pending" || status === "requires_action";
 }
 
-interface RefundRow { id: string; order_id: string; status: string; reason: string; amount_cents: string; fee_cents: string; repaid_undone: string; pi: string; account: string }
+interface RefundRow { id: string; order_id: string; status: string; reason: string; amount_cents: string; fee_cents: string; repaid_undone: string; covered_back: string; pi: string; account: string }
 
 async function loadRefund(tx: PoolClient, refundId: string): Promise<RefundRow | null> {
   const { rows } = await tx.query<RefundRow>(
-    `SELECT r.id, r.order_id, r.status, r.reason, r.amount_cents, r.refund_application_fee_cents AS fee_cents, COALESCE(r.allocation->>'repaid_undone_cents', '0') AS repaid_undone, p.payment_intent_id AS pi, p.stripe_account_id AS account
+    `SELECT r.id, r.order_id, r.status, r.reason, r.amount_cents, r.refund_application_fee_cents AS fee_cents, COALESCE(r.allocation->>'repaid_undone_cents', '0') AS repaid_undone, COALESCE(r.allocation->>'fee_covered_cents', '0') AS covered_back, p.payment_intent_id AS pi, p.stripe_account_id AS account
      FROM refunds r JOIN payments p ON p.id = r.payment_id WHERE r.id = $1 FOR UPDATE OF r`, [refundId]);
   return rows[0] ?? null;
 }
@@ -39,7 +39,7 @@ export async function settleRefundRow(deps: SystemPaymentsDeps, refundId: string
     if (outcome === "SUCCEEDED") await tx.query("UPDATE payments SET amount_refunded_cents = amount_refunded_cents + $2, version = version + 1 WHERE id = $1", [l.payment_id, amount]);
     await tx.query("UPDATE orders SET refund_status = $2, version = version + 1 WHERE id = $1", [r.order_id, deriveRefundDimension(after)]);
     if (outcome === "SUCCEEDED") {
-      const trouble = await creditAfterRefund(tx, { orderId: r.order_id, storeId: order.store_id, now }, { id: r.id, repaidUndoneCents: BigInt(r.repaid_undone) }); // EC-254, EC-265
+      const trouble = await creditAfterRefund(tx, { orderId: r.order_id, storeId: order.store_id, now }, { id: r.id, repaidBackCents: BigInt(r.repaid_undone), coveredBackCents: BigInt(r.covered_back) }); // EC-254, EC-265
       if (trouble) await openException(tx, { orderId: r.order_id, storeId: order.store_id, type: trouble.type, severity: "P2", slaMinutes: 24 * 60, details: { ...trouble.details, refund_id: r.id }, now });
     }
     await addOrderEvent(tx, { orderId: r.order_id, type: `refund.${outcome.toLowerCase()}`, dimension: "REFUND", to: outcome, now, data: { refund_id: r.id } });

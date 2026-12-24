@@ -299,8 +299,10 @@ export const creditAccounts = pgTable("credit_accounts", {
 	reservedCents: integer("reserved_cents").default(0).notNull(),
 	earningStoppedAt: timestamp("earning_stopped_at", { withTimezone: true, mode: 'string' }),
 	stopReason: text("stop_reason"),
+	debtCents: integer("debt_cents").default(0).notNull(),
 }, (table) => [
 	check("credit_accounts_available_cents_check", sql`available_cents >= 0`),
+	check("credit_accounts_debt_cents_check", sql`debt_cents >= 0`),
 	check("credit_accounts_reserved_cents_check", sql`reserved_cents >= 0`),
 	check("credit_accounts_stop_reason_check", sql`char_length(stop_reason) <= 200`),
 ]);
@@ -617,6 +619,52 @@ export const growthIdentities = pgTable("growth_identities", {
 	primaryKey({ columns: [table.kind, table.hash], name: "growth_identities_pkey"}),
 ]);
 
+export const growthIdentityShares = pgTable("growth_identity_shares", {
+	userId: uuid("user_id").notNull(),
+	ownerId: uuid("owner_id").notNull(),
+	kind: text().notNull(),
+	firstAt: timestamp("first_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("growth_identity_shares_check", sql`user_id <> owner_id`),
+	check("growth_identity_shares_kind_check", sql`kind = ANY (ARRAY['PHONE'::text, 'EMAIL'::text, 'CARD'::text])`),
+	index("growth_identity_shares_owner").using("btree", table.ownerId.asc().nullsLast().op("uuid_ops")),
+	primaryKey({ columns: [table.userId, table.ownerId, table.kind], name: "growth_identity_shares_pkey"}),
+]);
+
+export const growthProposals = pgTable("growth_proposals", {
+	id: uuid().primaryKey().notNull(),
+	kind: text().notNull(),
+	status: text().default('PENDING').notNull(),
+	terms: jsonb(),
+	termsSeen: uuid("terms_seen"),
+	storeId: uuid("store_id"),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	amountCents: bigint("amount_cents", { mode: "bigint" }),
+	reference: text(),
+	reason: text().notNull(),
+	proposedBy: uuid("proposed_by").notNull(),
+	proposedAt: timestamp("proposed_at", { withTimezone: true, mode: 'string' }).notNull(),
+	decidedBy: uuid("decided_by"),
+	decidedAt: timestamp("decided_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	check("growth_proposals_amount_cents_check", sql`amount_cents > 0`),
+	check("growth_proposals_check", sql`CHECK (
+CASE kind
+    WHEN 'TERMS'::text THEN ((terms IS NOT NULL) AND (terms_seen IS NOT NULL) AND (store_id IS NULL) AND (amount_cents IS NULL) AND (reference IS NULL))
+    ELSE ((terms IS NULL) AND (terms_seen IS NULL) AND (store_id IS NOT NULL) AND (amount_cents IS NOT NULL) AND (reference IS NOT NULL))
+END)`),
+	check("growth_proposals_check1", sql`(status = 'PENDING'::text) = (decided_by IS NULL)`),
+	check("growth_proposals_check2", sql`(status <> 'APPROVED'::text) OR (decided_by <> proposed_by)`),
+	check("growth_proposals_kind_check", sql`kind = ANY (ARRAY['TERMS'::text, 'PAID_OUT'::text])`),
+	check("growth_proposals_reason_check", sql`(char_length(reason) >= 1) AND (char_length(reason) <= 200)`),
+	check("growth_proposals_reference_check", sql`reference ~ '^[A-Z0-9]{6,40}$'::text`),
+	check("growth_proposals_status_check", sql`status = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])`),
+	check("growth_proposals_terms_check", sql`jsonb_typeof(terms) = 'object'::text`),
+	uniqueIndex("growth_proposals_one_offer").using("btree", table.kind.asc().nullsLast().op("text_ops")).where(sql`((kind = 'TERMS'::text) AND (status = 'PENDING'::text))`),
+	uniqueIndex("growth_proposals_one_per_store").using("btree", table.storeId.asc().nullsLast().op("uuid_ops")).where(sql`(status = 'PENDING'::text)`),
+	uniqueIndex("growth_proposals_reference").using("btree", table.reference.asc().nullsLast().op("text_ops")).where(sql`(status <> 'REJECTED'::text)`),
+]);
+
 export const growthTerms = pgTable("growth_terms", {
 	id: uuid().primaryKey().notNull(),
 	effectiveFrom: timestamp("effective_from", { withTimezone: true, mode: 'string' }).notNull(),
@@ -633,6 +681,8 @@ export const growthTerms = pgTable("growth_terms", {
 	reason: text().notNull(),
 	changedBy: uuid("changed_by"),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	approvedBy: uuid("approved_by"),
+	unknownPhone: text("unknown_phone").default('FLAG').notNull(),
 }, (table) => [
 	check("growth_terms_hold_days_check", sql`(hold_days >= 7) AND (hold_days <= 60)`),
 	check("growth_terms_lifetime_max_check", sql`(lifetime_max >= 0) AND (lifetime_max <= 1000)`),
@@ -644,6 +694,8 @@ export const growthTerms = pgTable("growth_terms", {
 	check("growth_terms_reward_cents_check", sql`(reward_cents >= 0) AND (reward_cents <= 500)`),
 	check("growth_terms_reward_min_food_cents_check", sql`reward_min_food_cents >= 1000`),
 	check("growth_terms_reward_orders_check", sql`(reward_orders >= 2) AND (reward_orders <= 100)`),
+	check("growth_terms_two_people", sql`(changed_by IS NULL) OR ((approved_by IS NOT NULL) AND (approved_by <> changed_by)))) NOT VALID`),
+	check("growth_terms_unknown_phone_check", sql`unknown_phone = ANY (ARRAY['FLAG'::text, 'REFUSE'::text])`),
 	unique("growth_terms_effective_from_key").on(table.effectiveFrom),
 ]);
 
@@ -1477,10 +1529,13 @@ export const referrals = pgTable("referrals", {
 	joinedAt: timestamp("joined_at", { withTimezone: true, mode: 'string' }).notNull(),
 	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
 	version: integer().default(0).notNull(),
+	preparedNote: text("prepared_note"),
+	preparedBy: uuid("prepared_by"),
 }, (table) => [
 	check("referrals_check", sql`inviter_id <> friend_id`),
 	check("referrals_check1", sql`(status <> ALL (ARRAY['ORDERED'::text, 'REVIEW'::text, 'QUEUED'::text, 'PAID'::text, 'REVERSED'::text])) OR ((order_id IS NOT NULL) AND (pay_after IS NOT NULL))`),
 	check("referrals_check2", sql`(status <> 'PAID'::text) OR ((paid_at IS NOT NULL) AND (budget_month IS NOT NULL))`),
+	check("referrals_prepared_note_check", sql`(char_length(prepared_note) >= 1) AND (char_length(prepared_note) <= 200)`),
 	check("referrals_refuse_reason_check", sql`char_length(refuse_reason) <= 60`),
 	check("referrals_status_check", sql`status = ANY (ARRAY['JOINED'::text, 'ORDERED'::text, 'REVIEW'::text, 'QUEUED'::text, 'PAID'::text, 'REFUSED'::text, 'REVERSED'::text])`),
 	index("referrals_due").using("btree", table.payAfter.asc().nullsLast().op("timestamptz_ops")).where(sql`(status = ANY (ARRAY['ORDERED'::text, 'REVIEW'::text, 'QUEUED'::text]))`),
@@ -1726,6 +1781,7 @@ export const storeCreditEntries = pgTable("store_credit_entries", {
 	createdBy: uuid("created_by"),
 	effectKey: text("effect_key").notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+	approvedBy: uuid("approved_by"),
 }, (table) => [
 	check("store_credit_entries_check", sql`CHECK (
 CASE
@@ -1737,6 +1793,7 @@ END)`),
 	check("store_credit_entries_effect_key_check", sql`char_length(effect_key) <= 120`),
 	check("store_credit_entries_kind_check", sql`kind = ANY (ARRAY['OWED'::text, 'OWED_UNDONE'::text, 'REPAID'::text, 'REPAID_UNDONE'::text, 'PAID_OUT'::text])`),
 	check("store_credit_entries_note_check", sql`char_length(note) <= 200`),
+	check("store_credit_entries_two_people", sql`(kind <> 'PAID_OUT'::text) OR ((approved_by IS NOT NULL) AND (approved_by <> created_by)))) NOT VALID`),
 	index("store_credit_entries_order").using("btree", table.orderId.asc().nullsLast().op("uuid_ops")),
 	index("store_credit_entries_store").using("btree", table.storeId.asc().nullsLast().op("int8_ops"), table.id.asc().nullsLast().op("int8_ops")),
 	unique("store_credit_entries_effect_key_key").on(table.effectKey),

@@ -22,9 +22,11 @@ export interface Terms {
   readonly monthly_budget_cents: number; readonly referral_each_cents: number; readonly referral_min_food_cents: number; readonly hold_days: number;
   readonly per_month_max: number; readonly lifetime_max: number; readonly review_every_referral: boolean;
   readonly reward_cents: number; readonly reward_orders: number; readonly reward_min_food_cents: number;
+  /** A phone number whose kind can't be found out: shown to staff, or refused. */
+  readonly unknown_phone: "FLAG" | "REFUSE";
 }
 const COLUMNS = `id, monthly_budget_cents, referral_each_cents, referral_min_food_cents, hold_days, per_month_max, lifetime_max, review_every_referral,
-  reward_cents, reward_orders, reward_min_food_cents`;
+  reward_cents, reward_orders, reward_min_food_cents, unknown_phone`;
 
 /** The offer in force now. */
 export async function currentTerms(tx: PoolClient, now: Date): Promise<Terms> {

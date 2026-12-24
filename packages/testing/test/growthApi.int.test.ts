@@ -82,10 +82,10 @@ describe("credits and invitations over HTTP", () => {
     const { email } = await w.one<{ email: string }>("SELECT u.email FROM users u JOIN platform_roles r ON r.user_id = u.id WHERE r.role = 'ADMIN' AND r.revoked_at IS NULL LIMIT 1");
     const staff = await signIn(email);
     const page = asAdminGrowth(await (await send("GET", "/v1/admin/growth", staff)).json());
-    expect(page).toMatchObject({ earning_on: true, may_change: true, terms: { referral_each_cents: 500 } });
+    expect(page).toMatchObject({ earning_on: true, may_ask: true, terms: { referral_each_cents: 500 } });
     const terms = Object.fromEntries(Object.entries(page.terms).filter(([k]) => k !== "id" && k !== "since"));
-    expect((await send("PUT", "/v1/admin/growth/terms", staff, { ...terms, referral_each_cents: 501, expected_id: page.terms["id"], reason: "more" })).status).toBe(400);
-    expect((await send("PUT", "/v1/admin/growth/terms", staff, { ...terms, hold_days: 10, expected_id: page.terms["id"], reason: "wait a little longer" })).status).toBe(200);
+    expect((await send("PUT", "/v1/admin/growth/terms", staff, { terms: { ...terms, referral_each_cents: 501 }, expected_id: page.terms["id"], reason: "more" })).status).toBe(400);
+    expect((await send("PUT", "/v1/admin/growth/terms", staff, { terms: { ...terms, hold_days: 10 }, expected_id: page.terms["id"], reason: "wait a little longer" })).status).toBe(200);
     expect((await send("GET", `/v1/merchant/stores/${STORE}/credits`, await signIn("alice@test.maple"))).status).not.toBe(200);
   });
 });

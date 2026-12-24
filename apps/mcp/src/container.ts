@@ -6,6 +6,7 @@ import { createPool, databaseReady } from "@maple/db";
 import { TERMS_VERSION } from "@maple/i18n/server";
 import { optionalBearer } from "./auth/index.ts";
 import { loadConfig, type McpConfig } from "./config.ts";
+import { friendsCanJoin } from "./friendsPage.ts";
 import type { AppDeps } from "./http/index.ts";
 import { loadPaymentsEnv } from "./paymentsConfig.ts";
 import { loadWidgets } from "./widgets/index.ts";
@@ -46,6 +47,7 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
         // Fixed line only: driver errors can echo connection details, never the key (subjects are hashes/ids anyway).
         hitSharedLimit({ pool, onError: () => console.error("ratelimit.unavailable: refusing for 5s") }, limit, subject),
     },
+    friendsCanJoin: friendsCanJoin(config.apiOrigin),
     widgets: loadWidgets(),
   };
   const ready = databaseReady(pool);

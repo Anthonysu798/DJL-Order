@@ -17,6 +17,8 @@ export interface AppDeps {
   readonly config: ApiConfig;
   readonly logger: Logger;
   readonly ready: () => Promise<boolean>;
+  /** Switches that are on while their feature can't work in this process (systemLogin.ts); /readyz names them. */
+  readonly notWorking?: () => Promise<readonly string[]>;
   /** Absent in edge-only tests; present in the running server. */
   readonly services?: ApiServices;
 }
@@ -45,7 +47,7 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
   app.onError(onError);
   app.notFound(notFound);
 
-  healthRoutes(app, { version: config.version, ready: deps.ready });
+  healthRoutes(app, { version: config.version, ready: deps.ready, ...(deps.notWorking ? { notWorking: deps.notWorking } : {}) });
   if (deps.services) {
     app.use("/v1/*", sessionContext(deps.services));
     authRoutes(app, deps.services);

@@ -11,6 +11,8 @@ export interface McpServices {
   readonly search: SearchDeps;
   readonly resolveUser: (subject: string) => Promise<LinkedUser | null>;
   readonly limiter: Limiter;
+  /** Whether the page behind a group order's link works right now (friendsPage.ts). */
+  readonly friendsCanJoin: () => Promise<boolean>;
   readonly savedPayClients: SavedPayClients;
   /** Told about an app that could pay but is not on the list, so somebody can add it. */
   readonly onUnlistedApp?: (app: ChatApp, clientId: string) => void;

@@ -1,7 +1,8 @@
-// People who stopped earning because an order that earned them a credit was refunded or disputed (EC-267).
+// People who stopped earning because an order that earned them a credit was refunded or disputed, and what they had already used
+// of it (EC-267). That is covered by their next credits; nobody asks them for money.
 "use client";
 import type { AdminGrowth, StoppedPerson } from "@maple/contracts";
-import { formatDay, useLocale, useT } from "@maple/i18n";
+import { formatCents, formatDay, useLocale, useT } from "@maple/i18n";
 import { Button, Panel } from "@maple/ui";
 import { useState } from "react";
 import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
@@ -22,9 +23,10 @@ export function StoppedList({ data, onChanged, onStale }: PartProps) {
             <li key={p.user_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
               <span className="min-w-0 flex-1 basis-56">
                 <span className="block text-[15px] break-words text-ink">{p.email_masked ?? p.user_id.slice(0, 8)}</span>
-                <span className="block text-sm text-ink-subtle">{t("growthConsole.stopped.since", { date: formatDay(p.stopped_at, locale, ADMIN_TIME_ZONE) })}</span>
+                <span className="block text-sm text-ink-subtle">{p.stopped_at ? t("growthConsole.stopped.since", { date: formatDay(p.stopped_at, locale, ADMIN_TIME_ZONE) }) : t("growthConsole.stopped.earns")}</span>
+                {p.owes_cents > 0 ? <span className="m-tnum block text-sm text-ink-muted">{t("growthConsole.stopped.owes", { amount: formatCents(p.owes_cents, locale) })}</span> : null}
               </span>
-              <Button size="sm" className="min-h-11" onClick={() => setAsking(p)} aria-label={`${t("growthConsole.stopped.allow")}: ${p.email_masked ?? p.user_id.slice(0, 8)}`}>{t("growthConsole.stopped.allow")}</Button>
+              {p.stopped_at && data.may_decide_invitations ? <Button size="sm" className="min-h-11" onClick={() => setAsking(p)} aria-label={`${t("growthConsole.stopped.allow")}: ${p.email_masked ?? p.user_id.slice(0, 8)}`}>{t("growthConsole.stopped.allow")}</Button> : null}
             </li>
           ))}
         </ul>

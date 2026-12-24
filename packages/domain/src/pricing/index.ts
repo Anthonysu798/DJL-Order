@@ -2,8 +2,8 @@
 export { priceCart } from "./priceCart.ts";
 export { repriceAfterRemovals, type RepriceInput, type RepriceResult } from "./acceptWithChanges.ts";
 export {
-  applyCredit, borneByRestaurant, cashShare, CREDIT_MIN_FOOD_CENTS, CREDIT_PER_ORDER_MAX_CENTS, creditThatFits, feeBeforeCredit, MIN_CHARGE_CENTS, owedUndone, repayFromFee,
-  splitCredit, splitFeeReturn, usableCredit, type CreditSplit,
+  applyCredit, borneByRestaurant, cashForDishes, cashShare, creditBack, CREDIT_MIN_FOOD_CENTS, CREDIT_PER_ORDER_MAX_CENTS, creditThatFits, feeBeforeCredit, MIN_CHARGE_CENTS, repayFromFee, returnFee,
+  splitCredit, usableCredit, type CreditSplit, type FeeReturn,
 } from "./credit.ts";
 export { allocateProRata } from "./lines.ts";
 export { feeTaxes } from "./feeTaxes.ts";

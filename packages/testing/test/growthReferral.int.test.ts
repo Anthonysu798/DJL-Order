@@ -1,6 +1,6 @@
 // Inviting a friend, and every way we could think of to get the $5 without a real, kept, paid order (M11 §4.4; EC-255 to EC-259,
 // EC-267). Real Postgres, real checkout, payment, kitchen and refund code.
-import { allowEarningAgain, confirmFriendPhone, decideReferral, findCreditProblems, getAdminGrowth, inSystemTx, joinReferral, onDispute, payWhatIsDue, readMyCredits, readMyInvite, readOffer, rejectOrder, sendFriendPhoneCode } from "@maple/core";
+import { allowEarningAgain, collectFinishedOrders, confirmFriendPhone, decideReferral, eraseAccounts, findCreditProblems, getAdminGrowth, inSystemTx, joinReferral, onDispute, payWhatIsDue, prepareReferral, readMyCredits, readMyInvite, readOffer, rejectOrder, requestDeletion, sendFriendPhoneCode } from "@maple/core";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { staff } from "./credits.fixture.ts";
 import { growthWorld, type GrowthWorld } from "./growth.fixture.ts";
@@ -46,7 +46,7 @@ describe("the way it should go", () => {
     expect([(await w.referral(b)).status, await w.balance(a.id), await w.balance(b)]).toEqual(["ORDERED", [0, 0], [0, 0]]);
     await w.days(1);
     expect((await w.referral(b)).status).toBe("REVIEW"); // the pilot: a person looks at every one
-    expect((await getAdminGrowth(w.admin, w.ops())).reviews.map((r) => r.flags)).toEqual([[]]);
+    expect((await getAdminGrowth(w.admin, w.ops()))).toMatchObject({ reviews: [{ flags: [] }], phone_lines_unchecked: false });
     await approve(b);
     await expect(approve(b)).rejects.toMatchObject({ code: "REVISION_CONFLICT" });
     await w.jobs();
@@ -78,12 +78,12 @@ describe("the way it should go", () => {
 describe("tricks", () => {
   it("inviting yourself: your own link, or a second account with your phone, email or card", async () => {
     const a = await w.inviter();
-    await expect(join(a.code, a.id)).rejects.toMatchObject({ details: { reason: "YOURSELF" } });
+    await expect(join(a.code, a.id)).rejects.toMatchObject({ details: { reason: "CANNOT_USE" } });
     const mine = "+14165557001";
     await w.finished(a.id, { phone: mine, card: "fp_mine" });
     const phone = await w.person();
     await join(a.code, phone);
-    await expect(w.phone(phone, mine)).rejects.toMatchObject({ details: { reason: "SEEN_BEFORE" } });
+    await expect(w.phone(phone, mine)).rejects.toMatchObject({ details: { reason: "CANNOT_USE" } });
     expect(await w.referral(phone)).toMatchObject({ status: "REFUSED", reason: "SAME_PERSON" });
     const card = await w.friend(a.code);
     await w.finished(card, { card: "fp_mine" });
@@ -99,13 +99,13 @@ describe("tricks", () => {
     await w.finished(null, { phone: "+14165557002", card: "fp_guest" });
     const byPhone = await w.person();
     await join(a.code, byPhone);
-    await expect(w.phone(byPhone, "+14165557002")).rejects.toMatchObject({ details: { reason: "SEEN_BEFORE" } });
+    await expect(w.phone(byPhone, "+14165557002")).rejects.toMatchObject({ details: { reason: "CANNOT_USE" } });
     const byCard = await w.friend(a.code);
     await w.finished(byCard, { card: "fp_guest" });
     expect(await w.referral(byCard)).toMatchObject({ status: "REFUSED", reason: "SEEN_BEFORE" });
     const guest = await w.one<{ user_id: string }>("SELECT o.user_id FROM orders o JOIN users u ON u.id = o.user_id WHERE u.auth_subject LIKE 'light:%' ORDER BY o.placed_at DESC LIMIT 1");
-    await expect(join(a.code, guest.user_id)).rejects.toMatchObject({ details: { reason: "ALREADY_CUSTOMER" } }); // signing in with that email is the same account
-    await expect(join(a.code, await w.person({ since: new Date(w.h.clock.now().getTime() - 25 * 3_600_000) }))).rejects.toMatchObject({ details: { reason: "ALREADY_CUSTOMER" } });
+    await expect(join(a.code, guest.user_id)).rejects.toMatchObject({ details: { reason: "CANNOT_USE" } }); // signing in with that email is the same account
+    await expect(join(a.code, await w.person({ since: new Date(w.h.clock.now().getTime() - 25 * 3_600_000) }))).rejects.toMatchObject({ details: { reason: "CANNOT_USE" } });
   });
 
   it("EC-256: one number earns once, ever, whoever types it", async () => {
@@ -113,7 +113,7 @@ describe("tricks", () => {
     await w.friend(a.code, "+16475557003");
     const other = await w.person();
     await join(c.code, other);
-    await expect(w.phone(other, "+16475557003")).rejects.toMatchObject({ details: { reason: "SEEN_BEFORE" } });
+    await expect(w.phone(other, "+16475557003")).rejects.toMatchObject({ details: { reason: "CANNOT_USE" } });
     expect(await w.referral(other)).toMatchObject({ status: "REFUSED", reason: "SEEN_BEFORE" });
   });
 
@@ -143,6 +143,25 @@ describe("tricks", () => {
     await expect(confirmFriendPhone(w.growth, a.id, { ...again, phone_e164: "+16475557010", code: "123456" })).rejects.toMatchObject({ code: "NOT_FOUND" }); // another person
     await confirmFriendPhone(w.growth, b, { ...again, phone_e164: "+16475557010", code: "123456" });
     expect((await w.referral(b)).flags).toEqual(["PHONE_TYPE_UNKNOWN"]);
+  });
+
+  it("a number whose kind can't be checked: said once for the page, or refused when the offer says so", async () => {
+    w.line = "UNKNOWN";
+    const a = await w.inviter();
+    const b = await w.friend(a.code);
+    await w.finished(b);
+    await w.jobs();
+    await w.days(7);
+    const page = await getAdminGrowth(w.admin, w.ops());
+    expect(page.phone_lines_unchecked).toBe(true);
+    expect(page.reviews.flatMap((r) => r.flags)).not.toContain("PHONE_TYPE_UNKNOWN");
+    await approve(b, false);
+    await w.terms({ unknown_phone: "REFUSE" });
+    try {
+      const c = await w.person();
+      await join(a.code, c);
+      await expect(sendFriendPhoneCode(w.growth, c, "+16475557099", "en-CA")).rejects.toMatchObject({ details: { reason: "NOT_CHECKED" } });
+    } finally { await w.terms({ unknown_phone: "FLAG" }); }
   });
 
   it("an order that is too small, not the first, unconfirmed, or never made", async () => {
@@ -237,6 +256,74 @@ describe("tricks", () => {
     expect(await w.balance(a)).toEqual([0, 0]);
   });
 
+  it("EC-267: a credit that was already used is covered by the next ones, before they can be spent; staff see it and nobody is asked for money", async () => {
+    const { a, b, order } = await paidPair();
+    await w.accept((await w.placed(a, 4)).id); // $5.00 used
+    await w.refund(order, 2938);
+    await w.jobs();
+    expect([await w.debt(a), await w.debt(b), await w.balance(b)]).toEqual([500, 0, [0, 0]]);
+    expect((await getAdminGrowth(w.admin, w.ops())).stopped.find((s) => s.user_id === a)).toMatchObject({ owes_cents: 500 });
+    await allowEarningAgain(w.admin, w.ops(), a, "honest, but the credit was used");
+    expect((await getAdminGrowth(w.admin, w.ops())).stopped.find((s) => s.user_id === a)).toMatchObject({ stopped_at: null, owes_cents: 500 });
+    await w.give(a, 300);
+    expect((await readMyCredits(w.growth, a))).toMatchObject({ available_cents: 0, to_cover_cents: 500 });
+    expect(await w.basket(a)).toMatchObject({ credit: 0, total: 2938 }); // not even in the minute before the sweep
+    await w.jobs();
+    expect([await w.balance(a), await w.debt(a)]).toEqual([[0, 0], 200]);
+    const { link } = await readMyInvite(w.growth, a);
+    const c = await w.friend(link?.slice(-8) ?? "");
+    await w.finished(c);
+    await w.jobs();
+    await w.days(7);
+    await approve(c);
+    expect([await w.balance(a), await w.debt(a), await w.balance(c)]).toEqual([[300, 0], 0, [500, 0]]);
+  });
+
+  it("the inviter's card or email turns up after the order counted: refused all the same, and the money is free again", async () => {
+    const a = await w.inviter();
+    const before = await w.used();
+    for (const state of ["ORDERED", "REVIEW"]) {
+      const b = await w.friend(a.code);
+      await w.finished(b);
+      await w.jobs();
+      if (state === "REVIEW") await w.days(7);
+      expect((await w.referral(b)).status).toBe(state);
+      await w.finished(a.id, { card: `fp_shared_${state}` });
+      await w.finished(b, { card: `fp_shared_${state}` });
+      expect(await w.referral(b)).toMatchObject({ status: "REFUSED", reason: "SAME_PERSON", month: null });
+      // The other way round: the inviter pays with the friend's card.
+      const c = await w.friend(a.code);
+      await w.finished(c, { card: `fp_theirs_${state}` });
+      await w.jobs();
+      await w.finished(a.id, { card: `fp_theirs_${state}` });
+      expect(await w.referral(c)).toMatchObject({ status: "REFUSED", reason: "SAME_PERSON" });
+    }
+    expect(await w.used()).toBe(before);
+    const kind = await w.friend(a.code);
+    await w.finished(kind);
+    await w.jobs();
+    await w.finished(null, { card: "fp_colleague" });
+    await w.finished(kind, { card: "fp_colleague" }); // lunch on a colleague's card, later: still a new person
+    expect((await w.referral(kind)).status).toBe("ORDERED");
+  });
+
+  it("an order never counts before its phone, email and card were compared; a comparison that gave up is asked again", async () => {
+    const a = await w.inviter();
+    const mine = "fp_slow";
+    await w.finished(a.id, { card: mine });
+    const b = await w.friend(a.code);
+    const compare = w.h.handlers["growth.order_placed"];
+    w.h.handlers["growth.order_placed"] = async () => ({ kind: "DEAD", error: "down" });
+    try { await w.finished(b, { card: mine }); } finally { if (compare) w.h.handlers["growth.order_placed"] = compare; }
+    await w.jobs();
+    expect((await w.referral(b)).status).toBe("JOINED");
+    w.h.clock.advance(11 * 60_000);
+    await collectFinishedOrders(w.growth);
+    await w.settle();
+    await w.jobs();
+    expect(await w.referral(b)).toMatchObject({ status: "REFUSED", reason: "SAME_PERSON" });
+  });
+
   it("hiding the $5 in an open order, or getting it back through a refund, before the first order is refunded", async () => {
     const one = await paidPair();
     const open = await w.placed(one.b); // set aside for an order nobody answered yet
@@ -278,13 +365,40 @@ describe("tricks", () => {
     expect(await w.used()).toBe(before);
     const again = await w.person();
     await join(a.code, again);
-    await expect(w.phone(again, "+16475557020")).rejects.toMatchObject({ details: { reason: "SEEN_BEFORE" } });
+    await expect(w.phone(again, "+16475557020")).rejects.toMatchObject({ details: { reason: "CANNOT_USE" } });
     const card = await w.friend(a.code);
     await w.finished(card, { card: "fp_again" });
     expect(await w.referral(card)).toMatchObject({ status: "REFUSED", reason: "SEEN_BEFORE" });
     await w.days(30);
     expect(await w.balance(a.id)).toEqual([0, 0]);
   });
+});
+
+it("deleting an account waits for an invitation being decided at that moment, and neither gets stuck", async () => {
+  const a = await w.inviter();
+  const b = await w.friend(a.code);
+  await w.finished(b);
+  await w.jobs();
+  const r = await w.referral(b);
+  await requestDeletion(w.h.deps, b, w.h.clock.now());
+  w.h.clock.advance(8 * 86_400_000);
+  await eraseAccounts(w.h.sys);
+  w.h.clock.advance(61 * 60_000);
+  const deciding = await w.h.sys.pool.connect();
+  await deciding.query("BEGIN");
+  await deciding.query("SELECT 1 FROM referrals WHERE id = $1 FOR UPDATE", [r.id]);
+  const erased = eraseAccounts(w.h.sys);
+  for (let i = 0; i < 100; i++) { // until the deletion is waiting for us
+    if ((await w.all("SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'")).length > 0) break;
+    await new Promise((done) => { setTimeout(done, 20); });
+  }
+  await deciding.query("SET LOCAL lock_timeout = '3s'");
+  await deciding.query("SELECT 1 FROM credit_accounts WHERE user_id = $1 FOR UPDATE", [b]); // the order everybody takes them in
+  await deciding.query("COMMIT");
+  deciding.release();
+  expect(await erased).toMatchObject({ failed: 0, changed: 1 });
+  await w.jobs();
+  expect(await w.referral(b)).toMatchObject({ status: "REFUSED", reason: "ACCOUNT_DELETED", month: null });
 });
 
 describe("limits", () => {
@@ -338,7 +452,7 @@ describe("limits", () => {
     await w.jobs();
     await w.days(7);
     await w.db.owner.query("UPDATE capabilities SET enabled = false WHERE key = 'growth.earn'");
-    await expect(join(a.code, await w.person())).rejects.toMatchObject({ details: { reason: "PAUSED" } });
+    await expect(join(a.code, await w.person())).rejects.toMatchObject({ details: { reason: "CANNOT_USE" } });
     await w.jobs();
     await expect(approve(b)).rejects.toMatchObject({ details: { reason: "EARNING_OFF" } });
     await w.db.owner.query("UPDATE capabilities SET enabled = true WHERE key = 'growth.earn'");
@@ -346,10 +460,37 @@ describe("limits", () => {
     expect(await w.balance(b)).toEqual([500, 0]);
   });
 
-  it("staff can't approve their own invitation", async () => {
-    const { b } = await (async () => { const a = await w.inviter(); const x = await w.friend(a.code); await w.finished(x); await w.jobs(); await w.days(7); return { b: x }; })();
+  it("support prepares, operations or an admin decides, and never somebody who is part of it or shares a phone or email with either side", async () => {
+    const a = await w.inviter();
+    const b = await w.friend(a.code);
+    await w.finished(b);
+    await w.jobs();
+    await w.days(7);
     const r = await w.referral(b);
-    await expect(decideReferral(w.admin, { ...w.ops(), userId: b }, r.id, { approve: true, expected_version: r.version, note: "me" })).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
-    await expect(decideReferral(w.admin, w.ops("FINANCE"), r.id, { approve: true, expected_version: r.version, note: "no" })).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
+    const decide = (who: ReturnType<typeof w.ops>, version = r.version) => decideReferral(w.admin, who, r.id, { approve: true, expected_version: version, note: "looks right" });
+    for (const role of ["SUPPORT", "FINANCE"] as const) await expect(decide(w.ops(role))).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
+    await expect(decide({ ...w.ops(), userId: b })).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
+    const page = await prepareReferral(w.admin, w.ops("SUPPORT"), r.id, { expected_version: r.version, note: "called the restaurant" });
+    expect(page.reviews.find((x) => x.referral_id === r.id)).toMatchObject({ note: "called the restaurant", version: r.version + 1 });
+    const colleague = await w.person();
+    const friendsPhone = (await w.one<{ h: Buffer }>("SELECT phone_hash AS h FROM users WHERE id = $1", [b])).h;
+    await w.db.owner.query("UPDATE users SET phone_hash = $2, version = version + 1 WHERE id = $1", [colleague, friendsPhone]);
+    await expect(decide({ ...w.ops("OPS"), userId: colleague }, r.version + 1)).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
+    const partner = await w.person();
+    await w.finished(a.id, { card: "fp_home" });
+    await w.finished(partner, { card: "fp_home" });
+    await expect(decide({ ...w.ops("OPS"), userId: partner }, r.version + 1)).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
+    await decide(w.ops("OPS", 6), r.version + 1);
+    expect(await w.balance(b)).toEqual([500, 0]);
+  });
+
+  it("privacy: the inviter sees days, not times, and no reason", async () => {
+    const { a, b, order } = await paidPair();
+    await w.refund(order, 100);
+    await w.jobs();
+    const seen = JSON.stringify((await readMyInvite(w.growth, a)).friends);
+    expect(seen).toMatch(/"joined_on":"\d{4}-\d{2}-\d{2}"/u);
+    expect(seen).not.toMatch(/T\d{2}:|REFUND|reason/u);
+    expect((await w.referral(b)).reason).toBe("REFUNDED"); // staff can still find it
   });
 });

@@ -7,7 +7,7 @@ import { deriveRefundDimension, mayApproveRefund, reserveRefund, staffRefundLimi
 import type { PoolClient } from "pg";
 import { allowRoles, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "../admin/index.ts";
 import {
-  addOrderEvent, CANCELABLE_AFTER_ACCEPT, createRefund, feeShareOf, inSystemTx, ledgerOf, lockLedger, queueCancel, refusals, sendApproved, type RefundReason,
+  addOrderEvent, CANCELABLE_AFTER_ACCEPT, createRefund, debtParts, feeShareOf, inSystemTx, ledgerOf, lockLedger, queueCancel, refusals, sendApproved, type RefundReason,
 } from "../payments/index.ts";
 import { priceRefund, readRefunds, wantOf } from "./refundView.ts";
 
@@ -99,8 +99,8 @@ async function approve(tx: PoolClient, actor: AdminActor, orderId: string, r: Wa
   const share = feeShareOf(l, r.responsibility, amount);
   await tx.query(
     `UPDATE refunds SET status = 'APPROVED', approved_by = $2, refund_application_fee_cents = $3, platform_credit_cents = $4,
-       allocation = (allocation - 'repaid_undone_cents') || $5::jsonb, version = version + 1 WHERE id = $1`,
-    [r.id, actor.userId, share.feeRefundCents, share.platformCreditCents, JSON.stringify(share.repaidUndoneCents > 0n ? { repaid_undone_cents: share.repaidUndoneCents.toString() } : {})]);
+       allocation = (allocation - 'repaid_undone_cents' - 'fee_covered_cents') || $5::jsonb, version = version + 1 WHERE id = $1`,
+    [r.id, actor.userId, share.feeRefundCents, share.platformCreditCents, JSON.stringify(debtParts(share))]);
   await addOrderEvent(tx, { orderId, type: "refund.requested", dimension: "REFUND", from: "WAITING", to: "PENDING", now, actor: { kind: "ADMIN", id: actor.userId }, data: { refund_id: r.id } });
   await sendApproved(tx, { id: r.id, orderId, dimension: deriveRefundDimension(after), now });
 }

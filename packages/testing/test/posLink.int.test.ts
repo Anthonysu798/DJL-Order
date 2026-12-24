@@ -1,7 +1,7 @@
 // Connecting Square (02 §10.3, §10.6; POS-007, EC-104, EC-262): who may, what a stolen or late answer gets, one location for
 // one restaurant, keys that never show, and how a link ends.
 import {
-  bindSquareLocation, checkPosAccess, finishDisconnects, finishSquareLink, getPosLink, leavePos, listSquareLocations, processPosEvents, recordPosWebhook, refreshPosTokens, startSquareLink, checkWebhookConflict, type InboundPosEvent,
+  bindSquareLocation, checkPosAccess, finishDisconnects, finishSquareLink, getPosLink, leavePos, listSquareLocations, processPosEvents, recordPosWebhook, refreshPosTokens, startSquareLink, checkWebhookConflict, type InboundPosEvent, type PosWorkDeps,
 } from "@maple/core";
 import { fixedClock, type TestClock } from "@maple/domain";
 import { MockPaymentsAdapter } from "@maple/adapters";
@@ -132,6 +132,32 @@ describe("when access ends (EC-104, POS-007)", () => {
     expect((await db.owner.query("SELECT details->>'different' AS d FROM order_exceptions WHERE type = 'WEBHOOK_CONFLICT'")).rows).toEqual([{ d: "type" }]);
   });
 
+  it("events that keep failing let newer ones pass, wait longer each time, and end with staff", async () => {
+    const good = await link(BOBA);
+    // Sixty for a seller whose till never answers, before one for a restaurant whose till does.
+    const deaf: PosWorkDeps = { ...t.work, posToken: async (ref, p, s) => (ref === good.credentials_secret_ref ? t.work.posToken(ref, p, s) : "dead"),
+      posAdapter: () => new Proxy(t.pos, { get: (o, k) => (k === "listLocations" ? async (token: string) => { if (token === "dead") { t.pos.down = true; try { return await o.listLocations(token); } finally { t.pos.down = false; } } return o.listLocations(token); } : Reflect.get(o, k, o)) }) };
+    await db.owner.query("INSERT INTO pos_connections (id, store_id, provider, external_merchant_id, external_location_id, credentials_secret_ref, scopes, capabilities, status) SELECT gen_random_uuid(), id, 'SQUARE', 'DEAF', 'DEAF-LOC', 'x', '{}', '{}', 'ACTIVE' FROM stores WHERE slug = 'slice-house-queen'").catch(async () => {
+      await db.owner.query("UPDATE pos_connections SET provider = 'SQUARE', external_merchant_id = 'DEAF', external_location_id = 'DEAF-LOC' WHERE store_id = (SELECT id FROM stores WHERE slug = 'slice-house-queen')");
+    });
+    for (let i = 0; i < 60; i++) await recordPosWebhook(db.poolAs("app_rw"), event("oauth.authorization.revoked", { eventId: `deaf-${i}`, account: "DEAF" }), clock.now());
+    await recordPosWebhook(db.poolAs("app_rw"), event("oauth.authorization.revoked", { eventId: "hears" }), clock.now());
+    const row = async (id: string) => (await db.owner.query("SELECT processed_at, process_error FROM inbound_webhooks WHERE provider_event_id = $1", [id])).rows[0];
+    await processPosEvents(deaf);
+    expect((await row("hears")).processed_at).toBeNull(); // fifty at a time, first come first served …
+    await processPosEvents(deaf);
+    expect((await row("hears")).processed_at).not.toBeNull(); // … and those that failed stand behind it
+    expect((await processPosEvents(deaf)).checked).toBe(0);
+    await db.owner.query("DELETE FROM inbound_webhooks WHERE provider_event_id LIKE 'deaf-%' AND provider_event_id <> 'deaf-0'");
+    for (let i = 0; i < 40; i++) { clock.advance(11 * 60_000); await processPosEvents(deaf); }
+    const last = await row("deaf-0");
+    expect(last.process_error).toMatch(/^30\|\d+\|/);
+    expect(last.processed_at).not.toBeNull();
+    const cases = (await db.owner.query("SELECT s.slug, x.severity, x.details FROM order_exceptions x JOIN stores s ON s.id = x.store_id WHERE x.type = 'POS_UNKNOWN'")).rows;
+    expect(cases).toMatchObject([{ slug: "slice-house-queen", severity: "P2", details: { reason: "EVENT_GIVEN_UP", event_type: "oauth.authorization.revoked", tries: 30 } }]);
+    await db.owner.query("UPDATE pos_connections SET status = 'REVOKED' WHERE external_merchant_id = 'DEAF'");
+  });
+
   it("Square being down ends nothing", async () => {
     t.pos.down = true;
     await recordPosWebhook(db.poolAs("app_rw"), event("oauth.authorization.revoked"), clock.now());
@@ -139,6 +165,7 @@ describe("when access ends (EC-104, POS-007)", () => {
     await checkPosAccess(t.work, true);
     await checkPosAccess(t.work, true);
     t.pos.down = false;
+    clock.advance(10_000);
     await processPosEvents(t.work);
     expect((await link(BOBA)).status).toBe("ACTIVE");
   });

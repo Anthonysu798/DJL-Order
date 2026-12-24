@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useAdminAction } from "../admin-actions/index.ts";
 import { AdminHeader } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
+import { JoinedVia } from "./JoinedVia.tsx";
 import { PermitReview } from "./PermitReview.tsx";
 import { ReviewChecks } from "./ReviewChecks.tsx";
 import { SafetyStops } from "./SafetyStops.tsx";
@@ -58,6 +59,7 @@ export function StoreReview({ initial }: { readonly initial: AdminStoreDetail })
             ) : null}
             <PermitReview store={store} onStore={show} onStale={reload} />
             <StoreDecision store={store} send={send} onStale={reload} />
+            <JoinedVia store={store} send={send} onStale={reload} />
           </div>
         </div>
       </PageBody>

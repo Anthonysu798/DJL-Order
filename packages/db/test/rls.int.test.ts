@@ -91,6 +91,24 @@ describe("RT-021 cross-tenant isolation", () => {
     await asActor(db, customerA, async (c) => { await expect(c.query("INSERT INTO credit_entries (user_id, kind, available_delta_cents, reserved_delta_cents, source, source_id, effect_key, created_at) VALUES ($1, 'EARN', 500, 0, 'STAFF', $1, 'y', now())", [A.customer])).rejects.toThrow(/permission denied/); });
   });
 
+  it("0063: money for a restaurant and a new offer need a second person; what somebody owes can't be spent", async () => {
+    const [ada, finn] = [A.customer, B.customer]; // any two people: who they are is core's rule
+    const system = (text: string, values: unknown[] = []) => asActor(db, null, (c) => c.query(text, values), "app_system");
+    const paid = "INSERT INTO store_credit_entries (store_id, kind, delta_cents, note, created_by, approved_by, effect_key, created_at) VALUES ($1, 'PAID_OUT', -1, 'x', $2, $3, 'p', now())";
+    for (const second of [null, ada]) await expect(system(paid, [A.store, ada, second])).rejects.toThrow(/two_people/);
+    expect((await system(paid, [A.store, ada, finn])).rowCount).toBe(1);
+    const offer = `INSERT INTO growth_terms (id, effective_from, monthly_budget_cents, referral_each_cents, referral_min_food_cents, hold_days, per_month_max, lifetime_max, review_every_referral, reward_cents, reward_orders,
+      reward_min_food_cents, reason, changed_by, approved_by, created_at) VALUES (gen_random_uuid(), now(), 0, 0, 2500, 7, 5, 20, true, 0, 10, 2500, 'x', $1, $2, now())`;
+    for (const second of [null, ada]) await expect(system(offer, [ada, second])).rejects.toThrow(/two_people/);
+    const ask = "INSERT INTO growth_proposals (id, kind, status, store_id, amount_cents, reference, reason, proposed_by, proposed_at, decided_by, decided_at) VALUES (gen_random_uuid(), 'PAID_OUT', $1, $2, 1, 'CA123456', 'x', $3, now(), $4, now())";
+    await expect(system(ask, ["APPROVED", A.store, ada, ada])).rejects.toThrow(/check constraint/);
+    await expect(system(ask, ["APPROVED", A.store, ada, null])).rejects.toThrow(/check constraint/);
+    await db.owner.query("UPDATE credit_accounts SET debt_cents = 200 WHERE user_id = $1", [A.customer]);
+    try {
+      await asActor(db, customerA, async (c) => { expect((await c.query("SELECT cart_credit_available($1) AS cents", [A.cart])).rows).toEqual([{ cents: 300 }]); });
+    } finally { await db.owner.query("UPDATE credit_accounts SET debt_cents = 0 WHERE user_id = $1", [A.customer]); }
+  });
+
   it("0054: only the holder of the cart learns who sells on a checkout", async () => {
     const seller = (ctx: DbActorContext | null, id: string) => asActor(db, ctx, async (c) => (await c.query("SELECT legal_name FROM checkout_seller($1)", [id])).rows);
     expect(await seller(customerA, A.checkout)).toEqual([{ legal_name: "Tenant a Ltd" }]);
@@ -227,7 +245,7 @@ describe("RT-021 cross-tenant isolation", () => {
     await asActor(db, merchantA, async (c) => {
       for (const t of ["platform_roles", "ledger_lines", "security_incidents", "schema_migrations", "passkey_challenges_used", "waitlist_entries", "support_photos", "service_areas", "city_aliases", "safety_incidents", "safety_order_reviews",
         "credit_accounts", "credit_entries", "order_credits", "growth_terms", "growth_budget_months",
-        "referral_codes", "referrals", "growth_identities", "reward_stamps", "rewards", "provider_credentials", "courier_accounts", "provider_connect_states"]) {
+        "growth_proposals", "growth_identity_shares", "referral_codes", "referrals", "growth_identities", "reward_stamps", "rewards", "provider_credentials", "courier_accounts", "provider_connect_states"]) {
         await c.query("SAVEPOINT s");
         await expect(c.query(`SELECT 1 FROM ${q(t)} LIMIT 1`), t).rejects.toThrow(/permission denied/);
         await c.query("ROLLBACK TO SAVEPOINT s");

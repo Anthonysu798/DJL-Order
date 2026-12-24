@@ -46,6 +46,7 @@ export const tools = {
     copyTitle: "此申請的資料", once: "只顯示一次，離開頁面前請儲存。", download: "下載檔案", print: "列印或存為 PDF", hide: "隱藏",
   },
   store: {
+    joined: { title: "加入方式", hint: "兩家同樣好的餐廳，直接加入的排在前面。任何餐廳都不能花錢改變這一點。", DIRECT: "直接加入", PARTNER: "透過合作夥伴加入", change: "更改", confirm: "更改 {store} 的加入方式？", effect: { DIRECT: "與其他餐廳同樣好時，它會排在前面。", PARTNER: "它會排在同樣好的直接加入的餐廳之後。" } },
     cause: "原因類別", causes: { FOOD_SAFETY: "食品安全", OTHER: "其他" }, foodSafety: "店主會收到緊急郵件，沒人接的訂單會取消且不收費。隨後請查看最近 7 天的每個訂單：名單會顯示在此頁。解除停業需要兩個人。",
   },
 } as const;

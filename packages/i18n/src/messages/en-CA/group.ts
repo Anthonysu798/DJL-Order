@@ -28,6 +28,6 @@ export const group = {
   },
   chat: {
     started: "Give the user join_url to send to friends. Friends choose on that page and appear in get_cart under for_person. When everyone is done, continue with quote_order.",
-    running: "This cart already has a group order; its link was given when it started. Use get_cart to see what friends added, then quote_order.",
+    running: "This cart already has a group order; its link was given when it started. If the user lost it, call again with new_link: true; the old link then stops working. Use get_cart to see what friends added, then quote_order.",
   },
 } as const;

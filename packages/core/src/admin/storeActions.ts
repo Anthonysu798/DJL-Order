@@ -9,7 +9,7 @@ import { readLiveFacts } from "../onboarding/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { inSystemTx } from "../payments/index.ts";
 import { openStop } from "../safety/index.ts";
-import { allowRoles, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
+import { allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 import { leaveStop } from "./leaveStop.ts";
 import { lockAdminStore, readAdminStore, type AdminStoreDbRow } from "./storeQueue.ts";
 
@@ -133,6 +133,16 @@ async function reinstate(c: Ctx, a: Of<"reinstate">): Promise<void> {
   await audit(c, "reinstate", { status }, a.reason);
 }
 
+/** How the store came to us decides who is first of two equally good ones (06 §5.1), so it takes a reason and a fresh
+ *  sign-in, and nobody sets it for their own restaurant. It is never something a restaurant can buy. */
+async function setJoined(c: Ctx, a: Of<"set_joined">): Promise<void> {
+  assertRecentAdminAuth(c.actor, c.now);
+  await assertNotOwnBusiness(c.tx, c.actor, c.s.id);
+  if (a.via === c.s.joined_via) return;
+  await c.tx.query("UPDATE stores SET joined_via = $2, version = version + 1 WHERE id = $1", [c.s.id, a.via]);
+  await writeAudit(c.tx, c.actor, { action: "store.set_joined", targetKind: "store", targetId: c.s.id, before: { joined_via: c.s.joined_via }, after: { joined_via: a.via }, reason: a.reason, now: c.now });
+}
+
 async function apply(c: Ctx, a: AdminStoreAction): Promise<void> {
   switch (a.action) {
     case "check": return check(c, a);
@@ -143,6 +153,7 @@ async function apply(c: Ctx, a: AdminStoreAction): Promise<void> {
     case "resume": return resume(c, a);
     case "suspend": return suspend(c, a);
     case "reinstate": return reinstate(c, a);
+    case "set_joined": return setJoined(c, a);
   }
 }
 

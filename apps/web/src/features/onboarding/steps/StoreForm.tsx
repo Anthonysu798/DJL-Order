@@ -6,6 +6,7 @@ import { useT } from "@maple/i18n";
 import { Field } from "@maple/ui";
 import { useState } from "react";
 import { CuisinePicker } from "../../store-settings/index.ts";
+import { rememberedPartner } from "../../sign-up-partner/index.ts";
 import { slugify, toE164, toPostal } from "../normalize.ts";
 import { PlaceNotice } from "../PlaceNotice.tsx";
 import { StepFrame } from "../StepFrame.tsx";
@@ -33,8 +34,9 @@ export function StoreForm({ status, busy, error, notices, post, onBack }: StepPr
     if (slug.length < 3) e["slug"] = t("onboarding.field.invalid");
     setErrors(e);
     if (Object.keys(e).length > 0 || !postal || !phone || !status.merchant_id) return null;
+    const partner = status.store_id ? null : rememberedPartner();
     return {
-      merchant_id: status.merchant_id,
+      merchant_id: status.merchant_id, ...(partner ? { via: partner } : {}),
       ...(status.store_id ? { store_id: status.store_id, expected_version: status.store_version ?? 0 } : {}),
       name: f.name.trim(), slug, address_line1: f.street.trim(), city: f.city.trim(), province: f.province, postal_code: postal,
       phone_e164: phone, cuisine_tags: f.cuisine, description: f.description.trim() || null,

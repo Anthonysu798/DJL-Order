@@ -8,8 +8,8 @@ export {
   absorbDrift, customerDeliveryFee, estimateRange, MAX_ABSORBED_DRIFT_CENTS, zoneRange, type DeliveryFee, type DeliveryFeeInput, type PriceBand,
 } from "./pricing/index.ts";
 export {
-  applyCredit, borneByRestaurant, cashShare, CREDIT_MIN_FOOD_CENTS, CREDIT_PER_ORDER_MAX_CENTS, creditThatFits, feeBeforeCredit, MIN_CHARGE_CENTS, owedUndone, repayFromFee,
-  splitCredit, splitFeeReturn, usableCredit, type CreditSplit,
+  applyCredit, borneByRestaurant, cashForDishes, cashShare, creditBack, CREDIT_MIN_FOOD_CENTS, CREDIT_PER_ORDER_MAX_CENTS, creditThatFits, feeBeforeCredit, MIN_CHARGE_CENTS, repayFromFee, returnFee,
+  splitCredit, usableCredit, type CreditSplit, type FeeReturn,
 } from "./pricing/index.ts";
 export { allocateRefund, feeTaxes, priceCart, receiptLine, repriceAfterRemovals, type ChargedParts, type RepriceInput, type RepriceResult } from "./pricing/index.ts";
 export {

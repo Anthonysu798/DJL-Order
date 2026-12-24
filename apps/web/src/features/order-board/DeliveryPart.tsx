@@ -19,6 +19,11 @@ export function DeliveryLine({ order, timeZone, manager = false }: { readonly or
   return (
     <div className="flex flex-col gap-1.5 text-[15px]">
       <p className="flex items-start gap-2 text-ink"><Icon icon={DeliveryIcon} size={18} className="mt-0.5 shrink-0 text-ink-subtle" /><span className="min-w-0 break-words">{words}{eta ? <span className="m-tnum text-ink-muted"> {eta}</span> : null}</span></p>
+      {d.own_bill ? (
+        <p className="pl-[26px] text-sm text-ink-muted">
+          {t("couriers.bill.board", { company: t(`couriers.company.${d.own_bill.company}`) })}{d.own_bill.extra_cents > 0 ? ` ${t("couriers.bill.extra", { amount: formatCents(d.own_bill.extra_cents, locale) })}` : null}
+        </p>
+      ) : null}
       {d.problems.map((p) => (
         <p key={p} role="alert" className="flex items-start gap-2 font-medium text-ink"><Icon icon={AlertIcon} size={18} className="mt-0.5 shrink-0 text-warning" />{t(`driver.board.problem.${p}`)}</p>
       ))}

@@ -1,7 +1,7 @@
 // What a person sees of their credits, invitations and stamps (M11 §4.4, §4.5). Friends are shown as steps, never by name: they
 // didn't agree to be named.
 import type { GrowthOffer, InviteStep, MyCredits, MyInvite } from "@maple/contracts";
-import { budgetMonth, CREDIT_MIN_FOOD_CENTS, CREDIT_PER_ORDER_MAX_CENTS, toJsonCents } from "@maple/domain";
+import { BUDGET_ZONE, budgetMonth, CREDIT_MIN_FOOD_CENTS, CREDIT_PER_ORDER_MAX_CENTS, localParts, toJsonCents } from "@maple/domain";
 import type { PoolClient } from "pg";
 import { inSystemTx } from "../payments/index.ts";
 import { LIVE_REWARD, somebodyWaits } from "./budget.ts";
@@ -38,8 +38,8 @@ function lineOf(e: EntryRow): MyCredits["lines"][number] | null {
 export async function readMyCredits(deps: GrowthDeps, userId: string): Promise<MyCredits> {
   const now = deps.clock.now();
   return inSystemTx(deps.pool, async (tx) => {
-    const a = (await tx.query<{ available: number; reserved: number; stopped: boolean }>(
-      "SELECT available_cents AS available, reserved_cents AS reserved, earning_stopped_at IS NOT NULL AS stopped FROM credit_accounts WHERE user_id = $1", [userId])).rows[0];
+    const a = (await tx.query<{ available: number; reserved: number; debt: number; stopped: boolean }>(
+      "SELECT GREATEST(available_cents - debt_cents, 0) AS available, debt_cents AS debt, reserved_cents AS reserved, earning_stopped_at IS NOT NULL AS stopped FROM credit_accounts WHERE user_id = $1", [userId])).rows[0];
     const entries = await tx.query<EntryRow>(
       `SELECT kind, source, available_delta_cents AS available, reserved_delta_cents AS reserved, created_at AS at FROM credit_entries
        WHERE user_id = $1 AND kind IN ('EARN','SPEND','RETURN','CANCEL') ORDER BY id DESC LIMIT 50`, [userId]);
@@ -49,7 +49,7 @@ export async function readMyCredits(deps: GrowthDeps, userId: string): Promise<M
     const waiting = (await tx.query<{ cents: number }>(`SELECT COALESCE(sum(w.amount_cents), 0)::int AS cents FROM rewards w WHERE w.user_id = $1 AND ${LIVE_REWARD}`, [userId])).rows[0];
     const deal = s?.terms_id ? await termsById(tx, s.terms_id) : await currentTerms(tx, now);
     return {
-      available_cents: a?.available ?? 0, held_cents: a?.reserved ?? 0, lines: entries.rows.flatMap((e) => lineOf(e) ?? []),
+      available_cents: a?.available ?? 0, held_cents: a?.reserved ?? 0, to_cover_cents: a?.debt ?? 0, lines: entries.rows.flatMap((e) => lineOf(e) ?? []),
       stamps: { counted: s?.counted ?? 0, waiting: s?.waiting ?? 0, needed: deal.reward_orders, reward_cents: deal.reward_cents, min_food_cents: deal.reward_min_food_cents },
       waiting_rewards_cents: waiting?.cents ?? 0, earning_stopped: a?.stopped ?? false, offer: await offerNow(tx, now),
     };
@@ -60,7 +60,9 @@ const STEP: Readonly<Record<ReferralStatus, InviteStep>> = {
   JOINED: "JOINED", ORDERED: "ORDERED", REVIEW: "CHECKING", QUEUED: "NEXT_MONTH", PAID: "PAID", REFUSED: "NOT_COUNTED", REVERSED: "NOT_COUNTED",
 };
 interface FriendRow { status: ReferralStatus; joined_at: Date; pay_after: Date | null }
-const paysAfter = (r: FriendRow) => (r.status === "ORDERED" && r.pay_after ? r.pay_after.toISOString() : null);
+/** The day only: a time would tell the inviter when somebody they know signed up or ate. */
+const dayOf = (at: Date): string => localParts(at, BUDGET_ZONE).date;
+const paysAfter = (r: FriendRow) => (r.status === "ORDERED" && r.pay_after ? dayOf(r.pay_after) : null);
 
 export async function readMyInvite(deps: MyGrowthDeps, userId: string): Promise<MyInvite> {
   const now = deps.clock.now();
@@ -72,7 +74,7 @@ export async function readMyInvite(deps: MyGrowthDeps, userId: string): Promise<
       "SELECT r.status, r.joined_at, r.pay_after, u.phone_hash IS NOT NULL AS confirmed FROM referrals r JOIN users u ON u.id = r.friend_id WHERE r.friend_id = $1", [userId])).rows[0];
     return {
       link: code ? `${deps.webOrigin}/invite/${code}` : null,
-      friends: friends.rows.map((r) => ({ step: STEP[r.status], joined_at: r.joined_at.toISOString(), pays_after: paysAfter(r) })),
+      friends: friends.rows.map((r) => ({ step: STEP[r.status], joined_on: dayOf(r.joined_at), pays_after: paysAfter(r) })),
       used: used ? { step: STEP[used.status], phone_confirmed: used.confirmed, pays_after: paysAfter(used) } : null,
       earning_stopped: stopped, offer: await offerNow(tx, now),
     };

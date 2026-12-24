@@ -33,10 +33,10 @@ async function insertStore(tx: PoolClient, input: StoreStep, v: StoreValues, now
     try {
       await tx.query(
         `INSERT INTO stores (id, merchant_id, slug, name, description, cuisine_tags, phone_e164, address_line1, city, province, postal_code,
-           location, geocode_quality, timezone, order_source, onboarding_steps, created_at, located_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, ST_SetSRID(ST_MakePoint($12, $13), 4326)::geography, $14, $15, $16, '{3}', $17, $17)`,
+           location, geocode_quality, timezone, order_source, onboarding_steps, created_at, located_at, joined_via)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, ST_SetSRID(ST_MakePoint($12, $13), 4326)::geography, $14, $15, $16, '{3}', $17, $17, $18)`,
         [id, input.merchant_id, slug, v.name, v.description, input.cuisine_tags, input.phone_e164, input.address_line1, v.city, input.province,
-          v.place.postalCode, v.place.lng, v.place.lat, v.place.geocodeQuality, v.place.timezone, input.province === "QC" ? "POS" : "DIRECT", now]);
+          v.place.postalCode, v.place.lng, v.place.lat, v.place.geocodeQuality, v.place.timezone, input.province === "QC" ? "POS" : "DIRECT", now, input.via ? "PARTNER" : "DIRECT"]);
       await tx.query("RELEASE SAVEPOINT store_slug");
       return id;
     } catch (error) {

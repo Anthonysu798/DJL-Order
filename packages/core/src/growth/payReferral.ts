@@ -2,6 +2,7 @@
 // both people are still here and may earn, and the money is set aside.
 import type { PoolClient } from "pg";
 import { addCreditEntry, ensureCreditAccount, lockCreditAccount } from "../credits/index.ts";
+import { takeBack } from "./debt.ts";
 import { MONEY_WENT_BACK, termsById } from "./growthDeps.ts";
 import { refuseReferral, type ReferralRow } from "./referralRows.ts";
 
@@ -37,6 +38,7 @@ export async function payReferral(tx: PoolClient, r: ReferralRow, now: Date, by:
   const cents = terms.referral_each_cents;
   await addCreditEntry(tx, { userId: r.inviter_id, kind: "EARN", cents, source: "REFERRAL_INVITER", sourceId: r.id, key: `referral:${r.id}:inviter`, now });
   await addCreditEntry(tx, { userId: r.friend_id, kind: "EARN", cents, source: "REFERRAL_FRIEND", sourceId: r.id, key: `referral:${r.id}:friend`, now });
+  for (const person of [r.inviter_id, r.friend_id].sort()) await takeBack(tx, person, now); // an earlier one they still owe comes first (EC-267)
   await tx.query("UPDATE referrals SET status = 'PAID', paid_at = $2, decided_by = $3, decided_at = CASE WHEN $3::uuid IS NULL THEN decided_at ELSE $2 END, version = version + 1 WHERE id = $1", [r.id, now, by]);
   return true;
 }

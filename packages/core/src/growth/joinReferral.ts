@@ -39,10 +39,8 @@ async function inviterOf(tx: PoolClient, code: string): Promise<Inviter | null> 
   return rows[0] ?? null;
 }
 
-const REFUSED: Readonly<Record<string, string>> = {
-  UNKNOWN_LINK: "This invitation link doesn't work any more.", YOURSELF: "This is your own invitation link. Send it to a friend.",
-  ALREADY_CUSTOMER: "Invitations are for people who are new here.", PAUSED: "Invitations are paused right now.",
-};
+/** One answer whatever the reason, so a link or a phone number can't be used to learn who is a customer here. */
+export const cannotUse = () => new AppError("INVALID_TRANSITION", "This invitation can't be used. You can still order.", { reason: "CANNOT_USE" });
 
 /** Bound at the first sign-in after opening the link. A repeat with any link answers with the one that counts. */
 export async function joinReferral(deps: GrowthDeps, userId: string, code: string): Promise<{ joined: boolean }> {
@@ -58,7 +56,7 @@ export async function joinReferral(deps: GrowthDeps, userId: string, code: strin
       inviterId: inviter?.id ?? null, inviterMayEarn: inviter !== null && !inviter.stopped && inviter.paid < terms.lifetime_max,
       friendId: userId, friendSince: me.created_at, friendHasOrdered: (ordered.rowCount ?? 0) > 0, now,
     });
-    if (refusal || !inviter) throw new AppError("INVALID_TRANSITION", REFUSED[refusal ?? "UNKNOWN_LINK"] ?? "", { reason: refusal ?? "UNKNOWN_LINK" });
+    if (refusal || !inviter) throw cannotUse();
     await ensureCreditAccount(tx, userId);
     await tx.query("INSERT INTO referrals (id, inviter_id, friend_id, terms_id, joined_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (friend_id) DO NOTHING",
       [uuidv7(now.getTime()), inviter.id, userId, terms.id, now]);

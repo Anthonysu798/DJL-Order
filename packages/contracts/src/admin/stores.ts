@@ -20,7 +20,12 @@ export const AdminStoreQuery = z.strictObject({ status: z.enum(["READY_FOR_REVIE
 export const AdminStoreList = z.strictObject({ stores: z.array(AdminStoreRow).max(200) });
 export type AdminStoreList = z.infer<typeof AdminStoreList>;
 
+export const JoinedVia = z.enum(["DIRECT", "PARTNER"]);
+export type JoinedVia = z.infer<typeof JoinedVia>;
+
 export const AdminStoreDetail = AdminStoreRow.extend({
+  /** How it came to us. DIRECT ranks first when equally good (06 §5.1); no money can change it. */
+  joined_via: JoinedVia,
   slug: z.string(), address_line1: z.string().max(200), postal_code: z.string().max(10), order_source: z.enum(["DIRECT", "POS"]),
   accepts_pickup: z.boolean(), accepts_delivery: z.boolean(), pickup_instructions: z.string().max(400).nullable(),
   item_count: z.number().int(), items_without_allergens: z.number().int(),
@@ -48,5 +53,6 @@ export const AdminStoreAction = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("resume"), expected_version: version, reason }),
   z.strictObject({ action: z.literal("suspend"), expected_version: version, reason, cause: z.enum(["FOOD_SAFETY", "OTHER"]).default("OTHER") }),
   z.strictObject({ action: z.literal("reinstate"), expected_version: version, reason }),
+  z.strictObject({ action: z.literal("set_joined"), expected_version: version, via: JoinedVia, reason }),
 ]);
 export type AdminStoreAction = z.infer<typeof AdminStoreAction>;

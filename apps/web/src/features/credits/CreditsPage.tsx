@@ -41,6 +41,7 @@ export function CreditsPage({ c }: { readonly c: MyCredits }) {
       <p className="text-[15px] text-ink-muted">{t("growth.credits.available")}</p>
       <p className="m-tnum mt-1 text-[40px] leading-none font-bold text-ink">{money(c.available_cents)}</p>
       {c.held_cents > 0 ? <p className="mt-3 text-[15px] text-ink-muted">{t("growth.credits.held", { amount: money(c.held_cents) })}</p> : null}
+      {c.to_cover_cents > 0 ? <p className="mt-3 text-[15px] text-ink-muted">{t("growth.credits.cover", { amount: money(c.to_cover_cents) })}</p> : null}
       {c.stamps.reward_cents > 0 ? <div className={PART}><Stamps c={c} /></div> : null}
       <div className={PART}>
         <Section title={t("growth.credits.historyTitle")}>

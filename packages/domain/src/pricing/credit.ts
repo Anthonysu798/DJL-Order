@@ -6,7 +6,7 @@ import { assertNonNegative, type Cents } from "../money/index.ts";
 import { allocateProRata } from "./lines.ts";
 import type { CourierBilledTo, PricedQuote } from "./types.ts";
 import type { ChargedParts } from "./refundAllocation.ts";
-import type { RefundResponsibility } from "./refundPolicy.ts";
+import { refundFeeShare, type RefundResponsibility } from "./refundPolicy.ts";
 
 export const CREDIT_PER_ORDER_MAX_CENTS = 500n;
 /** Food, before tax and fees, that an order needs before a credit applies. */
@@ -82,37 +82,75 @@ export function cashShare(value: ChargedParts, paid: PaidShare): ChargedParts {
   return { foodCents: food, taxCents: tax, serviceFeeCents: service, deliveryFeeCents: delivery, tipCents: tip };
 }
 
-/** Whether the restaurant is the one paying for this refund. Only then does what we owe it for the credit shrink too. */
+/** The money already given back for dishes, for the refund that takes the last of them. */
+export interface LastDishes { readonly allDishes: ChargedParts; readonly returnedCents: Cents }
+
+/** When every dish has been refunded, one by one or at once, the customer has the whole cash share of the dishes: the last refund
+ *  carries the cents that rounding left behind. */
+export function cashForDishes(picked: ChargedParts, paid: PaidShare, last: LastDishes | null): ChargedParts {
+  const share = cashShare(picked, paid);
+  if (paid.creditCents === 0n || !last) return share;
+  const all = cashShare(last.allDishes, paid);
+  const left = all.foodCents + all.taxCents - last.returnedCents - share.foodCents - share.taxCents;
+  return left > 0n ? { ...share, foodCents: share.foodCents + left } : share;
+}
+
+/** Whether the restaurant is the one paying for this refund. Then it gives back the credit's part of the price too. */
 export const borneByRestaurant = (r: RefundResponsibility, courierBilledTo: CourierBilledTo): boolean =>
   r === "RESTAURANT" || r === "CUSTOMER" || r === "CANCELED" || (r === "COURIER" && courierBilledTo === "RESTAURANT");
 
-export interface OwedUndoneInput {
-  /** What was owed for this order's credit when it was charged. */
-  readonly owedCents: Cents;
-  readonly capturedCents: Cents;
+export interface CreditBackInput extends PaidShare {
   /** Everything that went back to the customer at the restaurant's cost so far, this time included. */
   readonly returnedCents: Cents;
-  readonly alreadyUndoneCents: Cents;
+  readonly alreadyBackCents: Cents;
 }
 
-/** EC-254: what we owe follows the money, by the same share. Rounded for the restaurant; a full refund leaves nothing. */
-export function owedUndone(i: OwedUndoneInput): Cents {
+/**
+ * EC-254: the credit paid a part of every dish, so a refund the restaurant bears costs it that part as well: what we owe it shrinks,
+ * below zero when our fee had covered some of the credit. Together with the customer's cash that is the dish's full
+ * price, exactly what the same refund costs without a credit (04 §7.1). Rounded for the restaurant.
+ */
+export function creditBack(i: CreditBackInput): Cents {
   if (i.capturedCents <= 0n) return 0n;
-  const target = (i.owedCents * min(i.returnedCents, i.capturedCents)) / i.capturedCents;
-  return atLeastZero(target - i.alreadyUndoneCents);
+  return atLeastZero((i.creditCents * min(i.returnedCents, i.capturedCents)) / i.capturedCents - i.alreadyBackCents);
 }
 
-export interface FeeReturnInput {
-  /** How much of our fee this refund gives back, counted on the fee before we lowered it for a repayment. */
-  readonly shareCents: Cents;
-  readonly chargedFeeCents: Cents;
-  readonly feeReturnedCents: Cents;
-  readonly repaidCents: Cents;
-  readonly repaidUndoneCents: Cents;
+/** One of the three ways our fee was paid, and how much of it earlier refunds gave back. */
+export interface FeePart { readonly cents: Cents; readonly backCents: Cents }
+export interface FeeReturnInput extends PaidShare {
+  readonly responsibility: RefundResponsibility;
+  readonly courierBilledTo: CourierBilledTo;
+  /** The refund, in the customer's own money. */
+  readonly amountCents: Cents;
+  /** Our fee in the charge. */
+  readonly charged: FeePart;
+  /** The part we lowered it by to repay the restaurant (EC-265). */
+  readonly repaid: FeePart;
+  /** The part the credit paid: we took no fee for it. */
+  readonly covered: FeePart;
 }
+export interface FeeReturn {
+  /** Cash, from the fee we took. */
+  readonly feeRefundCents: Cents;
+  /** That debt is owed again. */
+  readonly repaidBackCents: Cents;
+  /** Owed to the restaurant from now on. */
+  readonly coveredBackCents: Cents;
+  readonly platformCreditCents: Cents;
+}
+const leftOf = (p: FeePart): Cents => atLeastZero(p.cents - p.backCents);
 
-/** EC-265: the fee we took goes back as cash; the part that was a repayment never came to us, so that debt is owed again. */
-export function splitFeeReturn(i: FeeReturnInput): { readonly feeRefundCents: Cents; readonly repaidUndoneCents: Cents } {
-  const feeRefundCents = min(i.shareCents, atLeastZero(i.chargedFeeCents - i.feeReturnedCents));
-  return { feeRefundCents, repaidUndoneCents: min(i.shareCents - feeRefundCents, atLeastZero(i.repaidCents - i.repaidUndoneCents)) };
+/** Who gives back what of our fee (04 §7.1), whichever way the restaurant paid it. A refund we bear ourselves leaves the credit alone. */
+export function returnFee(i: FeeReturnInput): FeeReturn {
+  const restaurant = borneByRestaurant(i.responsibility, i.courierBilledTo);
+  const parts = restaurant ? [i.charged, i.repaid, i.covered] : [i.charged, i.repaid];
+  const share = refundFeeShare({
+    responsibility: i.responsibility, courierBilledTo: i.courierBilledTo,
+    amountCents: restaurant ? i.amountCents + creditBack({ capturedCents: i.capturedCents, creditCents: i.creditCents, returnedCents: i.amountCents, alreadyBackCents: 0n }) : i.amountCents,
+    applicationFeeCents: parts.reduce((n, p) => n + leftOf(p), 0n), feeReturnedCents: 0n,
+  });
+  let rest = share.feeRefundCents;
+  const take = (p: FeePart): Cents => { const cents = min(rest, leftOf(p)); rest -= cents; return cents; };
+  const [feeRefundCents, repaidBackCents] = [take(i.charged), take(i.repaid)];
+  return { feeRefundCents, repaidBackCents, coveredBackCents: restaurant ? take(i.covered) : 0n, platformCreditCents: share.platformCreditCents };
 }

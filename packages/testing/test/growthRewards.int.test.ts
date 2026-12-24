@@ -1,7 +1,8 @@
 // Stamps, the $3 for ten orders, the budget they share with invitations, the daily check, and the staff page (M11 §4.5).
 import {
-  allowEarningAgain, checkCredits, collectFinishedOrders, CREDIT_CHECKS, findCreditProblems, getAdminGrowth, inSystemTx, payWhatIsDue, readMyCredits, recordStorePaidOut, setGrowthTerms,
+  allowEarningAgain, checkCredits, collectFinishedOrders, CREDIT_CHECKS, findCreditProblems, getAdminGrowth, inSystemTx, payWhatIsDue, decideProposal, proposePaidOut, proposeTerms, readMyCredits, sendMerchantNotification,
 } from "@maple/core";
+import { MemoryNotifier } from "@maple/adapters";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { STORE } from "./credits.fixture.ts";
 import { growthWorld, type GrowthWorld } from "./growth.fixture.ts";
@@ -172,31 +173,74 @@ describe("the daily check", () => {
   }
 });
 
+const offerOf = (t: Record<string, unknown>) => Object.fromEntries(Object.entries(t).filter(([k]) => k !== "since")) as unknown as Parameters<typeof proposeTerms>[2]["terms"];
+
 describe("the staff page", () => {
-  it("EC-264: what we owe a restaurant is paid by hand, once, never more than we owe, and with no name in the note", async () => {
-    await w.accept((await w.placed(await w.person({ credit: 500 }))).id);
+  it("EC-264: an e-Transfer is written down by two people, one of them an ADMIN, with Interac's number, never more than we owe, and the owner hears about it", async () => {
+    await w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, effect_key, created_at) SELECT $1, 'OWED', 1000, (SELECT id FROM orders LIMIT 1), 'owed-for-test', $2", [STORE, w.h.clock.now()]);
+    broken = true; // that debt has no credit behind it
     const owed = await w.owed();
-    const pay = (amount: number, key: string, note = "Interac e-Transfer, January") => recordStorePaidOut(w.admin, w.ops("FINANCE"), STORE, { amount_cents: amount, expected_owed_cents: owed, note }, key);
-    await expect(pay(owed + 1, "k1")).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
-    await expect(pay(owed, "k1", "sent by anna@djl.test")).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
-    await expect(recordStorePaidOut(w.admin, w.ops("SUPPORT"), STORE, { amount_cents: 1, expected_owed_cents: owed, note: "no" }, "k1")).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
-    await Promise.all([pay(owed, "k2"), pay(owed, "k2")]);
-    expect(await w.owed()).toBe(0);
-    await expect(pay(owed, "k3")).rejects.toMatchObject({ code: "REVISION_CONFLICT" });
-    expect(await w.all("SELECT delta_cents::int AS d, created_by IS NOT NULL AS who FROM store_credit_entries WHERE kind = 'PAID_OUT' AND note LIKE 'Interac%'")).toEqual([{ d: -owed, who: true }]);
+    const [ada, finn] = [w.ops("ADMIN", 5), w.ops("FINANCE", 7)];
+    const ask = (amount: number, reference: string, who = finn, note = "Interac e-Transfer, January") => proposePaidOut(w.admin, who, STORE, { amount_cents: amount, reference, note });
+    const decide = (id: string, who: typeof ada, approve = true) => decideProposal(w.admin, who, id, { approve, note: "seen in the bank" });
+    await expect(ask(owed + 1, "CA1234567")).rejects.toMatchObject({ details: { reason: "TOO_MUCH" } });
+    await expect(ask(owed, "CA1234567", finn, "sent by anna@djl.test")).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+    await expect(ask(1, "CA1234567", w.ops("SUPPORT", 6))).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
+    const { proposals: [p] } = await ask(400, "CA1234567");
+    expect(p).toMatchObject({ kind: "PAID_OUT", amount_cents: 400, reference: "CA1234567", by_me: true });
+    expect(await w.owed()).toBe(owed); // nothing yet
+    const id = p?.proposal_id ?? "";
+    await expect(ask(100, "CA7654321")).rejects.toMatchObject({ details: { reason: "ALREADY_WAITING" } });
+    await expect(decide(id, finn)).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
+    await expect(decide(id, w.ops("FINANCE", 9))).rejects.toMatchObject({ details: { reason: "ADMIN_REQUIRED" } });
+    await expect(decide(id, w.ops("OPS", 6))).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
+    const both = await Promise.allSettled([decide(id, ada), decide(id, ada)]);
+    expect(both.map((b) => b.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(await w.owed()).toBe(owed - 400);
+    expect(await w.one("SELECT delta_cents::int AS d, created_by, approved_by FROM store_credit_entries WHERE kind = 'PAID_OUT'")).toEqual({ d: -400, created_by: finn.userId, approved_by: ada.userId });
+    await expect(ask(100, "CA1234567")).rejects.toMatchObject({ details: { reason: "REFERENCE_USED" } });
+    const mail = await w.one<{ topic: "merchant.notify"; aggregate_id: string; effect_key: string; payload: Record<string, unknown> }>("SELECT topic, aggregate_id, effect_key, payload FROM outbox WHERE effect_key = $1", [`credits.paid_out:${id}`]);
+    const sender = new MemoryNotifier();
+    const shown: Record<string, string>[] = [];
+    await sendMerchantNotification({
+      ...w.h.sys, tokenPepper: w.h.deps.tokenPepper, sender, webOrigin: "https://www.maple.test",
+      render: (_who, template, _locale, _channel, vars) => { shown.push({ template, ...vars } as Record<string, string>); return { subject: template, body: "x" }; },
+    }, { id: "1", topic: mail.topic, aggregateId: mail.aggregate_id, effectKey: mail.effect_key, payload: mail.payload, attempts: 1 });
+    expect(shown[0]).toMatchObject({ template: "credits.paid_out", amount_cents: "400", reference: "CA1234567" });
+    expect(sender.sent.map((m) => m.channel)).toEqual(["EMAIL"]);
+    // The balance fell while it waited: more than we owe is never written down.
+    const { proposals: [late] } = await ask(owed - 400, "CA9999999");
+    await w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, effect_key, created_at) SELECT $1, 'OWED_UNDONE', -1, (SELECT id FROM orders LIMIT 1), 'undone-for-test', $2", [STORE, w.h.clock.now()]);
+    await expect(decide(late?.proposal_id ?? "", ada)).rejects.toMatchObject({ details: { reason: "TOO_MUCH" } });
+    expect((await decide(late?.proposal_id ?? "", finn, false)).proposals).toEqual([]); // whoever asked may take it back
+    await expect(w.db.owner.query("INSERT INTO store_credit_entries (store_id, kind, delta_cents, note, created_by, effect_key, created_at) VALUES ($1, 'PAID_OUT', -1, 'x', $2, 'alone', now())", [STORE, finn.userId])).rejects.toThrow("two_people");
   });
 
-  it("a new offer: ADMIN only, on what they saw, audited; this month's limit follows but never below what is promised", async () => {
-    const page = await getAdminGrowth(w.admin, w.ops());
-    const { id, ...terms } = page.terms;
-    const change = (role: "ADMIN" | "OPS", expected_id: string) => setGrowthTerms(w.admin, w.ops(role), { ...terms, monthly_budget_cents: 5_000, reason: "smaller month", expected_id });
-    await expect(change("OPS", id)).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
-    const next = await change("ADMIN", id);
-    expect(next.terms.monthly_budget_cents).toBe(5_000);
+  it("an e-Transfer that waits for the second person isn't paid back through fees as well", async () => {
+    broken = true;
+    const { proposals: [p] } = await proposePaidOut(w.admin, w.ops("FINANCE", 7), STORE, { amount_cents: await w.owed(), reference: "CAWAITING1", note: "Interac e-Transfer" });
+    const o = await w.placed(null);
+    await w.accept(o.id);
+    expect(await w.one("SELECT application_fee_cents::int AS fee FROM payments WHERE order_id = $1", [o.id])).toEqual({ fee: 113 });
+    await decideProposal(w.admin, w.ops(), p?.proposal_id ?? "", { approve: false, note: "not sent after all" });
+  });
+
+  it("a new offer needs two people, on what they saw; this month's limit follows but never below what is promised", async () => {
+    const [ada, finn] = [w.ops("ADMIN", 5), w.ops("FINANCE", 7)];
+    const page = await getAdminGrowth(w.admin, ada);
+    const { id, ...now } = page.terms;
+    const terms = { ...offerOf(now), monthly_budget_cents: 5_000, review_every_referral: false };
+    const ask = (who: typeof ada, expected_id = id) => proposeTerms(w.admin, who, { terms, expected_id, reason: "smaller month" });
+    await expect(ask(w.ops("OPS", 6))).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
+    await expect(ask({ ...ada, recentAuthAt: null })).rejects.toMatchObject({ code: "STEP_UP_REQUIRED" });
+    const { proposals: [p], terms: still } = await ask(finn);
+    expect([p?.kind, still.review_every_referral]).toEqual(["TERMS", true]);
+    await expect(ask(ada)).rejects.toMatchObject({ details: { reason: "ALREADY_WAITING" } });
+    await expect(decideProposal(w.admin, finn, p?.proposal_id ?? "", { approve: true, note: "me too" })).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } });
+    const next = await decideProposal(w.admin, ada, p?.proposal_id ?? "", { approve: true, note: "agreed" });
+    expect(next.terms).toMatchObject({ monthly_budget_cents: 5_000, review_every_referral: false });
     expect(next.month.limit_cents).toBeGreaterThanOrEqual(next.month.used_cents);
-    w.h.clock.advance(1_000);
-    await expect(change("ADMIN", id)).rejects.toMatchObject({ code: "REVISION_CONFLICT" });
-    await expect(setGrowthTerms(w.admin, { ...w.ops(), recentAuthAt: null }, { ...terms, reason: "again", expected_id: next.terms.id })).rejects.toMatchObject({ code: "STEP_UP_REQUIRED" });
-    expect(await w.all("SELECT reason FROM audit_log WHERE action = 'growth.terms'")).toEqual([{ reason: "smaller month" }]);
+    await expect(ask(finn)).rejects.toMatchObject({ code: "REVISION_CONFLICT" });
+    expect(await w.all("SELECT action FROM audit_log WHERE action LIKE 'growth.terms%' ORDER BY id")).toEqual([{ action: "growth.terms_ask" }, { action: "growth.terms_approve" }]);
   });
 });

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
 import { useAdminRole } from "../admin-shell/index.ts";
 
-type Decision = Exclude<AdminStoreAction["action"], "check">;
+type Decision = Exclude<AdminStoreAction["action"], "check" | "set_joined">;
 const BY_STATUS: Partial<Record<AdminStoreDetail["status"], readonly Decision[]>> = {
   READY_FOR_REVIEW: ["approve", "request_changes", "reject"], LIVE: ["pause", "suspend"], PAUSED: ["resume", "suspend"], SUSPENDED: ["reinstate"],
 };

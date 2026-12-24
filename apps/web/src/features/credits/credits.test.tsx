@@ -19,17 +19,17 @@ const offer: MyCredits["offer"] = {
   invitations: "OPEN", each_cents: 500, min_food_cents: 2500, hold_days: 7, friends_per_month: 5, reward_cents: 300, reward_orders: 10, reward_min_food_cents: 2500, use_min_food_cents: 1500, use_max_cents: 500,
 };
 const credits: MyCredits = {
-  available_cents: 800, held_cents: 500, lines: [{ kind: "INVITED", cents: 500, at: "2027-01-10T17:00:00.000Z" }, { kind: "USED", cents: -500, at: "2027-01-12T17:00:00.000Z" }],
+  available_cents: 800, held_cents: 500, to_cover_cents: 200, lines: [{ kind: "INVITED", cents: 500, at: "2027-01-10T17:00:00.000Z" }, { kind: "USED", cents: -500, at: "2027-01-12T17:00:00.000Z" }],
   stamps: { counted: 4, waiting: 1, needed: 10, reward_cents: 300, min_food_cents: 2500 }, waiting_rewards_cents: 0, earning_stopped: false, offer,
 };
 const invite: MyInvite = {
-  link: "https://www.djlorder.ca/invite/ABCDEFGH", friends: [{ step: "ORDERED", joined_at: "2027-01-10T17:00:00.000Z", pays_after: "2027-01-19T17:00:00.000Z" }], used: null, earning_stopped: false, offer,
+  link: "https://www.djlorder.ca/invite/ABCDEFGH", friends: [{ step: "ORDERED", joined_on: "2027-01-10", pays_after: "2027-01-19" }], used: null, earning_stopped: false, offer,
 };
 
 describe("credits and invitations (M11 §4.4)", () => {
   it("shows what somebody has, what is set aside, and where it came from", () => {
     const page = text(html(<CreditsPage c={credits} />));
-    for (const words of ["$8.00", "$5.00 is set aside", "4 of 10 stamps", "1 more counts 7 days after its order.", "A friend you invited ordered", "Used on an order"]) expect(page).toContain(words);
+    for (const words of ["$8.00", "$5.00 is set aside", "You used $2.00 from an order that was refunded later.", "4 of 10 stamps", "1 more counts 7 days after its order.", "A friend you invited ordered", "Used on an order"]) expect(page).toContain(words);
   });
 
   it("the text to share says that the sender gets a credit too", () => {
@@ -67,7 +67,7 @@ describe("credits and invitations (M11 §4.4)", () => {
 
   it("says what is wrong, and never blames the person for our own trouble", () => {
     const failure = (code: string, details = {}) => new ApiFailure(409, code, "x", details);
-    expect(joinProblem(failure("INVALID_TRANSITION", { reason: "YOURSELF" }))).toBe("growth.join.problem.YOURSELF");
+    expect(joinProblem(failure("INVALID_TRANSITION", { reason: "CANNOT_USE" }))).toBe("growth.join.cannotUse");
     expect(phoneProblem(failure("VALIDATION_FAILED", { reason: "INTERNET_NUMBER" }))).toBe("growth.phone.problem.internet");
     expect(joinProblem(new Error("offline"))).toBe("growth.failed");
   });

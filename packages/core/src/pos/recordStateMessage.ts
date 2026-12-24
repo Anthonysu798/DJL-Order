@@ -24,7 +24,7 @@ export async function recordStateMessage(system: Pool, m: StateMessage, now: Dat
     // Two copies at the same moment: the second one waits here and then sees the first.
     await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`pos-state:${m.type}:${m.linkId}`]);
     const last = (await tx.query<{ hash: Buffer; at: Date }>(
-      "SELECT payload_sha256 AS hash, received_at AS at FROM inbound_webhooks WHERE provider = 'deliverect' AND account_ref = $1 AND payload->>'type' = $2 AND process_error IS NULL ORDER BY id DESC LIMIT 1", [m.linkId, m.type])).rows[0];
+      "SELECT payload_sha256 AS hash, received_at AS at FROM inbound_webhooks WHERE provider = 'deliverect' AND account_ref = $1 AND payload->>'type' = $2 AND process_error IS DISTINCT FROM 'FAILED' ORDER BY id DESC LIMIT 1", [m.linkId, m.type])).rows[0];
     if (last?.hash.equals(hash) && now.getTime() - last.at.getTime() < REPEAT_WITHIN_MS) return null;
     const facts = { type: m.type, account: m.linkId, object_id: null, livemode: m.livemode };
     const row = await tx.query<{ id: string }>("SELECT nextval(pg_get_serial_sequence('inbound_webhooks', 'id'))::text AS id");

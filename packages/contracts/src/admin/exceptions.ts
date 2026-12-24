@@ -1,6 +1,7 @@
 // Admin exception queue and order timeline (specs/09 §4, §12). Masked by design: no customer name, phone, email or
 // address appears in any admin read model here; revealing PII is a separate audited call (09 §12, not in M5).
 import { z } from "zod";
+import { OwnCourierBill } from "../merchantOrders/index.ts";
 import { IsoInstant, Uuid } from "../auth/index.ts";
 
 export const ExceptionType = z.enum([
@@ -41,6 +42,8 @@ export const OrderTimeline = z.strictObject({
   total_cents: z.number().int(), captured_cents: z.number().int(), refunded_cents: z.number().int(),
   placed_at: IsoInstant, events: z.array(TimelineEvent).max(500), exceptions: z.array(ExceptionRow).max(50),
   reports: z.array(CustomerReport).max(50),
+  /** Set when the restaurant's own courier account was used: its bill, not ours. */
+  own_bill: OwnCourierBill.nullable(),
 });
 export type OrderTimeline = z.infer<typeof OrderTimeline>;
 

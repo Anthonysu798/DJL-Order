@@ -15,11 +15,11 @@ export interface AdminStoreDbRow {
   id: string; merchant_id: string; name: string; merchant_name: string; city: string; province: string; status: AdminStoreRow["status"];
   submitted_at: Date | null; version: number; slug: string; address_line1: string; postal_code: string; order_source: "DIRECT" | "POS";
   accepts_pickup: boolean; accepts_delivery: boolean; pickup_instructions: string | null; pause_reason: string | null; review_note: string | null;
-  menu_id: string | null; live_at: Date | null; approval_by: string | null; approval_at: Date | null;
+  joined_via: "DIRECT" | "PARTNER"; menu_id: string | null; live_at: Date | null; approval_by: string | null; approval_at: Date | null;
 }
 
 const SELECT = `SELECT s.id, s.merchant_id, s.name, m.operating_name AS merchant_name, s.city, s.province, s.status, s.submitted_at, s.version, s.slug,
-    s.address_line1, s.postal_code, s.order_source, s.accepts_pickup, s.accepts_delivery, s.pickup_instructions, s.pause_reason, s.review_note,
+    s.address_line1, s.postal_code, s.order_source, s.accepts_pickup, s.accepts_delivery, s.pickup_instructions, s.pause_reason, s.review_note, s.joined_via,
     s.active_menu_version_id AS menu_id, s.live_at, a.requested_by AS approval_by, a.created_at AS approval_at
   FROM stores s JOIN merchants m ON m.id = s.merchant_id
   LEFT JOIN LATERAL (SELECT requested_by, created_at FROM approval_requests WHERE kind = 'STORE_LIVE' AND target_id = s.id AND status = 'PENDING'
@@ -69,7 +69,7 @@ export async function readAdminStore(tx: PoolClient, deps: AdminDeps, actor: Adm
   const check = await readLiveFacts(tx, s.id, s.merchant_id, deps.clock.now());
   const ticked = (k: string) => check.reviewChecks.includes(k);
   return {
-    ...rowView(s, check), slug: s.slug, address_line1: s.address_line1, postal_code: s.postal_code, order_source: s.order_source,
+    ...rowView(s, check), joined_via: s.joined_via, slug: s.slug, address_line1: s.address_line1, postal_code: s.postal_code, order_source: s.order_source,
     accepts_pickup: s.accepts_pickup, accepts_delivery: s.accepts_delivery, pickup_instructions: s.pickup_instructions,
     ...await menuSample(tx, s.menu_id),
     checks: { ADDRESS: ticked("ADDRESS"), PRICES: ticked("PRICES"), PHOTOS: ticked("PHOTOS"), ZONES: ticked("ZONES") },

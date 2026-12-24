@@ -8,6 +8,7 @@ import { useState } from "react";
 import { AdminHeader } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 import { OfferPanel } from "./OfferPanel.tsx";
+import { ProposalList } from "./ProposalList.tsx";
 import { ReviewList } from "./ReviewList.tsx";
 import { StoppedList } from "./StoppedList.tsx";
 import { StoreDebts } from "./StoreDebts.tsx";
@@ -40,6 +41,7 @@ export function GrowthView({ initial }: { readonly initial: AdminGrowth }) {
       <AdminHeader title={t("growthConsole.title")} />
       <PageBody>
         <p className="-mt-3 max-w-prose text-[15px] text-ink-muted">{t("growthConsole.lead")}</p>
+        <ProposalList {...part} />
         <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <ReviewList {...part} />
           <div className="grid gap-4">

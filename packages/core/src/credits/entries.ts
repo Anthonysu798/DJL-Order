@@ -46,7 +46,7 @@ export interface StoreEntry {
   readonly key: string;
   readonly now: Date;
   /** PAID_OUT only. The restaurant reads the note, so no staff name goes in it. */
-  readonly by?: { readonly userId: string; readonly note: string };
+  readonly by?: { readonly userId: string; readonly approvedBy: string; readonly note: string };
 }
 
 /** Our debt to this restaurant, with the row held. It can be below zero: already repaid for an order that was refunded later. */
@@ -61,8 +61,8 @@ export async function addStoreEntry(tx: ClientBase, e: StoreEntry): Promise<bool
   await tx.query("INSERT INTO store_credit_accounts (store_id) VALUES ($1) ON CONFLICT (store_id) DO NOTHING", [e.storeId]);
   const delta = e.kind === "OWED" || e.kind === "REPAID_UNDONE" ? e.cents : -e.cents;
   const added = await tx.query(
-    `INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, note, created_by, effect_key, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (effect_key) DO NOTHING`,
-    [e.storeId, e.kind, delta, e.orderId, e.by?.note ?? null, e.by?.userId ?? null, e.key, e.now]);
+    `INSERT INTO store_credit_entries (store_id, kind, delta_cents, order_id, note, created_by, approved_by, effect_key, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (effect_key) DO NOTHING`,
+    [e.storeId, e.kind, delta, e.orderId, e.by?.note ?? null, e.by?.userId ?? null, e.by?.approvedBy ?? null, e.key, e.now]);
   return added.rowCount === 1;
 }

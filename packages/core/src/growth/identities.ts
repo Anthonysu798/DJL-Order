@@ -15,22 +15,38 @@ export type IdentityKind = "PHONE" | "EMAIL" | "CARD";
 /** Keyed, so a list of all phone numbers can't be turned into a list of these. Emails already have theirs (users.email_hash). */
 export const identityHash = (pepper: Uint8Array, kind: "PHONE" | "CARD", value: string): Buffer => createHmac("sha256", pepper).update(`growth-${kind}:${value}`).digest();
 
-/** Remembers it for the first person who shows it, and says whose it is. */
+/** Remembers it for the first person who shows it, and says whose it is. That two accounts share one is kept too: nobody who
+ *  shares something with either side decides about an invitation (reviewReferral.ts). */
 export async function whoseIs(tx: PoolClient, kind: IdentityKind, hash: Buffer, userId: string, now: Date): Promise<string> {
   await tx.query("INSERT INTO growth_identities (kind, hash, user_id, first_at) VALUES ($1, $2, $3, $4) ON CONFLICT (kind, hash) DO NOTHING", [kind, hash, userId, now]);
   const { rows } = await tx.query<{ user_id: string }>("SELECT user_id FROM growth_identities WHERE kind = $1 AND hash = $2", [kind, hash]);
-  return rows[0]?.user_id ?? userId;
+  const owner = rows[0]?.user_id ?? userId;
+  if (owner !== userId) await tx.query("INSERT INTO growth_identity_shares (user_id, owner_id, kind, first_at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING", [userId, owner, kind, now]);
+  return owner;
 }
 
-/** Somebody else's phone, email or card on a friend's order ends the invitation at once. */
-export async function refuseIfSeen(tx: PoolClient, friendId: string, owners: readonly string[], now: Date): Promise<boolean> {
-  const others = owners.filter((o) => o !== friendId);
+interface Open { id: string; inviter_id: string; friend_id: string; status: string; order_id: string | null }
+
+/**
+ * Ends every unpaid invitation this shows to be the same person or somebody who was here before (EC-255, EC-256), however far it
+ * has come: the news about an order can arrive after the order counted. On later orders of the friend only the
+ * inviter's own phone, email or card matters; borrowing a friend's card for lunch is no second account.
+ */
+export async function refuseIfSeen(tx: PoolClient, personId: string, owners: readonly string[], now: Date, orderId: string | null = null): Promise<boolean> {
+  const others = [...new Set(owners)].filter((o) => o !== personId);
   if (others.length === 0) return false;
-  const found = await tx.query<{ id: string }>("SELECT id FROM referrals WHERE friend_id = $1 AND status = 'JOINED'", [friendId]);
-  const r = found.rows[0] ? await lockReferral(tx, found.rows[0].id) : null;
-  if (!r || r.status !== "JOINED") return false;
-  await refuseReferral(tx, r, await termsById(tx, r.terms_id), { reason: others.includes(r.inviter_id) ? "SAME_PERSON" : "SEEN_BEFORE", now });
-  return true;
+  const { rows } = await tx.query<Open>(
+    `SELECT id, inviter_id, friend_id, status, order_id FROM referrals WHERE status IN ('JOINED','ORDERED','REVIEW','QUEUED') AND (friend_id = $1 OR (inviter_id = $1 AND friend_id = ANY ($2::uuid[]))) ORDER BY id`, [personId, others]);
+  let refused = false;
+  for (const o of rows) {
+    const same = o.friend_id === personId ? others.includes(o.inviter_id) : true;
+    if (!same && o.status !== "JOINED" && o.order_id !== orderId) continue;
+    const r = await lockReferral(tx, o.id);
+    if (!r || !["JOINED", "ORDERED", "REVIEW", "QUEUED"].includes(r.status)) continue;
+    await refuseReferral(tx, r, await termsById(tx, r.terms_id), { reason: same ? "SAME_PERSON" : "SEEN_BEFORE", now });
+    refused = true;
+  }
+  return refused;
 }
 
 interface Placed { user_id: string; phone: Buffer | null; email_hash: Buffer | null; own_email_hash: Buffer | null; pi: string; account: string }
@@ -59,7 +75,7 @@ export async function rememberOrder(deps: IdentityJobDeps, row: OutboxRow): Prom
   await inSystemTx(deps.pool, async (tx) => {
     const owners: string[] = [];
     for (const [kind, hash] of seen) owners.push(await whoseIs(tx, kind, hash, o.user_id, now));
-    await refuseIfSeen(tx, o.user_id, owners, now);
+    await refuseIfSeen(tx, o.user_id, owners, now, orderId);
   });
   return { kind: "DONE" };
 }

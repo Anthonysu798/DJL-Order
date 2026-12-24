@@ -50,7 +50,7 @@ export function JoinPage({ code, offer, signedIn, showDevMailbox }: Props) {
   return (
     <TitlePage title={t("growth.join.title")} lead={t("growth.join.lead", { min: formatCents(offer.min_food_cents, locale), amount: formatCents(offer.each_cents, locale) })}
       note={<p className="text-sm text-ink-subtle">{t("growth.join.sameLater")}</p>}>
-      {!open ? <Notice action={<Link href="/search" className={buttonVariants({ variant: "secondary", size: "sm", shape: "key", className: "min-h-11" })}>{t("growth.invite.find")}</Link>}>{t("growth.join.problem.PAUSED")}</Notice>
+      {!open ? <Notice action={<Link href="/search" className={buttonVariants({ variant: "secondary", size: "sm", shape: "key", className: "min-h-11" })}>{t("growth.invite.find")}</Link>}>{t("growth.join.paused")}</Notice>
         : signedIn ? <Accept code={code} /> : (
           <div className="max-w-[440px]">
             <ViewTabs label={t("growth.join.title")} value={tab} onValueChange={(v) => setTab(v === "have" ? "have" : "new")} tabs={[{ value: "new", label: t("growth.join.newHere") }, { value: "have", label: t("growth.join.haveAccount") }]}>

@@ -15,9 +15,11 @@ import { syncPosMenu } from "./syncPosMenu.ts";
 const SETTLE_SECONDS = 15;
 const PER_RUN = 3;
 const STALE_HOURS = 72;
+const NIL_AGGREGATE = "00000000-0000-0000-0000-000000000000";
 
-/** Waiting after failures, per link: 30 s, 1 min, … 15 min. Kept in the worker; a restart simply tries again. */
-export type SyncWaits = Map<string, { readonly failures: number; readonly notBefore: number }>;
+/** Waiting after failures, per link: 30 s, 1 min, … 15 min. Kept in the worker; a restart simply tries again. `ours`: the
+ *  last try failed before or after the till (keys we can't open, our own error), so the till is not to blame. */
+export type SyncWaits = Map<string, { readonly failures: number; readonly notBefore: number; readonly ours: boolean }>;
 
 const DUE = `
   SELECT ${CONNECTION_COLUMNS}, s.province, s.city FROM pos_connections c JOIN stores s ON s.id = c.store_id
@@ -64,32 +66,57 @@ export async function runPosSyncs(deps: PosDeps, waits: SyncWaits): Promise<Swee
     } catch (thrown) {
       const e = posError(thrown);
       const failures = (waits.get(c.id)?.failures ?? 0) + 1;
-      waits.set(c.id, { failures, notBefore: now.getTime() + Math.min(30_000 * 2 ** (failures - 1), 15 * 60_000) });
+      waits.set(c.id, { failures, notBefore: now.getTime() + Math.min(30_000 * 2 ** (failures - 1), 15 * 60_000), ours: e === null });
       // A refused key is looked at by pos.links, which asks again before ending anything.
       await setNote(deps.pool, c.id, e?.kind === "UNAUTHORIZED" ? { refused: true } : failures >= 3 ? { sync_failed: true } : {});
       deps.logger.warn("pos.sync_failed", { connection_id: c.id, kind: e?.kind ?? (thrown instanceof Error ? thrown.name : "unknown"), failures });
       report.failed++;
     }
   }
-  report.changed += await pauseStale(deps, now);
+  report.changed += await pauseStale(deps, waits, now);
   return report;
 }
 
+interface Stale { id: string; store_id: string; provider: ConnectionRow["provider"]; province: string; city: string; at: Date }
+type OurFault = "SWITCH_OFF" | "NOT_SET_UP" | "OUR_ERROR";
+
+/** Whose fault is it that a menu is old? Null: nobody tried yet in this worker, so nothing can be said (a restart after a long
+ *  stop of our own must not pause everybody). */
+async function whoseFault(deps: PosDeps, waits: SyncWaits, c: Stale): Promise<OurFault | "TILL" | null> {
+  if (!deps.posAdapter(c.provider)) return "NOT_SET_UP";
+  if (!await capabilityEnabled(deps.pool, `pos.${c.provider.toLowerCase()}`, { storeId: c.store_id, province: c.province, city: c.city })) return "SWITCH_OFF";
+  const last = waits.get(c.id);
+  return last ? (last.ours ? "OUR_ERROR" : "TILL") : null;
+}
+
 /** POS-008: three days without reading the menu means prices nobody can vouch for. The next good read reopens the store.
- *  A menu that is sent to us says nothing by staying away: Deliverect only sends changes. */
-async function pauseStale(deps: PosDeps, now: Date): Promise<number> {
-  const { rows } = await deps.pool.query<{ id: string }>(
-    `SELECT c.id FROM pos_connections c JOIN stores s ON s.id = c.store_id JOIN menu_versions m ON m.id = s.active_menu_version_id
+ *  Only when the till doesn't let us read: if we are the reason, the restaurant is neither paused nor told, and staff get one
+ *  email per reason. A menu that is sent to us says nothing by staying away: Deliverect only sends changes. */
+async function pauseStale(deps: PosDeps, waits: SyncWaits, now: Date): Promise<number> {
+  const { rows } = await deps.pool.query<Stale>(
+    `SELECT c.id, c.store_id, c.provider, s.province, s.city, c.last_catalog_sync_at AS at FROM pos_connections c JOIN stores s ON s.id = c.store_id JOIN menu_versions m ON m.id = s.active_menu_version_id
      WHERE c.provider NOT IN ('MOCK','DELIVERECT') AND c.status IN ('ACTIVE','DEGRADED') AND s.status = 'LIVE' AND c.last_catalog_sync_at < $1::timestamptz - make_interval(hours => ${STALE_HOURS})
-       AND EXISTS (SELECT 1 FROM menu_items i JOIN external_mappings x ON x.stable_key = i.stable_key AND x.pos_connection_id = c.id WHERE i.menu_version_id = m.id)`, [now]);
+       AND EXISTS (SELECT 1 FROM menu_items i JOIN external_mappings x ON x.stable_key = i.stable_key AND x.pos_connection_id = c.id WHERE i.menu_version_id = m.id)
+     ORDER BY c.last_catalog_sync_at, c.id`, [now]);
+  const ours = new Map<string, { readonly provider: string; readonly fault: OurFault; readonly since: Date }>();
   let paused = 0;
   for (const r of rows) {
-    await inSystemTx(deps.pool, async (tx) => {
-      const c = await lockConnection(tx, r.id);
-      if (!c?.last_catalog_sync_at || c.status === "REVOKED" || !await pauseForPos(tx, c.store_id, "POS_STALE")) return;
-      paused++;
-      await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: c.store_id, effectKey: `pos-stale:${c.id}:${c.last_catalog_sync_at.getTime()}`, availableAt: now, payload: { store_id: c.store_id, template: "pos.stale", channel: "EMAIL" } });
-    });
+    const fault = await whoseFault(deps, waits, r);
+    if (fault === "TILL") paused += await pauseOne(deps, r.id, now);
+    else if (fault !== null && !ours.has(`${r.provider}:${fault}`)) ours.set(`${r.provider}:${fault}`, { provider: r.provider, fault, since: r.at });
+  }
+  for (const [key, o] of ours) {
+    // The oldest read names this trouble: it stays the same until menus are read again, so there is one email.
+    await inSystemTx(deps.pool, (tx) => enqueueEffect(tx, { topic: "admin.alert", aggregateId: NIL_AGGREGATE, effectKey: `pos-stale-ours:${key}:${o.since.getTime()}`, availableAt: now, payload: { template: "admin.pos_stale", key: o.provider, scope: o.fault } }));
   }
   return paused;
+}
+
+async function pauseOne(deps: PosDeps, id: string, now: Date): Promise<number> {
+  return inSystemTx(deps.pool, async (tx) => {
+    const c = await lockConnection(tx, id);
+    if (!c?.last_catalog_sync_at || c.status === "REVOKED" || !await pauseForPos(tx, c.store_id, "POS_STALE")) return 0;
+    await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: c.store_id, effectKey: `pos-stale:${c.id}:${c.last_catalog_sync_at.getTime()}`, availableAt: now, payload: { store_id: c.store_id, template: "pos.stale", channel: "EMAIL" } });
+    return 1;
+  });
 }

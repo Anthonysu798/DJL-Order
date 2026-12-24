@@ -18,7 +18,7 @@ async function changing(deps: CommerceDeps, actor: CustomerActor, cartId: string
     const cart = await loadCart(tx, cartId, true);
     assertCartLive(cart, now);
     const group = await groupOfCart(tx, cart.id);
-    if (!group || groupIsOver(group, cart, now)) throw groupNotFound();
+    if (!group || groupIsOver(group, now)) throw groupNotFound();
     assertCartOpen(cart);
     await change({ tx, cart, group, now });
     const store = await storeIfShown(tx, cart.storeId, now); // removing somebody or closing works at a stopped restaurant too

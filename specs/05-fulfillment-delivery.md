@@ -141,6 +141,8 @@ Every 60 s (EC-125), for each delivery still under way: `get()` from provider an
 - **Refused by the company** (account closed or blocked, keys changed, no payment method): the account becomes `SUSPENDED`, courier delivery is hidden, the owner gets one email; "Check again" puts it back. A refused key is asked once more before that. Deliveries already booked carry on.
 - An order priced on the restaurant's account is never booked on DJL Order's, or the other way round. If the restaurant connected another account since, that one is asked for a price under the §4.3 rules.
 - **Who pays when it goes wrong**: 04 §7.1. Waiting, cancellation and return fees are on the courier company's bill to the restaurant.
+- **Shown to the restaurant:** the board names the company that bills it and what a price rise cost on top (`own_bill`), staff see the same on the order, and the monthly CSV has `courier_billed_to` (RESTAURANT or DJL_ORDER) and `courier_extra`; the Finance page says per month how many deliveries are on its own courier bill.
+- **Search** offers courier delivery by the same rule as the quote: a connected company whose switch is on for the province, the city and the store.
 - Not built: accounts under a parent account of DJL Order (`setup = PARTNER`); Uber has to agree to that first.
 
 ## 5. Merchant drivers (`MERCHANT_DRIVERS`, P0)

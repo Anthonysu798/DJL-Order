@@ -35,6 +35,31 @@ describe("start_group_order", () => {
     expect(errorCode(await call(client, "quote_order", { ...ref, expected_revision: revision, fulfillment: "PICKUP" }))).toBe("REVISION_CONFLICT");
   });
 
+  it("a lost link is replaced only with new_link; an ordered cart asks for a new one; no link while friends can't join", async () => {
+    const client = await connected(w);
+    const ref = await cart(client);
+    const first = await call(client, "start_group_order", { ...ref, organizer_name: "Alex" });
+    const again = await call(client, "start_group_order", { ...ref, organizer_name: "Alex" });
+    expect(again.data).toMatchObject({ join_url: null, next_step_hint: expect.stringContaining("new_link: true") });
+    const fresh = await call(client, "start_group_order", { ...ref, organizer_name: "Alex", new_link: true });
+    expect(fresh.data.join_url).not.toBe(first.data.join_url);
+    await expect(friend(w, { cartId: ref.cart_id, key: keyOf(String(first.data.join_url)) }, "Mei")).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await friend(w, { cartId: ref.cart_id, key: keyOf(String(fresh.data.join_url)) }, "Mei")).token).toHaveLength(43);
+
+    await w.db.owner.query("UPDATE carts SET status = 'CONVERTED' WHERE id = $1", [ref.cart_id]);
+    const ordered = await call(client, "start_group_order", { ...ref, organizer_name: "Alex" });
+    expect(ordered.data.error).toMatchObject({ code: "CART_LOCKED", fix_hint: expect.stringContaining("create_cart") });
+
+    const known = w.services;
+    w.services = () => ({ ...known(), friendsCanJoin: async () => false });
+    try {
+      const cut = await connected(w);
+      const other = await cart(cut);
+      expect(errorCode(await call(cut, "start_group_order", { ...other, organizer_name: "Alex" }))).toBe("ORDERING_PAUSED");
+      expect((await w.db.owner.query("SELECT 1 FROM group_carts WHERE cart_id = $1", [other.cart_id])).rowCount).toBe(0);
+    } finally { w.services = known; }
+  });
+
   it("a linked user needs no token; someone else's cart, a bad name, unknown arguments and a switch that is off are refused", async () => {
     const alice = await connected(w, { sub: ALICE });
     const ref = await cart(alice);

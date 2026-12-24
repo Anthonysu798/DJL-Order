@@ -17,7 +17,8 @@ export interface GrowthWorld extends CreditWorld {
   readonly admin: AdminDeps;
   readonly texts: Array<{ to: string }>;
   line: PhoneLineAnswer;
-  ops(role?: AdminActor["role"]): AdminActor;
+  /** Staff: 5 is the ADMIN of the seed, 6 OPS, 7 FINANCE. */
+  ops(role?: AdminActor["role"], n?: number): AdminActor;
   /** From cart to handed over. */
   finished(userId: string | null, o?: OrderOptions): Promise<string>;
   /** Somebody with one finished order, and their code. */
@@ -26,6 +27,7 @@ export interface GrowthWorld extends CreditWorld {
   /** New person, joined with the code, number confirmed. */
   friend(code: string, e164?: string): Promise<string>;
   referral(friendId: string): Promise<{ id: string; status: string; reason: string | null; month: string | null; flags: string[]; version: number }>;
+  debt(userId: string): Promise<number>;
   jobs(): Promise<void>;
   days(n: number): Promise<void>;
   used(month?: string): Promise<number>;
@@ -52,7 +54,7 @@ export async function growthWorld(): Promise<GrowthWorld> {
       policy: { otpTtlMs: 600_000, otpMaxAttempts: 5, otpMaxPerHour: 5, sessionTtlMs: { CUSTOMER: 1, MERCHANT: 1, ADMIN: 1, DEVICE: 1 } } as FriendPhoneDeps["policy"],
       phoneCodes: { sendStorePhoneCode: async (m) => { texts.push({ to: m.to }); } }, lineOf: async () => w.line,
     },
-    ops: (role = "ADMIN") => ({ userId: "00000000-0000-7000-8000-000000000005", role, requestId: "req_test", ip: null, recentAuthAt: h.clock.now() }),
+    ops: (role = "ADMIN", n = 5) => ({ userId: `00000000-0000-7000-8000-00000000000${n}`, role, requestId: "req_test", ip: null, recentAuthAt: h.clock.now() }),
     async finished(userId, { teas = 4, phone = `+1416555${String(1000 + ++numbers)}`, card = `fp_${numbers}`, handover = "CODE" } = {}) {
       const o = await w.checkout(await w.basket(userId, teas), phone);
       const secret = await w.pay(o);
@@ -87,13 +89,14 @@ export async function growthWorld(): Promise<GrowthWorld> {
       return id;
     },
     referral: (friendId) => one("SELECT id, status, refuse_reason AS reason, budget_month::text AS month, flags, version FROM referrals WHERE friend_id = $1", [friendId]),
+    async debt(userId) { return (await one<{ d: number } | undefined>("SELECT debt_cents AS d FROM credit_accounts WHERE user_id = $1", [userId]))?.d ?? 0; },
     async jobs() { await undoEarned(w.growth); await collectFinishedOrders(w.growth); await payWhatIsDue(w.growth); },
     async days(n) { h.clock.advance(n * 86_400_000); await db.owner.query("DELETE FROM rate_limit_windows"); await w.jobs(); },
     async used(month = "2027-01-01") { return (await one<{ u: number } | undefined>("SELECT used_cents AS u FROM growth_budget_months WHERE month = $1", [month]))?.u ?? 0; },
     async terms(change) {
       const sets = Object.keys(change);
       const { rows } = await db.owner.query("SELECT * FROM growth_terms ORDER BY effective_from DESC LIMIT 1");
-      const next: Record<string, unknown> = { ...rows[0], ...change, id: crypto.randomUUID(), effective_from: h.clock.now(), reason: `test: ${sets.join()}` };
+      const next: Record<string, unknown> = { ...rows[0], ...change, id: crypto.randomUUID(), effective_from: h.clock.now(), changed_by: null, approved_by: null, reason: `test: ${sets.join()}` };
       const cols = Object.keys(next);
       await db.owner.query(`INSERT INTO growth_terms (${cols.join()}) VALUES (${cols.map((_, i) => `$${i + 1}`).join()})`, cols.map((c) => next[c]));
       h.clock.advance(1_000);

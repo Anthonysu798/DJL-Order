@@ -31,6 +31,6 @@ export const group = {
   },
   chat: {
     started: "把 join_url 交给用户发给朋友。朋友在该页面选菜，他们的菜会出现在 get_cart 的 for_person 下。大家选好后，继续使用 quote_order。",
-    running: "这个购物车已经有拼单，链接在开始时已给出。用 get_cart 查看朋友加的菜，然后使用 quote_order。",
+    running: "这个购物车已经有拼单，链接在开始时已给出。如果找不到了，请加上 new_link: true 再次调用，旧链接随即失效。用 get_cart 查看朋友加的菜，然后使用 quote_order。",
   },
 } as const satisfies CatalogShape<typeof source>;

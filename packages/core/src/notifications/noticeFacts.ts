@@ -52,6 +52,15 @@ export async function payoutFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow
   return { amount_cents: rows[0].amount, stripe_url: `https://dashboard.stripe.com/${rows[0].livemode ? "" : "test/"}payouts` };
 }
 
+/** The e-Transfer that paid what we owed for credits (EC-264): the amount and Interac's own number, to find it in the bank. */
+export async function creditPayoutFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow): Promise<Facts> {
+  const id = idOf(row, "credit_payout_id");
+  if (!id) return {};
+  const { rows } = await deps.pool.query<{ amount_cents: string; reference: string }>("SELECT amount_cents, reference FROM growth_proposals WHERE id = $1 AND kind = 'PAID_OUT' AND status = 'APPROVED'", [id]);
+  if (!rows[0]) throw new Error("credit payout not found");
+  return { amount_cents: rows[0].amount_cents, reference: rows[0].reference };
+}
+
 /** What still keeps a store off after a food-safety stop: codes of the go-live checklist, put into words by the renderer. */
 export function blockerFacts(row: OutboxRow): Facts {
   const codes = row.payload["blockers"];

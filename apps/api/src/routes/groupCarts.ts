@@ -58,18 +58,20 @@ function hostRoutes(app: App, services: ApiServices, guard: Guard): void {
     c.header("Cache-Control", "no-store");
     return actor;
   };
+  /** Without the system login nobody could open the link (systemLogin.ts), so none is made. */
+  const forFriends = () => { if (!services.groupPool) throw new AppError("ORDERING_PAUSED", "Group orders are paused right now"); };
   const hosted = { 200: { description: "The group as it is now", ...json(HostedGroup) } };
 
   app.openapi(createRoute({ method: "get", path: "/v1/carts/{id}/group", tags, request: { params }, responses: { 200: { description: "This cart's group, and whether it can have one", ...json(CartGroupState) } } }),
-    async (c) => { const { id } = c.req.valid("param"); return c.json(await getCartGroup(deps, await actorFor(c, id, false), id), 200); });
+    async (c) => { const { id } = c.req.valid("param"); const state = await getCartGroup(deps, await actorFor(c, id, false), id); return c.json({ ...state, offered: state.offered && services.groupPool !== null }, 200); });
   app.openapi(createRoute({ method: "post", path: "/v1/carts/{id}/group", tags, request: { params, body: json(StartGroupBody) },
     responses: { 200: { description: "The group; join_url only when this call started it", ...json(HostedGroupWithLink) } } }),
-  async (c) => { const { id } = c.req.valid("param"); return c.json(await startGroup(deps, await actorFor(c, id, true), id, c.req.valid("json")), 200); });
+  async (c) => { const { id } = c.req.valid("param"); const actor = await actorFor(c, id, true); forFriends(); return c.json(await startGroup(deps, actor, id, c.req.valid("json")), 200); });
   app.openapi(createRoute({ method: "patch", path: "/v1/carts/{id}/group", tags, request: { params, body: json(UpdateGroupBody) }, responses: hosted }),
     async (c) => { const { id } = c.req.valid("param"); return c.json(await updateGroup(deps, await actorFor(c, id, true), id, c.req.valid("json")), 200); });
   app.openapi(createRoute({ method: "post", path: "/v1/carts/{id}/group/link", tags, request: { params, body: json(ResetGroupLinkBody) },
     responses: { 200: { description: "A new link; the old one and everybody not kept stop working", ...json(HostedGroupWithLink) } } }),
-  async (c) => { const { id } = c.req.valid("param"); return c.json(await resetGroupLink(deps, await actorFor(c, id, true), id, c.req.valid("json")), 200); });
+  async (c) => { const { id } = c.req.valid("param"); const actor = await actorFor(c, id, true); forFriends(); return c.json(await resetGroupLink(deps, actor, id, c.req.valid("json")), 200); });
   app.openapi(createRoute({ method: "delete", path: "/v1/carts/{id}/group/people/{member_id}", tags, request: { params: personParams }, responses: hosted }),
     async (c) => { const { id, member_id } = c.req.valid("param"); return c.json(await removeGroupMember(deps, await actorFor(c, id, true), id, member_id), 200); });
 }

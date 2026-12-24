@@ -1,15 +1,18 @@
-// Invitations whose week is over: what is unusual about each, then yes or no. While the pilot runs, every one comes here.
+// Invitations whose week is over: what is unusual about each, then yes or no. While the pilot runs, every one comes here. SUPPORT
+// writes down what they found; operations or an admin decides.
 "use client";
 import type { AdminGrowth, ReferralReview } from "@maple/contracts";
 import { formatCents, formatDay, useLocale, useT } from "@maple/i18n";
-import { Button, Panel, StatusChip } from "@maple/ui";
+import { Button, Notice, Panel, StatusChip } from "@maple/ui";
 import { useState } from "react";
 import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
 import { ADMIN_TIME_ZONE } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 import { MAX_REASON, type PartProps } from "./sheetProps.ts";
 
-function Review({ r, onAsk }: { readonly r: ReferralReview; readonly onAsk: (approve: boolean) => void }) {
+type Choice = "approve" | "refuse" | "write";
+
+function Review({ r, decides, onAsk }: { readonly r: ReferralReview; readonly decides: boolean; readonly onAsk: (c: Choice) => void }) {
   const t = useT();
   const locale = useLocale();
   const day = (at: string) => formatDay(at, locale, ADMIN_TIME_ZONE);
@@ -25,9 +28,11 @@ function Review({ r, onAsk }: { readonly r: ReferralReview; readonly onAsk: (app
         {r.flags.length === 0 ? <li><StatusChip tone="success">{t("growthConsole.reviews.clean")}</StatusChip></li>
           : r.flags.map((f) => <li key={f}><StatusChip tone="warning" className="h-auto py-1.5 whitespace-normal">{t(`growthConsole.reviews.flag.${f}`)}</StatusChip></li>)}
       </ul>
+      {r.note ? <p className="text-[15px] break-words text-ink">{t("growthConsole.reviews.note", { note: r.note })}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => onAsk(true)} aria-label={`${t("growthConsole.reviews.approve")}: ${r.order.short_code}`}>{t("growthConsole.reviews.approve")}</Button>
-        <Button variant="ghost" onClick={() => onAsk(false)} aria-label={`${t("growthConsole.reviews.refuse")}: ${r.order.short_code}`}>{t("growthConsole.reviews.refuse")}</Button>
+        {(decides ? ["approve", "refuse", "write"] as const : ["write"] as const).map((c) => (
+          <Button key={c} variant={c === "approve" || !decides ? "secondary" : "ghost"} onClick={() => onAsk(c)} aria-label={`${t(`growthConsole.reviews.${c}`)}: ${r.order.short_code}`}>{t(`growthConsole.reviews.${c}`)}</Button>
+        ))}
       </div>
     </li>
   );
@@ -37,17 +42,22 @@ export function ReviewList({ data, onChanged, onStale }: PartProps) {
   const t = useT();
   const locale = useLocale();
   const action = useAdminAction(onStale);
-  const [asking, setAsking] = useState<{ readonly r: ReferralReview; readonly approve: boolean } | null>(null);
+  const [asking, setAsking] = useState<{ readonly r: ReferralReview; readonly choice: Choice } | null>(null);
   const each = data.terms.referral_each_cents;
-  const word = asking?.approve ? "approve" : "refuse";
   return (
-    <Panel title={t("growthConsole.reviews.title")} description={t("growthConsole.reviews.hint")}>
+    <Panel title={t("growthConsole.reviews.title")} description={t(data.may_decide_invitations ? "growthConsole.reviews.hint" : "growthConsole.reviews.onlyOps")}>
+      {data.phone_lines_unchecked ? <Notice className="mb-4">{t("growthConsole.reviews.lines")}</Notice> : null}
       {data.reviews.length === 0 ? <p className="text-[15px] text-ink-muted">{t("growthConsole.reviews.none")}</p>
-        : <ul className="-my-4 divide-y divide-line">{data.reviews.map((r) => <Review key={r.referral_id} r={r} onAsk={(approve) => setAsking({ r, approve })} />)}</ul>}
+        : <ul className="-my-4 divide-y divide-line">{data.reviews.map((r) => <Review key={r.referral_id} r={r} decides={data.may_decide_invitations} onAsk={(choice) => setAsking({ r, choice })} />)}</ul>}
       {asking ? (
-        <ConfirmSheet title={t(`growthConsole.reviews.${word}Title`)} danger={!asking.approve} confirm={t(`growthConsole.reviews.${word}`)} ask="reason" max={MAX_REASON} action={action} onClose={() => setAsking(null)}
-          effect={asking.approve ? t("growthConsole.reviews.approveEffect", { each: formatCents(each, locale), both: formatCents(2 * each, locale) }) : t("growthConsole.reviews.refuseEffect")}
-          onConfirm={async (note) => onChanged(await apiCall<AdminGrowth>("POST", `/v1/admin/growth/referrals/${asking.r.referral_id}`, { approve: asking.approve, expected_version: asking.r.version, note }))} />
+        <ConfirmSheet title={t(asking.choice === "write" ? "growthConsole.reviews.write" : `growthConsole.reviews.${asking.choice}Title`)} danger={asking.choice === "refuse"} confirm={t(asking.choice === "write" ? "common.actions.save" : `growthConsole.reviews.${asking.choice}`)}
+          ask="reason" max={MAX_REASON} action={action} onClose={() => setAsking(null)}
+          effect={asking.choice === "approve" ? t("growthConsole.reviews.approveEffect", { each: formatCents(each, locale), both: formatCents(2 * each, locale) }) : t(`growthConsole.reviews.${asking.choice}Effect`)}
+          onConfirm={async (note) => {
+            const path = `/v1/admin/growth/referrals/${asking.r.referral_id}` as const;
+            const expected_version = asking.r.version;
+            onChanged(asking.choice === "write" ? await apiCall<AdminGrowth>("POST", `${path}/note`, { expected_version, note }) : await apiCall<AdminGrowth>("POST", path, { approve: asking.choice === "approve", expected_version, note }));
+          }} />
       ) : null}
     </Panel>
   );

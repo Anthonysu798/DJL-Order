@@ -31,6 +31,6 @@ export const group = {
   },
   chat: {
     started: "Donnez join_url à la personne pour qu'elle l'envoie à ses amis. Ils choisissent sur cette page et apparaissent dans get_cart sous for_person. Quand tout le monde a fini, continuez avec quote_order.",
-    running: "Ce panier a déjà une commande de groupe; son lien a été donné au départ. Utilisez get_cart pour voir les plats des amis, puis quote_order.",
+    running: "Ce panier a déjà une commande de groupe; son lien a été donné au départ. S'il est perdu, rappelez avec new_link: true; l'ancien lien cesse alors de fonctionner. Utilisez get_cart pour voir les plats des amis, puis quote_order.",
   },
 } as const satisfies CatalogShape<typeof source>;

@@ -23,6 +23,8 @@ const Env = z.object({
   AUTH_PEPPER_HEX: z.string().regex(/^[0-9a-f]{64,}$/).optional(),
   /** Google Geocoding for search areas. Required outside local dev. */
   GOOGLE_MAPS_API_KEY: z.string().min(20).optional(),
+  /** Where the api answers, e.g. https://api.example.ca: asked before a group order starts. Empty = no group orders from chats. */
+  MAPLE_API_ORIGIN: z.url({ protocol: /^https?$/ }).or(z.literal("")).default(""),
   /** Client ids of the assistants that may pay with a saved card (06 §5.9b), comma separated. Empty = that assistant can't. */
   SAVED_PAY_CLAUDE_CLIENT_IDS: z.string().default(""),
   SAVED_PAY_CHATGPT_CLIENT_IDS: z.string().default(""),
@@ -47,6 +49,7 @@ export interface McpConfig {
   readonly version: string;
   readonly savedPayClients: SavedPayClients;
   readonly mapsApiKey: string | null;
+  readonly apiOrigin: string | null;
 }
 
 export function loadConfig(env: Record<string, string | undefined>): McpConfig {
@@ -77,5 +80,6 @@ export function loadConfig(env: Record<string, string | undefined>): McpConfig {
     mapleEnv, devShortcuts,
     savedPayClients: devShortcuts && clients.CLAUDE.size + clients.CHATGPT.size === 0 ? "ANY" : clients,
     version: e.GIT_SHA.slice(0, 7), mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null,
+    apiOrigin: e.MAPLE_API_ORIGIN || (devShortcuts ? "http://127.0.0.1:4000" : null),
   };
 }

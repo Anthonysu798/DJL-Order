@@ -16,6 +16,7 @@ import { loadApiNotifyEnv } from "./notifyConfig.ts";
 import { loadDeliverectEnv, loadSquareEnv } from "./posConfig.ts";
 import type { TillServices } from "./http/tillServices.ts";
 import { codeSender } from "./signInEmail.ts";
+import { systemLoginCheck } from "./systemLogin.ts";
 
 type Maps = Geocoder & Pick<FulfillmentDeps, "geocodeAddress">;
 
@@ -78,6 +79,8 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   // Friends in a group order (CART-015). Their pages refresh every few seconds, so they never share the console's few connections.
   const groupPool = config.adminDatabaseUrl ? createPool(config.adminDatabaseUrl, 5) : null;
   const admin = adminPool ? { pool: adminPool, clock: systemClock, payments, logger, requireMfa: !config.devShortcuts } : null;
+  const notWorking = systemLoginCheck({ pool, hasSystemLogin: adminPool !== null, logger });
+  void notWorking(); // says it in the log at every start
   const access = courierAccess(config);
   if (!config.credentialsKey) logger.error("credentials.disabled", { reason: "CREDENTIALS_KEY_HEX is not set" });
   const senders: NotificationSender[] = [];
@@ -96,5 +99,5 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     pos: tills(env, config, adminPool, pay.piiKey, logger),
     cleanPhoto, gstHstNumber: config.gstHstNumber, pushPublicKey: config.pushPublicKey,
   });
-  return { config, logger, ready, services, close: async () => { await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
+  return { config, logger, ready, notWorking, services, close: async () => { await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
 }

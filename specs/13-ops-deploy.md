@@ -116,6 +116,7 @@ Until that workflow exists, the same steps by hand: `docs/runbooks/deploy.md`.
 1. Build OCI images for api/mcp/worker (`infra/Dockerfile`: `node:24-trixie-slim` builder → `gcr.io/distroless/nodejs24-debian13` runtime, both by digest), tag with git SHA, push to GHCR, **cosign sign**, attach CycloneDX SBOM.
 2. Run migrations (`app_migrator`, `DATABASE_URL_DIRECT`, `lock_timeout = '5s'`, `statement_timeout = '15min'`) as a one-off Fly machine.
 3. `fly deploy --image <sha>` rolling for mcp, api, then worker; Vercel promote web.
+   `/readyz` answers 200 with `not_working: [switches]` when a switch is on whose feature needs `ADMIN_DATABASE_URL` on the api and it is missing (`apps/api/src/systemLogin.ts`; also the error `features.off_without_system_login` in the log at start). Look at it after every deploy.
 4. Post-deploy smoke (`pnpm smoke`, reads only; the scripted order comes with the staging environment): health endpoints, OAuth metadata, MCP `tools/list`, scripted order in `maple-test-kitchen` via MCP → checkout with Stripe test card → auto-accept → captured → refund; must pass within 5 min or the deploy is marked failed and the previous image restored automatically.
 5. Nightly on staging: full Playwright, live sandbox contract suite, agent evals (`12` §5), chaos suite (weekly), ZAP baseline (weekly).
 

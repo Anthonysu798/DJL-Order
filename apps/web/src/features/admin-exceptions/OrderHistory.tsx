@@ -44,6 +44,8 @@ export function OrderHistory({ order }: { readonly order: OrderTimeline }) {
               <dl className="flex flex-col gap-3">
                 {states.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-3 text-[15px]"><dt className="text-ink-subtle">{t(`admin.order.${k}`)}</dt><dd className="text-ink">{v}</dd></div>)}
                 {money.map(([k, v]) => <div key={k} className="flex items-center justify-between gap-3 text-[15px]"><dt className="text-ink-subtle">{t(`admin.order.${k}`)}</dt><dd className="m-tnum font-display font-medium text-ink">{formatCents(v, locale)}</dd></div>)}
+                {order.own_bill ? <div className="flex items-center justify-between gap-3 text-[15px]"><dt className="text-ink-subtle">{t("couriers.bill.staff")}</dt><dd className="text-right text-ink">{t("couriers.bill.staffRestaurant", { company: t(`couriers.company.${order.own_bill.company}`) })}</dd></div> : null}
+                {order.own_bill ? <div className="flex items-center justify-between gap-3 text-[15px]"><dt className="text-ink-subtle">{t("couriers.bill.staffExtra")}</dt><dd className="m-tnum font-display font-medium text-ink">{formatCents(order.own_bill.extra_cents, locale)}</dd></div> : null}
               </dl>
             </Panel>
             <StaffRefunds orderId={order.order_id} />

@@ -55,7 +55,7 @@ export async function createWorld(opts: { delivery?: boolean; template?: string 
   const services = (): McpServices => ({
     commerce, search: { pool, clock, geocoder: mockGeocoder() },
     resolveUser: (subject) => resolveLinkedUser({ pool, clock }, subject),
-    savedPayClients: { CLAUDE: new Set(["test-client"]), CHATGPT: new Set(["test-client"]) }, limiter: new RateLimiter(() => clock.now().getTime()), widgets: new Map(),
+    savedPayClients: { CLAUDE: new Set(["test-client"]), CHATGPT: new Set(["test-client"]) }, limiter: new RateLimiter(() => clock.now().getTime()), friendsCanJoin: async () => true, widgets: new Map(),
   });
   return { db, clock, mock, commerce, sys, services };
 }

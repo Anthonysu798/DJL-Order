@@ -5,7 +5,7 @@ import { createHmac } from "node:crypto";
 import { mockGeocoder, verifyDoorDashDriveWebhook, verifyUberDirectWebhook } from "@maple/adapters";
 import { buildApp, buildServices, loadConfig } from "@maple/app-api/testkit";
 import {
-  acceptWithChanges, bookAnyway, cannotFulfil, chooseWithoutCourier, getMerchantRefunds, issueStaffRefund, previewStaffRefund, readStatement, recordCourierWebhook, setCourierUpdates,
+  acceptWithChanges, bookAnyway, cannotFulfil, chooseWithoutCourier, getBoard, getMerchantRefunds, issueStaffRefund, listStatementMonths, orderTimeline, previewStaffRefund, readStatement, recordCourierWebhook, setCourierUpdates,
   trackingToken, type AdminActor, type AdminDeps, type CourierWebhookDeps,
 } from "@maple/core";
 import { memoryLogger } from "@maple/observability";
@@ -103,6 +103,25 @@ describe("money on the restaurant's own courier account", () => {
     w.h.courier.priceDriftCents = 0;
     expect(await money(o.id)).toMatchObject({ fee: OUR_FEE, captured: o.totalCents, total: o.totalCents });
     expect(await w.one("SELECT restaurant_extra_cents::int AS extra, platform_absorbed_cents::int AS ours, cost_cents::int AS cost FROM deliveries WHERE order_id = $1 ORDER BY attempt DESC LIMIT 1", [o.id])).toEqual({ extra: 250, ours: 0, cost: 1139 });
+
+    // The restaurant sees both on the order, staff see it on theirs, and the statement names who the courier bills.
+    const bill = { company: "UBER_DIRECT", extra_cents: 250 };
+    expect((await getBoard(w.board, staff, { storeId: STORE, view: "live" })).orders.find((x) => x.order_id === o.id)?.delivery?.own_bill).toEqual(bill);
+    expect((await orderTimeline(admin, support(), o.id)).own_bill).toEqual(bill);
+    const { csv } = await readStatement({ ...w.h.deps }, owner, STORE, "2027-01");
+    const [head = [], ...rows] = csv.replace("\uFEFF", "").trim().split("\r\n").map((r) => r.split(","));
+    const col = (row: readonly string[] | undefined, name: string) => row?.[head.indexOf(name)];
+    expect(rows.every((r) => r.length === head.length)).toBe(true);
+    const line = rows.find((r) => col(r, "order_id") === o.id);
+    expect([col(line, "courier_billed_to"), col(line, "courier_extra")]).toEqual(["RESTAURANT", "2.50"]);
+    const { couriers } = await listStatementMonths(w.h.deps, owner, STORE);
+    const all = await w.one("SELECT count(*)::int AS n, sum(restaurant_extra_cents)::int AS extra FROM deliveries WHERE billed_to = 'RESTAURANT' AND provider_delivery_id IS NOT NULL");
+    expect(couriers).toEqual([{ month: "2027-01", deliveries: all["n"], extra_cents: all["extra"] }]);
+    const totals = rows.find((r) => r[1] === "TOTAL");
+    expect(col(totals, "courier_extra")).toBe(`${Math.floor(Number(all["extra"]) / 100)}.${String(Number(all["extra"]) % 100).padStart(2, "0")}`);
+    // Nobody was booked for an order without a courier: nothing is billed.
+    const waiting = await w.paid();
+    expect((await orderTimeline(admin, support(), waiting.id)).own_bill).toBeNull();
   });
 });
 

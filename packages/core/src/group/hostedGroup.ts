@@ -7,10 +7,10 @@ import { customerDbContext, loadCart, loadCartMenu, loadStore, type CartRecord, 
 import { groupOfCart, membersOf, type GroupRecord } from "./groupRows.ts";
 import { groupsOn } from "./groupRules.ts";
 
-/** A signed-in person keeps one cart per restaurant for days (CART-002), so yesterday's group must not block today's.
- *  A guest's cart ends with its group. */
-export const groupIsOver = (group: GroupRecord, cart: Pick<CartRecord, "userId">, now: Date): boolean =>
-  cart.userId !== null && group.startedAt.getTime() + GROUP_MAX_MS - GROUP_PAY_MS <= now.getTime();
+/** Too late to give more time: a signed-in person keeps one cart per restaurant for days (CART-002), so yesterday's group
+ *  must not block today's. */
+export const groupIsOver = (group: GroupRecord, now: Date): boolean =>
+  group.startedAt.getTime() + GROUP_MAX_MS - GROUP_PAY_MS <= now.getTime();
 
 export async function hostedView(tx: PoolClient, cart: CartRecord, group: GroupRecord, store: StoreFacts | null, now: Date): Promise<HostedGroup> {
   const out = store ? unavailableLineIds((await loadCartMenu(tx, store, now)).menu, cart.draft.lines) : new Set<string>();
@@ -44,7 +44,7 @@ export async function getCartGroup(deps: CommerceDeps, actor: CustomerActor, car
     const group = await groupOfCart(tx, cart.id);
     return {
       offered: store !== null && await groupsOn(tx, store),
-      group: group && !groupIsOver(group, cart, now) ? await hostedView(tx, cart, group, store, now) : null,
+      group: group && !groupIsOver(group, now) ? await hostedView(tx, cart, group, store, now) : null,
     };
   });
 }

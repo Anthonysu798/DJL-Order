@@ -186,6 +186,27 @@ describe("when it is read (02 §10.3)", () => {
     expect(await status()).toEqual({ status: "LIVE", pause_reason: null });
     expect(await view()).toMatchObject({ sync_failed: false });
   });
+  it("an old menu that is our own fault: no pause, no email to the restaurant, one email to staff per reason", async () => {
+    const status = async () => (await db.owner.query("SELECT status FROM stores WHERE id = $1", [BOBA])).rows[0].status;
+    const staff = async () => (await db.owner.query("SELECT payload->>'key' AS key, payload->>'scope' AS why FROM outbox WHERE topic = 'admin.alert' AND payload->>'template' = 'admin.pos_stale' ORDER BY id")).rows;
+    const told = await notices("pos.stale");
+    await db.owner.query("UPDATE pos_connections SET last_catalog_sync_at = $2 WHERE store_id = $1", [BOBA, new Date(clock.now().getTime() - 80 * 3_600_000)]);
+    const switched = (on: boolean) => db.owner.query("UPDATE capabilities SET enabled = $1 WHERE key = 'pos.square'", [on]);
+    const noKeys = { ...t.work, posToken: async () => { throw new Error("CREDENTIALS_KEY_HEX is not set"); } };
+    const ours: SyncWaits = new Map();
+    await switched(false);
+    for (let i = 0; i < 2; i++) await runPosSyncs(t.work, ours);
+    await switched(true);
+    for (let i = 0; i < 2; i++) { clock.advance(60_000); await runPosSyncs(noKeys, ours); }
+    for (let i = 0; i < 2; i++) await runPosSyncs({ ...t.work, posAdapter: () => null }, ours);
+    expect(await staff()).toEqual([{ key: "SQUARE", why: "SWITCH_OFF" }, { key: "SQUARE", why: "OUR_ERROR" }, { key: "SQUARE", why: "NOT_SET_UP" }]);
+    expect([await status(), await notices("pos.stale")]).toEqual(["LIVE", told]);
+    clock.advance(16 * 60_000);
+    await runPosSyncs(t.work, ours); // everything is back: read before anybody is judged
+    expect(await status()).toBe("LIVE");
+    expect((await view())?.synced_at).toBe(clock.now().toISOString());
+  });
+
   it("the switch stops reading", async () => {
     await askAgain();
     await db.owner.query("UPDATE capabilities SET enabled = false WHERE key = 'pos.square'");

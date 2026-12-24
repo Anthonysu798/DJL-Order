@@ -33,12 +33,14 @@ async function insertCart(tx: ClientBase, row: {
     [row.id, row.storeId, row.userId, row.tokenHash, row.channel, row.menuVersionId, row.draft.fulfillment, row.expiresAt, row.now]);
 }
 
-/** CART-003: keep at most three OPEN carts per user; abandon the stalest. Returns true when one was replaced. */
+/** CART-003: keep at most three OPEN carts per user; abandon the stalest. Never one where friends are choosing (CART-015):
+ *  it keeps its place, and the next stalest goes. Returns true when one was replaced. */
 async function enforceStoreLimit(tx: ClientBase, userId: string, now: Date): Promise<boolean> {
-  const { rows } = await tx.query<{ id: string }>(
-    "SELECT id FROM carts WHERE user_id = $1 AND status = 'OPEN' AND expires_at > $2 ORDER BY updated_at ASC FOR UPDATE", [userId, now]);
+  const { rows } = await tx.query<{ id: string; has_group: boolean }>(
+    "SELECT id, cart_runs_group(id, $2) AS has_group FROM carts WHERE user_id = $1 AND status = 'OPEN' AND expires_at > $2 ORDER BY updated_at ASC FOR UPDATE", [userId, now]);
   if (rows.length < MAX_OPEN_STORES) return false;
-  const stale = rows.slice(0, rows.length - MAX_OPEN_STORES + 1).map((r) => r.id);
+  const stale = rows.filter((r) => !r.has_group).slice(0, rows.length - MAX_OPEN_STORES + 1).map((r) => r.id);
+  if (stale.length === 0) return false;
   await tx.query("UPDATE carts SET status = 'ABANDONED', updated_at = $2 WHERE id = ANY ($1::uuid[])", [stale, now]);
   return true;
 }

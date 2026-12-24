@@ -91,7 +91,7 @@ Conventions for every tool:
 | 13 | `cancel_order` | linked/guest(own) | F / **T** / F / F | order-tracker |
 | 14 | `report_order_issue` | linked/guest(own) | F / F / F / F | — |
 | 15 | `list_saved_addresses` | linked | T / F / T / F | — |
-| 16 | `start_group_order` | guest/linked | F / F / T / F | — |
+| 16 | `start_group_order` | guest/linked | F / **T** / F / F (starting over removes friends' dishes) | — |
 | P1 | `pay_with_saved_method` | linked + `payments:use_saved` | F / **T** / F / **T** | cart → order-tracker |
 
 Not exposed on MCP, ever: payment capture/refund execution, merchant/admin operations, POS writes, fee changes, raw address read-back, other users' data.
@@ -120,7 +120,7 @@ output = { location_resolved: { label: string, postal_prefix: string, approximat
          , empty_reason?: 'NO_LIVE_STORES_NEARBY'|'ALL_CLOSED'|'NO_MATCH'
          , nearby_open?: result[] /* ≤3, NO_MATCH only: the nearest places that can take an order now; the assistant says they are not a match */ }
 ```
-Ranking (v2, deterministic, logged with `ranking_version`): `0.45·text_match + 0.25·proximity + 0.20·fulfillment_fit (ETA/availability) + 0.10·quality (rating with Bayesian prior)`, `+ 0.05` when the restaurant joined directly (`stores.joined_via`); **no paid placement**. Hard filters before ranking: store LIVE, not paused, open at `open_at` (+ prep time fits before close), within delivery zone if `DELIVERY`, dietary tags declared. Geocoding: postal code → FSA/LDU centroid; free text → Google Geocoding biased to Canada; return `approximate: true` if not rooftop.
+Ranking (v2, deterministic, logged with `ranking_version`): `0.45·text_match + 0.25·proximity + 0.20·fulfillment_fit (ETA/availability) + 0.10·quality (rating with Bayesian prior)`, `+ 0.05` when the restaurant joined directly (`stores.joined_via`: DIRECT unless its owner first signed up through a partner's link, `/sign-in?mode=signup&via=deliverect`; OPS or ADMIN correct it on the store page with a fresh code and a reason, audited, never for their own restaurant); **no paid placement**. Hard filters before ranking: store LIVE, not paused, open at `open_at` (+ prep time fits before close), within delivery zone if `DELIVERY`, dietary tags declared. Geocoding: postal code → FSA/LDU centroid; free text → Google Geocoding biased to Canada; return `approximate: true` if not rooftop.
 
 ### 5.2 `get_restaurant_menu`
 *Use this after the user picks a restaurant, to see what can be ordered. Prices are the restaurant's in-store prices. Items marked `has_required_options` need `get_menu_item` before adding to cart.*
@@ -285,10 +285,10 @@ output = { order_id?, short_code?, store_name
 ### 5.15 `start_group_order`
 *Use this when several people want to order together from one restaurant and each should choose their own food.* Turns the user's cart into a shared one (`03` CART-015).
 ```ts
-input  = { cart_id: uuid, cart_token?: string, organizer_name: string(≤40), limit_cents?: int 100..50000, closes_in_minutes?: int 10..330 /* 60 */, idempotency_key?: string }
+input  = { cart_id: uuid, cart_token?: string, organizer_name: string(≤40), limit_cents?: int 100..50000, closes_in_minutes?: int 10..330 /* 60 */, new_link?: boolean, idempotency_key?: string }
 output = { cart_id, join_url: string | null, state: 'OPEN'|'CLOSED', closes_at, closes_at_local, limit_cents, people: Array<{ name, done, item_count }>, next_step_hint }
 ```
-`join_url` is given once, when the group starts: we keep only a hash of its key. Calling again changes nothing and returns `join_url: null`. Friends choose on our page, never through this server; their dishes show in `get_cart` under `for_person`, never their notes. Names are data: they stand in `structuredContent` only, never in the text summary, and anything that is no name is refused when a friend joins (EC-250).
+`join_url` is given once, when the group starts: we keep only a hash of its key. While the group runs, calling again changes nothing and returns `join_url: null`; `new_link: true` gives another link, ends the old one and keeps everybody. Once the choosing is over, calling again starts afresh: new link, friends and their dishes gone. An ordered cart needs `create_cart` first. No group starts while friends could not open the link: the server asks the api's `/readyz` (`MAPLE_API_ORIGIN`) whether `cart.group` works, and no clear answer is a no. Friends choose on our page, never through this server; their dishes show in `get_cart` under `for_person`, never their notes. Names are data: they stand in `structuredContent` only, never in the text summary, and anything that is no name is refused when a friend joins (EC-250).
 
 ## 6. Result mapping example
 

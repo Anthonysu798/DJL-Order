@@ -4,7 +4,7 @@ export {
   RequeryResult, RevealPiiBody, RevealPiiResult, TimelineEvent,
 } from "./exceptions.ts";
 export {
-  AdminStoreAction, AdminStoreDetail, AdminStoreList, AdminStoreQuery, AdminStoreRow, ReviewCheckKey,
+  AdminStoreAction, AdminStoreDetail, AdminStoreList, AdminStoreQuery, AdminStoreRow, JoinedVia, ReviewCheckKey,
 } from "./stores.ts";
 export {
   CAPABILITY_KEYS, CapabilityChange, CapabilityImpact, CapabilityImpactQuery, CapabilityKey, CapabilityList, CapabilityScopeKind, CapabilityState, CapabilitySwitch,

@@ -58,6 +58,7 @@ export const tools = {
     copyTitle: "Données pour cette demande", once: "Affichées une seule fois. Enregistrez-les avant de quitter cette page.", download: "Télécharger le fichier", print: "Imprimer ou enregistrer en PDF", hide: "Masquer",
   },
   store: {
+    joined: { title: "Comment il est arrivé", hint: "De deux restaurants aussi bons, celui qui s'est inscrit directement est affiché en premier. Aucun restaurant ne peut payer pour cela.", DIRECT: "Inscrit directement", PARTNER: "Arrivé par un partenaire", change: "Modifier", confirm: "Modifier comment {store} est arrivé?", effect: { DIRECT: "Il est affiché en premier quand il est aussi bon qu'un autre restaurant.", PARTNER: "Il est affiché après un restaurant aussi bon qui s'est inscrit directement." } },
     cause: "Pourquoi", causes: { FOOD_SAFETY: "Salubrité des aliments", OTHER: "Autre chose" }, foodSafety: "Le propriétaire reçoit un courriel urgent et les commandes que personne n'a acceptées sont annulées sans frais. Vérifiez ensuite chaque commande des 7 derniers jours : la liste apparaît sur cette page. Deux personnes doivent lever l'arrêt.",
   },
 } as const;

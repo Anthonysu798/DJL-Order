@@ -8,4 +8,6 @@ export { collectFinishedOrders } from "./collectOrders.ts";
 export { payWhatIsDue } from "./payDue.ts";
 export { undoEarned } from "./undoEarned.ts";
 export { checkCredits, CREDIT_CHECKS, findCreditProblems, type CreditProblem } from "./checkCredits.ts";
-export { allowEarningAgain, decideReferral, getAdminGrowth, recordStorePaidOut, setGrowthTerms } from "./adminGrowth.ts";
+export { getAdminGrowth } from "./growthPage.ts";
+export { decideProposal, proposePaidOut, proposeTerms, type PaidOutInput } from "./moneyProposals.ts";
+export { allowEarningAgain, decideReferral, prepareReferral } from "./reviewReferral.ts";

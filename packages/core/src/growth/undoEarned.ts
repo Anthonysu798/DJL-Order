@@ -1,10 +1,11 @@
 // An order that earned something and was refunded or disputed afterwards (every minute, also while earning is switched off): what
-// wasn't paid is refused, what was paid and not yet used is taken back down to zero, and both people stop earning until a
-// person has looked (EC-267). An account deletion ends open invitations itself (0060); their money is freed here (EC-259).
+// wasn't paid is refused, what was paid is taken back, what was already used is covered by later credits (debt.ts), and both
+// people stop earning until a person has looked (EC-267). An account deletion ends open invitations itself (0060); their money is freed here (EC-259).
 import type { PoolClient } from "pg";
-import { addCreditEntry, lockCreditAccount } from "../credits/index.ts";
+import { lockCreditAccount } from "../credits/index.ts";
 import { inSystemTx, type SweepReport } from "../payments/index.ts";
 import { giveBack } from "./budget.ts";
+import { takeBack } from "./debt.ts";
 import { MONEY_WENT_BACK, termsById, type GrowthJobDeps } from "./growthDeps.ts";
 import { lockBoth } from "./payReferral.ts";
 import { costOf, lockReferral, refuseReferral } from "./referralRows.ts";
@@ -13,28 +14,6 @@ const BATCH = 200;
 
 const stopEarning = (tx: PoolClient, userId: string, reason: string, now: Date) =>
   tx.query("UPDATE credit_accounts SET earning_stopped_at = COALESCE(earning_stopped_at, $2), stop_reason = COALESCE(stop_reason, $3) WHERE user_id = $1", [userId, now, reason]);
-
-interface Debt { source: "REFERRAL_INVITER" | "REFERRAL_FRIEND" | "REWARD"; source_id: string; earned: number; back: number }
-
-/**
- * Takes back what a reversed invitation or reward gave, as far as there is anything to take. Runs again every minute while the
- * person's earning is stopped, because a credit that was set aside for an order can come free later.
- */
-async function takeBack(tx: PoolClient, userId: string, now: Date): Promise<void> {
-  let have = await lockCreditAccount(tx, userId);
-  if (have === 0) return;
-  const { rows } = await tx.query<Debt>(
-    `SELECT e.source, e.source_id, e.available_delta_cents AS earned,
-       COALESCE((SELECT -sum(c.available_delta_cents) FROM credit_entries c WHERE c.user_id = e.user_id AND c.kind = 'CANCEL' AND c.source_id = e.source_id), 0)::int AS back
-     FROM credit_entries e WHERE e.user_id = $1 AND e.kind = 'EARN' AND (EXISTS (SELECT 1 FROM referrals r WHERE r.id = e.source_id AND r.status = 'REVERSED')
-       OR EXISTS (SELECT 1 FROM rewards w JOIN growth_terms t ON t.id = w.terms_id WHERE w.id = e.source_id AND (SELECT count(*) FROM reward_stamps s WHERE s.reward_id = w.id) < t.reward_orders))
-     ORDER BY e.id`, [userId]);
-  for (const d of rows) {
-    const cents = Math.min(have, d.earned - d.back);
-    await addCreditEntry(tx, { userId, kind: "CANCEL", cents, source: d.source, sourceId: d.source_id, key: `back:${d.source_id}:${userId}:${d.back}`, now });
-    have -= Math.max(0, cents);
-  }
-}
 
 async function undoReferral(tx: PoolClient, id: string, now: Date): Promise<void> {
   const r = await lockReferral(tx, id);
@@ -82,7 +61,7 @@ export async function undoEarned(deps: GrowthJobDeps): Promise<SweepReport> {
   };
   for (const r of referrals.rows) await each(r.id, (tx) => undoReferral(tx, r.id, now));
   for (const s of stamps.rows) await each(s.id, (tx) => undoStamp(tx, s.id, now));
-  const again = await deps.pool.query<{ id: string }>("SELECT user_id AS id FROM credit_accounts WHERE earning_stopped_at IS NOT NULL AND available_cents > 0 LIMIT $1", [BATCH]);
+  const again = await deps.pool.query<{ id: string }>("SELECT user_id AS id FROM credit_accounts WHERE debt_cents > 0 AND available_cents > 0 LIMIT $1", [BATCH]);
   for (const a of again.rows) await each(a.id, (tx) => takeBack(tx, a.id, now));
   const found = freed + referrals.rows.length + stamps.rows.length;
   return { checked: found, changed: found - failed, failed };

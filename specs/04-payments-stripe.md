@@ -220,9 +220,16 @@ Never: refund in cash/credit outside Stripe; refund a disputed payment; refund m
 ### 7.3 Refunds of an order with a DJL credit (M11 §4.3, EC-254, EC-265)
 
 - Only money the card paid goes back. A dish is worth its share of it: value × captured ÷ (captured + credit).
-- **What we owe shrinks by the same share** when the restaurant bears the refund (its fault, customer's fault, canceled, courier on its own account). When DJL Order bears it, the restaurant keeps what it is owed.
-- **A fee we return** is first the cash we took; the part that was a repayment never reached us, so that debt is owed again (`REPAID_UNDONE`). Fixed when the refund is created (`allocation.repaid_undone_cents`), written when the money went back.
-- **Full refund:** the credit returns once. An order paid with a returned credit and refunded in full again ends it, with a `CREDIT_REPEAT` case. Nothing returns to a deleted account or to somebody whose earning was stopped.
+- **A refund the restaurant bears costs it the dish's full price,** as without a credit: the cash plus the credit's part. The credit's part comes off what we owe it and can take that below zero, when our fee had covered some of the credit; its next credits settle it. When DJL Order bears the refund, the restaurant keeps what it is owed.
+
+| $25.00 of food, pickup, $5.00 credit, refunded in full | Without a credit | With it |
+|---|---|---|
+| Restaurant's own fault | −$1.13, our fee | cash 0, we owed $3.87, less $5.00 = **−$1.13** |
+| Canceled after acceptance, our fee goes back | $0.00 | cash 0, $3.87 − $5.00 + $1.13 = **$0.00** |
+
+- **A fee we return** goes back the way it was paid: first the cash we took, then the part that was a repayment (owed again), then the part the credit covered (owed from now on). Fixed when the refund is created (`allocation.repaid_undone_cents`, `allocation.fee_covered_cents`), written when the money went back.
+- **Every dish refunded, one by one:** the last one carries the cents that rounding left behind, and the credit goes back as for a full refund. The service fee stays refundable.
+- **Full refund:** the credit returns once, and only what was really taken. An order paid with a returned credit and refunded in full again ends it, with a `CREDIT_REPEAT` case. Nothing returns to a deleted account or to somebody whose earning was stopped.
 - **Lost dispute:** like a refund the restaurant bears, but the credit ends: the bank gave the customer their money.
 - Property tests: `packages/domain/src/pricing/credit.test.ts`; on Postgres: `creditMoney.int.test.ts`.
 
@@ -255,7 +262,7 @@ The restaurant is liable (merchant of record). Platform responsibilities: alert 
 
 - Daily job `finance.daily`: for each connected account, list application fees for the day (Stripe `application_fees.list`) and match to `payments.application_fee_cents`; list delivery provider charges and match to `deliveries.cost_cents`; differences → `reconciliation_items` queue.
 - Reports (admin `/admin/finance`): GMV, orders, application fees, delivery costs vs recoveries, tips passed through, refunds by responsibility, platform credits, net contribution per order (`fee − platform-funded refunds − SMS/voice − maps − support minutes × rate`).
-- **Payouts to restaurants (M11 §4.9):** Stripe pays each restaurant from its own account; we only report. The event says "look", the payout is read again, so events in any order end in the same row; a status never moves back (`pending → in_transit → paid → failed/canceled`; Stripe can turn paid into failed days later). Kept: amount, status, arrival day, failure code. Never the bank account, its name or its last digits. Failed → one email to the owners with a link to Stripe's payouts page (EC-263); a failed debit (negative amount) reads differently; the first payout that arrives → one email; other paid ones only on the page. `payouts.recheck` (every 6 h) reads payouts again that should have arrived. Finance (OWNER): the list, the next arrival, and "usually 7 to 14 days" until the first has arrived (https://docs.stripe.com/payouts). The event destination for connected accounts must include the five events, and `STRIPE_RK_WORKER` needs Payouts: read.
+- **Payouts to restaurants (M11 §4.9):** Stripe pays each restaurant from its own account; we only report. The event says "look", the payout is read again, so events in any order end in the same row; a status never moves back (`pending → in_transit → paid → failed/canceled`; Stripe can turn paid into failed days later). Kept: amount, status, arrival day, failure code. Never the bank account, its name or its last digits. Failed → one email to the owners with a link to Stripe's payouts page (EC-263); a failed debit (negative amount) reads differently; the first payout that arrives → one email; other paid ones only on the page. `payouts.recheck` (every 6 h) reads payouts again that should have arrived. Each is looked at once a day, the longest unseen first, so one that can never be read blocks nobody. Finance (OWNER): the list, the next arrival, and "usually 7 to 14 days" until the first has arrived (https://docs.stripe.com/payouts). The event destination for connected accounts must include the five events, and `STRIPE_RK_WORKER` needs Payouts: read.
 - Merchant monthly statement (P0 CSV, P1 PDF tax invoice): per order fee + tax, delivery recoveries, credits.
 
 ## 12. Test plan (minimum)
