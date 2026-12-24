@@ -11,6 +11,7 @@ import { BusyPrompt, BUSY_MINUTES, PAUSE_MINUTES, useStoreActions } from "./Stor
 import { StoreProvider, useStore } from "./StoreContext.tsx";
 import { useOnline } from "./useOnline.ts";
 import { useStoreClock } from "./useStoreClock.ts";
+import { OrdersOffBanner } from "./OrdersOffBanner.tsx";
 import { PaletteContext } from "./PaletteContext.ts";
 
 export interface MerchantShellProps { readonly children: ReactNode; readonly newOrders: number; readonly me: MeResponse; readonly store: StoreView; readonly daypart: Daypart }
@@ -44,7 +45,7 @@ function ShellFrame({ children, newOrders, daypart }: { readonly children: React
       <AppShell nav={nav} secondaryNav={secondary} current={pathname} Link={NextLink} brand={brand}
         daypart={ending.nowMs > 0 ? daypartOf(ending.nowMs, view.timezone) : daypart}
         banner={!online ? <Banner tone="offline">{t("common.states.offline")}</Banner>
-          : ending.show ? <BusyPrompt nowMs={ending.nowMs} onLetEnd={ending.dismiss} /> : null}>
+          : view.orders_off.length > 0 ? <OrdersOffBanner /> : ending.show ? <BusyPrompt nowMs={ending.nowMs} onLetEnd={ending.dismiss} /> : null}>
         {children}
       </AppShell>
       <CommandPalette commands={commands} open={paletteOpen} onOpenChange={setPaletteOpen} />

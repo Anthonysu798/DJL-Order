@@ -4,7 +4,7 @@ import { renderNotification } from "./orderJobs.ts";
 const vars = { code: "K7P-2QX", store: "Boba Lab", name: "Ana", track_url: "https://www.maple.test/o/x#t=y", ready_at: "", amount_cents: "1250" };
 const CUSTOMER = ["order.placed", "order.accepted", "order.accepted_with_changes", "order.rejected", "order.expired", "order.ready", "order.delayed.1", "order.delayed.2", "order.cancel_declined", "order.canceled_after_accept", "order.canceled_by_restaurant", "refund.issued"];
 const CUSTOMER_SMS = ["order.placed", "order.accepted_with_changes", "order.rejected", "order.expired", "order.ready", "order.delayed.1", "order.delayed.2", "order.canceled_by_restaurant"];
-const MERCHANT_EMAIL = ["merchant.store_in_review", "store.live", "store.stop_lifted_paused", "store.changes_requested", "store.rejected", "store.suspended", "team.invite"];
+const MERCHANT_EMAIL = ["merchant.store_in_review", "store.live", "store.stop_lifted_paused", "store.orders_off_permit", "store.orders_off_area", "store.changes_requested", "store.rejected", "store.suspended", "team.invite"];
 const ADMIN_EMAIL = ["admin.switch_on", "admin.switch_off"];
 const PERMIT_EMAIL = ["permit.food_ending", "permit.insurance_ending", "permit.food_refused", "permit.insurance_refused"];
 const MERCHANT_SMS = ["order.new", "order.missed", "store.auto_paused_missed_orders", "merchant.store_in_review"];
@@ -30,6 +30,9 @@ describe("notification templates (08 §6)", () => {
         expect(`${m?.subject} ${m?.body}`, t).toMatch(t.endsWith("ending") ? /31/ : /Wrong number/);
         expect(`${m?.subject} ${m?.body}`, t).not.toMatch(/\{[a-z_]+\}/);
       }
+      const off = renderNotification("MERCHANT", "store.stop_lifted_blocked", locale, "EMAIL", { ...more, blockers: "FOOD_PERMIT,AREA_CLOSED" });
+      expect(off?.body.match(/^- .+$/gm)).toHaveLength(2); // what is missing, in words
+      expect(off?.body).not.toMatch(/FOOD_PERMIT|\{[a-z_]+\}/);
       expect(renderNotification("MERCHANT", "admin.food_safety", locale, "EMAIL", more)?.body).toContain("GLOBAL");
       for (const t of MERCHANT_SMS) expect(renderNotification("MERCHANT", t, locale, "SMS", vars)?.body, t).toContain("Boba Lab");
     });

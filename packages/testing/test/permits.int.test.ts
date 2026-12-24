@@ -2,7 +2,7 @@
 // runs out at the end of its last day in the store's own time zone, and the owner is told in time.
 import { MemoryNotifier } from "@maple/adapters";
 import {
-  dispatchOnce, getAdminStore, getPermits, handInPermit, inSystemTx, loadDeliveryFacts, reviewPermit, sendMerchantNotification, warnExpiringPermits,
+  dispatchOnce, getAdminStore, getPermits, getStore, handInPermit, inSystemTx, loadDeliveryFacts, reviewPermit, sendMerchantNotification, tellOrdersOff, warnExpiringPermits,
   type AdminActor, type AdminDeps, type MerchantActor, type NotifyDeps,
 } from "@maple/core";
 import { withActor } from "@maple/db";
@@ -121,6 +121,40 @@ describe("EC-245: running out", () => {
     expect((await run("2027-06-23T16:00:00Z")).at(-1)).toBe("permit.food_ending 7");
     expect((await run("2027-06-30T16:00:00Z")).at(-1)).toBe("permit.food_ending 0");
     expect(await run("2027-07-10T16:00:00Z")).toHaveLength(5);
+  });
+
+  it("EC-242, EC-245: a live store that gets no orders says why on its dashboard, and its owner gets one email each time it starts", async () => {
+    await db.owner.query("DELETE FROM outbox WHERE payload->>'template' LIKE 'store.orders_off%'");
+    const mails = async () => (await db.owner.query("SELECT payload->>'template' AS t FROM outbox WHERE payload->>'template' LIKE 'store.orders_off%' AND aggregate_id = $1 ORDER BY id", [STORE])).rows.map((r) => r.t as string);
+    const seen = async () => (await getStore(h.deps, owner, STORE)).orders_off;
+    const tell = async () => { await Promise.all([tellOrdersOff(h.sys), tellOrdersOff(h.sys)]); await tellOrdersOff(h.sys); return mails(); };
+    const place = (status: string) => db.owner.query("UPDATE service_areas SET status = $1, version = version + 1 WHERE province = 'ON' AND city_key = ''", [status]);
+    await checked("FOOD_PREMISES", "2027-01-20");
+    expect([await seen(), await tell()]).toEqual([[], []]);
+    h.clock.set("2027-01-21T05:30:00Z"); // the licence ended at midnight
+    expect([await seen(), await tell()]).toEqual([["FOOD_PERMIT"], ["store.orders_off_permit"]]);
+    try {
+      await place("CLOSED");
+      expect([await seen(), await tell()]).toEqual([["FOOD_PERMIT", "AREA_CLOSED"], ["store.orders_off_permit", "store.orders_off_area"]]);
+      await place("CLOSED"); // a new note on a closed place is no news
+      expect(await tell()).toHaveLength(2);
+    } finally { await place("OPEN"); }
+    await db.owner.query("DELETE FROM store_permits WHERE store_id = $1", [STORE]);
+    await checked("FOOD_PREMISES", "2027-02-20");
+    expect([await seen(), await tell()]).toEqual([[], await mails()]);
+    h.clock.set("2027-02-21T17:00:00Z");
+    expect(await tell()).toEqual(["store.orders_off_permit", "store.orders_off_area", "store.orders_off_permit"]); // it started again
+    // Renewed while the store was paused: that is noted too, so the next time is told again.
+    await db.owner.query("DELETE FROM store_permits WHERE store_id = $1", [STORE]);
+    await checked("FOOD_PREMISES", "2027-03-20");
+    await db.owner.query("UPDATE stores SET status = 'PAUSED', pause_reason = 'MANUAL', version = version + 1 WHERE id = $1", [STORE]);
+    await tell();
+    await db.owner.query("UPDATE stores SET status = 'LIVE', pause_reason = NULL, version = version + 1 WHERE id = $1", [STORE]);
+    h.clock.set("2027-03-21T17:00:00Z");
+    expect(await tell()).toHaveLength(4);
+    await db.owner.query("UPDATE stores SET review_only = true, version = version + 1 WHERE id = $1", [STORE]);
+    expect(await seen()).toEqual([]);
+    await db.owner.query("UPDATE stores SET review_only = false, version = version + 1 WHERE id = $1", [STORE]);
   });
 
   it("own drivers without valid insurance are not offered; pickup and the store itself stay", async () => {

@@ -2,6 +2,7 @@
 import { AppError, type StoreView } from "@maple/contracts";
 import { closingTimeAfter, isOpenAt, nextOpening, type HoursOverride, type StoreSchedule, type WeeklyHoursRow } from "@maple/domain";
 import type { ClientBase } from "pg";
+import { ordersOff } from "../permits/index.ts";
 
 interface StoreRow {
   id: string; slug: string; name: string; description: string | null; city: string; province: string; timezone: string;
@@ -50,6 +51,7 @@ export async function readStoreView(tx: ClientBase, storeId: string, now: Date):
     id: s.id, slug: s.slug, name: s.name, description: s.description, city: s.city, province: s.province, timezone: s.timezone,
     status: s.status, version: s.version,
     pause: s.status === "PAUSED" ? { reason: s.pause_reason ?? "MANUAL", until: iso(s.paused_until) } : null,
+    orders_off: s.status === "LIVE" || s.status === "PAUSED" ? await ordersOff(tx, storeId, now) : [],
     busy: { extra_minutes: busyActive ? s.busy_extra_minutes : 0, until: busyActive ? iso(s.busy_until) : null },
     open_now: open, closes_at: open ? iso(closingTimeAfter(schedule, now, "PICKUP")) : null,
     next_open_at: open ? null : iso(nextOpening(schedule, now, "PICKUP")),

@@ -7,6 +7,8 @@ export const safety = {
     note: "Ce qui s'est passé", noteHint: "Au moins 10 caractères. Seul le personnel de DJL Order le lit.", confirm: "Arrêter les commandes", failed: "Le restaurant n'a pas été arrêté. Réessayez. Ça ne marche toujours pas? Mettez le restaurant en pause et appelez le soutien DJL Order.", reachUs: "Comment nous joindre", holdBack: "Ne remettez pas cette commande. Les commandes sont arrêtées ici.",
     stopped: "{store} est arrêté pour salubrité depuis {time}. Ne servez pas la nourriture en cause. DJL Order vous appellera et rouvrira le restaurant.",
   },
+  /** On every dashboard page while the store looks open but gets no orders (EC-242, EC-245). */
+  off: { title: "{store} ne reçoit aucune commande.", FOOD_PERMIT: "Nous n'avons pas de permis alimentaire valide pour ce restaurant.", AREA_CLOSED: "DJL Order est fermé dans votre région en ce moment.", send: "Envoyer votre permis" },
   permit: {
     title: "Permis et assurance", body: "DJL Order les vérifie avant que vous puissiez vendre. Nous vous écrivons 30 jours et 7 jours avant la fin, et le dernier jour.",
     kind: { FOOD_PREMISES: "Permis alimentaire", DRIVER_INSURANCE: "Assurance de vos livreurs" },
@@ -25,7 +27,9 @@ export const safety = {
     reported: "A signalé un problème", outcome: "Résultat pour {code}", outcomes: { NONE: "Pas encore vérifiée", CONTACTED: "Client joint", NO_ANSWER: "Pas de réponse", NOT_AFFECTED: "Pas touchée" },
     clear: "C'est de nouveau sûr", clearTitle: "Peut-on vendre de nouveau sans risque?", clearEffect: "Écrivez comment vous le savez. Une deuxième personne doit ensuite fermer l'arrêt.",
     cleared: "Confirmé le {time} : {note}", needSecond: "Vous l'avez confirmé. Une deuxième personne doit le fermer.", close: "Fermer l'arrêt", closeTitle: "Fermer cet arrêt?", closeEffect: "Si c'est le dernier et que toutes les vérifications passent, le restaurant est en ligne tout de suite.",
-    stillStopped: "Aucun arrêt ouvert. Corrigez ce qui reste dans les vérifications, puis rétablissez le restaurant.",
+    waiting: "Commandes retenues qui attendent une décision", waitingHint: "Annulez et remboursez la commande ou, si sa nourriture est sûre, fermez son élément dans la liste des exceptions avec une note : elle continue quand l'arrêt est levé.", toItems: "Aller à la liste des exceptions",
+    blocked: "L'arrêt est terminé, mais le restaurant est toujours fermé. Le propriétaire a reçu un courriel. Il manque :", canReinstate: "Aucun arrêt ouvert, et toutes les vérifications passent. Vous pouvez rétablir le restaurant.",
+    stillStopped: "Aucun arrêt ouvert. Corrigez ce qui manque, puis rétablissez le restaurant.",
   },
   review: {
     title: "Permis et assurance", none: "Rien n'a encore été envoyé.", issuer: "Émis par {issuer}", verify: "Il est valide", reject: "Refuser", verifyTitle: "Ce document est-il valide?", rejectTitle: "Refuser ce document?",

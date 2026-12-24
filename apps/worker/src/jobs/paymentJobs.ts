@@ -1,7 +1,7 @@
 // Payment effects and sweeps (specs/04 §5–7, §11). Outbox topics run through outbox.dispatch; the sweeps catch what a
 // lost webhook or a crashed request left behind: unanswered checkouts every 2 min, stale checkouts and carts every 5.
 import {
-  capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, tidyCards, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, sweepReportPhotos, sweepSharedLimits, sweepWaitlist, sweepFollowers, sweepGroupNames, expireCheckouts, expireUnaccepted, processPaymentEvent, checkWebhookConflict, warnExpiringPermits, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
+  capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, tidyCards, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, sweepReportPhotos, sweepSharedLimits, sweepWaitlist, sweepFollowers, sweepGroupNames, expireCheckouts, expireUnaccepted, processPaymentEvent, checkWebhookConflict, tellOrdersOff, warnExpiringPermits, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
   isPayoutEvent, processPayoutEvent, recheckPayouts, submitRefund, voidPayment, warnStoresWithoutDevice, type AuthorizedDeps, type OutboxHandlers, type SweepReport,
 } from "@maple/core";
 import type { Job } from "../schedule.ts";
@@ -45,6 +45,7 @@ export function paymentSweepJobs(sys: SavedChargeDeps, webOrigin: string): Job[]
     sweep("orders.late", 60_000, sys, () => flagLateOrders(sys)), // 05 §7.4, 09 §4 LATE_ORDER
     sweep("exceptions.close", 120_000, sys, () => closeClearedExceptions(sys)), // ADM-010
     sweep("permits.expiry", 3_600_000, sys, () => warnExpiringPermits(sys)), // EC-245: 30, 7 and 0 days before, once each
+    sweep("stores.orders_off", 300_000, sys, () => tellOrdersOff(sys)), // EC-242, EC-245: the owner hears once when orders stop
     sweep("payments.holds", 3_600_000, sys, () => warnExpiringHolds(sys)), // EC-075
     sweep("payments.health", 60_000, sys, () => stopCheckoutsWhenDown(sys)), // EC-074
     sweep("accounts.erase", 900_000, sys, () => eraseAccounts(sys)), // EC-200: a week after the last order

@@ -3,7 +3,8 @@
 "use client";
 import type { AdminStoreDetail, SafetyIncident, StartStopBody, StopAction } from "@maple/contracts";
 import { formatScheduled, useLocale, useT } from "@maple/i18n";
-import { Button, Panel } from "@maple/ui";
+import { AlertIcon, Banner, Button, CodeDisplay, Icon, Panel } from "@maple/ui";
+import Link from "next/link";
 import { useState } from "react";
 import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
 import { ADMIN_TIME_ZONE } from "../admin-shell/index.ts";
@@ -20,7 +21,7 @@ function Stop({ stop, onStore, onStale }: { readonly stop: SafetyIncident; reado
   const [counts, setCounts] = useState<Counts>(stop);
   const [step, setStep] = useState<Step | null>(null);
   const time = (iso: string) => formatScheduled(iso, locale, ADMIN_TIME_ZONE);
-  const done = counts.reviewed >= counts.affected;
+  const done = counts.reviewed >= counts.affected && stop.waiting.length === 0;
   const send = async (text: string) => {
     const body: StopAction = step === "clear" ? { action: "clear", note: text } : { action: "close", reason: text };
     onStore(await apiCall<AdminStoreDetail>("POST", `/v1/admin/stops/${stop.id}/actions`, body));
@@ -33,6 +34,16 @@ function Stop({ stop, onStore, onStale }: { readonly stop: SafetyIncident; reado
         <p className="m-tnum text-sm text-ink-muted">{t("safety.staff.since", { time: time(stop.orders_since) })} · {t("safety.staff.progress", { reviewed: counts.reviewed, affected: counts.affected })}</p>
       </div>
       <AffectedOrders stopId={stop.id} onCounts={setCounts} />
+      {stop.waiting.length > 0 ? (
+        <div className="flex flex-col gap-1">
+          <h4 className="text-[15px] font-medium text-ink">{t("safety.staff.waiting")}</h4>
+          <p className="text-sm text-ink-muted">{t("safety.staff.waitingHint")}</p>
+          <ul className="flex flex-wrap gap-x-5">
+            {stop.waiting.map((o) => <li key={o.id}><Link href={`/admin/orders/${o.id}`} className="inline-flex min-h-11 items-center underline decoration-line-strong underline-offset-4 hover:decoration-ink"><CodeDisplay code={o.short_code} size="sm" /></Link></li>)}
+          </ul>
+          <Link href="/admin/exceptions" className="inline-flex min-h-11 w-fit items-center text-[15px] font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">{t("safety.staff.toItems")}</Link>
+        </div>
+      ) : null}
       {stop.cleared ? (
         <div className="flex flex-col items-start gap-3">
           <p className="text-[15px] break-words whitespace-pre-line text-ink">{t("safety.staff.cleared", { time: time(stop.cleared.at), note: stop.cleared.note })}</p>
@@ -56,8 +67,14 @@ export function SafetyStops({ store, onStore, onStale }: { readonly store: Admin
     onStore(await apiCall<AdminStoreDetail>("POST", `/v1/admin/stores/${store.id}/stops`, body));
   };
   return (
-    <Panel title={t("safety.staff.title")} description={t(store.stops.length > 0 ? "safety.staff.body" : "safety.staff.stillStopped")} actions={<Button size="sm" onClick={() => setStarting(true)}>{t("safety.staff.another")}</Button>}>
+    <Panel title={t("safety.staff.title")} description={t(store.stops.length > 0 ? "safety.staff.body" : store.blockers.length > 0 ? "safety.staff.stillStopped" : "safety.staff.canReinstate")} actions={<Button size="sm" onClick={() => setStarting(true)}>{t("safety.staff.another")}</Button>}>
       {store.stops.length > 0 ? <ul className="-my-5 divide-y divide-line">{store.stops.map((s) => <Stop key={s.id} stop={s} onStore={onStore} onStale={onStale} />)}</ul> : null}
+      {store.stops.length === 0 && store.blockers.length > 0 ? (
+        <Banner tone="warning">
+          <p className="font-medium">{t("safety.staff.blocked")}</p>
+          <ul className="mt-1 flex flex-col gap-1">{store.blockers.map((b) => <li key={b} className="flex items-center gap-2"><Icon icon={AlertIcon} size={16} className="shrink-0" />{t(`onboarding.blocker.${b}`)}</li>)}</ul>
+        </Banner>
+      ) : null}
       {starting ? (
         <ConfirmSheet title={t("safety.staff.startTitle")} effect={t("safety.staff.startEffect")} confirm={t("safety.stop.confirm")} danger ask="reason" max={1000} action={action} onClose={() => setStarting(false)} onConfirm={start} />
       ) : null}

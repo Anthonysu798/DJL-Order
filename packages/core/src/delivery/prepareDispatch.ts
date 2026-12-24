@@ -17,15 +17,16 @@ export type Prepared =
   | { readonly dead: string }
   | { readonly row: DeliveryRow; readonly adapter: DeliveryAdapter | null; readonly req: DeliveryCreateRequest; readonly lookup: boolean; readonly stopped: boolean; readonly pricing: DispatchPricing };
 
-interface OrderRow { store_id: string; fulfillment_type: string; delivery_mode: string | null; payment_status: string; fulfillment_status: string; tip_cents: string }
+interface OrderRow { store_id: string; fulfillment_type: string; delivery_mode: string | null; payment_status: string; refund_status: string; fulfillment_status: string; tip_cents: string }
 const COOKING: readonly string[] = ["ACCEPTED", "PREPARING", "READY"];
 
 const lockOrder = async (tx: PoolClient, orderId: string): Promise<OrderRow | null> => (await tx.query<OrderRow>(
-  "SELECT store_id, fulfillment_type, delivery_mode, payment_status, fulfillment_status, tip_cents::text FROM orders WHERE id = $1 FOR UPDATE", [orderId])).rows[0] ?? null;
+  "SELECT store_id, fulfillment_type, delivery_mode, payment_status, refund_status, fulfillment_status, tip_cents::text FROM orders WHERE id = $1 FOR UPDATE", [orderId])).rows[0] ?? null;
 
 function notDue(o: OrderRow): string | null {
   if (o.fulfillment_type !== "DELIVERY" || o.delivery_mode !== "PLATFORM_COURIER_API") return "not a courier order";
   if (o.payment_status !== "CAPTURED") return "payment not captured"; // DLV: never a courier before capture
+  if (o.refund_status === "FULL") return "fully refunded"; // nobody paid for this trip any more (EC-243)
   return COOKING.includes(o.fulfillment_status) ? null : `order is ${o.fulfillment_status}`;
 }
 

@@ -1,5 +1,8 @@
 -- 0053 · Before the first restaurants (tasks/M11-LAUNCH-PLAN.md §3, §4.1): places that are open, food-safety stops,
 -- permits, the cutlery choice and which terms a customer agreed to. Forward-only.
+-- It locks stores, carts, orders and checkouts while it runs: apply it while no orders come in (docs/runbooks/deploy.md). Behind
+-- a lock it gives up after 5 seconds and changes nothing, instead of holding every customer up; run it again.
+SET LOCAL lock_timeout = '5s';
 
 -- ── Places (09 §3.4). A province sells only when it is OPEN here. No row, or a closed one, means closed. ──
 CREATE FUNCTION place_key(p_name text) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = public, pg_temp

@@ -207,7 +207,7 @@
 | EC-242 | A province or city is closed while a cart, a quote or a payment page is open | New carts, quotes and payments stop; its restaurants leave search and their pages; orders already placed, refunds and help carry on. |
 | EC-243 | A food-safety stop starts between payment and acceptance | No order is cooked: the hold is released and the customer reads "not charged". |
 | EC-244 | Two safety stops overlap at one store | Closing one keeps the store stopped until every stop is closed. |
-| EC-245 | A food licence or driver insurance runs out | Licence: no new orders from the next day, orders in progress finish. Insurance: own-driver delivery is no longer offered, pickup stays. |
+| EC-245 | A food licence or driver insurance runs out | Licence: no new orders from the next day, orders in progress finish, and so does a payment the customer started before midnight. Insurance: own-driver delivery is no longer offered, pickup stays. |
 | EC-246 | Two friends, or a friend and the organizer, edit the cart at the same moment | Both changes are kept. Friends write only their own lines under the cart's row lock; the organizer's late edit gets `REVISION_CONFLICT` with the cart as it is now. A price made before is void. |
 | EC-247 | A friend adds food after the organizer went to checkout, stopped the choosing, or the time ran out | "Choosing just ended. Nothing was changed." If both happen at once, the dish is either in the price or refused. |
 | EC-248 | A dish sells out, or leaves the menu, while friends choose | Its friend and the organizer both see it; the price waits until it is removed; every other line can still change. |

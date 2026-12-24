@@ -6,7 +6,7 @@ import { fixedClock, type TestClock } from "@maple/domain";
 import { memoryLogger } from "@maple/observability";
 import type { ClientBase } from "pg";
 import {
-  type AuthorizedDeps, autoAcceptTestOrder, capturePayment, checkWebhookConflict, stopStoreOrders, type CommerceDeps, createCart, createCheckout, createQuote, type CustomerActor, dispatchOnce, expireUnaccepted, openCheckoutSession, type OutboxHandlers, payCheckout, processPaymentEvent, recordPaymentWebhook, refundPlatformFee, setCheckoutAddress, setCheckoutContact, submitRefund, updateCart, voidPayment,
+  type AuthorizedDeps, autoAcceptTestOrder, capturePayment, checkWebhookConflict, resumeStoreOrders, stopStoreOrders, type CommerceDeps, createCart, createCheckout, createQuote, type CustomerActor, dispatchOnce, expireUnaccepted, openCheckoutSession, type OutboxHandlers, payCheckout, processPaymentEvent, recordPaymentWebhook, refundPlatformFee, setCheckoutAddress, setCheckoutContact, submitRefund, updateCart, voidPayment,
 } from "@maple/core";
 import type { TestDb } from "../src/index.ts";
 
@@ -47,6 +47,7 @@ export function harness(db: TestDb): Harness {
   const handlers: OutboxHandlers = {
     "webhook.process": (row) => processPaymentEvent(sys, row),
     "webhook.conflict_check": (row) => checkWebhookConflict(sys, row),
+    "store.resume_orders": (row) => resumeStoreOrders(sys, row),
     "store.stop_orders": (row) => stopStoreOrders(sys, row),
     "payment.capture": (row) => capturePayment(sys, row),
     "payment.void": (row) => voidPayment(sys, row),

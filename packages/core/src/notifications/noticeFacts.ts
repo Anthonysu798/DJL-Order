@@ -52,6 +52,12 @@ export async function payoutFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow
   return { amount_cents: rows[0].amount, stripe_url: `https://dashboard.stripe.com/${rows[0].livemode ? "" : "test/"}payouts` };
 }
 
+/** What still keeps a store off after a food-safety stop: codes of the go-live checklist, put into words by the renderer. */
+export function blockerFacts(row: OutboxRow): Facts {
+  const codes = row.payload["blockers"];
+  return Array.isArray(codes) ? { blockers: codes.map(String).join(",") } : {};
+}
+
 /** What the bank took back and the last day to answer it; without a day the text leaves it out. */
 export async function disputeFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow, template: string): Promise<{ readonly template: string; readonly facts: Facts }> {
   const id = idOf(row, "dispute_id");

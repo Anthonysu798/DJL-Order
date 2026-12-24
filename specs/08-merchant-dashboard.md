@@ -112,6 +112,7 @@ Allergy notes come from the customer's free-text kitchen note only when it match
 - **Busy mode:** `+10 / +20 / +30 min` → `stores.busy_extra_minutes`; shown to customers as later ready time; auto-clears after 60 min unless renewed (prompt at 55 min).
 - **Pause:** `15 min / 30 min / 1 hour / rest of day / until I resume` → `PAUSED` with `paused_until`; search hides the store; open orders continue. Resume button always visible on the top bar while paused.
 - **Food-safety stop (EC-243):** red button on the order board, MANAGER+. Asks since when the food may be affected (last hour, 24 hours, 7 days) and what happened. The store becomes `SUSPENDED`/`FOOD_SAFETY` at once; orders not accepted yet are canceled and their holds released; accepting is refused; orders in the kitchen become a P0 item for our staff, and no food leaves: mark ready and hand over (code or override) are refused; canceling and refunding still work, and a held order never ends as "not collected". The restaurant can't lift it: two different staff do, each with a fresh sign-in (09 §2); a store that was paused before goes back to that pause. A pause is for being busy, a stop is for unsafe food.
+- **No orders although live (EC-242, EC-245):** without a valid licence, or in a closed place, a red banner on every dashboard page says why, with a link to the licence form for the owner; the status pill says "Not taking orders". The owner gets one email each time it starts.
 - **Sold out (86):** quick screen with search + toggles per item and per option (e.g. "Tapioca pearls"); default "until end of day", long-press for "until…" or "indefinitely". Bulk "Reset all at end of day" setting on by default.
 
 ## 6. Menu editor (`/m/menu`, desktop-first, works on tablet)
@@ -158,6 +159,8 @@ Allergy notes come from the customer's free-text kitchen note only when it match
 | POS disconnected | Email + SMS | "Your Square connection was disconnected. New orders are paused until you reconnect." |
 | Dispute opened | Email | "A customer disputed order K7P-2QX ($31.20). Respond by {date} in Maple → Finance → Disputes." |
 | Licence or insurance about to run out · refused | Email (owners) | "{store}: your food licence ends on {date}" · "We couldn't accept your food licence" with our note |
+| Live but no orders: licence missing or place closed | Email (owners), once each time it starts | "{store} is not getting any orders: licence needed" |
+| Food-safety stop lifted, checklist still red | Email (owners) | What is missing, in a list |
 | Food-safety stop | Email (owners); our admins too when the restaurant started it | "Urgent: {store} is suspended over food safety" |
 | Weekly summary | Email | Orders, sales, savings vs 25% commission ("You kept $412 you'd have paid in commission") |
 

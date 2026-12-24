@@ -25,10 +25,16 @@ export const HoursBody = z.strictObject({
 });
 export type HoursBody = z.infer<typeof HoursBody>;
 
+/** Why a store that looks open gets no orders (EC-242, EC-245). */
+export const OrdersOff = z.enum(["FOOD_PERMIT", "AREA_CLOSED"]);
+export type OrdersOff = z.infer<typeof OrdersOff>;
+
 export const StoreView = z.strictObject({
   id: Uuid, slug: z.string(), name: z.string(), description: z.string().nullable(), city: z.string(), province: z.string(),
   timezone: z.string(), status: StoreStatusWire, version: z.number().int(),
   pause: z.strictObject({ reason: z.string(), until: IsoInstant.nullable() }).nullable(),
+  /** Empty while orders can come in, and for a store that is not live or paused. */
+  orders_off: z.array(OrdersOff).max(2),
   busy: z.strictObject({ extra_minutes: z.number().int(), until: IsoInstant.nullable() }),
   open_now: z.boolean(), closes_at: IsoInstant.nullable(), next_open_at: IsoInstant.nullable(),
   accepts_pickup: z.boolean(), accepts_delivery: z.boolean(), order_source: z.enum(["DIRECT", "POS"]),

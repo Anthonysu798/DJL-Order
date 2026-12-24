@@ -13,12 +13,13 @@ export type SaleStop = "SAFETY_STOP" | "AREA_CLOSED" | "PERMIT";
 
 const holdStore = (tx: PoolClient, storeId: string) => tx.query("SELECT 1 FROM stores WHERE id = $1 FOR SHARE", [storeId]);
 
-/** Why no new order may be made here, or null. The reviewers' test store has no place or licence of its own. */
-export async function saleStopped(tx: PoolClient, storeId: string, now: Date): Promise<SaleStop | null> {
+/** Why no new order may be made here, or null. The reviewers' test store has no place or licence of its own. The licence is
+ *  judged at `tappedPayAt`: an order paid at 23:59 on its last day is good, however long the bank took (EC-245). */
+export async function saleStopped(tx: PoolClient, storeId: string, tappedPayAt: Date): Promise<SaleStop | null> {
   await holdStore(tx, storeId);
   const { rows } = await tx.query<{ stopped: boolean; open: boolean; permit: boolean }>(
     `SELECT store_safety_stopped(s.id) AS stopped, (s.review_only OR place_open(s.province, s.city_key)) AS open,
-       (s.review_only OR store_permit_valid(s.id, 'FOOD_PREMISES', $2)) AS permit FROM stores s WHERE s.id = $1`, [storeId, now]);
+       (s.review_only OR store_permit_valid(s.id, 'FOOD_PREMISES', $2)) AS permit FROM stores s WHERE s.id = $1`, [storeId, tappedPayAt]);
   const s = rows[0];
   if (!s || s.stopped) return "SAFETY_STOP";
   return !s.open ? "AREA_CLOSED" : !s.permit ? "PERMIT" : null;

@@ -36,12 +36,14 @@ interface CheckoutJoin {
   contact_email_enc: Buffer | null; contact_email_hash: Buffer | null; contact_phone_enc: Buffer | null; contact_first_name: string | null; locale: string | null;
   contact_last_initial: string | null; channel: string; notes_for_kitchen: string | null; store_id: string; merchant_id: string;
   saved_attempt_id: string | null; accept_timeout_seconds: number; test_auto_accept: boolean; body: QuoteBody; cart_user_id: string | null; marketing_consent_at: Date | null;
+  /** When the customer tapped Pay, on our page or in a chat: both write it in the step that starts the payment. */
+  payment_started_at: Date | null;
 }
 
 async function loadForOrder(tx: PoolClient, checkoutId: string): Promise<CheckoutJoin | null> {
   const { rows } = await tx.query<CheckoutJoin>(
     `SELECT c.id, c.cart_id, c.quote_id, c.status, c.stripe_account_id, c.stripe_checkout_session_id, c.saved_attempt_id, c.livemode, c.user_id, c.contact_email_enc, c.contact_email_hash,
-       c.contact_phone_enc, c.contact_first_name, c.contact_last_initial, c.locale, c.marketing_consent_at, k.channel, k.notes_for_kitchen, k.user_id AS cart_user_id,
+       c.contact_phone_enc, c.contact_first_name, c.contact_last_initial, c.locale, c.marketing_consent_at, c.payment_started_at, k.channel, k.notes_for_kitchen, k.user_id AS cart_user_id,
        s.id AS store_id, s.merchant_id, s.accept_timeout_seconds,
        s.review_only AND s.auto_accept AND NOT c.livemode AS test_auto_accept, q.body
      FROM checkouts c JOIN carts k ON k.id = c.cart_id JOIN quotes q ON q.id = c.quote_id JOIN stores s ON s.id = q.store_id
@@ -109,7 +111,7 @@ async function placeOrder(deps: AuthorizedDeps, tx: PoolClient, c: CheckoutJoin,
     });
     return "MISMATCH";
   }
-  const stop = await saleStopped(tx, c.store_id, now);
+  const stop = await saleStopped(tx, c.store_id, c.payment_started_at ?? now);
   if (stop) {
     await refuseHold(tx, { id: c.id, status: "AWAITING_PAYMENT" }, pi, stop, now);
     return "STOPPED";

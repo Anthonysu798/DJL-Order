@@ -22,11 +22,13 @@ async function finish(tx: PoolClient, o: Due, now: Date): Promise<void> {
 export async function finishOrders(deps: Deps): Promise<SweepReport> {
   const now = deps.clock.now();
   const changed = await inSystemTx(deps.pool, async (tx) => {
-    // EC-243: food held back by a stop was not "not collected"; staff cancel and refund it.
+    // EC-243: food held back by a stop was not "not collected". Staff decide about it before the stop is lifted; for what they
+    // let go on, the customer's hour starts at the lift, not when the food was first ready.
     // SKIP LOCKED: an order someone is working on right now waits for the next minute.
     const { rows } = await tx.query<Due>(
       `SELECT id, fulfillment_status, fulfillment_type FROM orders
-       WHERE (fulfillment_type = 'PICKUP' AND fulfillment_status = 'READY' AND ready_at < $1 AND NOT store_safety_stopped(store_id))
+       WHERE (fulfillment_type = 'PICKUP' AND fulfillment_status = 'READY' AND NOT store_safety_stopped(store_id)
+              AND GREATEST(ready_at, (SELECT max(i.closed_at) FROM safety_incidents i WHERE i.store_id = orders.store_id)) < $1)
           OR (fulfillment_type = 'DELIVERY' AND fulfillment_status = 'DELIVERED' AND delivered_at < $2)
        ORDER BY placed_at LIMIT $3 FOR UPDATE SKIP LOCKED`, [new Date(now.getTime() - NO_SHOW_MS), new Date(now.getTime() - DELIVERED_DONE_MS), BATCH]);
     for (const o of rows) await finish(tx, o, now);
