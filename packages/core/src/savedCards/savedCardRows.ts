@@ -6,10 +6,11 @@ import type { ClientBase } from "pg";
 export interface SavedCardRow {
   readonly id: string; readonly provider_method_id: string; readonly provider_customer_id: string; readonly brand: string; readonly last4: string;
   readonly exp_month: number; readonly exp_year: number; readonly fingerprint: string | null; readonly checked_at: Date; readonly chat_allowed_at: Date | null;
+  readonly chat_text_version: string | null;
 }
 
 export const MAX_SAVED_CARDS = 5;
-const COLUMNS = "id, provider_method_id, provider_customer_id, brand, last4, exp_month, exp_year, fingerprint, checked_at, chat_allowed_at";
+const COLUMNS = "id, provider_method_id, provider_customer_id, brand, last4, exp_month, exp_year, fingerprint, checked_at, chat_allowed_at, chat_text_version";
 
 /** The person's cards, newest first. RLS keeps it to their own. */
 export async function readSavedCards(tx: ClientBase, userId: string, lock = false): Promise<SavedCardRow[]> {
