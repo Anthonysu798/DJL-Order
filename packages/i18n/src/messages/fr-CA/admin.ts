@@ -48,7 +48,7 @@ export const admin = {
       DISPUTE_OPENED: "Le client conteste le débit", LATE_ORDER: "Commande en retard", ALLERGY_REPORT: "Réaction allergique signalée", CUSTOMER_REPORT: "Problème signalé par le client",
     },
     runbook: {
-      SAFETY_STOP: "N'envoyez ni coursier ni livreur, et ne laissez pas le client venir la chercher. Appelez le restaurant : la nourriture ne doit pas sortir. Annulez et remboursez la commande ou, une fois l'arrêt levé, demandez un nouveau coursier.",
+      SAFETY_STOP: "N'envoyez ni coursier ni livreur, et ne laissez pas le client venir la chercher. Appelez le restaurant. Annulez et remboursez la commande ou, si sa nourriture est sûre, fermez cet élément avec une note : la commande continue quand l'arrêt est levé, et DJL Order redemande un coursier. L'arrêt ne peut pas être levé avant cette décision.",
       WEBHOOK_CONFLICT: "Rien du deuxième événement n'a été traité. Comparez les deux objets dans Stripe, puis vérifiez que le paiement et la commande concordent. Prévenez un développeur.",
       PAYMENT_UNKNOWN: "Interrogez Stripe de nouveau. Ne débitez jamais une deuxième fois.", PAYMENT_MISMATCH: "La retenue est déjà annulée. Dites au client qu'il n'a pas été facturé.", CAPTURE_FAILED: "Appelez le restaurant maintenant : il prépare peut-être une commande impayée.",
       POS_UNKNOWN: "Appelez le restaurant et demandez si le billet est sorti. Notez ensuite la réponse.", POS_FAILED: "Vérifiez que le restaurant voit la commande sur sa tablette.", POS_PRICE_MISMATCH: "Vérifiez que le restaurant voit la commande sur sa tablette.",

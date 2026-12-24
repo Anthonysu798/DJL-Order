@@ -161,6 +161,30 @@ describe("leaving before the email", () => {
   });
 });
 
+describe("one city, however it was written (09 §3.4)", () => {
+  const toronto = { kind: "CUSTOMER", province: "ON", place_key: "toronto", reason: REASON } as const;
+
+  it("a part of a city waits for that city, together with entries from before the places had switches, and gets one email", async () => {
+    await join({ email: "north@example.test", place: "North York" });
+    expect(await count("place_key = 'toronto' AND place = 'North York'")).toBe(1);
+    // As they were stored before: their own spelling as the key. One of them asked again since.
+    await db.owner.query(`INSERT INTO waitlist_entries (id, kind, email_enc, email_hash, place, province, place_key, locale, text_version, created_at)
+      SELECT gen_random_uuid(), kind, email_enc, email_hash, place, province, 'north york', locale, text_version, created_at - interval '1 day' FROM waitlist_entries WHERE place = 'North York'`);
+    await join({ email: "old@example.test", place: "Scarborough" });
+    await db.owner.query("UPDATE waitlist_entries SET place_key = 'scarborough' WHERE place = 'Scarborough'");
+    const here = (await listWaitlist(deps, as("OPS"))).filter((p) => ["toronto", "north york", "scarborough"].includes(p.place_key));
+    expect(here).toMatchObject([{ place_key: "toronto", waiting: 3, can_invite: true }]); // sam waits there too
+    expect(here[0]?.live_stores).toBeGreaterThan(0);
+    const sent = mail.sent.length;
+    await inviteWaitlist(deps, as("OPS"), toronto);
+    await drain();
+    expect(mail.sent.slice(sent).map((m) => m.to).sort()).toEqual(["north@example.test", "old@example.test", "sam@example.test"]);
+    expect(await count("province = 'ON' AND kind = 'CUSTOMER' AND place_key IN ('toronto', 'north york', 'scarborough') AND (invited_at IS NULL OR email_enc IS NOT NULL)")).toBe(0);
+    await db.owner.query("DELETE FROM waitlist_entries WHERE place IN ('North York', 'Scarborough')");
+    await join({}); // sam waits again, for the tests below
+  });
+});
+
 describe("restaurants while sign-ups are off (09 §3)", () => {
   const ottawa = { kind: "RESTAURANT", province: "ON", place_key: "ottawa", reason: REASON } as const;
 

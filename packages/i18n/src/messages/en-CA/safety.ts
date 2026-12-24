@@ -7,6 +7,8 @@ export const safety = {
     note: "What happened", noteHint: "At least 10 characters. Only DJL Order staff read this.", confirm: "Stop all orders", failed: "The store was not stopped. Try again. Still failing? Pause the store and call DJL Order support.", reachUs: "How to reach us", holdBack: "Don't hand this order over. Orders are stopped here.",
     stopped: "{store} is stopped for food safety since {time}. Don't serve the food in question. DJL Order will call you and turn the store back on.",
   },
+  /** On every dashboard page while the store looks open but gets no orders (EC-242, EC-245). */
+  off: { title: "{store} is not getting any orders.", FOOD_PERMIT: "We don't have a valid food licence for it.", AREA_CLOSED: "DJL Order is closed in your area right now.", send: "Send your licence" },
   permit: {
     title: "Licence and insurance", body: "DJL Order checks these before you can sell. We email you 30 days and 7 days before one runs out, and on its last day.",
     kind: { FOOD_PREMISES: "Food licence", DRIVER_INSURANCE: "Insurance for your drivers" },
@@ -25,7 +27,9 @@ export const safety = {
     reported: "Reported a problem", outcome: "What happened with {code}", outcomes: { NONE: "Not looked at", CONTACTED: "Customer reached", NO_ANSWER: "No answer", NOT_AFFECTED: "Not affected" },
     clear: "It is safe again", clearTitle: "Is it safe to sell again?", clearEffect: "Write down how you know. A second person then has to close the stop.",
     cleared: "Cleared on {time}: {note}", needSecond: "You cleared it. A second person has to close it.", close: "Close the stop", closeTitle: "Close this stop?", closeEffect: "If it is the last one and every check still passes, the store goes live at once.",
-    stillStopped: "No open stop. Fix what is still open in the go-live checks, then reinstate the store.",
+    waiting: "Orders held back that need a decision", waitingHint: "Cancel and refund the order, or, if its food is safe, close its item in the exceptions list with a note: it then carries on when the stop is lifted.", toItems: "Go to the exceptions list",
+    blocked: "The stop is over, but the store is still off. The owner got an email. Missing:", canReinstate: "No open stop, and every check passes. You can reinstate the store.",
+    stillStopped: "No open stop. Fix what is missing, then reinstate the store.",
   },
   review: {
     title: "Licence and insurance", none: "Nothing sent yet.", issuer: "Issued by {issuer}", verify: "It checks out", reject: "Refuse", verifyTitle: "Is this document valid?", rejectTitle: "Refuse this document?",

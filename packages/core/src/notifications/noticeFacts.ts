@@ -34,6 +34,12 @@ export async function permitFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow
   return { starts_at: `${rows[0].expires_on}T12:00:00.000Z`, message: rows[0].review_note ?? "" };
 }
 
+/** What still keeps a store off after a food-safety stop: codes of the go-live checklist, put into words by the renderer. */
+export function blockerFacts(row: OutboxRow): Facts {
+  const codes = row.payload["blockers"];
+  return Array.isArray(codes) ? { blockers: codes.map(String).join(",") } : {};
+}
+
 /** What the bank took back and the last day to answer it; without a day the text leaves it out. */
 export async function disputeFacts(deps: Pick<NotifyDeps, "pool">, row: OutboxRow, template: string): Promise<{ readonly template: string; readonly facts: Facts }> {
   const id = idOf(row, "dispute_id");

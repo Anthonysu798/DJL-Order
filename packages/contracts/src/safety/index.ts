@@ -17,6 +17,8 @@ export const SafetyIncident = z.strictObject({
   id: Uuid, opened_by: z.enum(["RESTAURANT", "STAFF"]), note: z.string().max(1000), orders_since: IsoInstant, opened_at: IsoInstant,
   /** Orders that may be affected, and how many already have an outcome. */
   affected: z.number().int(), reviewed: z.number().int(),
+  /** Orders held back by the stop that still need a decision; the stop can't be lifted before (EC-243). */
+  waiting: z.array(z.strictObject({ id: Uuid, short_code: z.string().max(12) })).max(50),
   /** The first person said it is safe; a different person has to close it. */
   cleared: z.strictObject({ by_me: z.boolean(), at: IsoInstant, note: z.string().max(1000) }).nullable(),
 });

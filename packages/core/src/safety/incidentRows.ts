@@ -30,13 +30,28 @@ export async function affectedCounts(tx: PoolClient, incidentId: string): Promis
   return rows[0] ?? { affected: 0, reviewed: 0 };
 }
 
+/**
+ * Orders staff still have to decide about before a stop can end (EC-243): an open SAFETY_STOP item, or food in the kitchen
+ * nobody looked at since the stop began (the worker may not have opened the item yet). Ending or refunding the order
+ * decides it, and so does closing the item, which lets the order carry on.
+ */
+export async function waitingOrders(tx: PoolClient, i: Pick<IncidentRow, "store_id" | "opened_at">): Promise<SafetyIncident["waiting"]> {
+  const { rows } = await tx.query<{ id: string; short_code: string }>(
+    `SELECT o.id, o.short_code FROM orders o WHERE o.store_id = $1 AND o.refund_status <> 'FULL' AND o.fulfillment_status IN ('ACCEPTED','PREPARING','READY','OUT_FOR_DELIVERY','DELIVERY_FAILED')
+       AND (EXISTS (SELECT 1 FROM order_exceptions x WHERE x.order_id = o.id AND x.type = 'SAFETY_STOP' AND x.status <> 'RESOLVED')
+         OR (o.fulfillment_status IN ('ACCEPTED','PREPARING','READY')
+           AND NOT EXISTS (SELECT 1 FROM order_exceptions x WHERE x.order_id = o.id AND x.type = 'SAFETY_STOP' AND x.resolved_at >= $2)))
+     ORDER BY o.placed_at, o.id LIMIT 50`, [i.store_id, i.opened_at]);
+  return rows;
+}
+
 export async function openIncidents(tx: PoolClient, storeId: string, viewerId: string): Promise<SafetyIncident[]> {
   const { rows } = await tx.query<IncidentRow>(`SELECT ${COLUMNS} FROM safety_incidents WHERE store_id = $1 AND closed_at IS NULL ORDER BY opened_at, id LIMIT 20`, [storeId]);
   const out: SafetyIncident[] = [];
   for (const i of rows) {
     out.push({
       id: i.id, opened_by: i.opened_kind, note: i.note, orders_since: i.orders_since.toISOString(), opened_at: i.opened_at.toISOString(),
-      ...await affectedCounts(tx, i.id),
+      ...await affectedCounts(tx, i.id), waiting: await waitingOrders(tx, i),
       cleared: i.clear_by && i.clear_at ? { by_me: i.clear_by === viewerId, at: i.clear_at.toISOString(), note: i.clear_note ?? "" } : null,
     });
   }

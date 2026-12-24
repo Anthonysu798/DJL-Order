@@ -2,10 +2,11 @@
 // with two people. Every step locks the store, so two of them can never decide past each other, and is audited.
 import { AppError, type AdminStoreDetail, type AffectedPage, type AffectedReviewBody, type StartStopBody, type StopAction } from "@maple/contracts";
 import type { PoolClient } from "pg";
+import { enqueueEffect } from "../outbox/index.ts";
 import { IDEMPOTENCY_TTL_MS, withIdempotency } from "../idempotency/index.ts";
 import { readLiveFacts } from "../onboarding/index.ts";
 import { inSystemTx } from "../payments/index.ts";
-import { affectedCounts, affectedPage, isAffected, lockIncident, openStop, type IncidentRow } from "../safety/index.ts";
+import { affectedCounts, affectedPage, isAffected, lockIncident, openStop, waitingOrders, type IncidentRow } from "../safety/index.ts";
 import { allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 import { leaveStop } from "./leaveStop.ts";
 import { lockAdminStore, readAdminStore } from "./storeQueue.ts";
@@ -54,6 +55,11 @@ export async function reviewAffected(deps: AdminDeps, actor: AdminActor, inciden
   });
 }
 
+async function assertAllDecided(tx: PoolClient, i: IncidentRow): Promise<void> {
+  const orders = await waitingOrders(tx, i);
+  if (orders.length > 0) throw new AppError("INVALID_TRANSITION", "Some orders held by the stop still need a decision", { reason: "ORDERS_WAITING", left: orders.length, orders });
+}
+
 async function assertAllReviewed(tx: PoolClient, i: IncidentRow): Promise<void> {
   const { affected, reviewed } = await affectedCounts(tx, i.id);
   if (reviewed < affected) throw new AppError("INVALID_TRANSITION", "Some orders still need an outcome", { reason: "ORDERS_LEFT", left: affected - reviewed });
@@ -62,10 +68,15 @@ async function assertAllReviewed(tx: PoolClient, i: IncidentRow): Promise<void> 
 /** The store comes back only when this was its last stop, food safety is why it was stopped, and the checklist is green. */
 async function backToSelling(tx: PoolClient, i: IncidentRow, now: Date): Promise<"LIVE" | "PAUSED" | "SUSPENDED"> {
   const s = await lockAdminStore(tx, i.store_id);
-  if (s.status !== "SUSPENDED" || s.pause_reason !== "FOOD_SAFETY") return "SUSPENDED";
   if ((await tx.query<{ stopped: boolean }>("SELECT store_safety_stopped($1) AS stopped", [i.store_id])).rows[0]?.stopped) return "SUSPENDED"; // EC-244
+  await enqueueEffect(tx, { topic: "store.resume_orders", aggregateId: s.id, effectKey: `resume-orders:${i.id}`, payload: { store_id: s.id }, availableAt: now });
+  if (s.status !== "SUSPENDED" || s.pause_reason !== "FOOD_SAFETY") return "SUSPENDED";
   const check = await readLiveFacts(tx, s.id, s.merchant_id, now);
-  return check.blockers.length > 0 ? "SUSPENDED" : leaveStop(tx, s, check.facts, now); // blocked: it stays off until fixed, then "Reinstate"
+  if (check.blockers.length === 0) return leaveStop(tx, s, check.facts, now);
+  // It stays off until these are fixed, then "Reinstate". The owner has to know, or nobody works on it.
+  await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: s.id, effectKey: `store.stop_lifted_blocked:${i.id}`, availableAt: now,
+    payload: { template: "store.stop_lifted_blocked", store_id: s.id, channel: "EMAIL", blockers: check.blockers } });
+  return "SUSPENDED";
 }
 
 /** The first person counts only while they still work here in a role that may decide. */
@@ -82,6 +93,7 @@ export async function actOnStop(deps: AdminDeps, actor: AdminActor, incidentId: 
     assertOpen(i);
     await assertNotOwnBusiness(tx, actor, i.store_id);
     await assertAllReviewed(tx, i);
+    await assertAllDecided(tx, i);
     const cleared = i.clear_by !== null && await stillStaff(tx, i.clear_by);
     if (a.action === "clear") {
       if (cleared) throw new AppError("INVALID_TRANSITION", "Someone already said it is safe. A second person has to close it.", { reason: "ALREADY_CLEARED" });

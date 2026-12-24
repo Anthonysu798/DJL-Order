@@ -52,8 +52,7 @@ async function closeIfLast(tx: PoolClient, orderId: string | null): Promise<void
 async function courierWrite(tx: PoolClient, actor: AdminActor, x: ExceptionDbRow, a: Extract<ExceptionAction, { action: "redispatch" | "requery_delivery" }>, now: Date) {
   checkVersion(x, a.expected_version);
   if (x.status === "RESOLVED") throw new AppError("VALIDATION_FAILED", "Already resolved");
-  const fits = a.action === "redispatch" ? ["DELIVERY_NO_COURIER", "SAFETY_STOP"] : ["DELIVERY_UNKNOWN"];
-  if (!x.order_id || !fits.includes(x.type)) throw new AppError("VALIDATION_FAILED", "This action doesn't fit this item");
+  if (!x.order_id || x.type !== (a.action === "redispatch" ? "DELIVERY_NO_COURIER" : "DELIVERY_UNKNOWN")) throw new AppError("VALIDATION_FAILED", "This action doesn't fit this item");
   const after = a.action === "redispatch" ? { attempt: await redispatch(tx, actor, x.order_id, now) } : null;
   if (!after) await requeryDelivery(tx, x.order_id, now);
   await tx.query("UPDATE order_exceptions SET details = details || $2::jsonb, version = version + 1 WHERE id = $1", [x.id, JSON.stringify({ [`last_${a.action}_at`]: now.toISOString() })]);

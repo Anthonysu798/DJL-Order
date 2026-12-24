@@ -6,7 +6,7 @@ import type { Outcome, OutboxRow } from "../outbox/index.ts";
 import { trackingToken } from "../orders/index.ts";
 import { decryptPii, phoneKey } from "../pii/index.ts";
 import { record, sendOne } from "./deliverNotice.ts";
-import { disputeFacts, feeFacts, messageFacts, permitFacts, type Facts } from "./noticeFacts.ts";
+import { blockerFacts, disputeFacts, feeFacts, messageFacts, permitFacts, type Facts } from "./noticeFacts.ts";
 import type { NotificationLocale, NotifyDeps } from "./notifyDeps.ts";
 import { pushToFollowers } from "./pushToFollowers.ts";
 import type { OutboundChannel } from "@maple/adapters";
@@ -100,7 +100,7 @@ export async function sendMerchantNotification(deps: NotifyDeps, row: OutboxRow)
   if (row.payload["channel"] === "EMAIL") {
     const fee = await feeFacts(deps, row, template);
     const about = await disputeFacts(deps, row, fee.template);
-    const facts = { ...fee.facts, ...about.facts, ...await messageFacts(deps, row, "RESTAURANT"), ...await permitFacts(deps, row) };
+    const facts = { ...fee.facts, ...about.facts, ...await messageFacts(deps, row, "RESTAURANT"), ...await permitFacts(deps, row), ...blockerFacts(row) };
     return emailOwners(deps, row, { id: s.store_id, name: s.store_name, template: about.template, orderId, code: s.short_code ?? "", facts });
   }
   if (row.payload["channel"] !== "SMS" || !deps.sender.supports("SMS")) return { kind: "DONE" };

@@ -48,7 +48,7 @@ export const admin = {
       DISPUTE_OPENED: "Customer disputed the charge", LATE_ORDER: "Order is late", ALLERGY_REPORT: "Allergic reaction reported", CUSTOMER_REPORT: "Customer reported a problem",
     },
     runbook: {
-      SAFETY_STOP: "Don't send a courier or a driver, and don't let the customer collect it. Call the store: the food must not go out. Cancel and refund the order, or, once the stop is lifted, ask for a new courier.",
+      SAFETY_STOP: "Don't send a courier or a driver, and don't let the customer collect it. Call the store. Cancel and refund the order, or, if its food is safe, close this with a note: the order carries on when the stop is lifted, and DJL Order asks for a courier again. The stop can't be lifted before this is decided.",
       WEBHOOK_CONFLICT: "Nothing of the second one was processed. Compare both objects in Stripe, then check that the payment and the order still agree. Tell a developer.",
       PAYMENT_UNKNOWN: "Ask Stripe again. Never charge a second time.", PAYMENT_MISMATCH: "The hold is already released. Tell the customer they were not charged.", CAPTURE_FAILED: "Call the store now: they may be cooking an unpaid order.",
       POS_UNKNOWN: "Call the store and ask if the ticket printed. Then record the answer.", POS_FAILED: "Check that the store sees the order on its tablet.", POS_PRICE_MISMATCH: "Check that the store sees the order on its tablet.",

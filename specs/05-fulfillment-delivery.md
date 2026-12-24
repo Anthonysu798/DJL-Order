@@ -124,7 +124,7 @@ Every 60 s (EC-125), for each delivery still under way: `get()` from provider an
 
 - `delivery.create` looks at the stop right before booking: no courier is asked, and staff get a `SAFETY_STOP` item (not `DELIVERY_NO_COURIER`, so the customer is never offered to collect food from a stopped kitchen). An attempt whose outcome is unknown is still looked up under its own id; if the provider never had it, it ends as `FAILED`/`SAFETY_STOP`.
 - Assigning an own driver, and the driver's "Picked up", are refused with `reason: SAFETY_STOP`. Food already picked up is delivered. A courier company's own pickup is recorded as fact and opens or keeps the `SAFETY_STOP` item.
-- When the stop is lifted, staff ask for a new courier from the same item.
+- Before the stop can be lifted, staff decide about each held order: refund it, or close its item so it carries on. After the lift DJL Order asks for a courier again for those that lost theirs (`store.resume_orders`). The hour to collect a pickup starts at the lift, and the time stopped is added to the promise before anyone hears "running late".
 
 ## 5. Merchant drivers (`MERCHANT_DRIVERS`, P0)
 

@@ -67,7 +67,7 @@ export function StoreSettings() {
             ) : null}
           </div>
         </form>
-        {canEdit ? <Panel title={t("safety.permit.title")} description={t("safety.permit.body")}><PermitsPanel key={`${view.id}-${view.version}`} storeId={view.id} isOwner={role === "OWNER"} /></Panel> : null}
+        {canEdit ? <div id="licence" className="scroll-mt-24"><Panel title={t("safety.permit.title")} description={t("safety.permit.body")}><PermitsPanel key={`${view.id}-${view.version}`} storeId={view.id} isOwner={role === "OWNER"} /></Panel></div> : null}
         {canEdit ? <DeliveryPanel /> : null}
         {canEdit ? <AlertPhonesPanel storeId={view.id} /> : null}
         {canEdit ? <DevicesPanel storeId={view.id} storeName={view.name} timeZone={view.timezone} /> : null}

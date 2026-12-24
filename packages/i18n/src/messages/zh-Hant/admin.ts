@@ -43,7 +43,7 @@ export const admin = {
       DELIVERY_FAILED: "外送失敗", DELIVERY_UNKNOWN: "外送狀態未知", REFUND_FAILED: "退款失敗", REFUND_UNKNOWN: "退款結果未知", DISPUTE_OPENED: "顧客對扣款提出爭議", LATE_ORDER: "訂單延誤", ALLERGY_REPORT: "顧客回報過敏反應", CUSTOMER_REPORT: "顧客回報問題",
     },
     runbook: {
-      SAFETY_STOP: "不要派外送員或司機，也不要讓顧客自取。請致電餐廳：食物不能出店。取消訂單並退款；或者等停業解除後，再請求新的外送員。",
+      SAFETY_STOP: "不要派外送員或司機，也不要讓顧客自取。請致電餐廳。取消訂單並退款；如果食物是安全的，請寫明原因並關閉此項目：停業解除後訂單會繼續，DJL Order 會重新請求外送員。做出決定之前，停業無法解除。",
       WEBHOOK_CONFLICT: "第二個事件沒有做任何處理。請在 Stripe 裡比較兩個物件，再核對付款和訂單是否一致，並告訴開發人員。",
       PAYMENT_UNKNOWN: "再次查詢 Stripe，絕不要重複扣款。", PAYMENT_MISMATCH: "預授權已釋放，請告訴顧客沒有被扣款。", CAPTURE_FAILED: "立即致電門市：他們可能正在製作未付款的訂單。",
       POS_UNKNOWN: "致電門市，詢問單據是否已列印，然後記錄答覆。", POS_FAILED: "確認門市在平板上看到了訂單。", POS_PRICE_MISMATCH: "確認門市在平板上看到了訂單。",

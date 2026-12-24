@@ -9,11 +9,10 @@ import { seedProfile } from "@maple/db/seed";
 import { memoryLogger } from "@maple/observability";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestDb, type TestDb } from "../src/index.ts";
+import { liftSteps, NOTE, REASON, staffOf } from "./safetyStop.fixture.ts";
 import { BOBA_ACCOUNT, deliver, drain, guestDeliveryReadyToPay, guestReadyToPay, harness, orderFor, seedIds, type Harness, type PaidCheckout } from "./paymentsFlow.fixture.ts";
 
 const STORE = seedIds.bobaLab;
-const NOTE = "Two people got sick after the mango drink.";
-const REASON = "Inspector came by and passed the kitchen.";
 const actorAs = (id: string, role: "OWNER" | "MANAGER" | "STAFF"): MerchantActor => ({ userId: id, merchantIds: ["00000000-0000-7000-8000-000000000100"], roleFor: (s) => (s === STORE ? role : null) });
 const staff = actorAs("00000000-0000-7000-8000-000000000004", "STAFF");
 const manager = actorAs("00000000-0000-7000-8000-000000000008", "MANAGER");
@@ -23,11 +22,10 @@ let h: Harness;
 let deps: AdminDeps;
 let board: BoardDeps;
 let n = 5000;
+let day = 0;
 
-const as = (role: AdminActor["role"], id: string): AdminActor => ({ userId: id, role, requestId: "req_test", ip: null, recentAuthAt: h.clock.now() });
-const admin = () => as("ADMIN", "00000000-0000-7000-8000-000000000005");
-const ops = () => as("OPS", "00000000-0000-7000-8000-000000000006");
-const support = () => as("SUPPORT", "00000000-0000-7000-8000-000000000007");
+const { admin, ops, support } = staffOf(() => h);
+const { allGreen, letGoOn, lift } = liftSteps(() => ({ db, h, deps }));
 const one = async (sql: string, args: unknown[] = []) => (await db.owner.query(sql, args)).rows[0];
 const failure = async (p: Promise<unknown>) => p.then(() => ({ code: "none", details: {} as Record<string, unknown> }), (e: unknown) => e as { code: string; details: Record<string, unknown> });
 const hourAgo = () => new Date(h.clock.now().getTime() - 3_600_000).toISOString();
@@ -48,10 +46,11 @@ beforeAll(async () => {
 });
 afterAll(async () => { await db.dispose(); });
 beforeEach(async () => {
+  await db.owner.query("UPDATE orders SET fulfillment_status = 'COMPLETED', completed_at = now(), version = version + 1 WHERE fulfillment_status IN ('ACCEPTED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY')"); // the kitchen is empty
   await db.owner.query("DELETE FROM safety_order_reviews");
   await db.owner.query("DELETE FROM safety_incidents");
   await db.owner.query("UPDATE stores SET status = 'LIVE', pause_reason = NULL, paused_until = NULL, review_only = false, auto_accept = false, version = version + 1 WHERE id = $1", [STORE]);
-  h.clock.advance(1000);
+  h.clock.set(new Date(Date.parse("2027-01-15T17:00:00Z") + ++day * 86_400_000).toISOString()); // noon of a new day, whatever the last test did to the clock
 });
 
 async function placed(): Promise<{ id: string; version: number; checkout: PaidCheckout }> {
@@ -130,6 +129,23 @@ describe("a payment page that was already open (EC-243)", () => {
   });
 });
 
+it("EC-245: paid at 23:59 on the licence's last day is an order, also when the bank answers after midnight", async () => {
+  await db.owner.query("UPDATE store_hours SET closes_at = '02:00' WHERE store_id = $1", [STORE]); // open past midnight
+  await db.owner.query("UPDATE store_permits SET expires_on = '2027-03-10' WHERE store_id = $1 AND kind = 'FOOD_PREMISES'", [STORE]);
+  try {
+    h.clock.set("2027-03-11T04:40:00Z"); // 23:40 in Toronto
+    const inTime = await guestReadyToPay(h, ++n);
+    const tapped = await one("SELECT payment_started_at FROM checkouts WHERE id = $1", [inTime.checkoutId]);
+    expect(tapped.payment_started_at).not.toBeNull();
+    h.clock.set("2027-03-11T05:02:00Z");
+    await deliver(h, authorize(inTime));
+    expect(await orderFor(db.owner, inTime.checkoutId)).toBeDefined();
+    expect((await failure(guestReadyToPay(h, ++n))).code).toBe("STORE_PAUSED"); // a new one after midnight is not
+  } finally {
+    await db.owner.query("UPDATE store_permits SET expires_on = '2035-12-31' WHERE store_id = $1", [STORE]);
+  }
+});
+
 describe("orders that already exist (EC-243)", () => {
   it("one nobody accepted is canceled and released by the stop; one in the kitchen becomes a staff item", async () => {
     const waiting = await placed();
@@ -202,7 +218,7 @@ describe("orders that already exist (EC-243)", () => {
     expect((await order(o.id)).fulfillment_status).toBe("DELIVERED");
   });
 
-  it("no courier and no driver for food from a stopped kitchen; staff are told, and can send a courier once it is lifted", async () => {
+  it("no courier and no driver for food from a stopped kitchen; staff are told, and once they let it go on and the stop is lifted a courier is asked again", async () => {
     const paid = await guestDeliveryReadyToPay(h, ++n);
     await deliver(h, authorize(paid));
     const o = await orderFor(db.owner, paid.checkoutId);
@@ -218,11 +234,16 @@ describe("orders that already exist (EC-243)", () => {
       .toMatchObject({ code: "INVALID_TRANSITION", details: { reason: "SAFETY_STOP" } });
     await db.owner.query("UPDATE orders SET delivery_mode = 'PLATFORM_COURIER_API', version = version + 1 WHERE id = $1", [o.id]);
     const again = { action: "redispatch" as const, expected_version: item.version, reason: "The kitchen is safe again" };
-    expect((await failure(actOnException(deps, ops(), item.id, again))).details).toMatchObject({ reason: "SAFETY_STOP" });
-    await db.owner.query("DELETE FROM safety_incidents");
-    await actOnException(deps, ops(), item.id, again);
+    expect((await failure(actOnException(deps, ops(), item.id, again))).code).toBe("VALIDATION_FAILED"); // decide first
+    const { id } = await one("SELECT id FROM safety_incidents");
+    for (const x of (await listAffected(deps, ops(), id, null)).orders) await reviewAffected(deps, ops(), id, x.id, { outcome: "NOT_AFFECTED" });
+    const refused = await failure(actOnStop(deps, ops(), id, { action: "clear", note: REASON }));
+    expect(refused.details).toMatchObject({ reason: "ORDERS_WAITING", left: 1, orders: [{ id: o.id }] });
+    expect((await getAdminStore(deps, ops(), STORE)).stops[0]?.waiting.map((x) => x.id)).toEqual([o.id]);
+    await letGoOn(o.id);
+    await lift(id);
     await drain(h);
-    expect((await one("SELECT status FROM deliveries WHERE order_id = $1", [o.id])).status).not.toBe("FAILED");
+    expect((await one("SELECT count(*)::int AS n, min(status) AS status FROM deliveries WHERE order_id = $1", [o.id]))).toEqual({ n: 1, status: "REQUESTED" });
   });
 
   it("a courier request that may have worked is looked up even while stopped, and never sent a second time", async () => {
@@ -314,9 +335,8 @@ describe("starting and lifting a stop (09 §2, EC-244)", () => {
     await db.owner.query("UPDATE orders SET fulfillment_status = 'CANCELED', canceled_at = now(), version = version + 1 WHERE id = $1", [charged.id]);
     const declined = await placed();
     await db.owner.query("UPDATE orders SET fulfillment_status = 'REJECTED', version = version + 1 WHERE id = $1", [declined.id]);
-    // Everything the reviewer checks is green, so only the stops decide.
-    await db.owner.query("UPDATE stores SET review_checks = jsonb_build_object('ADDRESS', '{}'::jsonb, 'PHOTOS', '{}'::jsonb, 'ZONES', '{}'::jsonb, 'PRICES', jsonb_build_object('menu', active_menu_version_id)), phone_verified_at = now(), practice_order_at = now(), pickup_instructions = 'Front counter', version = version + 1 WHERE id = $1", [STORE]);
-    await db.owner.query("UPDATE merchants SET agreement_version = '2026-12-01', agreement_accepted_at = now(), agreement_accepted_by = '00000000-0000-7000-8000-000000000003', version = version + 1");
+    await db.owner.query("UPDATE orders SET fulfillment_status = 'COMPLETED', completed_at = now(), version = version + 1 WHERE id = $1", [eaten.id]);
+    await allGreen();
     expect((await getAdminStore(deps, ops(), STORE)).blockers).toEqual([]);
     const since = new Date((await order(eaten.id)).placed_at).toISOString();
     await stopStore(deps, manager, STORE, { note: NOTE, orders_since: since }, `two-${++n}-stops`);
@@ -381,13 +401,9 @@ describe("starting and lifting a stop (09 §2, EC-244)", () => {
   describe("a store that was paused before", () => {
     const pausedUntil = "2027-06-01T12:00:00.000Z";
     const pause = (reason: string, until: string | null) => db.owner.query("UPDATE stores SET status = 'PAUSED', pause_reason = $2, paused_until = $3, version = version + 1 WHERE id = $1", [STORE, reason, until]);
-    const lift = async (id: string) => { await actOnStop(deps, ops(), id, { action: "clear", note: REASON }); return actOnStop(deps, admin(), id, { action: "close", reason: REASON }); };
     const begin = async () => { h.clock.advance(1000); return (await startStop(deps, ops(), STORE, { note: NOTE, orders_since: h.clock.now().toISOString() }, `paused-${++n}`)).stops.at(-1)?.id ?? ""; }; // listed by time
     const now = () => one("SELECT status, pause_reason, paused_until FROM stores WHERE id = $1", [STORE]);
-    beforeEach(async () => { // everything else is green
-      await db.owner.query("UPDATE stores SET review_checks = jsonb_build_object('ADDRESS', '{}'::jsonb, 'PHOTOS', '{}'::jsonb, 'ZONES', '{}'::jsonb, 'PRICES', jsonb_build_object('menu', active_menu_version_id)), phone_verified_at = now(), practice_order_at = now(), pickup_instructions = 'Front counter', version = version + 1 WHERE id = $1", [STORE]);
-      await db.owner.query("UPDATE merchants SET agreement_version = '2026-12-01', agreement_accepted_at = now(), agreement_accepted_by = '00000000-0000-7000-8000-000000000003', version = version + 1");
-    });
+    beforeEach(allGreen);
 
     it("goes back to that pause with its own reason and end, also after a second stop", async () => {
       await pause("ADMIN", pausedUntil);

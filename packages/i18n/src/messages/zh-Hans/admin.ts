@@ -43,7 +43,7 @@ export const admin = {
       DELIVERY_FAILED: "配送失败", DELIVERY_UNKNOWN: "配送状态未知", REFUND_FAILED: "退款失败", REFUND_UNKNOWN: "退款结果未知", DISPUTE_OPENED: "顾客对扣款提出争议", LATE_ORDER: "订单延误", ALLERGY_REPORT: "顾客报告过敏反应", CUSTOMER_REPORT: "顾客反馈问题",
     },
     runbook: {
-      SAFETY_STOP: "不要派骑手或司机，也不要让顾客自取。请致电餐厅：食物不能出店。取消订单并退款；或者等停业解除后，再请求新的骑手。",
+      SAFETY_STOP: "不要派骑手或司机，也不要让顾客自取。请致电餐厅。取消订单并退款；如果食物是安全的，请写明原因并关闭此条目：停业解除后订单会继续，DJL Order 会重新请求骑手。做出决定之前，停业无法解除。",
       WEBHOOK_CONFLICT: "第二个事件没有做任何处理。请在 Stripe 里比较两个对象，再核对付款和订单是否一致，并告诉开发人员。",
       PAYMENT_UNKNOWN: "再次查询 Stripe，绝不要重复扣款。", PAYMENT_MISMATCH: "预授权已释放，请告诉顾客没有被扣款。", CAPTURE_FAILED: "立即致电门店：他们可能正在制作未付款的订单。",
       POS_UNKNOWN: "致电门店，询问小票是否已打印，然后记录答复。", POS_FAILED: "确认门店在平板上看到了订单。", POS_PRICE_MISMATCH: "确认门店在平板上看到了订单。",

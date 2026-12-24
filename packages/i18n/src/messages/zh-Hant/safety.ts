@@ -7,6 +7,8 @@ export const safety = {
     note: "發生了什麼", noteHint: "至少 10 個字。只有 DJL Order 員工能看到。", confirm: "停止所有訂單", failed: "餐廳沒有停下來，請重試。還是不行？請先暫停餐廳，並致電 DJL Order 客服。", reachUs: "聯絡我們", holdBack: "請不要交出這個訂單。這裡的訂單已停止。",
     stopped: "{store} 自 {time} 起因食品安全停業。請不要再出售有問題的食物。DJL Order 會致電給您並重新開啟餐廳。",
   },
+  /** On every dashboard page while the store looks open but gets no orders (EC-242, EC-245). */
+  off: { title: "{store} 目前收不到訂單。", FOOD_PERMIT: "我們沒有這家餐廳的有效食品執照。", AREA_CLOSED: "DJL Order 目前在您的地區暫停服務。", send: "提交執照" },
   permit: {
     title: "執照和保險", body: "DJL Order 核對後您才能開始銷售。到期前 30 天、7 天和最後一天，我們會發郵件提醒您。",
     kind: { FOOD_PREMISES: "食品執照", DRIVER_INSURANCE: "自有司機的保險" },
@@ -25,7 +27,9 @@ export const safety = {
     reported: "反映過問題", outcome: "{code} 的結果", outcomes: { NONE: "還沒查看", CONTACTED: "已聯絡到顧客", NO_ANSWER: "沒人接聽", NOT_AFFECTED: "不受影響" },
     clear: "已恢復安全", clearTitle: "可以安全地恢復銷售了嗎？", clearEffect: "請寫下判斷依據。之後要由另一個人關閉這次停業。",
     cleared: "{time} 確認安全：{note}", needSecond: "您已確認安全。要由另一個人來關閉。", close: "關閉停業", closeTitle: "關閉這次停業？", closeEffect: "如果這是最後一次停業，而且所有檢查都通過，餐廳會立即上線。",
-    stillStopped: "沒有未關閉的停業。請先解決上線檢查裡剩下的問題，再恢復餐廳。",
+    waiting: "被扣下、等待決定的訂單", waitingHint: "請取消訂單並退款；如果食物是安全的，請在異常清單裡關閉它的項目並寫明原因：停業解除後訂單會繼續。", toItems: "前往異常清單",
+    blocked: "停業已結束，但餐廳仍未恢復。店主已收到郵件。還缺：", canReinstate: "沒有未關閉的停業，所有檢查都已通過。您可以恢復這家餐廳。",
+    stillStopped: "沒有未關閉的停業。請先補齊缺少的內容，再恢復餐廳。",
   },
   review: {
     title: "執照和保險", none: "還沒有提交。", issuer: "由 {issuer} 簽發", verify: "核對無誤", reject: "拒絕", verifyTitle: "這份證件有效嗎？", rejectTitle: "拒絕這份證件？",

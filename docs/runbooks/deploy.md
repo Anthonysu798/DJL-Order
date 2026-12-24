@@ -58,9 +58,24 @@ SMOKE_WEB=https://www.example.ca SMOKE_API=https://api.example.ca SMOKE_MCP=http
 ```
 It only reads, so it is safe on production.
 
+## The first release with places, stops and licences (migrations 0053 to 0056)
+Migration 0053 locks stores, carts, orders and checkouts and rewrites the store rows, and from then on a store without a checked
+licence, or in a place nobody opened, gets no orders. So once per environment, in this order, outside opening hours:
+
+1. **Orders off:** `orders.new` and `payments.new_checkouts` off at `/admin/switches`. Wait until `/admin/live` shows no order under way
+   and 30 minutes have passed since the switch, so no payment page is still open.
+2. **Migrate**, as above. Behind a lock it gives up after 5 seconds and changes nothing: find what is still running, then run it
+   again. Then the servers and the website.
+3. **Open the provinces** at `/admin/areas`: an ADMIN ticks each province's checklist (`specs/09` §3.4) and opens it. Every province is
+   closed until then.
+4. **Licences:** each owner sends the food licence, and insurance if their own drivers deliver, under Settings. They get an email that
+   says so within 5 minutes of the worker starting. Someone else on staff checks it on the store's page. Every live store must show
+   its licence as valid, and none may show "not getting any orders".
+5. **Orders on:** both switches on again. Place one test order.
+
 ## Going back
 - **A server:** `fly deploy` with `--image` and the label of the last good commit. **The website:** Instant Rollback in Vercel.
-- **Migrations are never undone.** Each one works with the version before it, and `/readyz` accepts a newer database.
+- **Migrations are never undone.** Each one works with the version before it (0053 too, but the old version doesn't look at places, licences or stops), and `/readyz` accepts a newer database.
 - **Faster than any deploy:** turn the capability off at `/admin/switches`.
 
 Checked against docs.fly.io/reference/configuration, docs.fly.io/flyctl/cmd/fly_machine_run, vercel.com/docs/project-configuration/vercel-json and
