@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CATALOGS } from "@maple/i18n/server";
+import { CATALOGS, messagesForNamespaces } from "@maple/i18n/server";
 import { describe, expect, it } from "vitest";
 import { areaOf, CUSTOMER_NAMESPACES, SERVER_ONLY_NAMESPACES } from "./areas.ts";
 
@@ -49,5 +49,8 @@ describe("customer page messages", () => {
     const keyLike = new RegExp(`["\`](${namespaces.join("|")})\\.[A-Za-z][\\w.]*`, "g");
     const missing = files.flatMap((f) => [...readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "").matchAll(keyLike)].map((m) => m[0].slice(1)).filter((k) => !allowed(k)).map((k) => `${f.slice(WEB.length + 1)}: ${k}`));
     expect(missing).toEqual([]);
+  });
+  it("every name in the list really brings words, a single message too", () => {
+    for (const ns of CUSTOMER_NAMESPACES) expect(Object.keys(messagesForNamespaces("fr-CA", [ns])).length, ns).toBeGreaterThan(0);
   });
 });
