@@ -154,6 +154,26 @@ describe("RT-021: the worker's queue as the api's own role", () => {
     expect(accepted).toEqual([]);
   });
 
+  it("RT-021: a restaurant can't queue a job about its own order that acts on another restaurant's refund, delivery, case or store", async () => {
+    const id = await pickup();
+    const owner: DbActorContext = { kind: "merchant_user", userId: PEOPLE.owner.id, merchantIds: [A.merchant] };
+    const [other, base] = ["01890000-0000-7000-8000-0000000000aa", { order_id: id }];
+    await db.owner.query("INSERT INTO support_cases (id, store_id, category, channel, description) VALUES ($1, $2, 'OTHER', 'BOARD', 'of another store')", [other, B.store]);
+    const put = (topic: string, payload: Record<string, unknown>): Promise<string> => withActor(rw, owner, async (tx) => {
+      await tx.query("INSERT INTO outbox (topic, aggregate_id, effect_key, payload) VALUES ($1, $2, $3, $4)", [topic, id, `rt-mix-${topic}`, JSON.stringify(payload)]);
+      throw new Error("let in");
+    }).catch((e: unknown) => ((e as { code?: string }).code === "42501" ? "refused" : (e as Error).message));
+    expect(await put("pos.submit", base)).toBe("let in"); // the ground: its own order, nothing else named
+    const mixed: readonly (readonly [string, Record<string, unknown>])[] = [
+      ["payment.refund", { refund_id: other }], ["driver.notify", { kind: "LINK", delivery_id: other, assignment_id: other }], ["support.case", { case_id: other }], ["payment.capture", { order_id: other }],
+      ["merchant.notify", { ...base, template: "support.message", channel: "EMAIL", message_id: other }], ["merchant.notify", { ...base, store_id: B.store, template: "x", channel: "SMS" }],
+      ["notify.send", { ...base, audience: "CUSTOMER", template: "order.refunded", refund_id: other }], ["admin.alert", { template: "admin.mfa_reset", key: PEOPLE.staff.id, scope: "x" }],
+    ];
+    const answers = [];
+    for (const [topic, payload] of mixed) answers.push([topic, await put(topic, payload)]);
+    expect(answers).toEqual(mixed.map(([topic]) => [topic, "refused"]));
+  });
+
   it("RT-021: the request role can't record a till's or courier's message as genuine, or write the audit log as staff", async () => {
     // Stripe's and Square's rows are written by this role, and the worker asks the provider again before it acts on one.
     const accepted: string[] = [];

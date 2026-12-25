@@ -136,31 +136,54 @@ CREATE OR REPLACE FUNCTION store_couriers(p_store uuid) RETURNS TABLE (account_i
         ORDER BY CASE c.provider WHEN 'UBER_DIRECT' THEN 1 WHEN 'DOORDASH_DRIVE' THEN 2 ELSE 3 END $$;
 
 -- ── 6. What a request may queue, record and sign ──
--- The worker acts on these rows as app_system, so a topic nobody listed here is refused. Money, couriers and tickets are
--- queued only for an order of a store the caller reaches. The customer of an order may end it before the restaurant's yes,
--- and after it only where the app offers that: no courier came (0038).
--- Notices, cases, cards and invites are tied to a row of the caller's own in the same way; their payload names that same row.
--- Open to all are only a line to staff and a provider's event, about which the worker asks the provider first.
+-- The worker acts as app_system on the ids a row carries. So for every topic this says three things: whose row it may be about
+-- (the aggregate), that each id in the payload belongs to that same row, and which fields there may be at all. A topic or a
+-- field that isn't listed is refused, so a new one is a decision made here and never a gap.
+CREATE FUNCTION app_my_store_order(p_order uuid) RETURNS boolean LANGUAGE sql STABLE
+  AS $$ SELECT EXISTS (SELECT 1 FROM orders o WHERE o.id = p_order AND app_reaches_store(o.merchant_id, o.store_id)) $$;
+-- A guest may report a problem but not read the case back, so this looks for them. It only says whether the two belong together.
+CREATE FUNCTION app_case_of_order(p_case text, p_order uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
+  AS $$ SELECT EXISTS (SELECT 1 FROM support_cases c WHERE c.order_id = p_order AND c.id::text = p_case) $$;
+REVOKE ALL ON FUNCTION app_case_of_order(text, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app_case_of_order(text, uuid) TO app_rw, app_system;
+
 CREATE FUNCTION app_may_queue(p_topic text, p_aggregate uuid, p_payload jsonb) RETURNS boolean LANGUAGE sql STABLE
-  AS $$ SELECT coalesce(p_payload->>'order_id', p_aggregate::text) = p_aggregate::text AND CASE
-      WHEN p_topic IN ('payment.capture', 'payment.refund', 'delivery.create', 'pos.submit', 'driver.notify') THEN
-        EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND app_reaches_store(o.merchant_id, o.store_id))
-      WHEN p_topic = 'payment.void' THEN NOT p_payload ? 'checkout_id'
-        AND EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND (app_reaches_store(o.merchant_id, o.store_id) OR o.accepted_at IS NULL))
-      WHEN p_topic = 'order.cancel_approved' THEN
-        EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND app_reaches_store(o.merchant_id, o.store_id) AND p_payload->>'by_kind' = 'MERCHANT')
-        OR (p_payload->>'by_kind' = 'CUSTOMER' AND p_payload->>'why' = 'DELIVERY_UNAVAILABLE' AND order_without_courier(p_aggregate))
-      WHEN p_topic = 'order.pickup_instead' THEN order_without_courier(p_aggregate)
-      WHEN p_topic IN ('notify.send', 'support.case') THEN app_order_visible(p_aggregate)
-      WHEN p_topic = 'merchant.notify' THEN
-        CASE WHEN p_payload ? 'store_id' THEN p_payload->>'store_id' = p_aggregate::text AND app_owns_store(p_aggregate) ELSE app_order_visible(p_aggregate) END
-      WHEN p_topic = 'team.invite' THEN p_payload->>'invite_id' = p_aggregate::text AND EXISTS (SELECT 1 FROM merchant_invites i WHERE i.id = p_aggregate)
-      WHEN p_topic IN ('account.passkey_added', 'card.tidy') THEN p_payload->>'user_id' = app_user_id()::text
-      WHEN p_topic IN ('card.detach', 'account.card_notice') THEN
-        p_payload->>'saved_method_id' = p_aggregate::text AND EXISTS (SELECT 1 FROM payment_methods_saved m WHERE m.id = p_aggregate AND m.user_id = app_user_id())
-      WHEN p_topic = 'payment.saved_charge' THEN
-        EXISTS (SELECT 1 FROM saved_payment_attempts a WHERE a.checkout_id = p_aggregate AND a.id::text = p_payload->>'attempt_id' AND a.user_id = app_user_id())
-      WHEN p_topic IN ('admin.alert', 'webhook.process', 'webhook.conflict_check') THEN true
+  AS $$ SELECT CASE p_topic
+      -- The restaurant's own order.
+      WHEN 'payment.capture' THEN app_my_store_order(p_aggregate) AND p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,amount_cents,application_fee_cents}'::text[] = '{}'
+      WHEN 'delivery.create' THEN app_my_store_order(p_aggregate) AND p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,attempt,agreed_cents}'::text[] = '{}'
+      WHEN 'pos.submit' THEN app_my_store_order(p_aggregate) AND p_payload = jsonb_build_object('order_id', p_aggregate)
+      WHEN 'payment.refund' THEN app_my_store_order(p_aggregate) AND p_payload - 'refund_id' = '{}'
+        AND EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = p_aggregate AND r.id::text = p_payload->>'refund_id')
+      WHEN 'driver.notify' THEN app_my_store_order(p_aggregate) AND p_payload - '{kind,delivery_id,assignment_id,driver_id}'::text[] = '{}'
+        AND EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = p_aggregate AND d.id::text = p_payload->>'delivery_id')
+      -- Ending an order: the restaurant's own; its customer before the restaurant's yes, and after it only when no courier came (0038).
+      WHEN 'payment.void' THEN p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,reason}'::text[] = '{}'
+        AND (app_my_store_order(p_aggregate) OR EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND o.accepted_at IS NULL))
+      WHEN 'order.cancel_approved' THEN p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,why,by_kind,by_id}'::text[] = '{}'
+        AND CASE p_payload->>'by_kind' WHEN 'MERCHANT' THEN app_my_store_order(p_aggregate)
+          WHEN 'CUSTOMER' THEN p_payload->>'why' = 'DELIVERY_UNAVAILABLE' AND order_without_courier(p_aggregate) ELSE false END
+      WHEN 'order.pickup_instead' THEN p_payload = jsonb_build_object('order_id', p_aggregate) AND order_without_courier(p_aggregate)
+      -- Messages and reports about an order the caller sees, or a store they have.
+      WHEN 'notify.send' THEN app_order_visible(p_aggregate) AND p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,audience,template}'::text[] = '{}'
+      WHEN 'merchant.notify' THEN CASE WHEN p_payload ? 'store_id'
+        THEN app_owns_store(p_aggregate) AND p_payload->>'store_id' = p_aggregate::text AND p_payload - '{store_id,template,channel}'::text[] = '{}'
+        ELSE app_order_visible(p_aggregate) AND p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,template,channel}'::text[] = '{}' END
+      WHEN 'support.case' THEN app_order_visible(p_aggregate) AND app_case_of_order(p_payload->>'case_id', p_aggregate) AND p_payload - '{case_id,message_id}'::text[] = '{}'
+      -- The caller's own invite, passkeys and cards.
+      WHEN 'team.invite' THEN p_payload = jsonb_build_object('invite_id', p_aggregate) AND EXISTS (SELECT 1 FROM merchant_invites i WHERE i.id = p_aggregate)
+      WHEN 'account.passkey_added' THEN p_payload = jsonb_build_object('user_id', app_user_id())
+      WHEN 'card.tidy' THEN p_payload = jsonb_build_object('user_id', app_user_id())
+      WHEN 'card.detach' THEN p_payload = jsonb_build_object('saved_method_id', p_aggregate)
+        AND EXISTS (SELECT 1 FROM payment_methods_saved m WHERE m.id = p_aggregate AND m.user_id = app_user_id())
+      WHEN 'account.card_notice' THEN p_payload->>'saved_method_id' = p_aggregate::text AND p_payload - '{saved_method_id,template}'::text[] = '{}'
+        AND EXISTS (SELECT 1 FROM payment_methods_saved m WHERE m.id = p_aggregate AND m.user_id = app_user_id())
+      WHEN 'payment.saved_charge' THEN p_payload - 'attempt_id' = '{}'
+        AND EXISTS (SELECT 1 FROM saved_payment_attempts a WHERE a.checkout_id = p_aggregate AND a.id::text = p_payload->>'attempt_id' AND a.user_id = app_user_id())
+      -- A line to staff in fixed words, and a provider's event, about which the worker asks the provider first.
+      WHEN 'admin.alert' THEN p_payload->>'template' IN ('admin.pricing', 'admin.deletion') AND p_payload - '{template,key,scope}'::text[] = '{}'
+      WHEN 'webhook.process' THEN true
+      WHEN 'webhook.conflict_check' THEN true
       ELSE false END $$;
 CREATE POLICY own_orders ON outbox AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (app_may_queue(topic, aggregate_id, payload));
 -- Stripe and Square are asked again before anything changes, so their rows may come from the request role. Deliverect's

@@ -85,9 +85,11 @@ member into another business they only work in; a limited manager's invite was n
 companies catching up after an outage could shut themselves out; courier accounts vanished for stores in review; two key
 shapes slipped through the logs; and a worker that did not say where it runs skipped the login check.
 
-The automated reviews of the commit and the push added three more, also closed with tests: sizes and toppings are now
+The automated reviews of the commits and the push added more, also closed with tests: sizes and toppings are now
 measured from the menu a person approved, not only from the last one; a burst of unproved courier calls sent all at once
-is counted as it arrives; and every queued message, card or invite is tied to a row of the caller's own.
+is counted as it arrives; and every queued job
+states which ids and fields it may carry, each id belonging to the same order, store or person. Before that, a job about
+one's own order could name another restaurant's refund, delivery or support case.
 
 What the database wall is and is not: it catches a query that forgot to ask whose row it is. The rules read settings the
 application makes for each request, so somebody who can run any SQL as the request role could set those too. Against that,
