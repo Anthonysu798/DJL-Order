@@ -168,7 +168,7 @@ describe("RT-021: the worker's queue as the api's own role", () => {
       ["payment.refund", { refund_id: other }], ["driver.notify", { kind: "LINK", delivery_id: other, assignment_id: other }], ["support.case", { case_id: other }], ["payment.capture", { order_id: other }],
       ["merchant.notify", { ...base, template: "support.message", channel: "EMAIL", message_id: other }], ["merchant.notify", { ...base, store_id: B.store, template: "x", channel: "SMS" }],
       ["notify.send", { ...base, audience: "CUSTOMER", template: "order.refunded", refund_id: other }], ["admin.alert", { template: "admin.mfa_reset", key: PEOPLE.staff.id, scope: "x" }],
-      ["admin.alert", { template: "admin.deletion", key: id, scope: "Click https://evil.test" }], ["payment.void", base], ["payment.capture", { ...base, amount_cents: 1, application_fee_cents: 0 }],
+      ["admin.alert", { template: "admin.deletion", key: id, scope: "Click https://evil.test" }], ["payment.void", base], ["payment.capture", { ...base, amount_cents: 1, application_fee_cents: 0 }], ["payment.capture", { ...base, amount_cents: null }],
       ["order.cancel_approved", { ...base, why: "OTHER", by_kind: "MERCHANT", by_id: PEOPLE.staff.id }],
     ];
     const answers = [];

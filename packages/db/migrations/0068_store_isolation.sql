@@ -92,6 +92,42 @@ BEGIN
 END $$;
 CREATE TRIGGER stores_guard_status BEFORE INSERT OR UPDATE ON stores FOR EACH ROW EXECUTE FUNCTION stores_guard_status();
 
+-- ── 3a. Orders ──
+-- What the rules below trust (is it over, was it accepted, what does it cost) isn't the request role's to write freely. A
+-- customer may only call off an order nobody accepted yet. The restaurant answers it, may leave dishes out while it does, and
+-- moves the food on; ending an accepted order, refunds' outcomes and what the payment company said are the worker's.
+CREATE FUNCTION orders_guard_request() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  v_ours boolean;
+  v_done CONSTANT text[] := ARRAY['REJECTED', 'EXPIRED', 'CANCELED', 'COMPLETED', 'DELIVERED'];
+BEGIN
+  IF NOT pg_has_role(current_user, 'app_rw', 'MEMBER') OR pg_has_role(current_user, 'app_system', 'MEMBER') THEN RETURN NEW; END IF;
+  v_ours := app_reaches_store(OLD.merchant_id, OLD.store_id);
+  IF (NEW.merchant_id, NEW.store_id, NEW.cart_id, NEW.checkout_id, NEW.quote_id, NEW.placed_at) IS DISTINCT FROM (OLD.merchant_id, OLD.store_id, OLD.cart_id, OLD.checkout_id, OLD.quote_id, OLD.placed_at) THEN
+    RAISE EXCEPTION 'an order stays what it was placed as' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.fulfillment_status IS DISTINCT FROM OLD.fulfillment_status AND NOT (CASE
+      WHEN OLD.fulfillment_status = 'PLACED' THEN NEW.fulfillment_status = 'CANCELED' OR (v_ours AND NEW.fulfillment_status IN ('ACCEPTED', 'REJECTED'))
+      ELSE v_ours AND OLD.fulfillment_status <> ALL (v_done) AND NEW.fulfillment_status NOT IN ('PLACED', 'ACCEPTED', 'REJECTED', 'EXPIRED', 'CANCELED') END) THEN
+    RAISE EXCEPTION 'this order cannot go from % to % here', OLD.fulfillment_status, NEW.fulfillment_status USING ERRCODE = '42501';
+  END IF;
+  IF (NEW.accepted_at IS DISTINCT FROM OLD.accepted_at) <> (OLD.fulfillment_status = 'PLACED' AND NEW.fulfillment_status = 'ACCEPTED') THEN
+    RAISE EXCEPTION 'accepted_at belongs to accepting' USING ERRCODE = '42501';
+  END IF;
+  IF (NEW.subtotal_cents, NEW.tax_cents, NEW.total_cents) IS DISTINCT FROM (OLD.subtotal_cents, OLD.tax_cents, OLD.total_cents)
+     AND NOT (v_ours AND OLD.fulfillment_status = 'PLACED' AND NEW.fulfillment_status = 'PLACED' AND NEW.total_cents < OLD.total_cents AND NEW.subtotal_cents < OLD.subtotal_cents) THEN
+    RAISE EXCEPTION 'a price only goes down, while the restaurant answers the order' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.payment_status IS DISTINCT FROM OLD.payment_status AND NOT (v_ours AND OLD.payment_status = 'AUTHORIZED' AND NEW.payment_status = 'CAPTURE_PENDING' AND NEW.accepted_at IS NOT NULL) THEN
+    RAISE EXCEPTION 'the payment company decides this' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.refund_status IS DISTINCT FROM OLD.refund_status AND NOT v_ours THEN
+    RAISE EXCEPTION 'only the restaurant refunds' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER orders_guard_request BEFORE UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION orders_guard_request();
+
 -- ── 4. Sessions ──
 REVOKE UPDATE ON web_sessions FROM app_rw;
 GRANT UPDATE (last_seen_at, expires_at, revoked_at) ON web_sessions TO app_rw;
@@ -153,7 +189,7 @@ CREATE FUNCTION app_may_queue(p_topic text, p_aggregate uuid, p_payload jsonb) R
       WHEN 'payment.capture' THEN app_my_store_order(p_aggregate) AND p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,amount_cents,application_fee_cents}'::text[] = '{}'
         -- Accepted without some dishes: the order's new total, with the fee it was priced with. Never a number of the caller's own.
         AND EXISTS (SELECT 1 FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id = p_aggregate AND o.accepted_at IS NOT NULL
-          AND coalesce(p_payload->>'amount_cents', o.total_cents::text) = o.total_cents::text AND coalesce(p_payload->>'application_fee_cents', p.application_fee_cents::text) = p.application_fee_cents::text)
+          AND (NOT p_payload ? 'amount_cents' OR p_payload->'amount_cents' = to_jsonb(o.total_cents)) AND (NOT p_payload ? 'application_fee_cents' OR p_payload->'application_fee_cents' = to_jsonb(p.application_fee_cents)))
       WHEN 'delivery.create' THEN app_my_store_order(p_aggregate) AND p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,attempt,agreed_cents}'::text[] = '{}'
       WHEN 'pos.submit' THEN app_my_store_order(p_aggregate) AND p_payload = jsonb_build_object('order_id', p_aggregate)
       WHEN 'payment.refund' THEN app_my_store_order(p_aggregate) AND p_payload - 'refund_id' = '{}'
@@ -163,7 +199,8 @@ CREATE FUNCTION app_may_queue(p_topic text, p_aggregate uuid, p_payload jsonb) R
       -- Ending an order. The hold goes only once the order is over, in the same transaction: queued earlier, it could run after
       -- the restaurant's yes and leave the food unpaid. After that yes a customer ends it only when no courier came (0038).
       WHEN 'payment.void' THEN p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,reason}'::text[] = '{}'
-        AND EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND o.fulfillment_status IN ('REJECTED', 'EXPIRED', 'CANCELED'))
+        AND EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND o.fulfillment_status IN ('REJECTED', 'EXPIRED', 'CANCELED')
+          AND (app_reaches_store(o.merchant_id, o.store_id) OR o.accepted_at IS NULL))
       WHEN 'order.cancel_approved' THEN p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,why,by_kind,by_id}'::text[] = '{}'
         AND CASE p_payload->>'by_kind' WHEN 'MERCHANT' THEN app_my_store_order(p_aggregate) AND p_payload->>'by_id' = app_user_id()::text
             AND p_payload->>'why' IN ('CUSTOMER_REQUEST', 'ITEM_UNAVAILABLE', 'STORE_CLOSED', 'OTHER')

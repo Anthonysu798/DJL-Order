@@ -9,6 +9,7 @@ import type { DbActorContext } from "@maple/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asActor } from "../src/db/testDb.ts";
 import { createTestDb, type TestDb } from "../src/index.ts";
+import { deliver, guestReadyToPay, harness, orderFor } from "./paymentsFlow.fixture.ts";
 import { A, B, PEOPLE, actorOf, seededTwoStores } from "./rtTwoStores.fixture.ts";
 
 const ALICE = "00000000-0000-7000-8000-000000000001"; // a customer of the seed, member of no restaurant
@@ -128,6 +129,28 @@ describe("what the review of these rules found (RT-032)", () => {
       expect(await write(await as(PEOPLE.owner.id), "UPDATE stores SET pause_reason = 'MANUAL', version = version + 1 WHERE id = $1 RETURNING pause_reason", [A.a1])).toBe("refused");
       expect(await write(await as(PEOPLE.owner.id), "UPDATE stores SET status = 'LIVE', pause_reason = NULL, version = version + 1 WHERE id = $1 RETURNING status", [A.a1])).toBe("refused");
     } finally { await db.owner.query("UPDATE stores SET status = $2, pause_reason = $3, version = version + 1 WHERE id = $1", [A.a1, before?.["status"], before?.["pause_reason"]]); }
+  });
+});
+
+describe("an order's own facts (RT-021, ADR-007)", () => {
+  it("RT-021: neither its customer nor its restaurant can end an accepted order, bring one back, or change its price, payment or store with a direct write", async () => {
+    const h = harness(db);
+    const paid = await guestReadyToPay(h, 977);
+    await deliver(h, h.mock.simulateConfirm(paid.clientSecret, "authorize"));
+    const id = (await orderFor(db.owner, paid.checkoutId))?.id ?? "";
+    const guest: DbActorContext = { kind: "guest", guestCartIds: [paid.cartId] };
+    const owner = merchantDbContext(await actorOf(db, PEOPLE.owner.id));
+    const set = (ctx: DbActorContext, change: string) => write(ctx, `UPDATE orders SET ${change}, version = version + 1 WHERE id = $1 RETURNING fulfillment_status`, [id]);
+    // Placed: the customer may call it off, the restaurant may answer it, and that is all.
+    expect([await set(guest, "fulfillment_status = 'CANCELED'"), await set(owner, "fulfillment_status = 'ACCEPTED', accepted_at = now()")].every((a) => a.startsWith("wrote 1"))).toBe(true);
+    const never = ["fulfillment_status = 'EXPIRED'", "accepted_at = now()", "total_cents = total_cents + 1, subtotal_cents = subtotal_cents + 1", "payment_status = 'CAPTURED'", `store_id = '${B.store}'`];
+    for (const change of never) for (const ctx of [guest, owner]) expect([change, await set(ctx, change)]).toEqual([change, "refused"]);
+    for (const change of ["fulfillment_status = 'ACCEPTED', accepted_at = now()", "fulfillment_status = 'REJECTED'", "total_cents = 1, subtotal_cents = 1", "refund_status = 'FULL'"]) expect([change, await set(guest, change)]).toEqual([change, "refused"]);
+    await db.owner.query("UPDATE orders SET fulfillment_status = 'ACCEPTED', accepted_at = now(), version = version + 1 WHERE id = $1", [id]);
+    for (const change of ["fulfillment_status = 'CANCELED'", "fulfillment_status = 'REJECTED'", "fulfillment_status = 'PLACED'", "total_cents = 1, subtotal_cents = 1"]) {
+      for (const ctx of [guest, owner]) expect([change, await set(ctx, change)]).toEqual([change, "refused"]);
+    }
+    expect(await set(owner, "fulfillment_status = 'PREPARING'")).toMatch(/^wrote 1/);
   });
 });
 
