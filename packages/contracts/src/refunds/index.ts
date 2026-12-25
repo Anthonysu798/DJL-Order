@@ -1,7 +1,7 @@
 // Issuing refunds (specs/04 §7, 08 §10, 09 §5, §12). The caller picks items or types an amount; the server works out the
 // money. No PII: item names come from the order, the person is the pickup label the screen already shows.
 import { z } from "zod";
-import { IsoInstant, Uuid } from "../auth/index.ts";
+import { IsoInstant, StaffNote, Uuid } from "../auth/index.ts";
 
 const Version = z.number().int().min(0);
 export const RefundReason = z.enum(["MISSING_ITEM", "WRONG_ITEM", "QUALITY", "LATE", "NOT_DELIVERED", "DUPLICATE", "GOODWILL", "OTHER"]);
@@ -30,8 +30,8 @@ export const RefundPreview = z.strictObject({
 export type RefundPreview = z.infer<typeof RefundPreview>;
 
 export const IssueRefundBody = z.strictObject({ expected_version: Version, want: RefundWantBody, reason: RefundReason });
-export const StaffRefundBody = z.strictObject({ ...IssueRefundBody.shape, fault: RefundFault, note: z.string().trim().min(10).max(500) });
-export const DecideRefundBody = z.strictObject({ approve: z.boolean(), note: z.string().trim().min(10).max(500) });
+export const StaffRefundBody = z.strictObject({ ...IssueRefundBody.shape, fault: RefundFault, note: StaffNote });
+export const DecideRefundBody = z.strictObject({ approve: z.boolean(), note: StaffNote });
 
 export const RefundRow = z.strictObject({
   refund_id: Uuid, amount_cents: z.number().int(), status: RefundStatus, reason: z.string().max(40), fault: z.string().max(20), created_at: IsoInstant,
@@ -60,4 +60,4 @@ export const OrderRefunds = z.strictObject({
 export type OrderRefunds = z.infer<typeof OrderRefunds>;
 
 export const CannotFulfilBody = z.strictObject({ expected_version: Version, reason: z.enum(["ITEM_UNAVAILABLE", "STORE_CLOSED", "OTHER"]) });
-export const StaffCancelBody = z.strictObject({ expected_version: Version, note: z.string().trim().min(10).max(500) });
+export const StaffCancelBody = z.strictObject({ expected_version: Version, note: StaffNote });

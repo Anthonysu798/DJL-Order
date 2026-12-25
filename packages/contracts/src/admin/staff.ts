@@ -1,9 +1,10 @@
 // Staff role management (specs/09 §1, §12): an ADMIN grants, changes and takes away staff roles. Each needs a reason, a
 // second step ≤ 5 min old and an Idempotency-Key; each answers the staff list (StaffList), with emails masked.
 import { z } from "zod";
+import { StaffNote } from "../auth/index.ts";
 import { PlatformRoleWire } from "./mfa.ts";
 
-const reason = z.string().trim().min(10).max(500);
+const reason = StaffNote;
 
 /** POST /v1/admin/staff. An address without an account gets one; the person signs in by email and sets up a second step. */
 export const StaffGrantBody = z.strictObject({ email: z.email().max(254), role: PlatformRoleWire, reason });

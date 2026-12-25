@@ -83,6 +83,14 @@ describe("console assistant (09 §9a)", () => {
     expect(asked).toEqual([]);
   });
 
+  it("RT-035: questions sent at the same moment are counted one at a time: twenty pass, the rest wait", async () => {
+    const who = "00000000-0000-7000-8000-000000000007"; // its own count
+    const results = await Promise.all(Array.from({ length: 28 }, () => askAssistant(deps(), as("ADMIN", who), ASK).then(() => "ok", (e: { code?: string }) => e.code)));
+    expect(results.filter((r) => r === "ok")).toHaveLength(20);
+    expect(results.filter((r) => r === "RATE_LIMITED")).toHaveLength(8);
+    expect(asked).toHaveLength(20);
+  });
+
   it("a provider failure is a plain message without the provider's words", async () => {
     fail = new AssistantError("UNAVAILABLE", 529);
     const failed = await askAssistant(deps(), as("ADMIN"), ASK).catch((e: unknown) => e);

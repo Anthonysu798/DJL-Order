@@ -58,6 +58,8 @@ export async function askAssistant(deps: AssistantDeps, actor: AdminActor, body:
   await inSystemTx(deps.pool, async (tx) => {
     if (!(await capabilityEnabled(tx, SWITCH))) throw new AppError("NOT_FOUND", "Not found");
     if (!assistant) throw new AppError("PROVIDER_UNAVAILABLE", "The assistant is not connected on this server.");
+    // One count at a time per person: without it, questions sent at the same moment all read the same count and all pass.
+    await tx.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`assistant.ask:${actor.userId}`]);
     const recent = await tx.query<{ n: number }>("SELECT count(*)::int AS n FROM audit_log WHERE actor_kind = 'ADMIN' AND actor_id = $1 AND action = 'assistant.ask' AND occurred_at > $2",
       [actor.userId, new Date(now.getTime() - WINDOW_MS)]);
     if ((recent.rows[0]?.n ?? 0) >= ASKS_PER_WINDOW) throw new AppError("RATE_LIMITED", "Too many questions. Wait a few minutes.", { retry_after_s: 300 });
