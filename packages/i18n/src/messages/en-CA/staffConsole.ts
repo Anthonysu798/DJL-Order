@@ -3,7 +3,7 @@ export const staffConsole = {
   product: "Operations", search: "Search", build: "Build {version}",
   menu: { open: "Open menu", close: "Close menu", title: "Menu" },
   group: { operate: "Operate", network: "Network", money: "Money", control: "Control", records: "Records", account: "Account" },
-  nav: { overview: "Overview", referrals: "Referrals and credits", system: "System", assistant: "Assistant" },
+  nav: { overview: "Overview", referrals: "Referrals and credits", system: "System", assistant: "Assistant", sessions: "Sessions and devices" },
   account: { open: "Account" },
   notices: {
     title: "Notifications", unreadCount: "{quantity, plural, one {Notifications, # unread} other {Notifications, # unread}}", all: "All", unread: "Unread", markAll: "Mark all read",
@@ -15,6 +15,18 @@ export const staffConsole = {
   missing: { title: "Nothing at this address", body: "The link may be old, or the thing it points to is not yours to open. Nothing was changed.", home: "Back to the overview" },
   verify: { aside: "Every order, store and payout on the network runs through this console. That is why it asks twice." },
   newBuild: { title: "A new version is ready.", body: "Reload to get it. Text you have typed and not saved on this page will be lost.", reload: "Reload" },
+  sessions: {
+    lead: "Where you are signed in right now. Sign out anything you do not recognise.", list: "Open sessions", empty: "No open sessions",
+    figures: { open: "Open sessions", others: "On other devices", oldest: "Oldest sign-in", ends: "This one ends" },
+    device: "{browser} on {os}", browser: { chrome: "Chrome", safari: "Safari", firefox: "Firefox", edge: "Edge", other: "Unknown browser" }, os: { macos: "macOS", windows: "Windows", linux: "Linux", ios: "iOS", android: "Android" },
+    noDevice: "Not recorded", noAddress: "Not recorded", current: "This device", kind: { MERCHANT: "Restaurant dashboard", CUSTOMER: "Customer site" },
+    signedIn: "Signed in {when}", active: "Last active {when}", ends: "Ends {when}",
+    signOut: "Sign out", signOutHere: "Sign out here", signOutOne: "Sign out {device}, signed in {date}", didOne: "Signed out {device}",
+    alreadyEnded: "That session had already ended. The list is up to date now.",
+    signOutOthers: "Sign out everywhere else", didOthers: "{count, plural, one {# other session signed out} other {# other sessions signed out}}",
+    othersEffect: "{count, plural, one {This ends # other session. That browser goes back to the sign-in page. This one stays signed in.} other {This ends # other sessions. Those browsers go back to the sign-in page. This one stays signed in.}}",
+    note: "A session ends by itself after 30 minutes without use. The address is where the session was opened.",
+  },
   system: {
     lead: "This API process, its machine and the database. Updated {time}", scope: "These figures come from the API instance that answered. Each instance keeps its own, and a restart starts them from zero.",
     figures: {

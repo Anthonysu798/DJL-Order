@@ -3,7 +3,7 @@ export const staffConsole = {
   product: "Exploitation", search: "Rechercher", build: "Version {version}",
   menu: { open: "Ouvrir le menu", close: "Fermer le menu", title: "Menu" },
   group: { operate: "Exploiter", network: "Réseau", money: "Argent", control: "Contrôle", records: "Registres", account: "Compte" },
-  nav: { overview: "Aperçu", referrals: "Parrainages et crédits", system: "Système", assistant: "Assistant" },
+  nav: { overview: "Aperçu", referrals: "Parrainages et crédits", system: "Système", assistant: "Assistant", sessions: "Sessions et appareils" },
   account: { open: "Compte" },
   notices: {
     title: "Notifications", unreadCount: "{quantity, plural, one {Notifications, # non lue} other {Notifications, # non lues}}", all: "Toutes", unread: "Non lues", markAll: "Tout marquer comme lu",
@@ -15,6 +15,18 @@ export const staffConsole = {
   missing: { title: "Rien à cette adresse", body: "Le lien est peut-être ancien, ou ce qu’il désigne ne vous est pas ouvert. Rien n’a été modifié.", home: "Retour à l’aperçu" },
   verify: { aside: "Chaque commande, restaurant et versement du réseau passe par cette console. C’est pourquoi elle demande deux preuves." },
   newBuild: { title: "Une nouvelle version est prête.", body: "Rechargez pour l’obtenir. Le texte saisi et non enregistré sur cette page sera perdu.", reload: "Recharger" },
+  sessions: {
+    lead: "Les endroits où vous êtes connecté en ce moment. Déconnectez ce que vous ne reconnaissez pas.", list: "Sessions ouvertes", empty: "Aucune session ouverte",
+    figures: { open: "Sessions ouvertes", others: "Sur d’autres appareils", oldest: "Connexion la plus ancienne", ends: "Fin de celle-ci" },
+    device: "{browser} sur {os}", browser: { chrome: "Chrome", safari: "Safari", firefox: "Firefox", edge: "Edge", other: "Navigateur inconnu" }, os: { macos: "macOS", windows: "Windows", linux: "Linux", ios: "iOS", android: "Android" },
+    noDevice: "Appareil non enregistré", noAddress: "Adresse non enregistrée", current: "Cet appareil", kind: { MERCHANT: "Tableau de bord du restaurant", CUSTOMER: "Site client" },
+    signedIn: "Connexion : {when}", active: "Dernière activité : {when}", ends: "Fin : {when}",
+    signOut: "Déconnecter", signOutHere: "Se déconnecter ici", signOutOne: "Déconnecter {device}, connexion du {date}", didOne: "Session fermée : {device}",
+    alreadyEnded: "Cette session était déjà terminée. La liste est maintenant à jour.",
+    signOutOthers: "Déconnecter tous les autres appareils", didOthers: "{count, plural, one {# autre session fermée} other {# autres sessions fermées}}",
+    othersEffect: "{count, plural, one {Cela met fin à # autre session. Ce navigateur retourne à la page de connexion. Celui-ci reste connecté.} other {Cela met fin à # autres sessions. Ces navigateurs retournent à la page de connexion. Celui-ci reste connecté.}}",
+    note: "Une session se termine d’elle-même après 30 minutes sans utilisation. L’adresse est celle d’où la session a été ouverte.",
+  },
   system: {
     lead: "Ce processus d’API, sa machine et la base de données. Mis à jour à {time}", scope: "Ces chiffres viennent de l’instance d’API qui a répondu. Chaque instance garde les siens, et un redémarrage les remet à zéro.",
     figures: {

@@ -3,7 +3,7 @@ export const staffConsole = {
   product: "运营", search: "搜索", build: "版本 {version}",
   menu: { open: "打开菜单", close: "关闭菜单", title: "菜单" },
   group: { operate: "运营", network: "网络", money: "资金", control: "控制", records: "记录", account: "账户" },
-  nav: { overview: "总览", referrals: "推荐与积分", system: "系统", assistant: "助手" },
+  nav: { overview: "总览", referrals: "推荐与积分", system: "系统", assistant: "助手", sessions: "会话与设备" },
   account: { open: "账户" },
   notices: {
     title: "通知", unreadCount: "{quantity, plural, other {通知，# 条未读}}", all: "全部", unread: "未读", markAll: "全部标为已读",
@@ -15,6 +15,18 @@ export const staffConsole = {
   missing: { title: "此地址没有内容", body: "链接可能已过期，或者它指向的内容您无权打开。没有任何更改。", home: "返回总览" },
   verify: { aside: "网络上的每一笔订单、每一家餐厅和每一笔打款都经由此后台，所以需要验证两次。" },
   newBuild: { title: "新版本已就绪。", body: "重新加载即可使用。此页面上已输入但未保存的文字将丢失。", reload: "重新加载" },
+  sessions: {
+    lead: "您当前登录的所有位置。不认识的请退出。", list: "进行中的会话", empty: "没有进行中的会话",
+    figures: { open: "进行中的会话", others: "其他设备", oldest: "最早登录", ends: "此会话结束时间" },
+    device: "{os} 上的 {browser}", browser: { chrome: "Chrome", safari: "Safari", firefox: "Firefox", edge: "Edge", other: "未知浏览器" }, os: { macos: "macOS", windows: "Windows", linux: "Linux", ios: "iOS", android: "Android" },
+    noDevice: "未记录", noAddress: "未记录", current: "此设备", kind: { MERCHANT: "餐厅后台", CUSTOMER: "顾客网站" },
+    signedIn: "登录于 {when}", active: "最近使用 {when}", ends: "{when} 结束",
+    signOut: "退出", signOutHere: "在此退出", signOutOne: "退出 {device}，登录于 {date}", didOne: "已退出 {device}",
+    alreadyEnded: "该会话此前已结束。列表现已更新。",
+    signOutOthers: "退出其他所有设备", didOthers: "{count, plural, other {已退出 # 个其他会话}}",
+    othersEffect: "{count, plural, other {这会结束 # 个其他会话。那些浏览器会回到登录页面，此浏览器保持登录。}}",
+    note: "会话在 30 分钟无操作后自动结束。地址是打开该会话时的网络地址。",
+  },
   system: {
     lead: "此 API 进程、所在机器和数据库。更新于 {time}", scope: "这些数字来自作出应答的 API 实例。每个实例各自统计，重启后从零开始。",
     figures: {

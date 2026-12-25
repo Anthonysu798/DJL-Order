@@ -3,7 +3,7 @@ export const staffConsole = {
   product: "營運", search: "搜尋", build: "版本 {version}",
   menu: { open: "開啟選單", close: "關閉選單", title: "選單" },
   group: { operate: "營運", network: "網絡", money: "資金", control: "控制", records: "紀錄", account: "帳戶" },
-  nav: { overview: "總覽", referrals: "推薦與積分", system: "主機狀況", assistant: "助手" },
+  nav: { overview: "總覽", referrals: "推薦與積分", system: "主機狀況", assistant: "助手", sessions: "工作階段與裝置" },
   account: { open: "帳戶" },
   notices: {
     title: "通知", unreadCount: "{quantity, plural, other {通知，# 則未讀}}", all: "全部", unread: "未讀", markAll: "全部標為已讀",
@@ -15,6 +15,18 @@ export const staffConsole = {
   missing: { title: "此網址沒有內容", body: "連結可能已過期，或者它指向的內容您無權開啟。沒有任何變更。", home: "返回總覽" },
   verify: { aside: "網絡上的每一筆訂單、每一間餐廳和每一筆撥款都經由此後台，所以需要驗證兩次。" },
   newBuild: { title: "新版本已就緒。", body: "重新載入即可使用。此頁面上已輸入但未儲存的文字將會遺失。", reload: "重新載入" },
+  sessions: {
+    lead: "您目前登入的所有位置。不認得的請登出。", list: "進行中的工作階段", empty: "沒有進行中的工作階段",
+    figures: { open: "進行中的工作階段", others: "其他裝置", oldest: "最早登入", ends: "此工作階段結束" },
+    device: "{os} 上的 {browser}", browser: { chrome: "Chrome", safari: "Safari", firefox: "Firefox", edge: "Edge", other: "未知瀏覽器" }, os: { macos: "macOS", windows: "Windows", linux: "Linux", ios: "iOS", android: "Android" },
+    noDevice: "未記錄", noAddress: "未記錄", current: "此裝置", kind: { MERCHANT: "餐廳後台", CUSTOMER: "顧客網站" },
+    signedIn: "登入於 {when}", active: "最近使用 {when}", ends: "{when} 結束",
+    signOut: "登出", signOutHere: "在此登出", signOutOne: "登出 {device}，登入於 {date}", didOne: "已登出 {device}",
+    alreadyEnded: "該工作階段先前已結束。清單已更新。",
+    signOutOthers: "登出其他所有裝置", didOthers: "{count, plural, other {已登出 # 個其他工作階段}}",
+    othersEffect: "{count, plural, other {這會結束 # 個其他工作階段。那些瀏覽器會回到登入頁面，此瀏覽器保持登入。}}",
+    note: "工作階段在 30 分鐘無操作後自動結束。位址是開啟該工作階段時的網絡位址。",
+  },
   system: {
     lead: "此 API 程序、所在機器和資料庫。更新於 {time}", scope: "這些數字來自作出回應的 API 實例。每個實例各自統計，重啟後從零開始。",
     figures: {
