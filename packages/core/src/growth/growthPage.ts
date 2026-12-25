@@ -13,7 +13,8 @@ import { currentTerms, earningOn } from "./growthDeps.ts";
 /** Who may ask for, and be the second person for, a new offer or a recorded e-Transfer; one of the two is an ADMIN. */
 export const PAYERS: readonly AdminActor["role"][] = ["FINANCE", "ADMIN"];
 export const DECIDERS: readonly AdminActor["role"][] = ["OPS", "ADMIN"];
-const READERS = ["SUPPORT", "OPS", "FINANCE", "ADMIN"] as const;
+/** Every staff role reads the page, and the funnel on top of it (09 §6.1, §6.2). */
+export const READERS = ["SUPPORT", "OPS", "FINANCE", "ADMIN"] as const;
 const masked = (email: string | null) => (email ? maskEmail(email) : null);
 
 interface ReviewRow {

@@ -36,6 +36,7 @@ import { staffConsole } from "./staffConsole.ts";
 import { inbox } from "./inbox.ts";
 import { systemFleet } from "./systemFleet.ts";
 import { assistantOps } from "./assistantOps.ts";
+import { referralFunnel } from "./referralFunnel.ts";
 
 export const zhHant = {
   common: {
@@ -128,4 +129,5 @@ export const zhHant = {
   inbox,
   systemFleet,
   assistantOps,
+  referralFunnel,
 } as const satisfies CatalogShape<Catalog>;
