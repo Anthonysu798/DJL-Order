@@ -3,6 +3,7 @@ import type { PaymentsAdapter } from "@maple/adapters";
 import type { Clock } from "@maple/domain";
 import type { Logger } from "@maple/observability";
 import type { Pool, PoolClient } from "pg";
+import { addStaffNotice } from "../staffNotices/index.ts";
 
 export interface SystemPaymentsDeps {
   /** app_system pool. */
@@ -41,13 +42,17 @@ export async function addOrderEvent(tx: PoolClient, e: {
     [e.orderId, e.type, e.dimension, e.from ?? null, e.to ?? null, JSON.stringify(e.data ?? {}), e.now, e.actor?.kind ?? "SYSTEM", e.actor?.id ?? null]);
 }
 
+/** `notice: false`: the caller tells the bell itself (a customer's report is announced as its support case). */
 export async function openException(tx: PoolClient, x: {
-  orderId: string | null; storeId: string | null; type: string; severity: "P0" | "P1" | "P2"; slaMinutes: number; details: Record<string, unknown>; now: Date;
+  orderId: string | null; storeId: string | null; type: string; severity: "P0" | "P1" | "P2"; slaMinutes: number; details: Record<string, unknown>; now: Date; notice?: boolean;
 }): Promise<void> {
-  await tx.query(
+  const opened = await tx.query<{ id: string }>(
     `INSERT INTO order_exceptions (id, order_id, store_id, type, severity, sla_due_at, details, created_at)
-     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING`,
+     VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING RETURNING id`,
     [x.orderId, x.storeId, x.type, x.severity, new Date(x.now.getTime() + x.slaMinutes * 60_000), JSON.stringify(x.details), x.now]);
+  // 09 §17: the bell hears of a problem once, when it opens. A raiser that finds it open already adds nothing.
+  const id = opened.rows[0]?.id;
+  if (id && x.notice !== false) await addStaffNotice(tx, { kind: "EXCEPTION_OPENED", targetId: id, eventKey: `exception:${id}`, now: x.now });
   if (x.orderId) await tx.query("UPDATE orders SET exception_status = 'OPEN', version = version + 1 WHERE id = $1 AND exception_status <> 'OPEN'", [x.orderId]);
 }
 

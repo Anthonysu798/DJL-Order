@@ -7,6 +7,7 @@ import {
 import type { PoolClient } from "pg";
 import { enqueueEffect } from "../outbox/index.ts";
 import { inSystemTx } from "../payments/index.ts";
+import { addStaffNotice } from "../staffNotices/index.ts";
 import { allowRoles, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 
 type SwitchRow = CapabilityState["switches"][number] & { key: CapabilityKey };
@@ -69,6 +70,8 @@ export async function setCapability(deps: AdminDeps, actor: AdminActor, key: Cap
       topic: "admin.alert", aggregateId: actor.userId, effectKey: `capability:${key}:${change.scope_kind}:${value}:${now.getTime()}`,
       payload: { template: change.enabled ? "admin.switch_on" : "admin.switch_off", key, scope: change.scope_kind === "GLOBAL" ? "GLOBAL" : `${change.scope_kind} ${value}` },
     });
+    // 09 §17: which switch and which way. Where it applies stays on the switches page: a city's name is typed text.
+    await addStaffNotice(tx, { kind: change.enabled ? "SWITCH_ON" : "SWITCH_OFF", targetKey: key, actorId: actor.userId, eventKey: `switch:${key}:${change.scope_kind}:${now.getTime()}`, now });
   });
   return listCapabilities(deps, actor);
 }

@@ -4,6 +4,7 @@ import { uuidv7 } from "@maple/db";
 import { MINUTE_MS } from "@maple/domain";
 import { allowRoles, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "../admin/index.ts";
 import { inSystemTx } from "../payments/index.ts";
+import { addStaffNotice } from "../staffNotices/index.ts";
 import { listFeePolicies } from "./listFeePolicies.ts";
 
 export async function proposeFeePolicy(deps: AdminDeps, actor: AdminActor, body: FeeProposalBody): Promise<FeePolicies> {
@@ -24,6 +25,7 @@ export async function proposeFeePolicy(deps: AdminDeps, actor: AdminActor, body:
       action: "fee.propose", targetKind: "fee_policy", targetId: id, before: null, reason: body.reason, now,
       after: { store_id: body.store_id, payer: body.payer, amount_cents: body.amount_cents, effective_from: body.effective_from, effective_to: body.effective_to },
     });
+    await addStaffNotice(tx, { kind: "FEE_PROPOSED", targetId: id, actorId: actor.userId, eventKey: `fee:${id}`, now }); // 09 §17: someone else has to decide
   });
   return listFeePolicies(deps, actor);
 }

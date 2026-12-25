@@ -7,6 +7,7 @@ import type { PoolClient } from "pg";
 import type { AuthCrypto } from "../identity/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { inSystemTx } from "../payments/index.ts";
+import { addStaffNotice } from "../staffNotices/index.ts";
 import { allowRoles, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps, type PlatformRole } from "./adminAccess.ts";
 import { listStaff } from "./staffAccess.ts";
 
@@ -45,6 +46,10 @@ async function tellAdmins(tx: PoolClient, actor: AdminActor, change: Change, use
     topic: "admin.alert", aggregateId: userId, effectKey: `staff-${change}:${userId}:${now.getTime()}`,
     payload: { template: `admin.staff_${change}`, fallback: change === "revoked" ? "admin.switch_off" : "admin.switch_on", key: `staff.role:${role}`, scope: userId, actor: actor.userId },
   });
+  // 09 §17: the admins' bell, and the person's own once they have a role to read it with.
+  const kind = ({ granted: "STAFF_GRANTED", role_changed: "STAFF_ROLE_CHANGED", revoked: "STAFF_REVOKED" } as const)[change];
+  await addStaffNotice(tx, { kind, targetId: userId, targetKey: role, actorId: actor.userId, eventKey: `staff-${change}:${userId}:${now.getTime()}`, now });
+  if (change !== "revoked") await addStaffNotice(tx, { kind: "ROLE_YOURS", userId, targetKey: role, eventKey: `role-yours:${change}:${userId}:${now.getTime()}`, now });
 }
 
 /** The account this address signs in to, made if there is none: no name (the person adds it), the admin's language. */

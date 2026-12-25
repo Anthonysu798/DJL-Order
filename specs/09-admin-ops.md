@@ -319,3 +319,56 @@ CREATE TABLE ai_ops_runs (
 );
 ALTER TABLE users ADD COLUMN review_mode_expires_at timestamptz;
 ```
+
+## 17. The bell: a stored inbox (migration 0067)
+
+The bell in the console's top bar reads a stored inbox, not the waiting queues. The side list's counts still come from the queues (§11) and are not touched by this section: a count says how much work waits now, a notice says that something happened.
+
+**What a notice is.** A row of `staff_notices`: a kind, who it is for (a set of staff roles, or one person), what it points at (an id, or a short key such as a switch's key or a role), who caused it (staff only) and when. It holds no name, no email, no phone and no words written by a customer, a restaurant or staff. The list adds what the page needs to say it in the reader's language: the order's short code, the store's name, the exception's type, the case's category and whether it is urgent, read from the rows the notice points at at the moment of reading.
+
+| Kind | Written when (same transaction as the event) | For | Leads to |
+|---|---|---|---|
+| `STORE_SUBMITTED` | An owner submits a store for review (08 §3) | OPS, ADMIN | `/admin/stores/{id}` |
+| `EXCEPTION_OPENED` | An item joins the exceptions queue (§5), unless it stands behind a support case | SUPPORT, OPS, FINANCE, ADMIN | the order, or `/admin/exceptions` |
+| `CASE_OPENED` | A customer's report becomes a case (§6) | SUPPORT, OPS, ADMIN | `/admin/support/{id}` |
+| `CASE_REPLIED` | A customer answers on a case | SUPPORT, OPS, ADMIN | `/admin/support/{id}` |
+| `SWITCH_ON` · `SWITCH_OFF` | A capability switch is changed (§3) | OPS, ADMIN | `/admin/switches` |
+| `STAFF_GRANTED` · `STAFF_ROLE_CHANGED` · `STAFF_REVOKED` | A staff role is given, changed or taken away (§1) | ADMIN | `/admin/access` |
+| `ROLE_YOURS` | A role is given to a person or changed | that person | `/admin/access` |
+| `FEE_PROPOSED` | A fee change is proposed (§4) | FINANCE, ADMIN | `/admin/fees` |
+
+- A writer gives each notice an event key; the same event announced twice (a retried effect, a second call) leaves one notice.
+- The person who caused an event sees it in the list, already read. It never counts as unread for them.
+- Not written yet: store review outcomes, fee decisions, places and area changes, growth proposals, refunds. They are on the audit log (§10) and in their own queues.
+
+**Who reads what.** A person sees the notices addressed to their current role and the ones addressed to themselves. The database enforces it, not only the query: on these two tables even the admin services' login (`app_system`) sees only what is addressed to the person the transaction speaks for (`app.user_id`), by the role `platform_roles` holds for that person at that moment (`app_staff_role()`). A transaction that speaks for nobody, or for a person whose role was taken away, sees no rows. Read marks (`staff_notice_reads`) are each person's own. Nobody updates or deletes a notice; a restaurant's login (`app_rw`) may insert `STORE_SUBMITTED` for a store its owner owns and nothing else, and reads nothing.
+
+**API** (behind the console gate of §1, like every `/v1/admin/*` route; all four roles):
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/v1/admin/notices?view=ALL\|UNREAD&before={cursor}` | 30 a page, newest first; `unread` is the caller's count, which stops at 100 (shown as "99+"); `next` is the cursor of the following page or null |
+| POST | `/v1/admin/notices/read` `{ids}` or `{all: true, until}` | Marks the caller's own. An id that is not the caller's to see, or does not exist, answers 404 and marks nothing, not even the other ids. `until` is the time of the newest notice the person had on screen, so "mark all read" never swallows one that arrived since |
+
+Marking read is not on the audit log (it changes nothing but the caller's own view) and needs no `Idempotency-Key` (marking twice is marking once).
+
+**Page.** The bell shows the unread count, two tabs (All, Unread), "Mark all read", a dot on each unread row that marks that one, and "Show older". Each row is a link to its page. It reads the first page when the console opens, when the bell is opened, and every 60 seconds while the tab is visible; the timed read is marked `X-Maple-Background: 1`, so a tab left open does not keep an ADMIN session alive past its idle limit (§1).
+
+**Retention.** The worker's `notices.sweep` (every 6 hours) deletes notices older than 30 days, read or not, with their read marks. Notices addressed to a person go with the person's account (`ON DELETE CASCADE`).
+
+```sql
+CREATE TABLE staff_notices (
+  id uuid PRIMARY KEY, kind text NOT NULL,                     -- CHECK: the eleven kinds above
+  roles text[] NOT NULL DEFAULT '{}',                          -- ⊆ {SUPPORT,OPS,FINANCE,ADMIN}; empty when addressed to one person
+  user_id uuid REFERENCES users(id) ON DELETE CASCADE,         -- the one person, or NULL (exactly one of roles / user_id)
+  target_id uuid, target_key text,                             -- at least one; key ~ '^[A-Za-z0-9_.]{1,60}$'
+  actor_id uuid REFERENCES users(id) ON DELETE SET NULL,       -- staff who caused it; never a customer or an owner
+  event_key text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL                              -- whole milliseconds (the page cursor)
+);
+CREATE TABLE staff_notice_reads (
+  notice_id uuid NOT NULL REFERENCES staff_notices(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  read_at timestamptz NOT NULL, PRIMARY KEY (notice_id, user_id)
+);
+```
