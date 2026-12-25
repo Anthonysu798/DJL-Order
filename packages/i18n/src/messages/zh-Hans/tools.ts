@@ -41,6 +41,13 @@ export const tools = {
     changes: "改动", saved: "已开始下载", figures: { rows: "本页的改动", people: "做出改动的人数", system: "由 DJL Order 自动完成" },
     title: "审计日志", lead: "员工做过的所有改动，最新的在前。查看此页不会改变任何内容；下载会被记录。", action: "操作开头", actionHint: "例如 store 或 fee.approve", target: "对象开头", targetHint: "ID，或 order 等类型", actor: "人员开头", actorHint: "对方的邮箱",
     find: "搜索", export: "下载 CSV", empty: "没有匹配的记录", emptyBody: "请尝试更短的词。", older: "更早", newest: "回到最新", system: "DJL Order", show: "改动内容", before: "改动前", after: "改动后", request: "请求 {id}", nothing: "没有记录。",
+    from: "起始日", fromHint: "从这一天起的改动。日期按 UTC 计算。", to: "截止日", toHint: "到这一天结束为止。", toWrong: "最后一天不能早于首日。", fromIp: "来自 {ip}",
+    codeTitle: "下载前请确认是您本人", codeLead: "审计日志只有在刚完成第二步验证后才能带出控制台。",
+    exportErrors: { offline: "没有网络连接。请检查后重新下载。", failed: "下载没有成功。请稍等片刻后重试。", invalid: "这次搜索无法下载。请检查日期和关键词，然后重新搜索。", signedOut: "您的登录已过期。请刷新页面，重新登录后再下载。" },
+    actions: {
+      staff: { grant: "授予员工角色", role: "更改员工角色", revoke: "移除员工角色" }, session: { revoke: "结束会话", revoke_others: "结束其他所有会话" },
+      auth: { admin_session: "打开控制台会话", sign_out: "退出登录" }, mfa: { code_wrong: "第二步的验证码或通行密钥有误", locked: "第二步验证被锁定" }, assistant: { ask: "向助手提问" },
+    },
   },
   privacy: {
     requests: "申请", search: "搜索申请", noAccount: "没有使用这个邮箱的账户。请检查拼写。如果没有错，请刷新页面：您的登录可能已过期。",

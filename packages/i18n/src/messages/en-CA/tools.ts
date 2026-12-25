@@ -53,6 +53,13 @@ export const tools = {
     changes: "Changes", saved: "Download started", figures: { rows: "Changes on this page", people: "People who made them", system: "Made by DJL Order itself" },
     title: "Audit log", lead: "Every change staff made, newest first. Looking at this page changes nothing; downloading it is recorded.", action: "Action starts with", actionHint: "For example store or fee.approve", target: "Target starts with", targetHint: "An ID, or a kind such as order", actor: "Person starts with", actorHint: "Their email",
     find: "Search", export: "Download CSV", empty: "Nothing matches", emptyBody: "Try a shorter word.", older: "Older", newest: "Back to newest", system: "DJL Order", show: "What changed", before: "Before", after: "After", request: "Request {id}", nothing: "Nothing recorded.",
+    from: "From", fromHint: "Changes from this day on. Days are counted in UTC.", to: "To", toHint: "Up to the end of this day.", toWrong: "The last day can't be before the first day.", fromIp: "from {ip}",
+    codeTitle: "Confirm it's you to download", codeLead: "The audit log leaves the console only after a fresh second step.",
+    exportErrors: { offline: "No connection. Check it and try the download again.", failed: "The download didn't work. Wait a moment and try again.", invalid: "This search can't be downloaded. Check the dates and the words, then search again.", signedOut: "Your sign-in has run out. Reload the page, sign in again and download." },
+    actions: {
+      staff: { grant: "Staff role given", role: "Staff role changed", revoke: "Staff role removed" }, session: { revoke: "Session ended", revoke_others: "All other sessions ended" },
+      auth: { admin_session: "Console session opened", sign_out: "Signed out" }, mfa: { code_wrong: "Wrong code or passkey at the second step", locked: "Second step locked" }, assistant: { ask: "Question to the assistant" },
+    },
   },
   privacy: {
     requests: "Requests", search: "Search requests", noAccount: "No account has this email. Check the spelling. If it is right, reload the page: your sign-in may have run out.",

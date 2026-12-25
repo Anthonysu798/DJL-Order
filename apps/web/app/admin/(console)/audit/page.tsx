@@ -1,4 +1,4 @@
-// /admin/audit?action=&target=&actor=&before= — every staff change (specs/09 §1). ADMIN only.
+// /admin/audit?action=&target=&actor=&from=&to=&before= — every staff change (specs/09 §1). ADMIN only.
 import type { AuditPage } from "@maple/contracts";
 import { auditFilters, AuditLog } from "@/features/admin-audit/index.ts";
 import { localizedTitle } from "@/features/preferences/index.ts";

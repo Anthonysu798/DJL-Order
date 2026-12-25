@@ -53,6 +53,13 @@ export const tools = {
     changes: "Changements", saved: "Téléchargement lancé", figures: { rows: "Changements sur cette page", people: "Personnes qui les ont faits", system: "Faits par DJL Order" },
     title: "Journal d'audit", lead: "Tous les changements faits par le personnel, du plus récent au plus ancien. Consulter cette page ne change rien; la télécharger est consigné.", action: "L'action commence par", actionHint: "Par exemple store ou fee.approve", target: "La cible commence par", targetHint: "Un identifiant, ou un type comme order", actor: "La personne commence par", actorHint: "Son courriel",
     find: "Rechercher", export: "Télécharger en CSV", empty: "Aucun résultat", emptyBody: "Essayez un mot plus court.", older: "Plus anciens", newest: "Retour aux plus récents", system: "DJL Order", show: "Ce qui a changé", before: "Avant", after: "Après", request: "Requête {id}", nothing: "Rien d'enregistré.",
+    from: "Du", fromHint: "Les changements à partir de ce jour. Les jours sont comptés en UTC.", to: "Au", toHint: "Jusqu'à la fin de ce jour.", toWrong: "Le dernier jour ne peut pas précéder le premier.", fromIp: "depuis {ip}",
+    codeTitle: "Confirmez que c'est vous pour télécharger", codeLead: "Le journal d'audit ne sort de la console qu'après une deuxième étape récente.",
+    exportErrors: { offline: "Pas de connexion. Vérifiez-la et relancez le téléchargement.", failed: "Le téléchargement n'a pas fonctionné. Attendez un moment et réessayez.", invalid: "Cette recherche ne peut pas être téléchargée. Vérifiez les dates et les mots, puis relancez la recherche.", signedOut: "Votre session a expiré. Rechargez la page, reconnectez-vous et téléchargez." },
+    actions: {
+      staff: { grant: "Rôle du personnel accordé", role: "Rôle du personnel modifié", revoke: "Rôle du personnel retiré" }, session: { revoke: "Session terminée", revoke_others: "Toutes les autres sessions terminées" },
+      auth: { admin_session: "Session de console ouverte", sign_out: "Déconnexion" }, mfa: { code_wrong: "Mauvais code ou mauvaise clé d'accès à la deuxième étape", locked: "Deuxième étape bloquée" }, assistant: { ask: "Question à l'assistant" },
+    },
   },
   privacy: {
     requests: "Demandes", search: "Rechercher une demande", noAccount: "Aucun compte n'a ce courriel. Vérifiez l'orthographe. S'il est exact, rechargez la page : votre session a peut-être expiré.",

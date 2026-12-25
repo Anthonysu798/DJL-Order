@@ -41,6 +41,13 @@ export const tools = {
     changes: "改動", saved: "已開始下載", figures: { rows: "本頁的改動", people: "做出改動的人數", system: "由 DJL Order 自動完成" },
     title: "稽核記錄", lead: "員工做過的所有改動，最新的在前。查看此頁不會改變任何內容；下載會被記錄。", action: "操作開頭", actionHint: "例如 store 或 fee.approve", target: "對象開頭", targetHint: "ID，或 order 等類型", actor: "人員開頭", actorHint: "對方的電子郵件",
     find: "搜尋", export: "下載 CSV", empty: "沒有符合的記錄", emptyBody: "請嘗試更短的詞。", older: "更早", newest: "回到最新", system: "DJL Order", show: "改動內容", before: "改動前", after: "改動後", request: "請求 {id}", nothing: "沒有記錄。",
+    from: "起始日", fromHint: "從這一天起的改動。日期按 UTC 計算。", to: "截止日", toHint: "到這一天結束為止。", toWrong: "最後一天不能早於首日。", fromIp: "來自 {ip}",
+    codeTitle: "下載前請確認是您本人", codeLead: "稽核記錄只有在剛完成第二步驗證後才能帶出主控台。",
+    exportErrors: { offline: "沒有網路連線。請檢查後重新下載。", failed: "下載沒有成功。請稍等片刻後再試。", invalid: "這次搜尋無法下載。請檢查日期和關鍵字，然後重新搜尋。", signedOut: "您的登入已過期。請重新整理頁面，重新登入後再下載。" },
+    actions: {
+      staff: { grant: "授予員工角色", role: "更改員工角色", revoke: "移除員工角色" }, session: { revoke: "結束工作階段", revoke_others: "結束其他所有工作階段" },
+      auth: { admin_session: "開啟主控台工作階段", sign_out: "登出" }, mfa: { code_wrong: "第二步的驗證碼或通行密鑰有誤", locked: "第二步驗證被鎖定" }, assistant: { ask: "向助手提問" },
+    },
   },
   privacy: {
     requests: "申請", search: "搜尋申請", noAccount: "沒有使用這個電子郵件的帳戶。請檢查拼字。如果沒有錯，請重新整理頁面：您的登入可能已過期。",
