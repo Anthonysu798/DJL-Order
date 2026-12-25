@@ -42,7 +42,7 @@ CREATE INDEX service_health_sampled_at ON service_health (sampled_at);
 
 ALTER TABLE service_health ENABLE ROW LEVEL SECURITY;
 CREATE POLICY system_all ON service_health TO app_system USING (true) WITH CHECK (true);
-CREATE POLICY report_only ON service_health FOR INSERT TO app_rw WITH CHECK (true);
+CREATE POLICY report_only ON service_health FOR INSERT TO app_rw WITH CHECK (service IN ('api', 'mcp')); -- never as the worker, which has its own login
 
 REVOKE ALL ON service_health FROM PUBLIC, app_rw, app_system, app_catalog_ro;
 GRANT INSERT (instance_id, service, version, started_at, interval_s, cpu_pct, load_1m, cores, rss_bytes, heap_used_bytes, heap_limit_bytes,

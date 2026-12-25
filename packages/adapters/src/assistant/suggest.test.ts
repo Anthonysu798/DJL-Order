@@ -106,6 +106,19 @@ describe("claudeAssistant.suggest (09 §9)", () => {
     expect(seen).toHaveLength(2);
   });
 
+  it("carries out eight reads at most over the whole run, none of them twice, and still answers every call", async () => {
+    const orders = Array.from({ length: 40 }, (_, i) => call(`toolu_o${i}`, "get_order", { order_id: `o${i}` }));
+    const first = message({ stop_reason: "tool_use", content: [call("toolu_1", "get_exception"), call("toolu_2", "get_exception"), ...orders] });
+    const second = message({ stop_reason: "tool_use", content: [call("toolu_3", "get_order", { order_id: "o99" })] });
+    const { url, seen } = await stub([{ body: first }, { body: second }, { body: answered }]);
+    const req = request();
+    const reply = await model(url).suggest(req);
+    expect(req.ran.map((r) => r.name)).toEqual(["get_exception", ...Array.from({ length: 7 }, () => "get_order")]);
+    expect(reply).toMatchObject({ outcome: "ANSWERED" });
+    const results = (seen[1]?.messages as { content: { is_error?: boolean }[] }[])[2]?.content ?? [];
+    expect([results.length, results.filter((r) => r.is_error).length]).toEqual([42, 34]);
+  });
+
   it("counts every attempt of a request that fell back to another model, cached input included", async () => {
     const usage = { input_tokens: 50, output_tokens: 10, iterations: [
       { type: "message", input_tokens: 70, output_tokens: 5, cache_creation_input_tokens: 0, cache_read_input_tokens: 30 },

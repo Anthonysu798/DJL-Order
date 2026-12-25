@@ -2,7 +2,7 @@
 // address appears in any admin read model here; revealing PII is a separate audited call (09 §12, not in M5).
 import { z } from "zod";
 import { OwnCourierBill } from "../merchantOrders/index.ts";
-import { IsoInstant, StaffNote, Uuid } from "../auth/index.ts";
+import { IsoInstant, LongStaffNote, StaffNote, Uuid } from "../auth/index.ts";
 
 export const ExceptionType = z.enum([
   "PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "POS_UNKNOWN", "POS_FAILED", "POS_PRICE_MISMATCH", "DELIVERY_NO_COURIER",
@@ -59,7 +59,7 @@ export const ExceptionAction = z.discriminatedUnion("action", [
   z.strictObject({
     action: z.literal("resolve"), expected_version: z.number().int().min(0),
     code: z.enum(["PROVIDER_CONFIRMED", "CUSTOMER_CONTACTED", "MERCHANT_CONTACTED", "NO_ACTION_NEEDED", "DUPLICATE", "OTHER"]),
-    note: z.string().trim().min(10).max(1000),
+    note: LongStaffNote,
   }),
 ]);
 export type ExceptionAction = z.infer<typeof ExceptionAction>;

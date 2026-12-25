@@ -1,12 +1,10 @@
 // Food-safety stops (specs/09 §2, EC-165, EC-243, EC-244). A restaurant or staff start one; two different staff lift it.
 // Nothing here carries a customer's name, phone or address: staff open the order to reach them (09 §12).
 import { z } from "zod";
-import { IsoInstant, StaffNote, Uuid } from "../auth/index.ts";
-
-const Note = z.string().trim().min(10).max(1000);
+import { IsoInstant, LongStaffNote, StaffNote, StopNote, Uuid } from "../auth/index.ts";
 
 /** `hours_back`: food ordered in the last so many hours may be affected. The server counts back from its own clock. */
-export const StartStopBody = z.strictObject({ note: Note, hours_back: z.number().int().min(1).max(60 * 24) });
+export const StartStopBody = z.strictObject({ note: StopNote, hours_back: z.number().int().min(1).max(60 * 24) });
 export type StartStopBody = z.infer<typeof StartStopBody>;
 
 /** What the restaurant sees: whether it is stopped, and since when. */
@@ -41,7 +39,7 @@ export type AffectedReviewBody = z.infer<typeof AffectedReviewBody>;
 
 /** Clear = "it is safe again, and here is why". Close = the second person agrees. */
 export const StopAction = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("clear"), note: Note }),
+  z.strictObject({ action: z.literal("clear"), note: LongStaffNote }),
   z.strictObject({ action: z.literal("close"), reason: StaffNote }),
 ]);
 export type StopAction = z.infer<typeof StopAction>;

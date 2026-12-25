@@ -30,6 +30,7 @@ describe("0069 service_health", () => {
   it("the api and mcp login adds a sample and can do nothing else with the table", async () => {
     expect((await as("app_rw", add("api"))).rowCount).toBe(1);
     expect((await as("app_rw", add("mcp"))).rowCount).toBe(1);
+    await expect(as("app_rw", add("worker"))).rejects.toThrow(/row-level security/); // a dead worker can't be made to look alive
     for (const sql of ["SELECT count(*) FROM service_health", "SELECT instance_id FROM service_health LIMIT 1", "UPDATE service_health SET requests = 0", "DELETE FROM service_health",
       `${add()} RETURNING instance_id`, "TRUNCATE service_health"]) {
       await expect(as("app_rw", sql), sql).rejects.toThrow(/permission denied/);

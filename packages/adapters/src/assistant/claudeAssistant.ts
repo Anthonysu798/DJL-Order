@@ -69,11 +69,28 @@ async function carryOut(request: SuggestRequest, call: Anthropic.Beta.BetaToolUs
   }
 }
 
+/** At most this many reads in one suggestion, over all its turns: get_exception, the other three, and a few more orders. */
+const MAX_READS = 8;
+
+/** Answers every call of a turn, as the API asks, but carries out only the first few of the run and none twice: each
+ *  result is paid for again as input, and a model led astray could ask for hundreds. */
+async function answerCalls(request: SuggestRequest, calls: readonly Anthropic.Beta.BetaToolUseBlock[], asked: Set<string>, made: string[]): Promise<Anthropic.Beta.BetaToolResultBlockParam[]> {
+  const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+  for (const call of calls) {
+    const same = `${call.name} ${JSON.stringify(call.input)}`;
+    const refusal = asked.has(same) ? "You already have this read's result." : asked.size >= MAX_READS ? "No more reads. Answer from what you have." : null;
+    if (!refusal) asked.add(same);
+    results.push(refusal ? { type: "tool_result", tool_use_id: call.id, content: refusal, is_error: true } : await carryOut(request, call, made));
+  }
+  return results;
+}
+
 async function suggest(client: Anthropic, request: SuggestRequest): Promise<SuggestReply> {
   const tools: Anthropic.Beta.BetaTool[] = request.reads.map((r) => ({ name: r.name, description: r.description, input_schema: { ...r.inputSchema, required: [...r.inputSchema.required] } }));
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: request.task }];
   const spent = { inputTokens: 0, outputTokens: 0 };
   const made: string[] = [];
+  const asked = new Set<string>();
   let model: string = MODEL;
   for (let n = 0; n < request.maxRequests; n++) {
     let res: Anthropic.Beta.BetaMessage;
@@ -95,9 +112,7 @@ async function suggest(client: Anthropic, request: SuggestRequest): Promise<Sugg
     const calls = res.content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
     // The turn goes back unchanged (thinking and fallback blocks included), then one result per call, in one message.
     messages.push({ role: "assistant", content: res.content });
-    const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
-    for (const call of calls) results.push(await carryOut(request, call, made));
-    messages.push({ role: "user", content: results });
+    messages.push({ role: "user", content: await answerCalls(request, calls, asked, made) });
   }
   return { text: "", model, outcome: "TOO_MANY_READS", ...spent, readsMade: made };
 }

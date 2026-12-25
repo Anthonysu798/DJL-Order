@@ -13,5 +13,13 @@
 import { z } from "zod";
 
 const HIDDEN = /[^\P{Cc}\t\n\r]|\p{Cf}|\p{Default_Ignorable_Code_Point}|[\p{Zl}\p{Zp}]|[\u{E0000}-\u{E007F}]/u;
+const EVERY_HIDDEN = new RegExp(HIDDEN.source, "gu");
 
-export const StaffNote = z.string().trim().min(10).max(500).refine((v) => !HIDDEN.test(v), "no hidden characters");
+const plainWords = (max: number) => z.string().trim().min(10).max(max).refine((v) => !HIDDEN.test(v), "no hidden characters");
+export const StaffNote = plainWords(500);
+/** The same rule for the longer notes: how a problem was solved, what a store has to change. */
+export const LongStaffNote = plainWords(1000);
+
+/** Why food was stopped. A restaurant in a hurry types this too, so hidden characters (an emoji brings one) are taken
+ *  out and never refused: nothing may stand between a person and a food-safety stop. */
+export const StopNote = z.string().overwrite((v) => v.replace(EVERY_HIDDEN, "")).trim().min(10).max(1000);
