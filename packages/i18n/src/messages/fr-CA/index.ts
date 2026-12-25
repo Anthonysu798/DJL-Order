@@ -31,6 +31,7 @@ import { group } from "./group.ts";
 import { growth, growthConsole } from "./growth.ts";
 import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
+import { staffConsole } from "./staffConsole.ts";
 
 export const frCA = {
   common: {
@@ -119,5 +120,5 @@ export const frCA = {
   shop,
   group, growth, growthConsole,
   landing, legal,
-  account, cards,
+  account, cards, staffConsole,
 } as const satisfies CatalogShape<Catalog>;

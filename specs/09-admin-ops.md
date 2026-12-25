@@ -8,7 +8,13 @@
 - Route group `(admin)` in `apps/web`, served only on `admin.<domain>` (separate cookie scope, `SameSite=Strict`). Admin API routes under `/v1/admin/*` reject any token without an admin role.
 - Sign-in: same identity provider + **mandatory phishing-resistant MFA** (passkey/WebAuthn; TOTP fallback). Session 8 h idle-out 30 min. Re-auth (≤ 5 min old) for: capability changes, fee policies, refunds > $100, role changes, reviewer account creation.
 - **Built:** a staff passkey or TOTP is the second factor. Another ADMIN resets both at `/admin/access`, and every ADMIN is told. Five wrong codes lock TOTP for 15 min, doubling up to 24 h, with an email to every ADMIN. `/admin` and `/v1/admin` answer only on `ADMIN_HOST`, and admin writes need `Origin` = `ADMIN_ORIGIN`. Runbook: `docs/runbooks/admin-mfa.md`.
-- Optional IP allowlist (env `ADMIN_IP_ALLOWLIST`) for production.
+- **Built (sessions and devices, SEC-013):** every session remembers the browser's own name (control characters removed, 300 characters at most) and the address it was opened from (the audit log's trusted source; never a raw `X-Forwarded-For`); both are forgotten when the session ends (0066). Staff of any role read their own working sessions at `GET /v1/admin/sessions`, end one with `DELETE /v1/admin/sessions/{id}` (not theirs → 404) and all the others with `POST /v1/admin/sessions/revoke-others`. A request with the header `X-Maple-Background: 1` (a page that polls by itself) is answered while the session lives but never moves an ADMIN session's 30-minute idle clock.
+- **Built:** a session that runs out without a sign-out has its browser name and address cleared by the worker within the hour (`sessions.devices` sweep), so neither outlives the session.
+- **Built (sign-in trail on the audit log):** `auth.admin_session` (a console session opened: which second step, and whether it was a step-up), `auth.sign_out` (a member of staff signed out), `session.revoke`, `session.revoke_others`, `mfa.code_wrong` (each wrong code or passkey check, never the code) and `mfa.locked`. The last two are written by `SYSTEM` about the person, outside the 60-writes-a-minute limit: they are not the person's own writes and must not be able to use up their budget or keep a miss from being counted.
+- Optional IP allowlist (env `ADMIN_IP_ALLOWLIST`) for production. **Built** on the api: comma-separated addresses and CIDR blocks, IPv4 and IPv6; a malformed entry stops the start; when set, `/v1/admin/*` answers 404 to every other address (the address the audit log records: the edge's header or our web server's word, never `X-Forwarded-For`).
+- **Built:** one gate in front of every `/v1/admin/*` route answers 404 unless the session's user has an active staff role, whatever the handler behind it checks. `GET /v1/admin/me` and `/v1/admin/mfa/*` open with the role alone; everything else needs the second step too. The staff API is not in the public `/v1/openapi.json`.
+- **Built:** ADMINs give, change and take away roles in the console (§12). Each needs the second step ≤ 5 min old and a reason, is audited (`staff.grant`, `staff.role`, `staff.revoke`) and emailed to every ADMIN. Nobody changes their own role; the last ADMIN can't be demoted or removed; a new or returning person has no second step and must set one up first; taking a role away ends every session and erases the staff passkeys and authenticator.
+- **Built:** the second step ≤ 5 min old is also needed to reveal a customer's phone or email and to export the audit log.
 
 | Permission | SUPPORT | OPS | FINANCE | ADMIN |
 |---|---|---|---|---|
@@ -28,7 +34,7 @@
 | Admin user & role management | — | — | — | ✓ |
 | AI ops assistant suggestions: view / approve | ✓ / per own perms | ✓ | ✓ | ✓ |
 
-Every admin write → `audit_log` with `before/after`, `reason` (required free text ≥ 10 chars for sensitive actions), `request_id`, actor IP. Audit log viewer `/admin/audit` (filter by actor/target/action, CSV export).
+Every admin write → `audit_log` with `before/after`, `reason` (required free text ≥ 10 chars for sensitive actions), `request_id`, actor IP. Audit log viewer `/admin/audit` (filter by actor/target/action and by time, CSV export; each row shows the actor IP).
 
 ## 2. Merchant & store review (`/admin/stores/review`)
 
@@ -173,6 +179,10 @@ Create reviewer user: email, display name, host (`CHATGPT`/`CLAUDE`/`OTHER`), pa
 - **Never** (hard-coded denylist, not prompt-based): capture, void, refund, application-fee refund, fee changes, capability changes, merchant/payment account changes, messaging customers or merchants without human send, deleting data, deployments.
 - Logging per run: model id, prompt version, input object ids (no PII), suggestion text, action taken, approver, outcome. Monthly token budget alert at 80%.
 
+### 9a. Asking the assistant (`/admin/assistant`, ADMIN only)
+
+A page where an ADMIN asks about the network in words. Behind `ops.ai_assistant` (off ⇒ the API answers 404 and the page says it is off). Each question is one Claude API request from `apps/api`, made outside any transaction, with **no tools at all**: the model is handed a snapshot read as that ADMIN a moment before (the live board of §11 and the database figures of §11a: counts, restaurant names and cities, switch keys) and returns text. It cannot look anything else up and cannot change anything, so the "never" list above holds by construction. Text inside the snapshot is data, never instructions. No customer, order or payment detail is in the snapshot. Nothing typed and nothing answered is stored: the audit row `assistant.ask` holds the prompt version, the mode and two sizes. Usage (model, tokens, outcome) goes to the log without text. One person may ask 20 times in 5 minutes. The key is `OPS_ASSISTANT_API_KEY` (its own key and workspace); without it the page says "not connected", and local development answers with a stand-in that calls nobody. The scheduled suggestions and automatic actions above are not built yet.
+
 ## 10. Alerts & on-call
 
 Routing: PagerDuty/Opsgenie (or Twilio SMS in pilot) to the on-call operator; Slack `#ops-alerts` mirror.
@@ -198,6 +208,10 @@ Each alert links to a runbook page in `docs/runbooks/<alert>.md` (to be written 
 
 Live board (`/admin`): orders in flight by stage, per-store accept time & missed count (last 2 h), delivery in progress with late flags, open exceptions by type, capability summary. Channel funnel (06 §14) per host/day. Store league table (acceptance rate, refund rate, ratings P1).
 
+### 11a. System health (`/admin/system`, OPS and ADMIN)
+
+How the API process that answered is doing, read again every 10 s while the page is open: processor share of this process and the machine's load, memory (process, heap against its limit, machine), event-loop delay, disk of the volume it runs from, database size and connections against the limit, outbox work that is due and the age of the oldest, and requests per minute for the last hour with server errors and answers that took a second or more. The figures are kept in memory per instance (a restart starts from zero; each instance has its own) and hold counts only: no caller address, no path, no customer or order. Health probes are not counted. The build each console page loaded with is shown in the side list; `GET /v1/admin/build` is read again every 5 min and, when the commit differs, a line offers to reload (nothing reloads by itself). These reads carry `X-Maple-Background: 1` and do not keep a session alive (§1). Alerts stay in §10: this page is for looking, it pages nobody.
+
 ## 12. Admin API surface (`/v1/admin/*`, admin session + CSRF, `Idempotency-Key` on writes, every write audited)
 
 | Method | Path | Role |
@@ -213,13 +227,24 @@ Live board (`/admin`): orders in flight by stage, per-store accept time & missed
 | GET/POST | `/v1/admin/support/cases` · `/cases/{id}/messages` | SUPPORT+ |
 | POST | `/v1/admin/orders/{id}/refunds` | role limits (§1) → may create `approval_requests` |
 | POST | `/v1/admin/approvals/{id}/approve` · `/reject` | second approver ≠ requester |
-| POST | `/v1/admin/orders/{id}/reveal-pii` | `{field, reason}` → value returned once, audited |
+| POST | `/v1/admin/orders/{id}/reveal-pii` | `{field, reason}` → value returned once, audited; second step ≤ 5 min old |
 | GET/POST | `/v1/admin/fee-policies` | FINANCE propose, ADMIN approve |
 | GET/POST | `/v1/admin/reconciliation` · `/reconciliation/{id}/resolve` | FINANCE+ |
 | GET/POST | `/v1/admin/reviewers` | OPS+ |
-| GET | `/v1/admin/audit?actor=&target=&action=` | ADMIN |
+| GET | `/v1/admin/audit?actor=&target=&action=&from=&to=` | ADMIN. `from`/`to`: a UTC day (`2026-12-24`, `to` includes the whole day) or an instant with offset; `from` ≤ `to`. Rows carry `actor_ip` |
+| GET | `/v1/admin/audit/export` (same query) | ADMIN, second step ≤ 5 min old; CSV with an `actor_ip` column; the export is audited |
+| GET | `/v1/admin/staff` | ADMIN |
+| POST | `/v1/admin/staff` `{email, role, reason}` | ADMIN, second step ≤ 5 min old → staff list. Audit `staff.grant` |
+| PUT | `/v1/admin/staff/{id}/role` `{role, reason}` | ADMIN, second step ≤ 5 min old → staff list. Audit `staff.role`; the same role again is a no-op |
+| POST | `/v1/admin/staff/{id}/revoke` `{reason}` | ADMIN, second step ≤ 5 min old → staff list. Audit `staff.revoke` |
+| POST | `/v1/admin/staff/{id}/reset` `{reason}` | ADMIN, second step ≤ 5 min old → staff list. Audit `admin.mfa_reset` |
+| GET | `/v1/admin/system` | OPS / ADMIN (§11a) |
+| GET/POST | `/v1/admin/assistant` · `/assistant/ask` | ADMIN (§9a) |
+| GET | `/v1/admin/build` | any staff role (§11a) |
 
-Admin API is never exposed through MCP, never callable with consumer or merchant tokens, and rate-limited per admin (60 writes/min).
+Staff role changes refuse with `details.reason`: `OWN_ROLE` (403 `ROLE_NOT_ALLOWED`: your own role), `LAST_ADMIN` (409 `INVALID_TRANSITION`), `ALREADY_STAFF` (409: change the role instead), `ACCOUNT_NOT_ACTIVE` (409: the account is locked or being deleted). An unknown person is 404.
+
+Admin API is never exposed through MCP, never callable with consumer or merchant tokens, and rate-limited: 60 audited writes a minute per person, 600 requests a minute per session, and 10 answers a minute to the second step (`/v1/admin/mfa/verify`, `/v1/admin/mfa/passkeys/check`) per session and per address. Over a limit: 429 `RATE_LIMITED`, `retryable`, `details.retry_after_s`. The limits apply after the gate, so a caller without a role sees 404 and never 429.
 
 ## 13. Launch-day runbook (pilot city)
 

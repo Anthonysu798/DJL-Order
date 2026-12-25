@@ -28,7 +28,7 @@ function Details({ p, now }: { readonly p: GrowthProposal; readonly now: GrowthT
   return (
     <div className="flex flex-col gap-1">
       <p className="text-[15px] font-medium break-words text-ink">{p.kind === "TERMS" ? t("growthConsole.proposals.terms") : t("growthConsole.proposals.payout", { amount: formatCents(p.amount_cents, locale), store: p.store_name })}</p>
-      {p.kind === "TERMS" ? <TermChanges from={now} to={p.terms} /> : <p className="m-tnum text-sm break-all text-ink">{t("growthConsole.proposals.reference", { reference: p.reference })}</p>}
+      {p.kind === "TERMS" ? <TermChanges from={now} to={p.terms} /> : <p className="m-code text-sm break-all text-ink">{t("growthConsole.proposals.reference", { reference: p.reference })}</p>}
       <p className="text-sm break-words text-ink-muted">{p.reason}</p>
       <p className="text-sm text-ink-subtle">{t("growthConsole.proposals.asked", { date: formatDay(p.proposed_at, locale, ADMIN_TIME_ZONE) })}{p.by_me ? ` · ${t("growthConsole.proposals.mine")}` : ""}</p>
     </div>
@@ -58,6 +58,7 @@ export function ProposalList({ data, onChanged, onStale }: PartProps) {
       </ul>
       {asking ? (
         <ConfirmSheet title={asking.approve ? t("growthConsole.proposals.approve") : no(asking.p)} confirm={asking.approve ? t("growthConsole.proposals.approve") : no(asking.p)} ask="reason" max={MAX_REASON} action={action} onClose={() => setAsking(null)}
+          done={t(asking.approve ? "growthConsole.did.proposalApproved" : asking.p.by_me ? "growthConsole.did.proposalBack" : "growthConsole.did.proposalRefused")}
           effect={t(!asking.approve ? "growthConsole.proposals.refuseEffect" : asking.p.kind === "TERMS" ? "growthConsole.proposals.approveTerms" : "growthConsole.proposals.approvePayout")}
           onConfirm={async (note) => onChanged(await apiCall<AdminGrowth>("POST", `/v1/admin/growth/proposals/${asking.p.proposal_id}`, { approve: asking.approve, note }))}>
           <Details p={asking.p} now={data.terms} />

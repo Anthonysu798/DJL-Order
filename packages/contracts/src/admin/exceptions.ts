@@ -2,7 +2,7 @@
 // address appears in any admin read model here; revealing PII is a separate audited call (09 §12, not in M5).
 import { z } from "zod";
 import { OwnCourierBill } from "../merchantOrders/index.ts";
-import { IsoInstant, Uuid } from "../auth/index.ts";
+import { IsoInstant, StaffNote, Uuid } from "../auth/index.ts";
 
 export const ExceptionType = z.enum([
   "PAYMENT_UNKNOWN", "PAYMENT_MISMATCH", "CAPTURE_FAILED", "POS_UNKNOWN", "POS_FAILED", "POS_PRICE_MISMATCH", "DELIVERY_NO_COURIER",
@@ -50,12 +50,12 @@ export type OrderTimeline = z.infer<typeof OrderTimeline>;
 /** 09 §4 runbook actions available in M5. `reason` is audited; ≥ 10 characters as 09 §1 requires. */
 export const ExceptionAction = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("assign"), expected_version: z.number().int().min(0) }),
-  z.strictObject({ action: z.literal("requery_payment"), reason: z.string().trim().min(10).max(500) }),
-  z.strictObject({ action: z.literal("mark_pos_confirmed"), expected_version: z.number().int().min(0), reason: z.string().trim().min(10).max(500) }),
+  z.strictObject({ action: z.literal("requery_payment"), reason: StaffNote }),
+  z.strictObject({ action: z.literal("mark_pos_confirmed"), expected_version: z.number().int().min(0), reason: StaffNote }),
   /** DLV-010: look the unanswered courier request up again, under the same delivery number. */
-  z.strictObject({ action: z.literal("requery_delivery"), expected_version: z.number().int().min(0), reason: z.string().trim().min(10).max(500) }),
+  z.strictObject({ action: z.literal("requery_delivery"), expected_version: z.number().int().min(0), reason: StaffNote }),
   /** DLV-010: ask for a new courier. Refused while an earlier request may still have worked. */
-  z.strictObject({ action: z.literal("redispatch"), expected_version: z.number().int().min(0), reason: z.string().trim().min(10).max(500) }),
+  z.strictObject({ action: z.literal("redispatch"), expected_version: z.number().int().min(0), reason: StaffNote }),
   z.strictObject({
     action: z.literal("resolve"), expected_version: z.number().int().min(0),
     code: z.enum(["PROVIDER_CONFIRMED", "CUSTOMER_CONTACTED", "MERCHANT_CONTACTED", "NO_ACTION_NEEDED", "DUPLICATE", "OTHER"]),
@@ -71,7 +71,7 @@ export const ExceptionActionResult = z.strictObject({ exception: ExceptionRow, r
 export type ExceptionActionResult = z.infer<typeof ExceptionActionResult>;
 
 /** POST /v1/admin/orders/{id}/reveal-pii (09 §12, ADM-014): one contact detail, once, with an audited reason. */
-export const RevealPiiBody = z.strictObject({ field: z.enum(["PHONE", "EMAIL"]), reason: z.string().trim().min(10).max(500) });
+export const RevealPiiBody = z.strictObject({ field: z.enum(["PHONE", "EMAIL"]), reason: StaffNote });
 export type RevealPiiBody = z.infer<typeof RevealPiiBody>;
 export const RevealPiiResult = z.strictObject({ field: z.enum(["PHONE", "EMAIL"]), name: z.string().max(80).nullable(), value: z.string().max(254).nullable() });
 export type RevealPiiResult = z.infer<typeof RevealPiiResult>;

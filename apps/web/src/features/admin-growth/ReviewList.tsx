@@ -6,7 +6,7 @@ import { formatCents, formatDay, useLocale, useT } from "@maple/i18n";
 import { Button, Notice, Panel, StatusChip } from "@maple/ui";
 import { useState } from "react";
 import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
-import { ADMIN_TIME_ZONE } from "../admin-shell/index.ts";
+import { ADMIN_TIME_ZONE, ConsoleEmpty } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 import { MAX_REASON, type PartProps } from "./sheetProps.ts";
 
@@ -21,8 +21,8 @@ function Review({ r, decides, onAsk }: { readonly r: ReferralReview; readonly de
     <li className="flex flex-col gap-3 py-4">
       <div className="flex flex-col gap-1">
         <p className="text-[15px] font-medium break-words text-ink">{t("growthConsole.reviews.order", { code: r.order.short_code, store: r.order.store_name, food: formatCents(r.order.food_cents, locale), date: day(r.order.completed_at) })}</p>
-        <p className="text-sm break-words text-ink-muted">{t("growthConsole.reviews.friend", { email: email(r.friend.email_masked), orders: r.friend.orders, date: day(r.friend.since) })}</p>
-        <p className="text-sm break-words text-ink-muted">{t("growthConsole.reviews.inviter", { email: email(r.inviter.email_masked), orders: r.inviter.orders, paid: r.inviter.paid_friends, date: day(r.inviter.since) })}</p>
+        <p className="text-sm break-words text-ink-subtle">{t("growthConsole.reviews.friend", { email: email(r.friend.email_masked), orders: r.friend.orders, date: day(r.friend.since) })}</p>
+        <p className="text-sm break-words text-ink-subtle">{t("growthConsole.reviews.inviter", { email: email(r.inviter.email_masked), orders: r.inviter.orders, paid: r.inviter.paid_friends, date: day(r.inviter.since) })}</p>
       </div>
       <ul className="flex flex-wrap gap-2">
         {r.flags.length === 0 ? <li><StatusChip tone="success">{t("growthConsole.reviews.clean")}</StatusChip></li>
@@ -46,11 +46,11 @@ export function ReviewList({ data, onChanged, onStale }: PartProps) {
   return (
     <Panel title={t("growthConsole.reviews.title")} description={t(data.may_decide_invitations ? "growthConsole.reviews.hint" : "growthConsole.reviews.onlyOps")}>
       {data.phone_lines_unchecked ? <Notice className="mb-4">{t("growthConsole.reviews.lines")}</Notice> : null}
-      {data.reviews.length === 0 ? <p className="text-[15px] text-ink-muted">{t("growthConsole.reviews.none")}</p>
+      {data.reviews.length === 0 ? <ConsoleEmpty art="ticket" title={t("growthConsole.reviews.none")} />
         : <ul className="-my-4 divide-y divide-line">{data.reviews.map((r) => <Review key={r.referral_id} r={r} decides={data.may_decide_invitations} onAsk={(choice) => setAsking({ r, choice })} />)}</ul>}
       {asking ? (
         <ConfirmSheet title={t(asking.choice === "write" ? "growthConsole.reviews.write" : `growthConsole.reviews.${asking.choice}Title`)} danger={asking.choice === "refuse"} confirm={t(asking.choice === "write" ? "common.actions.save" : `growthConsole.reviews.${asking.choice}`)}
-          ask="reason" max={MAX_REASON} action={action} onClose={() => setAsking(null)}
+          ask="reason" max={MAX_REASON} done={t(`growthConsole.did.${asking.choice}`)} action={action} onClose={() => setAsking(null)}
           effect={asking.choice === "approve" ? t("growthConsole.reviews.approveEffect", { each: formatCents(asking.r.each_cents, locale), both: formatCents(asking.r.both_cents, locale) }) : t(`growthConsole.reviews.${asking.choice}Effect`)}
           onConfirm={async (note) => {
             const path = `/v1/admin/growth/referrals/${asking.r.referral_id}` as const;

@@ -60,6 +60,12 @@ describe("dev shortcuts", () => {
     expect(loadPaymentsEnv({ MAPLE_ENV: "ci" }, { devShortcuts: true, mapleEnv: "ci" })).toMatchObject({ adapter: { provider: "mock" }, env: "ci" });
   });
 
+  it("ADMIN_IP_ALLOWLIST: empty is no restriction, and one bad entry stops the start (09 §1)", () => {
+    expect(loadConfig({}).adminIpAllowlist).toEqual([]);
+    expect(loadConfig({ ADMIN_IP_ALLOWLIST: "203.0.113.0/24, 2001:db8::/32" }).adminIpAllowlist).toMatchObject([{ family: 4, bits: 24 }, { family: 6, bits: 32 }]);
+    expect(() => loadConfig({ ADMIN_IP_ALLOWLIST: "203.0.113.0/24, office" })).toThrow(/ADMIN_IP_ALLOWLIST: "office"/);
+  });
+
   it("the public development keys only for a machine that says it is local or ci", () => {
     expect(() => loadPaymentsEnv({}, loadConfig({}))).toThrow(/PII_KEY_HEX/);
     expect(loadPaymentsEnv({ PII_KEY_HEX: PII }, loadConfig({})).piiKey).toHaveLength(32);

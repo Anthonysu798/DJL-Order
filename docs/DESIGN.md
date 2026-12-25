@@ -60,12 +60,13 @@ components:
 
 # Design system: DJL Order
 
-Covers the customer site, the restaurant dashboard, the staff console and the chat widgets. There is one light theme and no dark one, whatever the device says. There are two looks:
+Covers the customer site, the restaurant dashboard, the staff console and the chat widgets. There is one light theme and no dark one, whatever the device says. There are three looks:
 
 | Look | Where | Class |
 |---|---|---|
 | **Customer site**: plain, flat, no gradient | every page a customer or driver opens: `/`, `/search`, `/s/…`, `/cart`, `/account…`, `/help…`, `/legal/…`, `/waitlist…`, `/c/…`, `/o/…`, `/d`, the 404, error and offline pages | `m-plain` |
-| **Service light**: flat grey ground, cards, one ember panel | the restaurant dashboard (`/m`), the staff console (`/admin`). Onboarding has its own section below | `m-ground` |
+| **Service light**: flat grey ground, cards, one ember panel | the restaurant dashboard (`/m`). Onboarding has its own section below | `m-ground` |
+| **Staff console**: white panels on a pale page, thin rules, no gradient | the staff console (`/admin`) | `m-console` |
 
 Tokens, type, icons, words and the rules under "Always" are shared. The sections "Overview", "Shapes and depth", "Components" and "Motion" describe Service light unless they say otherwise.
 
@@ -179,6 +180,19 @@ Everything is CSS and moves only `transform` and `opacity`, apart from small col
 
 Plain words, short sentences, no exclamation marks, no dashes as pauses, no full stop after a label. Say what happens next. Every string is in `packages/i18n` in four languages; check each layout in French (longest) and Chinese.
 
+## Staff console
+`/admin` is where a small operations team runs the network. It has its own flat look; the sky, glass, pointer light, ember panel and every gradient stay out of it. Code: `apps/web/src/features/admin-shell`, `packages/ui/src/styles/console.css`.
+- **Character.** Exact, calm, on duty.
+- **World.** The pass of a kitchen: order tickets, a spike, a bell. Black ink on white.
+- **Moments.** The numbers of the network right now (Overview, Live): one strip of figures, one bar of orders by stage in steps of ink.
+- **Signature.** A green dot for what is live, and order codes and build numbers in the fixed-width face (`m-code`).
+- **Frame.** A fixed side list 256px wide, in named groups; a 56px bar on top with where you are, search (`⌘K`), the bell and the account; the page under it, at most 1440px. Under 1024px the list is a drawer. Sign out is at the foot of the list, in the account menu and on the second sign-in step.
+- **Surfaces.** Page `#f7f7f7`, panels white with a 1px rule and 12px corners, no shadow. Controls 8–10px. Dialogs, menus and messages get the same values through `body:has(.m-console)`, because they are drawn outside the frame.
+- **Colour.** Black, white and grey. Red only for what is wrong or late, green only for what is live or went well, each as one flat colour.
+- **Pages.** A heading and one line under it; then, where there is something to count, one `FigureStrip` (two to four numbers, never a chart); then panels. Rows of the side list and of lists are 36px, 44px on touch.
+- **Pictures.** Three drawn objects, grey on white, for empty pages and the second sign-in step only (`apps/web/public/console`): a ticket on a spike with a bell, a noodle bowl with a drink, a maple leaf. Never beside real numbers as decoration.
+- **Messages.** A change that went through says so in a green message at the bottom right; one that did not says why in plain words where the person pressed.
+
 ## Restaurants page
 `/restaurants` is a sales page with a look of its own; nothing here applies to the site or the dashboard. Code: `apps/web/src/features/landing`.
 - **Colour:** black `#0c0b0a`, white, one yellow `#ffd02e`, neutral greys (`styles/theme.css`). No green, no beige. Light only.
@@ -200,4 +214,4 @@ Plain words, short sentences, no exclamation marks, no dashes as pauses, no full
 
 - 44px targets, a visible focus outline (2px, 2px away; text fields: 1px on their own border, no glow), 4.5:1 text, keyboard use of everything.
 - Sample figures say "Sample".
-- No emoji, sparkles, gradient text, decorative illustration or rows of identical cards.
+- No emoji, sparkles, gradient text, decorative illustration or rows of identical cards. (The staff console has three drawn objects for empty pages; see "Staff console".)

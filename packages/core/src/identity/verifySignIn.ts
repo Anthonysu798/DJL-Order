@@ -7,6 +7,7 @@ import { applyActorContext, withActor } from "@maple/db";
 import type { PoolClient } from "pg";
 import { openSession } from "./openSession.ts";
 import type { IdentityDeps, IdentityPolicy, SessionKind } from "./ports.ts";
+import type { SessionDevice } from "./sessionDevice.ts";
 import { signUpUser, type SignUpProfileInput } from "./signUpUser.ts";
 
 export interface VerifySignInInput {
@@ -15,6 +16,8 @@ export interface VerifySignInInput {
   readonly kind: SessionKind;
   /** Required to finish a SIGN_UP for an address without an account; ignored otherwise. */
   readonly signUp?: SignUpProfileInput;
+  /** Where the request came from, remembered with the new session (SEC-013). */
+  readonly device?: SessionDevice;
 }
 export interface VerifySignInResult { readonly token: string; readonly userId: string; readonly expiresAt: Date; readonly created: boolean }
 
@@ -59,6 +62,6 @@ async function attempt(tx: PoolClient, deps: IdentityDeps, policy: IdentityPolic
   await applyActorContext(tx, { kind: "customer", userId, actorKey: `user:${userId}`, challengeId: input.challengeId });
   await tx.query("UPDATE auth_challenges SET consumed_at = $2, user_id = $3 WHERE id = $1", [input.challengeId, now, userId]);
   await tx.query("SELECT claim_merchant_invites($1)", [now]);
-  const session = await openSession(tx, deps, policy, { userId, kind: input.kind, now });
-  return { ok: true, result: { ...session, created: ch.user_id === null } };
+  const { token, expiresAt } = await openSession(tx, deps, policy, { userId, kind: input.kind, now, device: input.device });
+  return { ok: true, result: { token, userId, expiresAt, created: ch.user_id === null } };
 }

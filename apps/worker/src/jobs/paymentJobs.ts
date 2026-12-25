@@ -1,7 +1,7 @@
 // Payment effects and sweeps (specs/04 §5–7, §11). Outbox topics run through outbox.dispatch; the sweeps catch what a
 // lost webhook or a crashed request left behind: unanswered checkouts every 2 min, stale checkouts and carts every 5.
 import {
-  capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, tidyCards, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, sweepReportPhotos, sweepMenuImages, sweepSharedLimits, sweepWaitlist, sweepFollowers, sweepGroupNames, expireCheckouts, expireUnaccepted, processPaymentEvent, checkWebhookConflict, tellOrdersOff, warnExpiringPermits, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
+  capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, tidyCards, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, forgetExpiredSessionDevices, sweepReportPhotos, sweepMenuImages, sweepSharedLimits, sweepWaitlist, sweepFollowers, sweepGroupNames, expireCheckouts, expireUnaccepted, processPaymentEvent, checkWebhookConflict, tellOrdersOff, warnExpiringPermits, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
   isPayoutEvent, processPayoutEvent, recheckPayouts, submitRefund, voidPayment, warnStoresWithoutDevice, type AuthorizedDeps, type OutboxHandlers, type SweepReport,
 } from "@maple/core";
 import type { Job } from "../schedule.ts";
@@ -54,6 +54,7 @@ export function paymentSweepJobs(sys: SavedChargeDeps, webOrigin: string): Job[]
     // 06 §10: drop rate-limit windows older than a day (0019); counters are UNLOGGED and never hold PII.
     sweep("ratelimit.sweep", 3_600_000, sys, async () => ({ checked: 0, changed: await sweepSharedLimits(sys.pool), failed: 0 })),
     sweep("passkeys.sweep", 3_600_000, sys, async () => ({ checked: 0, changed: await sweepPasskeyChallenges(sys), failed: 0 })),
+    sweep("sessions.devices", 3_600_000, sys, async () => ({ checked: 0, changed: await forgetExpiredSessionDevices(sys), failed: 0 })), // 0066, SEC-013
     sweep("photos.sweep", 6 * 3_600_000, sys, async () => ({ checked: 0, changed: await sweepReportPhotos(sys), failed: 0 })), // 10 §8: 180 days
     sweep("menuimages.sweep", 24 * 3_600_000, sys, async () => ({ checked: 0, changed: await sweepMenuImages(sys), failed: 0 })), // 02 §5.1a: unused for a month
     sweep("waitlist.sweep", 6 * 3_600_000, sys, async () => ({ checked: 0, changed: await sweepWaitlist(sys), failed: 0 })),

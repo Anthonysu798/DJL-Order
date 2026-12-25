@@ -1,7 +1,7 @@
 /* global process, URL */
 // pnpm db:pull — fresh database → run migrations → drizzle-kit pull → post-process into src/schema/generated/.
-// Post-processing (deterministic, so CI can diff): money columns as bigint, custom column types,
-// and no pgPolicy stubs (drizzle pulls policy names without their expressions; 0009_roles_rls.sql is the truth).
+// Post-processing (deterministic, so CI can diff): money columns as bigint, custom column types, no index operator
+// classes, and no pgPolicy stubs (drizzle pulls policy names without their expressions; 0009_roles_rls.sql is the truth).
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -52,7 +52,10 @@ for (let i = 0; i < lines.length; i++) {
     .replace(/bigint\(("[a-z0-9_]+"), \{ mode: "number" \}\)/g, 'bigint($1, { mode: "bigint" })')
     .replace(/(bigint\("[a-z0-9_]+", \{ mode: "bigint" \}\)\.default\()(-?\d+)\)/g, "$1$2n)")
     // drizzle-kit introspects an empty bytea[] default ('{}') as [""]; keep the SQL default instead.
-    .replace(/(bytea\("[a-z0-9_]+"\)\.array\(\))\.default\(\[""\]\)/g, "$1.default(sql`'{}'::bytea[]`)"));
+    .replace(/(bytea\("[a-z0-9_]+"\)\.array\(\))\.default\(\[""\]\)/g, "$1.default(sql`'{}'::bytea[]`)")
+    // drizzle-kit hands operator classes to the wrong columns of an index, and not the same way on every run
+    // (a text column came back as text_ops in one CI run and timestamptz_ops in the next). The SQL is the truth.
+    .replace(/\.op\("[a-z0-9_]+"\)/g, ""));
 }
 let text = result.join("\n").replace(/\bpgPolicy, /, "").replace(/\bforeignKey, /, "");
 if (/\bunknown\(/.test(text)) throw new Error("pull-schema: unmapped unknown() column left in schema.ts");

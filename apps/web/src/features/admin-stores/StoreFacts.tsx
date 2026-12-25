@@ -22,7 +22,7 @@ export function StoreFacts({ store }: { readonly store: AdminStoreDetail }) {
         <Fact label={t("admin.stores.orders")}>{t(store.order_source === "POS" ? "admin.stores.pos" : "admin.stores.direct")}</Fact>
         <Fact label={t("admin.stores.items")}>
           {t("admin.stores.itemCount", { count: store.item_count })}
-          {store.items_without_allergens > 0 ? <span className="block text-sm text-ink-muted">{t("admin.stores.noAllergens", { count: store.items_without_allergens })}</span> : null}
+          {store.items_without_allergens > 0 ? <span className="block text-sm text-ink-subtle">{t("admin.stores.noAllergens", { count: store.items_without_allergens })}</span> : null}
         </Fact>
         {store.review_note ? <Fact label={t("admin.stores.lastNote")}><span className="whitespace-pre-line">{store.review_note}</span></Fact> : null}
       </dl>
@@ -39,7 +39,7 @@ export function SamplePrices({ store }: { readonly store: AdminStoreDetail }) {
       <ul className="-my-2.5 divide-y divide-line">
         {store.sample_items.map((i, n) => (
           <li key={`${n}-${i.name}`} className="flex items-baseline justify-between gap-4 py-2.5 text-[15px] text-ink">
-            <span className="min-w-0 break-words">{i.name}</span><span className="m-tnum font-display font-medium">{formatCents(i.price_cents, locale)}</span>
+            <span className="min-w-0 break-words">{i.name}</span><span className="m-tnum shrink-0 text-right font-medium">{formatCents(i.price_cents, locale)}</span>
           </li>
         ))}
       </ul>

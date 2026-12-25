@@ -74,6 +74,9 @@ INSERT INTO passkeys (id, user_id, scope, credential_id, public_key, label, crea
   VALUES (${n(21)}, '${x.customer}', 'SIGN_IN', 'credential-customer-${t}', '\\x09', 'Phone', now()),
          (${n(22)}, '${x.merchantUser}', 'SIGN_IN', 'credential-merchant-${t}', '\\x09', 'Laptop', now()),
          (${n(23)}, '${x.merchantUser}', 'STAFF', 'credential-staffkey-${t}', '\\x09', 'Console', now());
+INSERT INTO web_sessions (id, token_hash, user_id, kind, recent_auth_at, last_seen_at, expires_at, user_agent, created_ip)
+  VALUES (${n(45)}, sha256('session-customer-${t}'), '${x.customer}', 'CUSTOMER', now(), now(), now() + interval '30 days', 'Browser of customer ${t}', '${t === "a" ? "203.0.113.10" : "203.0.113.20"}'),
+         (${n(46)}, sha256('session-merchant-${t}'), '${x.merchantUser}', 'MERCHANT', now(), now(), now() + interval '12 hours', 'Browser of merchant ${t}', '${t === "a" ? "203.0.113.11" : "203.0.113.21"}');
 INSERT INTO payment_customers (user_id, provider, livemode, provider_customer_id, created_at) VALUES ('${x.customer}', 'mock', false, 'cus_${t}', now());
 INSERT INTO payment_methods_saved (id, user_id, provider, livemode, provider_customer_id, provider_method_id, brand, last4, exp_month, exp_year, created_at, checked_at)
   VALUES (${n(24)}, '${x.customer}', 'mock', false, 'cus_${t}', 'pm_${t}', 'visa', '4242', 12, 2030, now(), now());

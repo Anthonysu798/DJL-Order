@@ -4,7 +4,7 @@ import type { CapabilityImpact, CapabilityList, CapabilityState, CapabilitySwitc
 import { useT } from "@maple/i18n";
 import { Field } from "@maple/ui";
 import { useEffect, useState } from "react";
-import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
+import { ConfirmSheet, useAdminAction, type OwnWords } from "../admin-actions/index.ts";
 import { apiCall } from "../api/index.ts";
 import { switchName } from "./switchKeys.ts";
 
@@ -12,6 +12,8 @@ type Kind = CapabilitySwitch["scope_kind"];
 const KINDS = ["GLOBAL", "PROVINCE", "CITY", "STORE"] as const satisfies readonly Kind[];
 const PROVINCES = ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "QC", "SK", "YT"];
 const START: Readonly<Record<Kind, string>> = { GLOBAL: "*", PROVINCE: "ON", CITY: "", STORE: "" };
+/** Only for one store: there "not found" is the id that was typed. */
+const WORDS: OwnWords = { NOT_FOUND: "admin.switches.noStore" };
 const control = "min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink";
 
 const complete = (kind: Kind, v: string) => (kind === "STORE" ? /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v) : v.length > 0);
@@ -32,8 +34,8 @@ function useImpact(kind: Kind, value: string): number | null {
 
 export function ChangeSwitch({ s, mayEnable, onClose, onChanged }: { readonly s: CapabilityState; readonly mayEnable: boolean; readonly onClose: () => void; readonly onChanged: (l: CapabilityList) => void }) {
   const t = useT();
-  const action = useAdminAction();
   const [kind, setKind] = useState<Kind>("GLOBAL");
+  const action = useAdminAction(undefined, kind === "STORE" ? WORDS : undefined);
   const [raw, setRaw] = useState("*");
   const value = raw.trim();
   const [enable, setEnable] = useState(mayEnable && !s.enabled);
@@ -42,7 +44,7 @@ export function ChangeSwitch({ s, mayEnable, onClose, onChanged }: { readonly s:
   const choose = (k: Kind) => { setKind(k); setRaw(START[k]); };
   return (
     <ConfirmSheet title={t(`admin.switches.key.${switchName(s.key)}`)} effect={t(`admin.switches.effect.${switchName(s.key)}`)} confirm={t(enable ? "admin.switches.confirmOn" : "admin.switches.confirmOff")}
-      danger={!enable} ask="reason" max={500} ready={ok} action={action} onClose={onClose}
+      danger={!enable} ask="reason" max={500} ready={ok} done={t(enable ? "admin.switches.didOn" : "admin.switches.didOff")} action={action} onClose={onClose}
       onConfirm={async (reason) => onChanged(await apiCall<CapabilityList>("PUT", `/v1/admin/capabilities/${s.key}`, { scope_kind: kind, scope_value: value, enabled: enable, reason }))}>
       {mayEnable ? (
         <div role="radiogroup" aria-label={t(`admin.switches.key.${switchName(s.key)}`)} className="flex gap-2">

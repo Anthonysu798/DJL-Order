@@ -79,7 +79,7 @@ Rules: no production data in lower environments (ever); staging customers are se
 | `ADAPTER_POS`, `ADAPTER_DELIVERY` | api, worker | `mock|square|clover|…`, `mock|uber_direct|doordash_drive|multi` |
 | `UBER_DIRECT_CLIENT_ID/SECRET/CUSTOMER_ID`, `DOORDASH_DEVELOPER_ID/KEY_ID/SIGNING_SECRET`, `SQUARE_APP_ID/SECRET` | api, worker | per provider docs |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `SENTRY_DSN`, `RELEASE_SHA` | all | |
-| `ADMIN_IP_ALLOWLIST` | web | optional (`09` §1) |
+| `ADMIN_IP_ALLOWLIST` | api | optional (`09` §1): comma-separated addresses and CIDR blocks, IPv4 and IPv6, that may reach `/v1/admin/*`; everyone else gets 404. Empty = no restriction; a malformed entry stops the start. The web console needs no copy: its pages read through the api, which sees the visitor's address |
 
 Secrets live in Fly secrets (per app, per env) and Vercel encrypted env vars, sourced from one secret manager (Doppler or AWS Secrets Manager) via CI sync — never in the repo, `.env.example` lists names only (`10` SEC-081).
 

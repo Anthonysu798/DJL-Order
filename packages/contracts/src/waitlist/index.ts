@@ -1,5 +1,6 @@
 // Waitlist (EC-003): tell someone once when DJL Order opens in their city, or when restaurants there can sign up.
 import { z } from "zod";
+import { StaffNote } from "../auth/index.ts";
 import { ProvinceWire } from "../merchant/index.ts";
 import { LocaleCode } from "../locale/index.ts";
 
@@ -32,5 +33,5 @@ export const WaitlistPlace = z.strictObject({
 export type WaitlistPlace = z.infer<typeof WaitlistPlace>;
 export const WaitlistPlaces = z.strictObject({ places: z.array(WaitlistPlace).max(200) });
 export type WaitlistPlaces = z.infer<typeof WaitlistPlaces>;
-export const WaitlistInvite = z.strictObject({ kind: WaitlistKind, province: ProvinceWire, place_key: z.string().min(2).max(60), reason: z.string().trim().min(10).max(500) });
+export const WaitlistInvite = z.strictObject({ kind: WaitlistKind, province: ProvinceWire, place_key: z.string().min(2).max(60), reason: StaffNote });
 export type WaitlistInvite = z.infer<typeof WaitlistInvite>;

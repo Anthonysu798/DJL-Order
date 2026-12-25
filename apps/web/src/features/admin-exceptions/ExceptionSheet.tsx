@@ -6,7 +6,7 @@ import { useT } from "@maple/i18n";
 import { Banner, Button, Sheet } from "@maple/ui";
 import Link from "next/link";
 import { useState } from "react";
-import { TextArea, useAdminAction } from "../admin-actions/index.ts";
+import { sayDone, TextArea, useAdminAction } from "../admin-actions/index.ts";
 import { useAdminRole } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 
@@ -48,6 +48,8 @@ export function ExceptionSheet({ x, onClose, onChanged }: { readonly x: Exceptio
     const r = await apiCall<ExceptionActionResult>("POST", `/v1/admin/exceptions/${x.id}/actions`, body);
     if (r.requery) setResult(t(`admin.exceptions.requeryResult.${r.requery.applied}`, { status: r.requery.provider_status }));
     onChanged();
+    // What the provider answered is shown in the sheet in its own words; a green note on top of "no change" would mislead.
+    if (!r.requery) sayDone(t(`admin.exceptions.did.${body.action}`));
   });
   const send = async () => {
     if (!step || !(await post(bodyFor(step, x.version, text.trim(), code)))) return;
@@ -57,7 +59,7 @@ export function ExceptionSheet({ x, onClose, onChanged }: { readonly x: Exceptio
   };
   const facts = Object.entries(x.details).filter(([, v]) => v !== null);
   return (
-    <Sheet busy={action.busy} open onOpenChange={(o) => !o && onClose()} title={t(`admin.exceptions.type.${x.type}`)} description={`${x.short_code ?? t("admin.exceptions.noOrder")} · ${x.store_name}`} closeLabel={t("common.actions.close")}
+    <Sheet busy={action.busy} open onOpenChange={(o) => !o && onClose()} title={t(`admin.exceptions.type.${x.type}`)} description={<>{x.short_code ? <span className="m-code">{x.short_code}</span> : t("admin.exceptions.noOrder")} · {x.store_name}</>} closeLabel={t("common.actions.close")}
       footer={step ? <>
         <Button variant="ghost" disabled={action.busy} onClick={() => setStep(null)}>{t("common.actions.back")}</Button>
         <Button variant="primary" busy={action.busy} disabled={text.trim().length < 10} onClick={() => void send()}>{t(STEP_LABEL[step])}</Button>
@@ -88,7 +90,7 @@ export function ExceptionSheet({ x, onClose, onChanged }: { readonly x: Exceptio
           <h3 className="text-sm font-medium text-ink">{t("admin.exceptions.facts")}</h3>
           {facts.length === 0 ? <p className="mt-1 text-sm text-ink-subtle">{t("admin.exceptions.noFacts")}</p> : (
             <dl className="mt-1 divide-y divide-line">
-              {facts.map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3 py-2 text-sm"><dt className="break-words text-ink-subtle">{k}</dt><dd className="m-tnum break-words text-ink">{String(v)}</dd></div>)}
+              {facts.map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3 py-2 text-sm"><dt className="m-code break-words text-ink-subtle">{k}</dt><dd className="m-code break-words text-ink">{String(v)}</dd></div>)}
             </dl>
           )}
         </section>

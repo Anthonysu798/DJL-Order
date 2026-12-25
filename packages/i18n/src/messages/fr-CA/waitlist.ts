@@ -19,6 +19,8 @@ export const waitlist = {
 
 /** Staff console only: customers never download it. */
 export const waitlistConsole = {
+  search: "Rechercher un lieu", done: "Les courriels sont en route", gone: "Plus personne n'attend là-bas. Rechargez la page pour voir la liste à jour.",
+  figures: { customers: "Clients en attente", restaurants: "Restaurants en attente", places: "Lieux demandés", ready: "Lieux à aviser maintenant" },
   title: "Liste d'attente", CUSTOMER: "Clients", RESTAURANT: "Restaurants", waiting: "{quantity} en attente", since: "Depuis le {date}", live: "{quantity, plural, one {# restaurant en ligne} other {# restaurants en ligne}}",
   noStores: "Aucun restaurant en ligne là-bas", signUpOff: "Les inscriptions y sont désactivées", tell: "Annoncer l'ouverture", confirmTitle: "Écrire aux gens de {place}?",
   effect: "{quantity, plural, one {# personne reçoit} other {# personnes reçoivent}} un courriel maintenant. Leur adresse est ensuite effacée et elles quittent la liste. C'est irréversible.",

@@ -22,7 +22,7 @@ export function CustomerContact({ order }: { readonly order: OrderTimeline }) {
   return (
     <Panel title={t("admin.order.contact.title")}>
       <div className="flex flex-col gap-3">
-        {shown ? null : <p className="text-sm text-ink-muted">{t(mine ? "admin.order.contact.hint" : "admin.order.contact.takeFirst")}</p>}
+        {shown ? null : <p className="text-sm text-ink-subtle">{t(mine ? "admin.order.contact.hint" : "admin.order.contact.takeFirst")}</p>}
         {shown ? (
           <div role="status" className="flex flex-col gap-1">
             <p className="text-sm text-ink-subtle">{[shown.name, t(`admin.order.contact.${shown.field}`)].filter(Boolean).join(" · ")}</p>
@@ -35,7 +35,7 @@ export function CustomerContact({ order }: { readonly order: OrderTimeline }) {
       </div>
       {asking ? (
         <ConfirmSheet title={t(`admin.order.contact.show${asking}`)} effect={t("admin.order.contact.effect")} confirm={t(`admin.order.contact.show${asking}`)}
-          ask="reason" max={500} action={action} onClose={() => setAsking(null)}
+          ask="reason" max={500} done={t("admin.order.contact.done")} action={action} onClose={() => setAsking(null)}
           onConfirm={async (reason) => setShown(await apiCall<RevealPiiResult>("POST", `/v1/admin/orders/${order.order_id}/reveal-pii`, { field: asking, reason }))} />
       ) : null}
     </Panel>

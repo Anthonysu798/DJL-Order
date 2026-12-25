@@ -1,7 +1,7 @@
 // Permits (specs/05 §5, 09 §2, EC-245): a food licence for every store, insurance for its own drivers. The owner hands one
 // in, staff check it. It is good through its last day in the store's own time zone.
 import { z } from "zod";
-import { IsoInstant, Uuid } from "../auth/index.ts";
+import { IsoInstant, StaffNote, Uuid } from "../auth/index.ts";
 
 export const PermitKind = z.enum(["FOOD_PREMISES", "DRIVER_INSURANCE"]);
 export type PermitKind = z.infer<typeof PermitKind>;
@@ -30,6 +30,6 @@ export type HandInPermitBody = z.infer<typeof HandInPermitBody>;
 
 /** Staff's answer. The note of a refusal is shown to the owner, so it is plain text without links. */
 export const PermitReviewBody = z.strictObject({
-  action: z.enum(["verify", "reject"]), note: z.string().trim().min(10).max(500).refine((v) => !/https?:|www\./i.test(v), "no links"),
+  action: z.enum(["verify", "reject"]), note: StaffNote.refine((v) => !/https?:|www\./i.test(v), "no links"),
 });
 export type PermitReviewBody = z.infer<typeof PermitReviewBody>;

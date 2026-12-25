@@ -9,6 +9,7 @@
 @import "./styles/figures.css";
 @import "./styles/select.css";
 @import "./styles/plain.css";
+@import "./styles/console.css";
 
 @theme inline {
   --font-sans: "Radio Canada Variable", "Stand-in A", "Stand-in R", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;

@@ -310,6 +310,9 @@ importers:
 
   packages/adapters:
     dependencies:
+      '@anthropic-ai/sdk':
+        specifier: 1.21.0
+        version: 1.21.0(zod@4.6.7)
       '@maple/contracts':
         specifier: workspace:*
         version: link:../contracts

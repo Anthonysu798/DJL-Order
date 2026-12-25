@@ -31,6 +31,7 @@ export const safety = {
     errors: { past: "This one has already run out.", waiting: "We're still checking the last one you sent.", unsafe: "Use plain words and numbers, without links.", invalid: "Check the number, the issuer and the date." },
   },
   staff: {
+    didStart: "Food-safety stop started", didClear: "Marked safe, waiting for a second person", didClose: "Stop closed", didOutcome: "Outcome saved for {code}",
     title: "Food-safety stops", body: "The store sells again when every stop is closed. Each one needs an outcome for every order, and two people.", another: "Start another stop",
     startTitle: "Start a food-safety stop?", startEffect: "New orders stop, orders nobody accepted are canceled without a charge, and the owner gets an urgent email.",
     by: { RESTAURANT: "Started by the restaurant", STAFF: "Started by DJL Order" }, since: "Orders since {time}", progress: "{reviewed} of {affected} orders looked at",
@@ -44,6 +45,7 @@ export const safety = {
     stillStopped: "No open stop. Fix what is missing, then reinstate the store.",
   },
   review: {
+    didVerify: "Document accepted", didReject: "Document refused",
     title: "Licence and insurance", none: "Nothing sent yet.", issuer: "Issued by {issuer}", verify: "It checks out", reject: "Refuse", verifyTitle: "Is this document valid?", rejectTitle: "Refuse this document?",
     ranOut: "It has run out, so it can't be accepted.",
     verifyEffect: "Look the number up at the issuer first. It counts at once and replaces the old one.", rejectEffect: "The owner gets your note by email and can send another one.",
