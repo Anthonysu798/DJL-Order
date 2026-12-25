@@ -151,6 +151,15 @@ describe("an order's own facts (RT-021, ADR-007)", () => {
       for (const ctx of [guest, owner]) expect([change, await set(ctx, change)]).toEqual([change, "refused"]);
     }
     expect(await set(owner, "fulfillment_status = 'PREPARING'")).toMatch(/^wrote 1/);
+    // The money behind it: never called charged or given back, credited, or made up, by either of them.
+    for (const ctx of [guest, owner]) {
+      for (const change of ["status = 'CAPTURED'", "status = 'VOIDED'", "amount_captured_cents = 1", "amount_refunded_cents = 1", "application_fee_cents = 0"]) {
+        expect([change, await write(ctx, `UPDATE payments SET ${change}, version = version + 1 WHERE order_id = $1 RETURNING status`, [id])]).toEqual([change, "refused"]);
+      }
+      for (const change of ["credit_cents = credit_cents + 1", "tip_cents = 0", "user_id = NULL", `merchant_id = '${B.merchant}'`, "accept_deadline_at = now()", "customer_name_for_pickup = 'x'"]) expect([change, await set(ctx, change)]).toEqual([change, "refused"]);
+      expect(await write(ctx, "INSERT INTO orders (id, short_code, store_id, merchant_id) VALUES (gen_random_uuid(), 'RT1-AAA', $1, $2) RETURNING id", [A.a1, A.merchant])).toBe("refused");
+      expect(await write(ctx, "INSERT INTO deliveries (id, order_id, attempt, provider, external_delivery_id, status) VALUES (gen_random_uuid(), $1, 9, 'UBER_DIRECT', 'x', 'REQUESTED') RETURNING id", [id])).toBe("refused");
+    }
   });
 });
 

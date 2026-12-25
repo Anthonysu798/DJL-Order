@@ -103,8 +103,10 @@ DECLARE
 BEGIN
   IF NOT pg_has_role(current_user, 'app_rw', 'MEMBER') OR pg_has_role(current_user, 'app_system', 'MEMBER') THEN RETURN NEW; END IF;
   v_ours := app_reaches_store(OLD.merchant_id, OLD.store_id);
-  IF (NEW.merchant_id, NEW.store_id, NEW.cart_id, NEW.checkout_id, NEW.quote_id, NEW.placed_at) IS DISTINCT FROM (OLD.merchant_id, OLD.store_id, OLD.cart_id, OLD.checkout_id, OLD.quote_id, OLD.placed_at) THEN
-    RAISE EXCEPTION 'an order stays what it was placed as' USING ERRCODE = '42501';
+  IF NEW.merchant_id IS DISTINCT FROM OLD.merchant_id THEN RAISE EXCEPTION 'an order stays with its restaurant' USING ERRCODE = '42501'; END IF;
+  -- The customer: calling it off, and nothing beside that. (What the restaurant may write at all is granted below, by column.)
+  IF NOT v_ours AND to_jsonb(NEW) - '{fulfillment_status,canceled_at,cancel_reason,version}'::text[] IS DISTINCT FROM to_jsonb(OLD) - '{fulfillment_status,canceled_at,cancel_reason,version}'::text[] THEN
+    RAISE EXCEPTION 'a customer changes nothing on an order but calling it off' USING ERRCODE = '42501';
   END IF;
   IF NEW.fulfillment_status IS DISTINCT FROM OLD.fulfillment_status AND NOT (CASE
       WHEN OLD.fulfillment_status = 'PLACED' THEN NEW.fulfillment_status = 'CANCELED' OR (v_ours AND NEW.fulfillment_status IN ('ACCEPTED', 'REJECTED'))
@@ -114,19 +116,47 @@ BEGIN
   IF (NEW.accepted_at IS DISTINCT FROM OLD.accepted_at) <> (OLD.fulfillment_status = 'PLACED' AND NEW.fulfillment_status = 'ACCEPTED') THEN
     RAISE EXCEPTION 'accepted_at belongs to accepting' USING ERRCODE = '42501';
   END IF;
-  IF (NEW.subtotal_cents, NEW.tax_cents, NEW.total_cents) IS DISTINCT FROM (OLD.subtotal_cents, OLD.tax_cents, OLD.total_cents)
-     AND NOT (v_ours AND OLD.fulfillment_status = 'PLACED' AND NEW.fulfillment_status = 'PLACED' AND NEW.total_cents < OLD.total_cents AND NEW.subtotal_cents < OLD.subtotal_cents) THEN
+  IF (NEW.subtotal_cents, NEW.tax_cents, NEW.total_cents, NEW.discount_cents, NEW.credit_cents, NEW.tax_breakdown)
+       IS DISTINCT FROM (OLD.subtotal_cents, OLD.tax_cents, OLD.total_cents, OLD.discount_cents, OLD.credit_cents, OLD.tax_breakdown)
+     AND NOT (v_ours AND OLD.fulfillment_status = 'PLACED' AND NEW.fulfillment_status = 'PLACED' AND NEW.total_cents < OLD.total_cents AND NEW.subtotal_cents < OLD.subtotal_cents
+       AND NEW.tax_cents <= OLD.tax_cents AND NEW.credit_cents <= OLD.credit_cents) THEN
     RAISE EXCEPTION 'a price only goes down, while the restaurant answers the order' USING ERRCODE = '42501';
   END IF;
   IF NEW.payment_status IS DISTINCT FROM OLD.payment_status AND NOT (v_ours AND OLD.payment_status = 'AUTHORIZED' AND NEW.payment_status = 'CAPTURE_PENDING' AND NEW.accepted_at IS NOT NULL) THEN
     RAISE EXCEPTION 'the payment company decides this' USING ERRCODE = '42501';
   END IF;
-  IF NEW.refund_status IS DISTINCT FROM OLD.refund_status AND NOT v_ours THEN
-    RAISE EXCEPTION 'only the restaurant refunds' USING ERRCODE = '42501';
-  END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER orders_guard_request BEFORE UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION orders_guard_request();
+-- By column, so a new one is closed until somebody opens it here. Orders are made by the worker when the money is held.
+-- (merchant_id is in the list so that trying it meets the row rules and the trigger; no value but its own passes.)
+REVOKE INSERT, UPDATE ON orders FROM app_rw;
+GRANT UPDATE (merchant_id, fulfillment_status, payment_status, refund_status, pos_status, subtotal_cents, tax_cents, discount_cents, total_cents, credit_cents, tax_breakdown,
+  accepted_at, ready_at, picked_up_at, delivered_at, completed_at, canceled_at, promised_ready_at, promised_dropoff_at, prep_adjustments, cancel_reason, reject_reason_detail,
+  delivery_mode, dropoff_code, dropoff_code_failures, pickup_code_failures, pickup_code_locked_until, version) ON orders TO app_rw;
+
+-- ── 3b. Payments, disputes, deliveries ──
+-- A payment moves on the request path once: held → to be charged, when the restaurant that reaches the order has accepted it.
+-- What was charged or given back is written by the worker, from the payment company's answer.
+REVOKE INSERT, UPDATE ON payments FROM app_rw;
+GRANT UPDATE (status, version) ON payments TO app_rw;
+CREATE FUNCTION payments_guard_request() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT pg_has_role(current_user, 'app_rw', 'MEMBER') OR pg_has_role(current_user, 'app_system', 'MEMBER') THEN RETURN NEW; END IF;
+  IF NEW.status IS DISTINCT FROM OLD.status AND NOT (OLD.status = 'AUTHORIZED' AND NEW.status = 'CAPTURE_PENDING'
+     AND EXISTS (SELECT 1 FROM orders o WHERE o.id = NEW.order_id AND o.accepted_at IS NOT NULL AND app_reaches_store(o.merchant_id, o.store_id))) THEN
+    RAISE EXCEPTION 'the payment company decides this' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER payments_guard_request BEFORE UPDATE ON payments FOR EACH ROW EXECUTE FUNCTION payments_guard_request();
+REVOKE INSERT, UPDATE ON disputes FROM app_rw;
+REVOKE INSERT ON order_items FROM app_rw;
+-- A customer sees their delivery. The restaurant sends its own driver; a courier company is asked by the worker.
+CREATE POLICY own_driver ON deliveries AS RESTRICTIVE FOR INSERT TO app_rw
+  WITH CHECK (provider = 'MERCHANT' AND EXISTS (SELECT 1 FROM orders o WHERE o.id = order_id AND app_reaches_store(o.merchant_id, o.store_id)));
+CREATE POLICY restaurant_moves ON deliveries AS RESTRICTIVE FOR UPDATE TO app_rw
+  USING (EXISTS (SELECT 1 FROM orders o WHERE o.id = order_id AND app_reaches_store(o.merchant_id, o.store_id)));
 
 -- ── 4. Sessions ──
 REVOKE UPDATE ON web_sessions FROM app_rw;
@@ -236,3 +266,12 @@ CREATE POLICY own_orders ON outbox AS RESTRICTIVE FOR INSERT TO app_rw WITH CHEC
 -- message is the news itself and a courier's is recorded with its account's keys: both are written as app_system.
 CREATE POLICY asked_again ON inbound_webhooks AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (provider IN ('stripe', 'stripe_v2', 'square', 'mock'));
 CREATE POLICY not_staff ON audit_log AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (actor_kind <> 'ADMIN');
+
+-- ── 7. Rights nobody uses on the request path ──
+-- 0009 gave every verb on every table and left the rest to row rules. These are written by the worker, the staff console or a
+-- migration only, so the request role keeps reading them and nothing more.
+REVOKE INSERT, UPDATE, DELETE ON agent_clients, capabilities, delivery_price_bands, fee_policies, srm_certified_pos, pos_connections, external_mappings,
+  notifications, order_exceptions, reviews FROM app_rw;
+-- What happened stays as it was written.
+REVOKE UPDATE, DELETE ON delivery_events FROM app_rw;
+REVOKE DELETE ON support_cases, checkouts, carts, data_subject_requests, users FROM app_rw;
