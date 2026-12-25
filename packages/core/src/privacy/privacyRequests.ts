@@ -12,7 +12,7 @@ export type PrivacyDeps = AdminDeps & { readonly piiKey: Uint8Array };
 interface Row { id: string; user_id: string | null; kind: PrivacyRequestRow["kind"]; status: PrivacyRequestRow["status"]; email: string | null; created_at: Date; due_at: Date; completed_at: Date | null; waiting_for: PrivacyRequestRow["waiting_for"] }
 const done = (s: Row["status"]) => s === "COMPLETED" || s === "REJECTED";
 
-export async function listPrivacyRequests(deps: PrivacyDeps, actor: AdminActor): Promise<PrivacyRequests> {
+export async function listPrivacyRequests(deps: AdminDeps, actor: AdminActor): Promise<PrivacyRequests> {
   allowRoles(actor, ["ADMIN"]);
   const now = deps.clock.now();
   const { rows } = await deps.pool.query<Row>(

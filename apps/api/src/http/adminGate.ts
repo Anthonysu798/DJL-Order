@@ -9,7 +9,7 @@ import { hitSharedLimit, loadAdminRole, loadStaffRole, sessionMayUseAdmin, type 
 import type { MiddlewareHandler } from "hono";
 import type { ApiConfig } from "../config.ts";
 import { ipAllowed } from "../ipRanges.ts";
-import type { AdminCtx } from "./adminActor.ts";
+import { adminActorOf, type AdminCtx } from "./adminActor.ts";
 import { adminWriteOnce } from "./adminWriteOnce.ts";
 import { clientIp, visitorOf } from "./clientIp.ts";
 import type { ApiVariables } from "./middleware/index.ts";
@@ -34,7 +34,7 @@ export function adminGate(deps: AdminDeps, services: Pick<ApiServices, "pool">, 
     const retry = await hitSharedLimit({ pool: services.pool, onError: (err) => c.get("log")?.error("admin.limit_failed", { err }) }, limit, hashed(subject));
     if (retry !== null) throw new AppError("RATE_LIMITED", "Too many requests. Wait a moment, then try again.", { retry_after_s: retry });
   };
-  const once = adminWriteOnce(deps);
+  const once = adminWriteOnce(deps, adminActorOf(deps, edge.trustedIpHeader));
   return async (c, next) => {
     // 09 §1: the console has its own host and cookie. A code typed on the customer site would leave an ADMIN cookie
     // there, so writes from any other origin find nothing. Browsers always send Origin on writes.

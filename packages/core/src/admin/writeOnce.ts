@@ -3,8 +3,11 @@
 // The admin services open their own short transactions on a pool of three connections that ends a transaction left
 // idle for ten seconds, so the key cannot sit in one transaction around the work as it does for carts. It is taken and
 // committed first, and afterwards either holds the answer or is given back: a refusal (a second step that is due, a
-// wrong field, a rule) is never an answer, and the same key may try again. A process that dies in between leaves a
-// claim that lapses after ADMIN_WRITE_HOLD_MS.
+// wrong field, a rule) is never an answer, and the same key may try again. A process that dies in between, or a server
+// error after which nobody knows whether the change was committed, leaves a claim that lapses after ADMIN_WRITE_HOLD_MS.
+// A repeat after that runs again. It can't pay twice: a refund or a cancellation names the order version it was made
+// for, a decision finds the thing decided, and fees and credits have one waiting change (09 §12). Those checks hold for
+// a new key as well, which the console sends when the page was reloaded.
 import { claimIdempotencyKey, completeIdempotencyKey, IDEMPOTENCY_TTL_MS, releaseIdempotencyKey, type IdempotencyRequest } from "../idempotency/index.ts";
 import { inSystemTx } from "../payments/index.ts";
 import type { AdminDeps } from "./adminAccess.ts";

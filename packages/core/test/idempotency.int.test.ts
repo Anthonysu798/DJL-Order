@@ -82,6 +82,17 @@ describe("claim, complete and release as separate steps", () => {
     });
   });
 
+  it("a claim that lapsed and was taken by other words is not answered by the first request", async () => {
+    await asActor(db, ctx("guest:a"), async (tx) => {
+      const first = req({ key: "steps-0004" });
+      const second = { ...first, now: at(120_000), request: { other: true } };
+      await claimIdempotencyKey(tx, first, 120_000);
+      await claimIdempotencyKey(tx, second, 120_000);
+      await completeIdempotencyKey(tx, first, { status: 200, body: { late: true } });
+      await expect(claimIdempotencyKey(tx, second, 120_000)).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT", details: { reason: "IN_PROGRESS" } });
+    });
+  });
+
   it("a stored answer is replayed for the whole TTL, counted from the request, and a release does not take it away", async () => {
     await asActor(db, ctx("guest:a"), async (tx) => {
       const r = req({ key: "steps-0002", ttlMs: 3_600_000 });

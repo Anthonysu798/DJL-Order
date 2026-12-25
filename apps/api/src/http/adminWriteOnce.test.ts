@@ -1,6 +1,7 @@
 // Which console requests have their answer kept under the Idempotency-Key (09 §12). The list of exceptions is short on
 // purpose: a new write route is kept unless someone decides otherwise here.
 import { describe, expect, it } from "vitest";
+import { answerNow } from "./adminAnswerNow.ts";
 import { ANSWER_NOT_KEPT, answerKept } from "./adminWriteOnce.ts";
 
 const ID = "00000000-0000-7000-8000-00000000abcd";
@@ -27,5 +28,14 @@ describe("answerKept", () => {
       ["POST", "/v1/admin/assistant/ask"], ["POST", `/v1/admin/orders/${ID}/refunds/preview`],
     ] as const) expect(answerKept(method, path), `${method} ${path}`).toBe(false);
     expect(ANSWER_NOT_KEPT).toHaveLength(7); // a longer list is a decision: log it (specs/DECISIONS-LOG.md)
+  });
+});
+
+describe("answerNow", () => {
+  it("answers that name people are read again on a repeat; only their status is stored", () => {
+    for (const path of ["/v1/admin/staff", `/v1/admin/staff/${ID}/role`, `/v1/admin/staff/${ID}/revoke`, `/v1/admin/staff/${ID}/reset`, `/v1/admin/passkeys/${ID}`,
+      "/v1/admin/areas/ON", "/v1/admin/areas/ON/cities", "/v1/admin/areas/ON/checklist", "/v1/admin/growth/terms", `/v1/admin/growth/people/${ID}/allow`, "/v1/admin/privacy-requests"]) expect(answerNow(path), path).not.toBeNull();
+    for (const path of ["/v1/admin/capabilities/orders.new", "/v1/admin/fee-policies/proposals", `/v1/admin/orders/${ID}/refunds`, `/v1/admin/orders/${ID}/cancel`, `/v1/admin/stores/${ID}/actions`,
+      `/v1/admin/exceptions/${ID}/actions`, "/v1/admin/waitlist/invite"]) expect(answerNow(path), path).toBeNull();
   });
 });

@@ -58,7 +58,7 @@ export async function claimIdempotencyKey<T>(tx: ClientBase, req: IdempotencyReq
       throw new AppError("IDEMPOTENCY_CONFLICT", "This idempotency key was already used with a different request");
     }
     if (row.status === "COMPLETED") return { status: row.http_status, body: row.response };
-    throw new AppError("IDEMPOTENCY_CONFLICT", "A request with this idempotency key is still in progress");
+    throw new AppError("IDEMPOTENCY_CONFLICT", "A request with this idempotency key is still in progress", { reason: "IN_PROGRESS" });
   }
   await tx.query(
     `UPDATE idempotency_keys SET request_hash = $4, status = 'IN_PROGRESS', response = NULL, http_status = NULL, expires_at = $5
@@ -68,12 +68,13 @@ export async function claimIdempotencyKey<T>(tx: ClientBase, req: IdempotencyReq
   return null;
 }
 
-/** Stores the answer under a claimed key. The row lives for the request's TTL from `req.now`. */
+/** Stores the answer under a claimed key. The row lives for the request's TTL from `req.now`. A claim that lapsed and was
+ *  taken by other words meanwhile is not this request's to answer. */
 export async function completeIdempotencyKey(tx: ClientBase, req: IdempotencyRequest, result: { status: number; body: unknown }): Promise<void> {
   await tx.query(
     `UPDATE idempotency_keys SET status = 'COMPLETED', response = $4, http_status = $5, expires_at = $6
-     WHERE actor_key = $1 AND operation = $2 AND key = $3`,
-    [req.actorKey, req.operation, req.key, JSON.stringify(result.body), result.status, new Date(req.now.getTime() + req.ttlMs)],
+     WHERE actor_key = $1 AND operation = $2 AND key = $3 AND request_hash = $7`,
+    [req.actorKey, req.operation, req.key, JSON.stringify(result.body), result.status, new Date(req.now.getTime() + req.ttlMs), requestHash(req.request)],
   );
 }
 
