@@ -8,6 +8,7 @@ import {
   accountRoutes, savedCardRoutes, growthRoutes, adminRoutes, authRoutes, cartRoutes, groupCartRoutes, checkoutRoutes, driverRoutes, orderPushRoutes, orderTrackingRoutes, isPhotoUpload, passkeyRoutes, photoLimit, reportPhotoRoutes, waitlistRoutes, courierWebhookRoutes, devMockPaymentRoutes, healthRoutes, isMenuUpload, isTillMenu, menuUploadLimit, tillMenuLimit, merchantMenuImportRoutes, merchantMenuRoutes, merchantPaymentRoutes, merchantPosRoutes, merchantStoreRoutes, posWebhookRoutes,
   merchantTeamRoutes, merchantDeviceRoutes, merchantDisputeRoutes, merchantFigureRoutes, merchantOrderRoutes, onboardingRoutes, paymentWebhookRoutes, publicCatalogRoutes,
 } from "../routes/index.ts";
+import { publicOpenApi } from "./publicOpenApi.ts";
 import type { ApiServices } from "./services.ts";
 import { csrf, notFound, onError, requestContext, securityHeaders, sendError, sessionContext, visitorAddress, type ApiVariables } from "./middleware/index.ts";
 
@@ -81,6 +82,8 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     if (deps.services.admin) adminRoutes(app, deps.services.admin, deps.services, config);
     if (config.devShortcuts) devMockPaymentRoutes(app, deps.services); // local/ci on loopback only (review M2)
   }
-  app.doc31("/v1/openapi.json", { openapi: "3.1.0", info: { title: "DJL Order API", version: config.version } });
+  // Built once, at the first request: the routes are fixed by then. Never lists the staff console (09 §1).
+  let doc: object | null = null;
+  app.get("/v1/openapi.json", (c) => c.json(doc ??= publicOpenApi(app.getOpenAPI31Document({ openapi: "3.1.0", info: { title: "DJL Order API", version: config.version } }))));
   return app;
 }
