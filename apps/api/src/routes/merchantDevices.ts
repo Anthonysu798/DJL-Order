@@ -27,7 +27,7 @@ export function merchantDeviceRoutes(app: App, services: ApiServices): void {
     async (c) => {
       const endSessionHash = c.get("sessionHash");
       if (!endSessionHash) throw new AppError("SIGN_IN_REQUIRED", "Sign in to continue");
-      const r = await setUpStoreTablet(services, services.policy, c.get("merchant").actor, { storeId: c.req.valid("param").id, label: c.req.valid("json").label, endSessionHash });
+      const r = await setUpStoreTablet(services, services.policy, c.get("merchant").actor, { storeId: c.req.valid("param").id, label: c.req.valid("json").label, endSessionHash, recentAuthAt: c.get("session")?.recentAuthAt ?? null });
       setSessionCookies(c, services, r, "Lax");
       return c.json({ device_id: r.deviceId }, 200);
     });

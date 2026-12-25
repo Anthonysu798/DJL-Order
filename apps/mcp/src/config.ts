@@ -3,6 +3,8 @@
 import * as z from "zod/v4";
 import type { SavedPayClients } from "./services.ts";
 
+const DEV_DATABASE_URL = "postgres://maple:maple@localhost:54320/maple"; // docker compose; a superuser, so never outside a developer's machine
+
 const Env = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   MAPLE_ENV: z.enum(["local", "ci", "staging", "production"]).optional(),
@@ -18,7 +20,7 @@ const Env = z.object({
   OAUTH_JWKS_URL: z.url().default("http://localhost:4300/.well-known/jwks.json"),
   OAUTH_AUTHORIZATION_ENDPOINT: z.url().default("http://localhost:4300/authorize"),
   OAUTH_TOKEN_ENDPOINT: z.url().default("http://localhost:4300/oauth/token"),
-  DATABASE_URL: z.string().default("postgres://maple:maple@localhost:54320/maple"),
+  DATABASE_URL: z.string().optional(),
   /** Same pepper as the API: guest cart tokens are HMAC'd with it (06 §4). */
   AUTH_PEPPER_HEX: z.string().regex(/^[0-9a-f]{64,}$/).optional(),
   /** Google Geocoding for search areas. Required outside local dev. */
@@ -60,6 +62,7 @@ export function loadConfig(env: Record<string, string | undefined>): McpConfig {
   }
   const mapleEnv = e.MAPLE_ENV ?? (e.NODE_ENV === "production" ? "production" : "local");
   const devShortcuts = (mapleEnv === "local" || mapleEnv === "ci") && e.NODE_ENV !== "production" && LOOPBACK.has(e.MCP_BIND_HOST);
+  if (!devShortcuts && !e.DATABASE_URL) throw new Error("DATABASE_URL (an app_rw login) is required outside local development"); // RT-021
   if (!devShortcuts && !e.AUTH_PEPPER_HEX) throw new Error("AUTH_PEPPER_HEX is required outside local development");
   if (!devShortcuts && !e.GOOGLE_MAPS_API_KEY) throw new Error("GOOGLE_MAPS_API_KEY is required outside local development");
   const list = (value: string): string[] => value.split(",").map((v) => v.trim()).filter(Boolean);
@@ -75,7 +78,7 @@ export function loadConfig(env: Record<string, string | undefined>): McpConfig {
       issuer: e.OAUTH_ISSUER, jwksUrl: e.OAUTH_JWKS_URL,
       authorizationEndpoint: e.OAUTH_AUTHORIZATION_ENDPOINT, tokenEndpoint: e.OAUTH_TOKEN_ENDPOINT,
     },
-    databaseUrl: e.DATABASE_URL,
+    databaseUrl: e.DATABASE_URL ?? DEV_DATABASE_URL,
     authPepper: Buffer.from(e.AUTH_PEPPER_HEX ?? DEV_PEPPER_HEX, "hex"),
     mapleEnv, devShortcuts,
     savedPayClients: devShortcuts && clients.CLAUDE.size + clients.CHATGPT.size === 0 ? "ANY" : clients,

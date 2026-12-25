@@ -95,8 +95,8 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     savedCardRoutes(app, deps.services);
     growthRoutes(app, deps.services);
     paymentWebhookRoutes(app, deps.services);
-    posWebhookRoutes(app, deps.services);
-    courierWebhookRoutes(app, deps.services);
+    posWebhookRoutes(app, deps.services, config.trustedIpHeader);
+    courierWebhookRoutes(app, deps.services, config.trustedIpHeader);
     if (deps.services.admin) adminRoutes(app, deps.services.admin, deps.services, { ...config, system: system ?? null, assistant: deps.assistant ?? null });
     if (config.devShortcuts) devMockPaymentRoutes(app, deps.services); // local/ci on loopback only (review M2)
   }

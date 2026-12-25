@@ -30,7 +30,7 @@ export function HeroFigures({ figures, lastWeekDay }: { readonly figures: TodayF
   ];
   return (
     <div className="@container">
-      <div role="group" aria-label={t("today.figures")} className="flex flex-col gap-5 @xl:flex-row @xl:gap-7">
+      <section aria-label={t("today.figures")} className="flex flex-col gap-5 @xl:flex-row @xl:gap-7">
         <div className="shrink-0">
           <p className="text-[15px] font-medium text-ink">{t("today.kpi.orders")}</p>
           <p className="m-figure mt-1 text-[64px] text-ink"><RollingNumber value={String(now.orders)} /></p>
@@ -57,7 +57,7 @@ export function HeroFigures({ figures, lastWeekDay }: { readonly figures: TodayF
             </div>
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }

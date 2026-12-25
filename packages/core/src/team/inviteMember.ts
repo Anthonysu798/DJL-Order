@@ -4,7 +4,7 @@
 // The email goes out after commit (team.invite); its address is encrypted here and erased once it is sent.
 import { AppError, type InviteInput, type InviteResponse } from "@maple/contracts";
 import { uuidv7, withActor } from "@maple/db";
-import { merchantDbContext, requireRole, type MerchantActor } from "../access/index.ts";
+import { merchantDbContext, requireRecentAuth, requireRole, type MerchantActor } from "../access/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { encryptPii } from "../pii/index.ts";
 import { INVITE_COLUMNS, inviteWire, maskEmail, type InviteRow } from "./teamRows.ts";
@@ -13,7 +13,7 @@ import { checkStoreGrant, loadTeamScope, requireTeamRole, type TeamDeps } from "
 export const INVITE_TTL_MS = 72 * 3_600_000;
 export const MAX_OPEN_INVITES = 50;
 
-export async function inviteMember(deps: TeamDeps, actor: MerchantActor, storeId: string, input: InviteInput): Promise<InviteResponse> {
+export async function inviteMember(deps: TeamDeps, actor: MerchantActor, storeId: string, input: InviteInput, recentAuthAt: Date | null): Promise<InviteResponse> {
   requireRole(actor, storeId, "MANAGER");
   const email = deps.crypto.normalizeEmail(input.email);
   if (!email) throw new AppError("VALIDATION_FAILED", "Enter a valid email address", { fields: [{ path: "email", code: "invalid_format" }] });
@@ -22,6 +22,7 @@ export async function inviteMember(deps: TeamDeps, actor: MerchantActor, storeId
   return withActor(deps.pool, merchantDbContext(actor), async (tx) => {
     const scope = await loadTeamScope(tx, actor, storeId);
     requireTeamRole(scope, input.role === "STAFF" ? "MANAGER" : "OWNER", `invite a ${input.role}`);
+    if (input.role !== "STAFF") requireRecentAuth(recentAuthAt, now);
     const storeIds = checkStoreGrant(scope, input.role, input.store_ids);
     const open = await tx.query<{ n: number }>(
       "SELECT count(*)::int AS n FROM merchant_invites WHERE merchant_id = $1 AND claimed_at IS NULL AND revoked_at IS NULL AND expires_at > $2",

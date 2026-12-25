@@ -22,3 +22,6 @@ export function pluOfOption(externalId: string): string | null {
     return Array.isArray(v) && v.length === 2 && typeof v[1] === "string" ? v[1] : null;
   } catch { return null; }
 }
+
+/** Their ids are keys of an object: "constructor" is an id nobody has, never something the language brings along (RT-061). */
+export const entryAt = <T>(entries: Readonly<Record<string, T>>, id: string): T | undefined => (Object.hasOwn(entries, id) ? entries[id] : undefined);

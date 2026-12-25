@@ -57,7 +57,7 @@ describe("the first menu", () => {
   });
 
   it("answered taxes make a draft that waits for the owner, who is told once", async () => {
-    await setPosTaxes(t.work, me, BOBA, { taxes: [{ tax_id: "SYNTH_TAX_HST_DRINK", category: "BEVERAGE" }, { tax_id: "SYNTH_TAX_HST_FOOD", category: "PREPARED_FOOD" }], untaxed: "PREPARED_FOOD" });
+    await setPosTaxes(t.work, me, BOBA, { taxes: [{ tax_id: "SYNTH_TAX_HST_DRINK", category: "BEVERAGE" }, { tax_id: "SYNTH_TAX_HST_FOOD", category: "PREPARED_FOOD" }], untaxed: "PREPARED_FOOD" }, t.work.clock.now());
     await runPosSyncs(t.work, waits);
     expect(await drafts()).toMatchObject([{ source: "POS_SYNC" }]);
     expect(await view()).toMatchObject({ menu: "REVIEW" });

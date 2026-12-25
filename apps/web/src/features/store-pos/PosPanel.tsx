@@ -2,13 +2,12 @@
 "use client";
 import type { PosLinkView } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Banner, Button, Panel, Sheet, Skeleton } from "@maple/ui";
-import { useRouter } from "next/navigation";
+import { Banner, Button, Panel, Skeleton } from "@maple/ui";
 import { useCallback, useEffect, useState } from "react";
-import { apiCall } from "../api/index.ts";
 import { ConnectChoices } from "./ConnectChoices.tsx";
 import { LinkStatus } from "./LinkStatus.tsx";
 import { LocationPicker } from "./LocationPicker.tsx";
+import { SignInAgain } from "../sign-in-again/index.ts";
 import { posApi } from "./posApi.ts";
 
 const POLL_MS = 4_000;
@@ -51,17 +50,7 @@ export function PosPanel(props: Props) {
   return (
     <Panel title={t("pos.title")} description={t("pos.body")}>
       {body()}
-      {signIn ? <SignInAgain onClose={() => setSignIn(false)} /> : null}
+      {signIn ? <SignInAgain next="/m/settings" onClose={() => setSignIn(false)} /> : null}
     </Panel>
-  );
-}
-
-function SignInAgain({ onClose }: { readonly onClose: () => void }) {
-  const t = useT();
-  const router = useRouter();
-  const go = async () => { await apiCall("POST", "/v1/auth/sign-out").catch(() => undefined); router.replace("/sign-in?next=/m/settings"); };
-  return (
-    <Sheet open side="center" onOpenChange={(o) => { if (!o) onClose(); }} title={t("pos.again.action")} description={t("pos.again.body")} closeLabel={t("common.actions.close")}
-      footer={<><Button variant="ghost" onClick={onClose}>{t("common.actions.cancel")}</Button><Button variant="primary" onClick={() => void go()}>{t("pos.again.action")}</Button></>}>{null}</Sheet>
   );
 }

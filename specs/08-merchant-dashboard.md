@@ -26,7 +26,7 @@
 | POS connect/disconnect, route switch request | — | — | ✓ |
 | Merchant agreement, fee payer choice, store retire | — | — | ✓ |
 
-Server enforces via `merchant_members.role` and `store_ids` (01) — UI hiding is cosmetic only. Owner actions on money/agreement/POS require a **recent sign-in (≤ 15 min)**; otherwise re-verify with OTP.
+Server enforces via `merchant_members.role` and `store_ids` (01) — UI hiding is cosmetic only. The database keeps both as well (01 §3.1, 0068). Money, payouts, agreement, POS and courier changes, what a till's taxes mean, inviting a MANAGER or OWNER, changing a role, removing an OWNER and setting up a store tablet require a **recent sign-in (≤ 10 min)**; otherwise sign in again with a new code.
 
 ## 3. Self-serve onboarding (target ≤ 15 min of owner time, excluding Stripe identity checks)
 

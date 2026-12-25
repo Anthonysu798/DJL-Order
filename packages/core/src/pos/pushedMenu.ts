@@ -24,3 +24,8 @@ export async function soldOutIsNewer(tx: PoolClient, linkId: string, menuId: str
 export async function forgetOlderMenus(pool: Pool, linkId: string, id: string): Promise<void> {
   await pool.query(`UPDATE inbound_webhooks w SET payload = w.payload - 'menus' WHERE w.provider = 'deliverect' AND w.account_ref = $1 AND w.payload->>'type' = '${MENU_EVENT}' AND w.payload ? 'menus' AND w.id < $2`, [linkId, id]);
 }
+
+/** The link goes to another restaurant: neither the menu nor the sold-out list it sent before is theirs. */
+export async function forgetMenus(tx: PoolClient, linkId: string): Promise<void> {
+  await tx.query("UPDATE inbound_webhooks w SET payload = w.payload - 'menus' - 'sold_out', processed_at = COALESCE(w.processed_at, w.received_at) WHERE w.provider = 'deliverect' AND w.account_ref = $1 AND (w.payload ? 'menus' OR w.payload ? 'sold_out')", [linkId]);
+}

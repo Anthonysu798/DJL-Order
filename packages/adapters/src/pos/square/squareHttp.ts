@@ -43,10 +43,13 @@ export interface SquareHttp {
   request<T>(accessToken: string | null, req: SquareRequest): Promise<T>;
 }
 
+/** Square's codes are words in capitals. Anything else is not a code and could be what we sent, a key included (RT-071). */
+const ERROR_CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
+
 function errorCodes(text: string): string[] {
   try {
     const parsed = JSON.parse(text) as { errors?: Array<{ code?: unknown }> };
-    return (parsed.errors ?? []).map((e) => (typeof e.code === "string" ? e.code : "UNKNOWN")).slice(0, 10);
+    return (parsed.errors ?? []).map((e) => (typeof e.code === "string" && ERROR_CODE.test(e.code) ? e.code : "UNKNOWN")).slice(0, 10);
   } catch {
     return [];
   }

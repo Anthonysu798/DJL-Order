@@ -17,7 +17,7 @@ describe("HeroFigures", () => {
   it("a manager sees all five figures, each against the same day last week", () => {
     const html = draw(BUSY_DAY);
     const text = read(html);
-    expect(html).toMatch(/role="group" aria-label="Today(&#x27;|')s figures"/);
+    expect(html).toMatch(/<section aria-label="Today(&#x27;|')s figures"/);
     for (const label of ["Orders", "Avg. time to accept", "Food sales", "Net to you", "Refunds"]) expect(text).toContain(label);
     expect(text).toContain("42");
     expect(text).toContain("+20% vs last Thu");

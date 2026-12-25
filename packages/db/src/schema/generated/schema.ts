@@ -793,8 +793,8 @@ export const menuImages = pgTable("menu_images", {
 }, (table) => [
 	check("menu_images_jpeg_check", sql`(octet_length(jpeg) >= 1) AND (octet_length(jpeg) <= 2097152)`),
 	check("menu_images_sha256_check", sql`sha256 ~ '^[0-9a-f]{64}$'::text`),
-	index("menu_images_age").using("btree", table.createdAt.asc().nullsLast().op("timestamptz_ops")),
-	index("menu_images_sha").using("btree", table.sha256.asc().nullsLast().op("text_ops")),
+	index("menu_images_age").using("btree", table.createdAt.asc().nullsLast()),
+	index("menu_images_sha").using("btree", table.sha256.asc().nullsLast()),
 	primaryKey({ columns: [table.storeId, table.sha256], name: "menu_images_pkey"}),
 ]);
 

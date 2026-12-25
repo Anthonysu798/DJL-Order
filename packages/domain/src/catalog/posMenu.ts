@@ -98,7 +98,7 @@ export function mergePosMenu(pos: MenuContent, ours: MenuContent | null, options
   };
 }
 
-export type GoLiveHold = "FIRST_MENU" | "ERRORS" | "NEW_WARNINGS" | "MANY_GONE" | "CHOICE_PRICE" | "ALLERGENS";
+export type GoLiveHold = "FIRST_MENU" | "ERRORS" | "NEW_WARNINGS" | "MANY_GONE" | "CHOICE_PRICE" | "PRICE_DROP" | "ALLERGENS";
 
 const issueKey = (w: MenuIssue) => `${w.code}|${w.stableKey ?? ""}|${w.field ?? ""}`;
 const MIN_CHOICE_CHANGE_CENTS = 100;
@@ -114,8 +114,25 @@ function choicePriceJumped(live: MenuContent, next: MenuContent): boolean {
   }));
 }
 
-/** Why a person must look before this menu goes live; empty = it may publish itself. `checked` was validated against `live`. */
-export function goLiveHolds(live: MenuContent | null, liveCheck: MenuValidation | null, next: MenuContent, checked: MenuValidation, recheckAllergens: number): GoLiveHold[] {
+/** Each step may be small: what counts is how far prices are from the menu a person last put live (RT-210). One dish more than
+ *  30% under its price there, or all dishes together 20% or more: a till taken over, or a slip that sells everything too cheap. */
+function pricesFell(approved: MenuContent, next: MenuContent): boolean {
+  const before = new Map(approved.items.map((i) => [i.stableKey, i.priceCents]));
+  let was = 0;
+  let is = 0;
+  for (const i of next.items) {
+    const old = before.get(i.stableKey);
+    if (typeof old !== "number" || i.priceCents === null) continue;
+    if (i.priceCents * 10 < old * 7) return true;
+    was += old;
+    is += i.priceCents;
+  }
+  return is * 5 <= was * 4 && was > 0;
+}
+
+/** Why a person must look before this menu goes live; empty = it may publish itself. `checked` was validated against `live`;
+ *  `approved` is the menu a person last put live. */
+export function goLiveHolds(live: MenuContent | null, liveCheck: MenuValidation | null, next: MenuContent, checked: MenuValidation, recheckAllergens: number, approved: MenuContent | null = live): GoLiveHold[] {
   const holds: GoLiveHold[] = [];
   if (checked.errors.length > 0) holds.push("ERRORS");
   if (!live?.items.some((i) => isPosKey(i.stableKey))) return [...holds, "FIRST_MENU"];
@@ -124,6 +141,7 @@ export function goLiveHolds(live: MenuContent | null, liveCheck: MenuValidation 
   const keys = new Set(next.items.map((i) => i.stableKey));
   if (live.items.filter((i) => !keys.has(i.stableKey)).length * 2 > live.items.length) holds.push("MANY_GONE");
   if (choicePriceJumped(live, next)) holds.push("CHOICE_PRICE");
+  if (approved && pricesFell(approved, next)) holds.push("PRICE_DROP");
   if (recheckAllergens > 0) holds.push("ALLERGENS");
   return holds;
 }

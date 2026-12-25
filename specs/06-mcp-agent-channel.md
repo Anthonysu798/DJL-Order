@@ -49,7 +49,7 @@ Success = a first-time user completes an order with **≤ 3 user turns in chat +
 | **Guest cart** | No token; server returns `cart_token` (256-bit random, base64url, shown to the model) on `create_cart`; DB stores only HMAC | Mutate *that* cart, quote it (pickup = FINAL, delivery = PROVISIONAL), create its checkout link, read status of the order created from it (24 h, limited fields) | read other carts/orders, saved addresses, history, cancel after acceptance; the cart never holds a street address |
 | **Linked account** | OAuth 2.1 access token (`aud` = `https://mcp.<domain>/mcp`) | Everything in §5 within granted scopes | Admin/merchant actions (never exposed on MCP) |
 
-Guest-token hardening: bound to one `cart_id`; expires with the cart (2 h idle, 6 h max); rejected once the cart is CONVERTED except for `get_order_status`; never accepted by REST/web; rate-limited per token and IP; read tools never return a guest's address lines (postal code + city only). If a linked token is also present, the guest cart is **claimed** into the user's account on first authenticated call (`carts.user_id` set, token invalidated).
+Guest-token hardening: bound to one `cart_id`; expires with the cart (2 h idle, 6 h max); rejected once the cart is CONVERTED except for `get_order_status`; on the website it opens that same cart and nothing else (guests there use the same header, DECISIONS-LOG 2026-12-20); rate-limited per token and IP; read tools never return a guest's address lines (postal code + city only). If a linked token is also present, the guest cart is **claimed** into the user's account on first authenticated call (`carts.user_id` set, token invalidated).
 
 Scopes (consent screen shows the plain-language text):
 

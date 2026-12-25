@@ -6,6 +6,7 @@ import { Banner, Button, EmptyState, PageBody, Panel, Sheet, TeamIcon, toast } f
 import { useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
 import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
+import { needsSignIn, SignInAgain } from "../sign-in-again/index.ts";
 import { InviteForm } from "./InviteForm.tsx";
 import { TeamList } from "./TeamList.tsx";
 
@@ -18,6 +19,7 @@ export function TeamPage({ initial, meId }: { readonly initial: TeamResponse; re
   const [team, setTeam] = useState(initial);
   const [target, setTarget] = useState<Target | null>(null);
   const [busy, setBusy] = useState(false);
+  const [signIn, setSignIn] = useState(false);
   const base = `/v1/merchant/stores/${view.id}` as const;
   const owners = team.members.filter((m) => m.role === "OWNER").length;
   const canRemove = (m: Member) => role === "OWNER" && !(m.role === "OWNER" && owners <= 1);
@@ -32,6 +34,7 @@ export function TeamPage({ initial, meId }: { readonly initial: TeamResponse; re
       setTeam(await apiCall<TeamResponse>("GET", `${base}/members`));
       setTarget(null);
     } catch (e) {
+      if (needsSignIn(e)) { setTarget(null); setSignIn(true); return; }
       const code = e instanceof ApiFailure ? (e.details["reason"] === "LAST_OWNER" ? "LAST_OWNER" : e.code) : "INTERNAL";
       toast({ tone: "danger", title: code === "LAST_OWNER" ? t("team.remove.lastOwner") : code === "ROLE_NOT_ALLOWED" ? t("team.errors.roleNotAllowed") : t("shell.errors.actionFailed") });
       setTarget(null);
@@ -52,7 +55,7 @@ export function TeamPage({ initial, meId }: { readonly initial: TeamResponse; re
           </Panel>
           {role !== "STAFF" ? (
             <Panel title={t("team.invite.title")} className="xl:sticky xl:top-20">
-              <InviteForm storeId={view.id} myRole={role} onInvited={(r, email) => {
+              <InviteForm storeId={view.id} myRole={role} onSignIn={() => setSignIn(true)} onInvited={(r, email) => {
                 setTeam((tm) => ({ ...tm, invites: [...tm.invites.filter((i) => i.id !== r.invite.id), r.invite] }));
                 toast({ tone: "success", title: t("team.invite.sent", { email }) });
               }} />
@@ -60,6 +63,7 @@ export function TeamPage({ initial, meId }: { readonly initial: TeamResponse; re
           ) : <Banner tone="info">{t("shell.errors.roleNotAllowed")}</Banner>}
         </div>
       </PageBody>
+      {signIn ? <SignInAgain next="/m/team" onClose={() => setSignIn(false)} /> : null}
       <Sheet busy={busy} open={target !== null} onOpenChange={(o) => !o && setTarget(null)} side="center" tone="danger" closeLabel={t("common.actions.close")}
         title={target ? t("team.remove.confirm", { name: name(target) }) : ""} description={t("team.remove.body")}
         footer={<>

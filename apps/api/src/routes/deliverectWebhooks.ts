@@ -10,8 +10,9 @@ import { applyDeliverectBusy, currentStoreState, knowsDeliverectLink, MENU_EVENT
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { bodyLimit } from "hono/body-limit";
 import type { Context } from "hono";
-import type { Pool } from "pg";
 import { sendError, type ApiVariables } from "../http/middleware/index.ts";
+import { visitorOf } from "../http/clientIp.ts";
+import { knockGate } from "../http/knockGate.ts";
 import type { DeliverectServices } from "../http/tillServices.ts";
 
 type App = OpenAPIHono<{ Variables: ApiVariables }>;
@@ -26,9 +27,20 @@ export const tillMenuLimit = bodyLimit({ maxSize: MENU_MAX_BYTES, onError: (c) =
 
 export const isPosError = (e: unknown): boolean => e instanceof Error && e.name === "PosAdapterError";
 
-interface Deps { readonly pool: Pool; readonly clock: { now(): Date }; readonly livemode: boolean }
+interface Deps { readonly clock: { now(): Date }; readonly livemode: boolean; readonly trustedIpHeader: string | null }
 
 export function deliverectWebhookRoutes(app: App, d: DeliverectServices, deps: Deps): void {
+  // Without our secret (staging) every message has to be looked up before it can be refused: strangers get few of those (RT-080).
+  if (d.link.testStoresOnly) {
+    const gate = knockGate(deps.clock);
+    app.use(`${BASE}/*`, async (c, next) => {
+      const from = visitorOf(c, deps.trustedIpHeader) ?? "unknown";
+      if (gate.shut(from, "")) return c.json({ received: false }, 429);
+      await next();
+      if (c.res.status !== 200) gate.answered(from, "", false);
+      return undefined;
+    });
+  }
   /** The checked message, or the refusal to send back. */
   async function take<K extends TillMessageKind>(c: Ctx, kind: K): Promise<{ readonly raw: Uint8Array; readonly m: Extract<TillMessage, { kind: K }> } | null> {
     const raw = new Uint8Array(await c.req.arrayBuffer());
@@ -54,9 +66,10 @@ export function deliverectWebhookRoutes(app: App, d: DeliverectServices, deps: D
   app.post(PATHS.REGISTER, async (c) => {
     const got = await take(c, "REGISTER");
     if (!got) return no(c);
+    // Any customer of Deliverect can press Register, and without our secret anybody can sign: a refusal leaves no row (RT-040).
+    if (!await registerDeliverect(d.link, got.m)) return no(c);
     // Written down for the record, never with the code. What it does is safe to do twice: a code works once.
     await state(c, got.raw, "deliverect.register", got.m.linkId, { status: got.m.status });
-    if (!await registerDeliverect(d.link, got.m)) return no(c);
     if (got.m.status !== "register") return c.json({}, 200);
     const url = (kind: TillMessageKind) => `${d.webhookBase}${PATHS[kind]}`;
     return c.json({ statusUpdateURL: url("STATUS"), menuUpdateURL: url("MENU"), snoozeUnsnoozeURL: url("SNOOZE"), busyModeURL: url("BUSY") }, 200);
@@ -72,7 +85,7 @@ export function deliverectWebhookRoutes(app: App, d: DeliverectServices, deps: D
   app.post(PATHS.STATUS, async (c) => {
     const got = await take(c, "STATUS");
     if (!got || !await knowsDeliverectLink(d.link, got.m.linkId, true)) return no(c);
-    noted(c, "deliverect.status", await recordPosWebhook(deps.pool, {
+    noted(c, "deliverect.status", await recordPosWebhook(d.link.pool, { // as app_system: this message is the news itself, so the request role may not write one (0068)
       provider: "deliverect", type: "deliverect.status", account: got.m.linkId, eventId: `status:${got.m.eventId}`.slice(0, 200), objectId: got.m.orderId, livemode: deps.livemode, rawBody: got.raw, extra: { step: got.m.step, status: got.m.status },
     }, deps.clock.now()));
     return c.json({}, 200);

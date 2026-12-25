@@ -119,7 +119,7 @@ export async function withdrawTicket(deps: PosDeps, row: OutboxRow): Promise<Out
        (SELECT e.data->>'external_order_id' FROM order_events e WHERE e.order_id = o.id AND e.type = 'pos.submitted' ORDER BY e.id LIMIT 1) AS external_id,
        EXISTS (SELECT 1 FROM order_events e WHERE e.order_id = o.id AND e.type IN ${SETTLED}) AS settled,
        EXISTS (SELECT 1 FROM order_events e WHERE e.order_id = o.id AND e.type = 'pos.cancel_asked') AS asked
-     FROM orders o JOIN pos_connections c ON c.id = o.pos_connection_id WHERE o.id = $1`, [orderId])).rows[0];
+     FROM orders o JOIN pos_connections c ON c.id = o.pos_connection_id AND c.store_id = o.store_id WHERE o.id = $1`, [orderId])).rows[0];
   if (!o) return { kind: "DEAD", error: "order has no POS connection" };
   if (o.settled || !isOff(o)) return { kind: "DONE" }; // taken back already, or the payment went through after all
   const adapter = deps.posAdapter(o.provider);

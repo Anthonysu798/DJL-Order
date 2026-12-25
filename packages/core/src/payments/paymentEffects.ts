@@ -12,13 +12,13 @@ import { pauseAfterMissedOrders } from "./missedOrders.ts";
 import { releaseHold } from "./releaseHold.ts";
 import { addOrderEvent, CAPTURED_FEE, inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 
-interface PaymentRow { id: string; order_id: string; store_id: string; status: string; stripe_account_id: string; payment_intent_id: string; fee: string }
+interface PaymentRow { id: string; order_id: string; store_id: string; status: string; stripe_account_id: string; payment_intent_id: string; fee: string; accepted: boolean }
 
 /** Order first, then payment: every writer takes the two in this order, or a refund and a capture can deadlock. */
 async function lockPayment(tx: PoolClient, orderId: string): Promise<PaymentRow | null> {
   await tx.query("SELECT 1 FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
   const { rows } = await tx.query<PaymentRow>(
-    `SELECT p.id, p.order_id, o.store_id, p.status, p.stripe_account_id, p.payment_intent_id, p.application_fee_cents AS fee
+    `SELECT p.id, p.order_id, o.store_id, p.status, p.stripe_account_id, p.payment_intent_id, p.application_fee_cents AS fee, o.accepted_at IS NOT NULL AS accepted
      FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.order_id = $1 FOR UPDATE OF p`, [orderId]);
   return rows[0] ?? null;
 }
@@ -94,6 +94,8 @@ export async function capturePayment(deps: SystemPaymentsDeps, row: OutboxRow): 
   if (!ready) return { kind: "DEAD", error: "no payment for order" };
   const { p, fee } = ready;
   if (p.status === "CAPTURED") return { kind: "DONE" };
+  // ADR-007, RT-021: the restaurant's yes is in the order itself. A queued row without it charges nobody.
+  if (!p.accepted) return { kind: "DEAD", error: "order was never accepted" };
   const amount = row.payload["amount_cents"];
   try {
     const pi = await deps.payments.capture({

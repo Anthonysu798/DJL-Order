@@ -2,8 +2,10 @@
 import { credentialsRing } from "@maple/core";
 import { z } from "zod";
 
+const DEV_DATABASE_URL = "postgres://maple:maple@localhost:54320/maple"; // docker compose; a superuser, so never outside a developer's machine
+
 const Env = z.object({
-  WORKER_DATABASE_URL: z.string().startsWith("postgres").default("postgres://maple:maple@localhost:54320/maple"),
+  WORKER_DATABASE_URL: z.string().startsWith("postgres").optional(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
   /** Google Geocoding: keeps store positions fresher than 30 days. Without it that job doesn't run. */
   GOOGLE_MAPS_API_KEY: z.string().min(20).optional(),
@@ -23,6 +25,8 @@ const Env = z.object({
 const DEV_CREDENTIALS_KEY_HEX = "6d61706c652d6465762d6f6e6c792d63726564656e7469616c732d6b65792121";
 
 export interface WorkerConfig {
+  /** Anything but a machine that says it is local or ci: the database login is checked before any job runs. */
+  readonly hosted: boolean;
   readonly databaseUrl: string;
   readonly logLevel: "debug" | "info" | "warn" | "error";
   readonly version: string;
@@ -35,7 +39,9 @@ export function loadConfig(env: Record<string, string | undefined>): WorkerConfi
   const e = Env.parse(env);
   // The key in this file is public: only a machine that says it is local or ci gets it, never one that forgot to say anything.
   const local = (e.MAPLE_ENV === "local" || e.MAPLE_ENV === "ci") && e.NODE_ENV !== "production";
+  const hosted = !local; // like the key above: a machine that forgot to say what it is gets no shortcut
+  if (hosted && !e.WORKER_DATABASE_URL) throw new Error("WORKER_DATABASE_URL (an app_system login) is required outside local development"); // RT-021
   const credentialsHex = e.CREDENTIALS_KEY_HEX ?? (local ? DEV_CREDENTIALS_KEY_HEX : null);
-  return { credentialsKey: credentialsHex ? credentialsRing(credentialsHex, e.CREDENTIALS_KEY_PREVIOUS_HEX) : null, databaseUrl: e.WORKER_DATABASE_URL, logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null,
+  return { credentialsKey: credentialsHex ? credentialsRing(credentialsHex, e.CREDENTIALS_KEY_PREVIOUS_HEX) : null, hosted, databaseUrl: e.WORKER_DATABASE_URL ?? DEV_DATABASE_URL, logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null,
     health: e.WORKER_HEALTH_PORT ? { port: e.WORKER_HEALTH_PORT, host: e.WORKER_BIND_HOST } : null };
 }

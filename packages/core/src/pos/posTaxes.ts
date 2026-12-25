@@ -3,7 +3,7 @@
 import type { PosTax } from "@maple/adapters";
 import { AppError, PosTaxCategory, type PosTaxChoices, type PosTaxesView } from "@maple/contracts";
 import type { MerchantActor } from "../access/index.ts";
-import { requireRole } from "../access/index.ts";
+import { requireRecentAuth, requireRole } from "../access/index.ts";
 import { inSystemTx } from "../payments/index.ts";
 import { askSquare } from "./bindLocation.ts";
 import { auditPos, lockConnection, toRef, type ConnectionRow } from "./connectionRows.ts";
@@ -44,8 +44,9 @@ export async function getPosTaxes(deps: PosDeps, actor: MerchantActor, storeId: 
   };
 }
 
-export async function setPosTaxes(deps: PosDeps, actor: MerchantActor, storeId: string, body: PosTaxChoices): Promise<void> {
+export async function setPosTaxes(deps: PosDeps, actor: MerchantActor, storeId: string, body: PosTaxChoices, recentAuthAt: Date | null): Promise<void> {
   requireRole(actor, storeId, "MANAGER");
+  requireRecentAuth(recentAuthAt, deps.clock.now()); // it decides what tax every customer pays
   const c = await activeLink(deps, actor, storeId);
   const known = new Set((await taxesAt(deps, c)).map((t) => t.id));
   if (body.taxes.some((t) => !known.has(t.tax_id))) throw new AppError("REVISION_CONFLICT", "The taxes changed at the till. Reload.");
@@ -60,6 +61,6 @@ export async function setPosTaxes(deps: PosDeps, actor: MerchantActor, storeId: 
          WHERE external_mappings.stable_key <> EXCLUDED.stable_key`, [c.id, t.category, t.tax_id, APPLY_TAXES]);
     }
     await tx.query("UPDATE pos_connections SET last_catalog_sync_at = NULL WHERE id = $1", [c.id]); // read the menu again now
-    await auditPos(tx, { action: "pos.taxes", storeId, userId: actor.userId, connectionId: c.id, after: { taxes: body.taxes.length, untaxed: body.untaxed }, now });
+    await auditPos(tx, { action: "pos.taxes", storeId, userId: actor.userId, connectionId: c.id, after: { taxes: body.taxes.map((t) => `${t.tax_id}=${t.category}`).slice(0, 50), untaxed: body.untaxed }, now });
   });
 }
