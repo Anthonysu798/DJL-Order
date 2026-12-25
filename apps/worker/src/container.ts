@@ -1,12 +1,13 @@
 // Composition root: the only file in apps/worker that wires infrastructure (docs/CODEBASE.md §3).
 import {
   createPaymentsAdapter, createSquareOAuth, DeliverectAdapter, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPosAdapter, postmarkNotifier, routingNotifier, SquareAdapter, twilioNotifier, type NotificationSender, type PosProvider, uberDirectFactory, webPushSender,
+  claudeAssistant, practiceAssistant,
 } from "@maple/adapters";
 import { countedPayments, countsTestOrders, posTokenReader, systemClock } from "@maple/core";
 import { createPool } from "@maple/db";
 import { createLogger, type Logger } from "@maple/observability";
 import { loadConfig, type WorkerConfig } from "./config.ts";
-import { deliveryHandlers, deliveryJobs, growthHandlers, growthJobs, invariantJob, mockCourierJob, orderHandlers, outboxDispatchJob, runInvariants, paymentHandlers, paymentSweepJobs, posJobs, renderNotification, storeLocationJob } from "./jobs/index.ts";
+import { deliveryHandlers, deliveryJobs, growthHandlers, growthJobs, invariantJob, mockCourierJob, orderHandlers, outboxDispatchJob, runInvariants, paymentHandlers, paymentSweepJobs, posJobs, renderNotification, storeLocationJob, assistantJob } from "./jobs/index.ts";
 import { loadWorkerNotifyEnv } from "./notifyConfig.ts";
 import { loadDeliverectWorkerEnv, loadSquareWorkerEnv } from "./posConfig.ts";
 import { loadWorkerPaymentsEnv } from "./paymentsConfig.ts";
@@ -59,5 +60,9 @@ export function createContainer(env: Record<string, string | undefined>): {
     const maps = googleGeocoder({ apiKey: config.mapsApiKey, onFailure: (reason) => logger.error("maps.lookup_failed", { reason }) });
     jobs.push(storeLocationJob({ ...deps, geocodeAddress: maps.geocodeAddress }));
   } else if (!note.devShortcuts) logger.error("stores.location.disabled", { reason: "GOOGLE_MAPS_API_KEY is not set" }); // positions would pass 30 days
+  // 09 §9: with a key, the Claude API; without one on a local or ci machine, the stand-in that calls nobody; otherwise nothing is asked.
+  const suggester = config.assistantApiKey ? claudeAssistant({ apiKey: config.assistantApiKey }) : config.localStandIns ? practiceAssistant() : null;
+  if (!suggester) logger.info("assistant.suggestions.disabled", { reason: "OPS_ASSISTANT_API_KEY is not set" });
+  jobs.push(assistantJob({ ...deps, monthlyTokenBudget: config.assistantMonthlyTokens, suggester }));
   return { config, jobs, logger, checkInvariantsOnce: () => runInvariants(deps), close: () => pool.end() };
 }

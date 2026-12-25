@@ -44,6 +44,9 @@ const Env = z.object({
    * connected (local dev answers with a stand-in). Deliberately not ANTHROPIC_API_KEY: a key in a developer's shell must
    * not make the local console send anything. */
   OPS_ASSISTANT_API_KEY: z.string().min(20).optional(),
+  /** Tokens a month the assistant may use, questions and scheduled suggestions together (09 §9). The same value as the
+   * worker's: the worker raises the 80% alert and stops asking at 100%; here it only sizes the bar on /admin/assistant. */
+  OPS_ASSISTANT_MONTHLY_TOKENS: z.coerce.number().int().min(1000).max(10_000_000_000).default(10_000_000),
   CREDENTIALS_KEY_PREVIOUS_HEX: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
@@ -76,6 +79,7 @@ export interface ApiConfig {
   readonly gstHstNumber: string;
   readonly mapsApiKey: string | null;
   readonly assistantApiKey: string | null;
+  readonly assistantMonthlyTokens: number;
   readonly pushPublicKey: string | null;
   /** null: no courier or POS account can be connected. */
   readonly credentialsKey: Uint8Array | null;
@@ -109,5 +113,6 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
     logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), production: e.NODE_ENV === "production", mapleEnv, devShortcuts,
     adminDatabaseUrl: e.ADMIN_DATABASE_URL ?? (devShortcuts ? e.DATABASE_URL : null), adminOrigin: e.ADMIN_ORIGIN ?? null, adminIpAllowlist: parseIpRanges(e.ADMIN_IP_ALLOWLIST),
     trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, edgeProxySecret: e.EDGE_PROXY_SECRET ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, assistantApiKey: e.OPS_ASSISTANT_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
+    assistantMonthlyTokens: e.OPS_ASSISTANT_MONTHLY_TOKENS,
   };
 }

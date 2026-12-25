@@ -26,3 +26,7 @@ export { AUDIT_EXPORT_ROWS, exportAuditLog, readAuditLog } from "./auditLog.ts";
 export { readLiveNumbers } from "./liveNumbers.ts";
 export { readDatabaseHealth } from "./databaseHealth.ts";
 export { askAssistant, readAssistantStatus, ASSISTANT_PROMPT_VERSION, type AssistantDeps } from "./assistant.ts";
+export { suggestForExceptions, SUGGEST_PROMPT_VERSION, type SuggestDeps } from "./suggestExceptions.ts";
+export { applySuggestion, dismissSuggestion, readAssistantBudget, readCaseSuggestion, readSuggestion, type SuggestionDeps } from "./suggestionActions.ts";
+export { BUDGET_WARN_PERCENT, DEFAULT_MONTHLY_TOKENS } from "./assistantRuns.ts";
+export { ASSISTANT_READS, runAssistantRead, WITHHELD, type ReadScope } from "./assistantReads.ts";

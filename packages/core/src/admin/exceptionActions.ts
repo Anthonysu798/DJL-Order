@@ -21,7 +21,7 @@ async function lockException(tx: PoolClient, id: string): Promise<ExceptionDbRow
 const REPORT_TYPES = new Set(["ALLERGY_REPORT", "CUSTOMER_REPORT"]);
 
 /** 09 §1: SUPPORT handles customer reports; FINANCE acts on payment types; OPS and ADMIN on all. */
-function mayAct(actor: AdminActor, x: ExceptionDbRow): void {
+export function mayAct(actor: AdminActor, x: Pick<ExceptionDbRow, "type">): void {
   if (actor.role === "SUPPORT" && REPORT_TYPES.has(x.type)) return;
   allowRoles(actor, ["OPS", "FINANCE", "ADMIN"]);
   if (actor.role === "FINANCE" && !PAYMENT_TYPES.has(x.type)) throw new AppError("ROLE_NOT_ALLOWED", "Your role cannot act on this exception");
