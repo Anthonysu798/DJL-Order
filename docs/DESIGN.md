@@ -1,6 +1,6 @@
 ---
 name: DJL Order
-description: One light theme in black, white and grey, two looks. Customers get a plain sheet under a black bar. Restaurants get "Service light", a dashboard whose sky follows the clock.
+description: One light theme in black, white and grey, two looks. Customers get a plain sheet under a black bar. Restaurants get "Service light", a dashboard of white cards on flat grey with one yellow panel.
 colors:
   bg: "#F3F3F3"
   rail: "#FFFFFF"
@@ -65,7 +65,7 @@ Covers the customer site, the restaurant dashboard, the staff console and the ch
 | Look | Where | Class |
 |---|---|---|
 | **Customer site**: plain, flat, no gradient | every page a customer or driver opens: `/`, `/search`, `/s/…`, `/cart`, `/account…`, `/help…`, `/legal/…`, `/waitlist…`, `/c/…`, `/o/…`, `/d`, the 404, error and offline pages | `m-plain` |
-| **Service light**: sky, cards, one ember panel | the restaurant dashboard (`/m`), its onboarding, the staff console (`/admin`) | `m-sky` |
+| **Service light**: flat grey ground, cards, one ember panel | the restaurant dashboard (`/m`), the staff console (`/admin`). Onboarding has its own section below | `m-ground` |
 
 Tokens, type, icons, words and the rules under "Always" are shared. The sections "Overview", "Shapes and depth", "Components" and "Motion" describe Service light unless they say otherwise.
 
@@ -73,19 +73,20 @@ Code: tokens in `packages/ui/src/styles/tokens.css`, surfaces, motion and messag
 
 ## Overview
 
-**The idea: "Service light".** A restaurant's day has its own light: pale before opening, bright at lunch, orange at dinner, blue after close. That light is the background of the dashboard. The work sits in front of it on plain cards.
+**The idea: "Service light".** The work sits on plain white cards over one flat grey ground. One yellow panel carries what matters most. The background has no fixed gradient: the owner had the sky that followed the clock removed on 2026-12-24, and asked the same day for a light that follows the pointer instead.
 
 - **Product.** Order from local Canadian restaurants at the restaurant's own prices plus $1, on this site or by asking ChatGPT or Claude. Restaurants run those orders on a tablet.
 - **Character.** Warm, quick, exact.
-- **Moments.** The ember panel: today's sales on Today, what is left for the restaurant on Finance.
+- **Moments.** The ember panel: the day's numbers over the hourly chart on Today, what is left for the restaurant on Finance.
 - **Signature.** Diagonal hatching for whatever has not happened yet: steps ahead, hours closed, room left in a bar, an empty lane.
 
 **The one rule: one ember panel per screen.** It holds the one thing that matters most there. A second panel that needs weight is `night`. Everything else is a white card. If two things on a page glow, one of them is wrong.
 
 ## Colors
 
-- **Sky** (`m-sky`): three soft lights, fixed behind the page. The dashboard takes them from the restaurant's own clock (`daypart.ts`: morning, midday, evening, night). Onboarding and the staff console keep midday.
-- **Ember** (`--g-ember`): the main panel and progress already made. Text on it is always dark.
+- **Ground** (`m-ground`): flat `--m-bg` grey behind the page. No sky, no fixed gradient, the same at every hour.
+- **Pointer light** (`GroundLight`, `m-light`): on a screen with a mouse, a pale light follows the pointer behind the cards in three layers that move at different speeds: a wide white glow that lags, a yellow glow under the pointer, and a dot grid seen only inside the light. Every dashboard card also lights faintly under the pointer (`m-glow`). Nothing shows before the pointer moves, on touch screens, in print, or when the person asked for less motion. It never carries meaning.
+- **Ember** (`--g-ember`): the main panel, flat yellow `#ffd02e`, the yellow of the restaurants page and of setup. Text on it is always dark. Progress already made (`m-heat-x`) is ink on a light card and yellow on a night panel.
 - **Main button** (`--m-button`): solid black with white text, flat. Never orange. On the customer site the button beside it is a grey plate (`--m-fill`) without an edge.
 - **Ink**: a filled ink pill marks the page you are on and the choice you made. Counts are ink too, white on a black part.
 - **Red** (`--g-red`) is a mistake or something that cannot be undone. **Green** (`--m-success`, `--g-green`) is a success, a place that is open, or where an order is now. Both carry white text and are never decoration.
@@ -94,7 +95,7 @@ Code: tokens in `packages/ui/src/styles/tokens.css`, surfaces, motion and messag
 
 Dark values exist only inside a `night` panel: a neutral message, a chart's label.
 
-`packages/testing/test/designTokens.test.ts` checks every text colour on every surface, text on each stop of each gradient, and that the chat widgets use the same values.
+`packages/testing/test/designTokens.test.ts` checks every text colour on every surface, text on the ember panel and on each stop of the red, green and night gradients, and that the chat widgets use the same values.
 
 **Colour never speaks alone.** Every dot, bar and tint has its words beside it.
 
@@ -113,7 +114,7 @@ Breakpoints 600, 1024 and 1280px. Everything sits on a 4px grid. Cards are 16px 
 
 - **Dashboard pages** are a grid of cards of different sizes, never a row of equal ones. What waits for an answer comes before figures.
 - **Customer pages** have their own look, next.
-- **Consoles** have a sidebar from 1280px, an icon rail from 600px and a floating bar on phones.
+- **Consoles** have a flush white sidebar: from 900px every page is named beside its icon, in groups (Daily, Manage), with search on top and a fold button; from 600px, or folded, it is an 84px rail with each name under its icon, never an icon alone. Phones get a tab bar along the bottom edge. The header is a flush white bar with a hairline under it, and the page title is 34px (30px on a phone). The mark is a yellow letter on a black tile (`BrandMark`).
 
 ## Customer site
 
@@ -146,7 +147,7 @@ Somebody hungry compares places and prices, then pays. So every customer page is
 
 ## Shapes and depth (Service light)
 
-12px on fields, 16px on messages and photos, 26px on cards and sheets. Buttons, chips and search fields are pills. Cards have a hairline, a lit upper edge and one soft shadow. Glass (`m-glass`) is only for bars that float over moving content, and turns solid when the person asked for less transparency.
+12px on fields, 16px on messages and photos, 26px on sheets and on cards outside the dashboard; inside the dashboard (`m-ground`) cards are 20px and their shadow is lighter. Buttons, chips and search fields are pills. Cards have a hairline, a lit upper edge and one soft shadow. Glass (`m-glass`) is only for bars that float over moving content, and turns solid when the person asked for less transparency.
 
 ## Components (Service light)
 
@@ -185,6 +186,15 @@ Plain words, short sentences, no exclamation marks, no dashes as pauses, no full
 - **Size:** everything follows the page's own width (`cqi`), so it holds at 390, 820, 1440 and beyond.
 - **Motion:** `motion/scenes.ts` finds elements by `data-m`. Titles rise line by line, the screens tip up, the dishes hold while the page scrolls. It never hides what it does not bring back, and reduced motion shows everything in place.
 - **Samples** (orders, dishes, today's sales) say that they are made up.
+
+## Restaurant setup
+`/onboarding` shares the restaurants page's colours, so a restaurant that signs up there lands somewhere that looks the same. Code: `apps/web/src/features/onboarding`; everything sits under `.ob` (`styles/onboarding.css`).
+- **Colour:** a flat white page, black `#0c0b0a`, one yellow `#ffd02e`. No gradient, no sky, no glow. Red (`--m-danger`) only says that something is wrong. Light only.
+- **Type:** Geist.
+- **Frame:** a black strip with a road, a white bar with the name and the language menu, then the steps beside one bordered form. The main button is yellow with black words; it is the only yellow control on the page.
+- **The DJL crew** (`pixel/`): the letters D, J and L drawn on a pixel grid with eyes, hands and feet, each with a small open car. This is the one place the "no decorative illustration" rule below is set aside, on the owner's request. They drive along the strip, one car marks the progress made, and the three stand on the bar and on the main button. Always `aria-hidden`, two steps at 560 ms, still under reduced motion, hidden in print. Nothing else is drawn in pixels except three pieces of food beside the road.
+- **Problems** (`fields/`): the browser's own bubbles are off. A field says what is wrong in a full sentence, in red with a sign, once somebody has left it or pressed the button; a right answer gets a tick. Pressing the button with something wrong lists every problem above the form and moves to the first. The button is not greyed out to say "something is missing".
+- **Languages:** the four site languages, and 28 first drafts of the setup words only (`@maple/i18n/setup-words`). A draft says that it is one, Arabic, Persian, Hebrew and Urdu run right to left, and the agreement names the English terms as the ones signed.
 
 ## Always
 

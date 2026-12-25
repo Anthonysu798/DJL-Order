@@ -1,0 +1,81 @@
+// Korean: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "보안을 위해 계약서에 서명하려면 다시 로그인해 주세요(로그인 후 이 화면으로 돌아옵니다).", locked: "이 매장은 이미 제출되었습니다. 변경은 설정에서 해 주세요." },
+  field: { required: "필수", invalid: "입력 내용이 올바르지 않은 것 같습니다. 확인해 주세요." },
+  language: { label: "언어", search: "언어 검색", none: "일치하는 언어가 없습니다", draft: "이 언어는 첫 번째 초안입니다. 페이지의 일부는 영어로 표시됩니다." },
+  strip: "짧은 9단계입니다. 언제든지 멈추고 중단한 곳에서 이어서 하실 수 있습니다.",
+  stepOf: "{total}단계 중 {n}단계", optional: "선택 사항", fix: "빨간색으로 표시된 항목을 확인해 주세요",
+  check: {
+    legalName: "사업체의 법적 명칭을 입력해 주세요", email: "name@example.com 과 같은 이메일 주소를 입력해 주세요", phone: "지역 번호를 포함한 10자리 전화번호를 입력해 주세요",
+    gst: "123456789RT0001 과 같이 숫자 9자리, RT, 숫자 4자리 순으로 입력해 주세요", bn: "사업자 번호(Business Number) 9자리를 입력해 주세요",
+    storeName: "고객이 알고 있는 이름을 입력해 주세요", street: "매장의 도로명 주소를 입력해 주세요", city: "도시를 입력해 주세요", postal: "M5V 2T6 과 같은 우편번호를 입력해 주세요",
+    slug: "영문자나 숫자를 3자 이상 사용해 주세요", accept: "계속하기 전에 상자에 체크하여 동의해 주세요", signature: "서명하려면 성명을 입력해 주세요",
+  },
+  title: "매장 설정하기", progress: "{percent}% 완료", resume: "중단한 곳에서 이어서 하세요. 입력하신 내용은 모두 저장되어 있습니다.",
+  continue: "저장하고 계속", back: "뒤로", saved: "저장됨", skipForNow: "나중에 하기",
+  step: {
+    account: "계정 만들기",
+    business: "사업체 정보", store: "매장 정보", hours: "영업시간", menu: "메뉴", payments: "대금 받기", fulfillment: "픽업 및 배달",
+    agreement: "계약", submit: "테스트 및 제출",
+  },
+  stepState: { done: "완료", current: "진행 중", todo: "할 일", pending: "나중에 하기" },
+  business: {
+    legalName: "사업체의 법적 명칭", operatingName: "상호(법적 명칭과 다른 경우)", type: "사업체 유형",
+    typeOption: { CORPORATION: "법인", SOLE_PROPRIETORSHIP: "개인사업자", PARTNERSHIP: "파트너십(동업)" },
+    bn: "CRA 사업자 번호(Business Number)", bnHint: "지금은 선택 사항이지만, 영업을 시작하기 전에 필요합니다.", gst: "GST/HST 번호", gstHint: "123456789RT0001 과 같은 형식입니다.",
+    qst: "QST 번호", qstHint: "퀘벡주 사업체만 해당됩니다.", contactEmail: "사업체 이메일", contactPhone: "사업체 전화번호",
+    noGst: "GST/HST에 등록되지 않은 음식점은 아직 영업을 시작할 수 없습니다. 저희 팀에서 연락드리겠습니다.",
+  },
+  store: {
+    name: "매장 이름", street: "도로명 주소", unit: "호수(선택 사항)", city: "도시", province: "주", postal: "우편번호", phone: "매장 전화번호",
+    description: "짧은 소개", slug: "웹 주소", slugHint: "/s/{slug}", quebec: "퀘벡주 매장은 당분간 Square를 통해 주문을 받습니다(판매 기록 규정). 메뉴 단계에서 연결하시게 됩니다.",
+  },
+  menu: { hint: "메뉴 항목을 하나 이상 게시해 주세요. 영업을 시작한 후에도 계속 수정하실 수 있습니다.", build: "여기에서 만들기", buildHint: "메뉴 편집기에서 카테고리와 메뉴 항목을 추가합니다.",
+    csv: "스프레드시트 업로드", csvHint: "Excel 또는 Google 스프레드시트에서 여러 항목을 한 번에 추가합니다.", square: "Square 연결", squareHint: "Square 메뉴를 가져옵니다. 곧 제공될 예정입니다.", published: "메뉴 게시됨 · {count, plural, other {항목 #개}}",
+    open: "메뉴 편집기 열기" },
+  payments: { header: "고객은 Stripe를 통해 사장님께 직접 결제합니다. 음식에 대한 카드 결제 대금은 사장님 본인의 Stripe 계정으로 들어갑니다. Stripe는 전체 결제 금액에 대해 카드 처리 수수료(약 2.9% + 30¢)를 부과합니다.",
+    pending: "대금 받기에서 Stripe를 연결해 주세요. 지금 심사를 위해 제출하고, 영업을 시작하기 전에 연결하셔도 됩니다." },
+  fulfillment: {
+    pickup: "픽업 제공", pickupInstructions: "픽업 안내", prep: "평소 준비 시간(분)", accept: "주문 수락 제한 시간(초)",
+    delivery: "배달", deliveryOption: { OFF: "배달 안 함", OWN_DRIVERS: "자체 배달 기사", MAPLE_COURIERS: "배달 대행업체(Uber Direct / DoorDash)", BOTH: "둘 다" },
+    radius: "배달 반경", radiusValue: "{km} km", fee: "배달비", eta: "배달 시간(분)", minOrder: "최소 주문 금액",
+    feesNote: "배달 대행업체를 이용하면 고객이 대행업체의 요금을 지불하고 팁은 배달원에게 갑니다. 자체 배달 기사를 이용하면 배달비는 사장님이 가지며, 모든 팁은 기사에게 주셔야 합니다.",
+  },
+  agreement: {
+    summary: "쉬운 말로 정리하면", points: {
+      commission: "수수료(커미션) 0%. 음식 판매 금액에서 저희가 가져가는 몫은 없습니다.",
+      fee: "주문 1건당 $1.00의 DJL Order 이용료와 그에 대한 세금이 붙습니다. 사장님이 부담하기로 선택하지 않는 한 고객이 지불합니다.",
+      prices: "DJL Order에서의 가격은 매장 내 가격보다 높아서는 안 됩니다.",
+      refunds: "사장님이 판매자이므로 환불은 사장님의 Stripe 계정에서 나갑니다. 카드 분쟁에 대한 답변은 사장님이 하셔야 합니다. 저희는 주문 기록을 보내 드립니다.",
+      data: "고객 정보는 주문을 처리하고 지원하는 데에만 사용됩니다. 저희는 절대 판매하지 않습니다.",
+    },
+    feePayer: "$1.00 이용료와 세금을 제가 부담하여 고객에게는 보이지 않게 하겠습니다", read: "가맹점 약관 전문 읽기", accept: "DJL Order 가맹점 약관에 동의합니다",
+    signature: "서명하려면 성명을 입력해 주세요", signedAs: "서명자: {name}", official: "서명하시는 것은 영어로 된 가맹점 약관입니다. 이 번역본은 약관을 읽는 데 도움을 드리기 위한 것일 뿐입니다.",
+  },
+  submit: {
+    testTitle: "테스트 주문 해 보기", testBody: "가상의 주문으로 연습해 보세요. 수락을 누르고, 준비 완료로 표시한 다음, 픽업 코드 1234를 입력합니다. 아무에게도 요금이 청구되지 않습니다.", testAction: "테스트 주문 받기",
+    testDone: "테스트 주문 완료",
+    checklist: "영업을 시작하기 전에", ready: "제출할 준비가 되었습니다", blocked: "먼저 다음을 완료해 주세요",
+    action: "심사를 위해 제출", submitted: "{store} 매장을 심사하고 있습니다. 심사가 끝나면 결과가 여기에 표시됩니다.",
+  },
+  phone: { title: "매장 전화번호 인증", body: "주문이 대기 중인데 태블릿에서 아무도 응답하지 않으면 이 번호로 전화하거나 문자를 보냅니다.", send: "문자로 코드 받기", sent: "{last4}(으)로 끝나는 번호로 보냈습니다. 1분 정도 걸릴 수 있습니다.", check: "전화번호 인증", done: "매장 전화번호가 인증되었습니다", unavailable: "지금은 문자 메시지를 보낼 수 없습니다. 먼저 제출하고 전화번호는 나중에 인증하셔도 됩니다." },
+  review: { changes: "매장을 심사한 결과 몇 가지 변경이 필요합니다", rejected: "매장을 승인할 수 없었습니다", wait: "{date}부터 다시 제출하실 수 있습니다." },
+  blocker: {
+    AGREEMENT: "가맹점 약관에 동의하기", STRIPE_CARD_PAYMENTS: "카드 결제를 받으려면 Stripe 연결하기", GST_HST_NUMBER: "GST/HST 번호 추가하기",
+    PHONE: "매장 전화번호 인증하기", ADDRESS_GEOCODE: "매장 주소 확인하기", MENU: "메뉴 게시하기", HOURS: "영업시간 추가하기",
+    FULFILLMENT_MODE: "픽업 또는 배달 켜기", PICKUP_INSTRUCTIONS: "픽업 안내 추가하기", REVIEWER_CHECKS: "DJL Order 심사",
+    TEST_ORDER: "테스트 주문 해 보기", QUEBEC_POS: "Square 연결하기(퀘벡주)", QUEBEC_FRENCH: "메뉴에 프랑스어 이름 추가하기(퀘벡주)",
+    RESTRICTED_ITEMS: "주류, 대마, 담배 항목 삭제하기",
+    FOOD_PERMIT: "식품 영업 허가 정보(DJL Order가 심사합니다)", AREA_CLOSED: "DJL Order는 아직 사장님의 지역에서 서비스를 시작하지 않았습니다",
+  },
+  notice: {
+    GST_HST_MISSING: "GST/HST에 등록되지 않은 음식점은 아직 영업을 시작할 수 없습니다. 저희 팀에서 연락드리겠습니다.",
+    QST_MISSING: "퀘벡주 음식점은 영업을 시작하기 전에 QST 번호도 필요합니다.",
+    QUEBEC_POS_REQUIRED: "퀘벡주 매장은 당분간 Square를 통해 주문을 받습니다(판매 기록 규정). 메뉴 단계에서 연결하시게 됩니다.",
+    STRIPE_PENDING_M3: "대금 받기에서 Stripe를 연결해 주세요. 지금 심사를 위해 제출하고, 영업을 시작하기 전에 연결하셔도 됩니다.",
+    MAPLE_COURIERS_OFF: "설정의 배달 대행업체에서 사장님 본인의 Uber Direct 또는 DoorDash 계정을 연결해 주세요. 그때까지는 자체 배달 기사만 배달합니다.",
+    PHONE_VERIFICATION_PENDING: "영업을 시작하기 전에 마지막 단계에서 매장 전화번호를 인증해 주세요.",
+  },
+};

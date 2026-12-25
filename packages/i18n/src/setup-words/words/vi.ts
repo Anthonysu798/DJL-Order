@@ -1,0 +1,81 @@
+// Vietnamese: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Để bảo mật cho bạn, vui lòng đăng nhập lại để ký thỏa thuận (chúng tôi sẽ đưa bạn trở lại đây).", locked: "Cửa hàng này đã được gửi đi. Vui lòng thay đổi trong phần Cài đặt." },
+  field: { required: "Bắt buộc", invalid: "Thông tin này có vẻ chưa đúng. Vui lòng kiểm tra lại." },
+  language: { label: "Ngôn ngữ", search: "Tìm ngôn ngữ", none: "Không có ngôn ngữ nào phù hợp", draft: "Ngôn ngữ này là bản nháp đầu tiên. Một số phần của trang vẫn bằng tiếng Anh." },
+  strip: "Chín bước ngắn. Bạn có thể dừng bất cứ lúc nào và tiếp tục từ chỗ đã dừng.",
+  stepOf: "Bước {n} trên {total}", optional: "Không bắt buộc", fix: "Vui lòng kiểm tra các ô được đánh dấu màu đỏ",
+  check: {
+    legalName: "Nhập tên pháp lý của doanh nghiệp bạn", email: "Nhập địa chỉ email như name@example.com", phone: "Nhập số điện thoại 10 chữ số kèm mã vùng",
+    gst: "Nhập 9 chữ số, RT, rồi 4 chữ số, như 123456789RT0001", bn: "Nhập 9 chữ số của Mã số Doanh nghiệp (Business Number) của bạn",
+    storeName: "Nhập tên mà khách hàng biết đến", street: "Nhập địa chỉ đường phố của cửa hàng", city: "Nhập thành phố", postal: "Nhập mã bưu chính như M5V 2T6",
+    slug: "Dùng ít nhất 3 chữ cái hoặc chữ số", accept: "Đánh dấu vào ô để đồng ý trước khi tiếp tục", signature: "Gõ họ tên đầy đủ của bạn để ký",
+  },
+  title: "Thiết lập cửa hàng của bạn", progress: "Đã xong {percent}%", resume: "Tiếp tục từ chỗ bạn đã dừng. Mọi thông tin bạn đã nhập đều được lưu.",
+  continue: "Lưu và tiếp tục", back: "Quay lại", saved: "Đã lưu", skipForNow: "Làm sau",
+  step: {
+    account: "Tạo tài khoản",
+    business: "Doanh nghiệp của bạn", store: "Cửa hàng của bạn", hours: "Giờ mở cửa", menu: "Thực đơn", payments: "Nhận thanh toán", fulfillment: "Lấy tại quán & giao hàng",
+    agreement: "Thỏa thuận", submit: "Thử nghiệm & gửi",
+  },
+  stepState: { done: "Đã xong", current: "Đang làm", todo: "Cần làm", pending: "Làm sau" },
+  business: {
+    legalName: "Tên pháp lý của doanh nghiệp", operatingName: "Tên kinh doanh (nếu khác)", type: "Loại hình doanh nghiệp",
+    typeOption: { CORPORATION: "Công ty", SOLE_PROPRIETORSHIP: "Doanh nghiệp một chủ", PARTNERSHIP: "Hợp danh" },
+    bn: "Mã số Doanh nghiệp CRA (Business Number)", bnHint: "Hiện chưa bắt buộc, nhưng cần có trước khi bạn bắt đầu hoạt động.", gst: "Số GST/HST", gstHint: "Có dạng như 123456789RT0001.",
+    qst: "Số QST", qstHint: "Chỉ dành cho doanh nghiệp tại Quebec.", contactEmail: "Email doanh nghiệp", contactPhone: "Điện thoại doanh nghiệp",
+    noGst: "Nhà hàng chưa đăng ký GST/HST thì chưa thể bắt đầu hoạt động. Nhóm của chúng tôi sẽ liên hệ với bạn.",
+  },
+  store: {
+    name: "Tên cửa hàng", street: "Địa chỉ đường phố", unit: "Số phòng/căn (không bắt buộc)", city: "Thành phố", province: "Tỉnh bang", postal: "Mã bưu chính", phone: "Điện thoại cửa hàng",
+    description: "Mô tả ngắn", slug: "Địa chỉ web", slugHint: "/s/{slug}", quebec: "Hiện tại, các cửa hàng ở Quebec nhận đơn qua Square (quy định về ghi nhận doanh số). Bạn sẽ kết nối ở bước Thực đơn.",
+  },
+  menu: { hint: "Đăng ít nhất một món. Bạn vẫn có thể chỉnh sửa sau khi bắt đầu hoạt động.", build: "Tạo tại đây", buildHint: "Thêm danh mục và món trong trình chỉnh sửa thực đơn.",
+    csv: "Tải lên bảng tính", csvHint: "Thêm nhiều món cùng lúc từ Excel hoặc Google Trang tính.", square: "Kết nối Square", squareHint: "Nhập thực đơn Square của bạn. Sắp ra mắt.", published: "Đã đăng thực đơn · {count, plural, other {# món}}",
+    open: "Mở trình chỉnh sửa thực đơn" },
+  payments: { header: "Khách hàng trả tiền trực tiếp cho bạn qua Stripe. Các khoản thanh toán bằng thẻ cho món ăn của bạn được chuyển vào tài khoản Stripe của chính bạn. Stripe thu phí xử lý thẻ (khoảng 2.9% + 30¢) trên toàn bộ khoản thanh toán.",
+    pending: "Kết nối Stripe trong phần Nhận thanh toán. Bạn có thể gửi để xét duyệt ngay bây giờ và kết nối trước khi bắt đầu hoạt động." },
+  fulfillment: {
+    pickup: "Cho khách lấy tại quán", pickupInstructions: "Hướng dẫn lấy hàng", prep: "Thời gian chuẩn bị thông thường (phút)", accept: "Thời gian để nhận một đơn hàng (giây)",
+    delivery: "Giao hàng", deliveryOption: { OFF: "Không giao hàng", OWN_DRIVERS: "Tài xế riêng của tôi", MAPLE_COURIERS: "Một công ty giao hàng (Uber Direct / DoorDash)", BOTH: "Cả hai" },
+    radius: "Bán kính giao hàng", radiusValue: "{km} km", fee: "Phí giao hàng", eta: "Thời gian giao hàng (phút)", minOrder: "Đơn hàng tối thiểu",
+    feesNote: "Với công ty giao hàng, khách hàng trả mức giá của công ty giao hàng và tiền boa thuộc về người giao hàng. Với tài xế riêng của bạn, bạn giữ phí giao hàng và phải đưa toàn bộ mọi khoản tiền boa cho tài xế.",
+  },
+  agreement: {
+    summary: "Nói một cách dễ hiểu", points: {
+      commission: "Hoa hồng 0%. Chúng tôi không lấy phần nào từ doanh số bán món ăn của bạn.",
+      fee: "Phí DJL Order $1.00 cho mỗi đơn hàng, cộng thuế. Khách hàng trả khoản này, trừ khi bạn chọn tự trả.",
+      prices: "Giá của bạn trên DJL Order không được cao hơn giá tại cửa hàng của bạn.",
+      refunds: "Tiền hoàn lại được trừ từ tài khoản Stripe của bạn, vì bạn là người bán. Các tranh chấp thẻ là do bạn trả lời. Chúng tôi gửi cho bạn hồ sơ đơn hàng.",
+      data: "Thông tin khách hàng chỉ được dùng để thực hiện và hỗ trợ đơn hàng. Chúng tôi không bao giờ bán thông tin này.",
+    },
+    feePayer: "Tôi sẽ trả khoản phí $1.00 cộng thuế, để khách hàng của tôi không nhìn thấy khoản này", read: "Đọc toàn bộ điều khoản dành cho nhà bán hàng", accept: "Tôi đồng ý với điều khoản dành cho nhà bán hàng của DJL Order",
+    signature: "Gõ họ tên đầy đủ của bạn để ký", signedAs: "Người ký: {name}", official: "Bản điều khoản dành cho nhà bán hàng bằng tiếng Anh là bản mà bạn ký. Bản dịch này chỉ để giúp bạn đọc hiểu.",
+  },
+  submit: {
+    testTitle: "Thử một đơn hàng thử nghiệm", testBody: "Thực hành với một đơn hàng giả định: Nhận đơn, đánh dấu Sẵn sàng, rồi gõ mã lấy hàng 1234. Không ai bị tính tiền.", testAction: "Gửi cho tôi một đơn hàng thử nghiệm",
+    testDone: "Đã hoàn tất đơn hàng thử nghiệm",
+    checklist: "Trước khi bạn bắt đầu hoạt động", ready: "Sẵn sàng để gửi", blocked: "Hãy hoàn tất các mục này trước",
+    action: "Gửi để xét duyệt", submitted: "Chúng tôi đang xét duyệt {store}. Kết quả sẽ hiển thị tại đây sau khi xét duyệt xong.",
+  },
+  phone: { title: "Xác minh điện thoại cửa hàng", body: "Chúng tôi gọi hoặc nhắn tin đến số này khi có đơn hàng đang chờ mà không ai trả lời trên máy tính bảng.", send: "Nhắn mã cho tôi", sent: "Đã gửi đến số có đuôi {last4}. Có thể mất khoảng một phút.", check: "Xác minh điện thoại", done: "Đã xác minh điện thoại cửa hàng", unavailable: "Hiện chúng tôi không thể gửi tin nhắn. Bạn có thể gửi trước và xác minh điện thoại sau." },
+  review: { changes: "Chúng tôi đã xem xét cửa hàng của bạn và cần một vài thay đổi", rejected: "Chúng tôi không thể chấp thuận cửa hàng của bạn", wait: "Bạn có thể gửi lại từ {date}." },
+  blocker: {
+    AGREEMENT: "Chấp nhận điều khoản dành cho nhà bán hàng", STRIPE_CARD_PAYMENTS: "Kết nối Stripe để nhận thanh toán bằng thẻ", GST_HST_NUMBER: "Thêm số GST/HST của bạn",
+    PHONE: "Xác minh điện thoại cửa hàng", ADDRESS_GEOCODE: "Kiểm tra địa chỉ cửa hàng", MENU: "Đăng thực đơn của bạn", HOURS: "Thêm giờ mở cửa",
+    FULFILLMENT_MODE: "Bật lấy tại quán hoặc giao hàng", PICKUP_INSTRUCTIONS: "Thêm hướng dẫn lấy hàng", REVIEWER_CHECKS: "DJL Order xét duyệt",
+    TEST_ORDER: "Thử một đơn hàng thử nghiệm", QUEBEC_POS: "Kết nối Square (Quebec)", QUEBEC_FRENCH: "Thêm tên tiếng Pháp cho thực đơn của bạn (Quebec)",
+    RESTRICTED_ITEMS: "Gỡ bỏ các mặt hàng rượu bia, cần sa hoặc thuốc lá",
+    FOOD_PERMIT: "Thông tin giấy phép kinh doanh thực phẩm của bạn, do DJL Order xét duyệt", AREA_CLOSED: "DJL Order chưa hoạt động tại khu vực của bạn",
+  },
+  notice: {
+    GST_HST_MISSING: "Nhà hàng chưa đăng ký GST/HST thì chưa thể bắt đầu hoạt động. Nhóm của chúng tôi sẽ liên hệ với bạn.",
+    QST_MISSING: "Nhà hàng ở Quebec cũng cần có số QST trước khi bắt đầu hoạt động.",
+    QUEBEC_POS_REQUIRED: "Hiện tại, các cửa hàng ở Quebec nhận đơn qua Square (quy định về ghi nhận doanh số). Bạn sẽ kết nối ở bước Thực đơn.",
+    STRIPE_PENDING_M3: "Kết nối Stripe trong phần Nhận thanh toán. Bạn có thể gửi để xét duyệt ngay bây giờ và kết nối trước khi bắt đầu hoạt động.",
+    MAPLE_COURIERS_OFF: "Kết nối tài khoản Uber Direct hoặc DoorDash của riêng bạn trong phần Cài đặt, mục Công ty giao hàng. Cho đến lúc đó, chỉ tài xế riêng của bạn giao hàng.",
+    PHONE_VERIFICATION_PENDING: "Xác minh điện thoại cửa hàng ở bước cuối cùng trước khi bạn bắt đầu hoạt động.",
+  },
+};

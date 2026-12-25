@@ -5,7 +5,6 @@
   "sideEffects": ["*.css"],
   "exports": {
     ".": "./src/index.ts",
-    "./daypart": "./src/shell/daypart.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

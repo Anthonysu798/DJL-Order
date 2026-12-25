@@ -6,6 +6,7 @@ import { Field } from "@maple/ui";
 import { useState } from "react";
 import { DeliveryTermsFields, NEW_DELIVERY_TERMS, termsFromForm } from "../../delivery-terms/index.ts";
 import { parsePriceToCents } from "../../menu-editor/index.ts";
+import { CheckCard } from "../fields/Choices.tsx";
 import { StepFrame } from "../StepFrame.tsx";
 import { useStepDraft } from "../useStepDraft.ts";
 import type { StepProps } from "./stepProps.ts";
@@ -33,11 +34,9 @@ export function FulfillmentForm({ status, busy, error, notices, post, onBack }: 
 
   const int = (v: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.parseInt(v || String(lo), 10)));
   return (
-    <StepFrame title={t("onboarding.step.fulfillment")} intro={t("onboarding.fulfillment.feesNote")} busy={busy} error={error ?? errors["mode"] ?? null}
+    <StepFrame title={t("onboarding.step.fulfillment")} intro={t("onboarding.fulfillment.feesNote")} busy={busy} error={error}
       notices={notices} onBack={onBack} onSubmit={() => { const b = build(); if (b) post("fulfillment", b); }}>
-      <label className="flex min-h-11 items-center gap-3 text-[15px] font-medium text-ink">
-        <input type="checkbox" checked={f.pickup} onChange={(e) => set({ pickup: e.target.checked })} className="size-4 accent-[var(--m-accent)]" />{t("onboarding.fulfillment.pickup")}
-      </label>
+      <CheckCard id="ful-pickup" checked={f.pickup} onChange={(pickup) => set({ pickup })} title={t("onboarding.fulfillment.pickup")} error={errors["mode"]} />
       {f.pickup ? <Field label={t("onboarding.fulfillment.pickupInstructions")} hint={t("settings.profile.pickupHint")} maxLength={200} value={f.instructions} onChange={(e) => set({ instructions: e.target.value })} /> : null}
       <div className="grid gap-5 sm:grid-cols-3">
         <Field label={t("onboarding.fulfillment.prep")} type="number" min={3} max={120} value={f.prep} onChange={(e) => set({ prep: int(e.target.value, 3, 120) })} inputClassName="m-tnum" />

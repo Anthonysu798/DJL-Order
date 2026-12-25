@@ -1,7 +1,7 @@
 // Merchant dashboard frame: navigation, offline banner, ⌘K palette, store context for every /m page.
 "use client";
 import { useT } from "@maple/i18n";
-import { AppShell, Banner, Brand, CommandPalette, daypartOf, type Command, type Daypart } from "@maple/ui";
+import { AppShell, Banner, Brand, CommandPalette, type Command } from "@maple/ui";
 import { usePathname, useRouter } from "next/navigation";
 import type { MeResponse, StoreView } from "@maple/contracts";
 import { useMemo, useState, type ReactNode } from "react";
@@ -14,14 +14,14 @@ import { useStoreClock } from "./useStoreClock.ts";
 import { OrdersOffBanner } from "./OrdersOffBanner.tsx";
 import { PaletteContext } from "./PaletteContext.ts";
 
-export interface MerchantShellProps { readonly children: ReactNode; readonly newOrders: number; readonly me: MeResponse; readonly store: StoreView; readonly daypart: Daypart }
+export interface MerchantShellProps { readonly children: ReactNode; readonly newOrders: number; readonly me: MeResponse; readonly store: StoreView }
 
-export function MerchantShell({ children, newOrders, me, store, daypart }: MerchantShellProps) {
+export function MerchantShell({ children, newOrders, me, store }: MerchantShellProps) {
   // key: a different store (or a refreshed server read) starts from the server's view, not stale local state.
-  return <StoreProvider key={`${store.id}:${store.version}:${store.status}`} me={me} initial={store}><ShellFrame newOrders={newOrders} daypart={daypart}>{children}</ShellFrame></StoreProvider>;
+  return <StoreProvider key={`${store.id}:${store.version}:${store.status}`} me={me} initial={store}><ShellFrame newOrders={newOrders}>{children}</ShellFrame></StoreProvider>;
 }
 
-function ShellFrame({ children, newOrders, daypart }: { readonly children: ReactNode; readonly newOrders: number; readonly daypart: Daypart }) {
+function ShellFrame({ children, newOrders }: { readonly children: ReactNode; readonly newOrders: number }) {
   const t = useT();
   const pathname = usePathname();
   const router = useRouter();
@@ -39,11 +39,10 @@ function ShellFrame({ children, newOrders, daypart }: { readonly children: React
     { id: "pause", label: t("shell.command.pauseFor", { minutes: PAUSE_MINUTES }), group: t("shell.command.groupActions"), run: () => void actions.pause(PAUSE_MINUTES) },
   ], [nav, secondary, actions, router, t]);
 
-  const brand = <Brand />;
+  const brand = <Brand compact />;
   return (
     <PaletteContext.Provider value={() => setPaletteOpen(true)}>
-      <AppShell nav={nav} secondaryNav={secondary} current={pathname} Link={NextLink} brand={brand}
-        daypart={ending.nowMs > 0 ? daypartOf(ending.nowMs, view.timezone) : daypart}
+      <AppShell nav={nav} navLabel={t("shell.nav.groupDaily")} secondaryNav={secondary} secondaryLabel={t("shell.nav.groupManage")} current={pathname} Link={NextLink} brand={brand} onSearch={() => setPaletteOpen(true)}
         banner={!online ? <Banner tone="offline">{t("common.states.offline")}</Banner>
           : view.orders_off.length > 0 ? <OrdersOffBanner /> : ending.show ? <BusyPrompt nowMs={ending.nowMs} onLetEnd={ending.dismiss} /> : null}>
         {children}

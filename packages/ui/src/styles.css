@@ -18,7 +18,7 @@
   --color-ink: var(--m-ink); --color-ink-muted: var(--m-ink-muted); --color-ink-subtle: var(--m-ink-subtle);
   --color-line: var(--m-line); --color-line-strong: var(--m-line-strong); --color-field: var(--m-field); --color-fill: var(--m-fill); --color-fill-hover: var(--m-fill-hover);
   --color-accent: var(--m-accent); --color-accent-hover: var(--m-accent-hover); --color-accent-wash: var(--m-accent-wash); --color-on-accent: var(--m-on-accent);
-  --color-attention: var(--m-attention); --color-on-ember: var(--m-on-ember);
+  --color-attention: var(--m-attention); --color-on-ember: var(--m-on-ember); --color-sun: var(--m-sun);
   --color-success: var(--m-success); --color-success-wash: var(--m-success-wash);
   --color-warning: var(--m-warning); --color-warning-wash: var(--m-warning-wash);
   --color-danger: var(--m-danger); --color-danger-wash: var(--m-danger-wash);

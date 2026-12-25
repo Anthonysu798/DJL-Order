@@ -1,0 +1,81 @@
+// Romanian: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Pentru siguranța dumneavoastră, vă rugăm să vă autentificați din nou pentru a semna acordul (vă aducem înapoi aici).", locked: "Acest local a fost deja trimis. Faceți modificări în Setări." },
+  field: { required: "Obligatoriu", invalid: "Ceva nu pare în regulă. Vă rugăm să verificați." },
+  language: { label: "Limbă", search: "Căutați o limbă", none: "Nicio limbă nu se potrivește", draft: "Această limbă este o primă variantă de lucru. Unele părți ale paginii rămân în engleză." },
+  strip: "Nouă pași scurți. Vă puteți opri oricând și puteți continua de unde ați rămas.",
+  stepOf: "Pasul {n} din {total}", optional: "Opțional", fix: "Verificați câmpurile marcate cu roșu",
+  check: {
+    legalName: "Introduceți denumirea legală a firmei", email: "Introduceți o adresă de e-mail, de exemplu name@example.com", phone: "Introduceți un număr de telefon de 10 cifre, cu prefixul zonei",
+    gst: "Introduceți 9 cifre, RT, apoi 4 cifre, de exemplu 123456789RT0001", bn: "Introduceți cele 9 cifre ale numărului de firmă (Business Number)",
+    storeName: "Introduceți numele pe care îl știu clienții", street: "Introduceți strada și numărul localului", city: "Introduceți orașul", postal: "Introduceți un cod poștal, de exemplu M5V 2T6",
+    slug: "Folosiți cel puțin 3 litere sau cifre", accept: "Bifați căsuța pentru a fi de acord înainte de a continua", signature: "Scrieți numele complet pentru a semna",
+  },
+  title: "Configurați localul", progress: "{percent}% finalizat", resume: "Continuați de unde ați rămas. Tot ce ați introdus este salvat.",
+  continue: "Salvați și continuați", back: "Înapoi", saved: "Salvat", skipForNow: "Fac asta mai târziu",
+  step: {
+    account: "Creați contul",
+    business: "Firma dumneavoastră", store: "Localul dumneavoastră", hours: "Program", menu: "Meniu", payments: "Încasarea plăților", fulfillment: "Ridicare și livrare",
+    agreement: "Acord", submit: "Testare și trimitere",
+  },
+  stepState: { done: "Gata", current: "În lucru", todo: "De făcut", pending: "De făcut mai târziu" },
+  business: {
+    legalName: "Denumirea legală a firmei", operatingName: "Denumirea comercială (dacă diferă)", type: "Tipul firmei",
+    typeOption: { CORPORATION: "Societate de capitaluri", SOLE_PROPRIETORSHIP: "Întreprindere individuală", PARTNERSHIP: "Societate de persoane" },
+    bn: "Numărul de firmă CRA (Business Number)", bnHint: "Opțional acum, necesar înainte de lansare.", gst: "Număr GST/HST", gstHint: "Arată astfel: 123456789RT0001.",
+    qst: "Număr QST", qstHint: "Doar pentru firmele din Quebec.", contactEmail: "E-mailul firmei", contactPhone: "Telefonul firmei",
+    noGst: "Restaurantele care nu sunt înregistrate pentru GST/HST nu pot fi lansate încă. Echipa noastră vă va contacta.",
+  },
+  store: {
+    name: "Numele localului", street: "Strada și numărul", unit: "Unitate (opțional)", city: "Oraș", province: "Provincie", postal: "Cod poștal", phone: "Telefonul localului",
+    description: "Descriere scurtă", slug: "Adresă web", slugHint: "/s/{slug}", quebec: "Deocamdată, localurile din Quebec primesc comenzi prin Square (reguli privind evidența vânzărilor). Îl veți conecta la pasul Meniu.",
+  },
+  menu: { hint: "Publicați cel puțin un produs. Puteți continua să editați și după lansare.", build: "Creați-l aici", buildHint: "Adăugați categorii și produse în editorul de meniu.",
+    csv: "Încărcați un tabel", csvHint: "Adăugați multe produse deodată din Excel sau Google Sheets.", square: "Conectați Square", squareHint: "Importați meniul din Square. În curând.", published: "Meniu publicat · {count, plural, one {# produs} few {# produse} other {# de produse}}",
+    open: "Deschideți editorul de meniu" },
+  payments: { header: "Clienții vă plătesc direct prin Stripe. Plățile cu cardul pentru mâncarea dumneavoastră ajung în propriul dumneavoastră cont Stripe. Stripe percepe taxa de procesare a cardurilor (aproximativ 2.9% + 30¢) la întreaga plată.",
+    pending: "Conectați Stripe la Încasarea plăților. Puteți trimite acum pentru verificare și îl puteți conecta înainte de lansare." },
+  fulfillment: {
+    pickup: "Oferiți ridicare", pickupInstructions: "Instrucțiuni de ridicare", prep: "Timp obișnuit de preparare (min)", accept: "Timp pentru acceptarea unei comenzi (sec)",
+    delivery: "Livrare", deliveryOption: { OFF: "Fără livrare", OWN_DRIVERS: "Șoferii mei", MAPLE_COURIERS: "O firmă de curierat (Uber Direct / DoorDash)", BOTH: "Ambele" },
+    radius: "Raza de livrare", radiusValue: "{km} km", fee: "Taxa de livrare", eta: "Timp de livrare (min)", minOrder: "Comandă minimă",
+    feesNote: "Cu o firmă de curierat, clientul plătește prețul curierului, iar bacșișul merge la curier. Cu șoferii dumneavoastră, păstrați taxa de livrare și trebuie să dați fiecare bacșiș șoferului.",
+  },
+  agreement: {
+    summary: "În cuvinte simple", points: {
+      commission: "Comision 0%. Nu luăm nicio parte din vânzările dumneavoastră de mâncare.",
+      fee: "Un tarif DJL Order de $1.00 pe comandă, plus taxe. Îl plătește clientul, cu excepția cazului în care alegeți să îl plătiți dumneavoastră.",
+      prices: "Prețurile dumneavoastră pe DJL Order nu trebuie să fie mai mari decât prețurile din local.",
+      refunds: "Rambursările se scad din contul dumneavoastră Stripe, deoarece dumneavoastră sunteți vânzătorul. La contestațiile de plată cu cardul răspundeți dumneavoastră. Vă trimitem evidența comenzii.",
+      data: "Datele clienților sunt folosite doar pentru a onora comenzile și a oferi asistență pentru ele. Nu le vindem niciodată.",
+    },
+    feePayer: "Plătesc eu tariful de $1.00 plus taxe, astfel încât clienții mei să nu îl vadă", read: "Citiți termenii compleți pentru comercianți", accept: "Sunt de acord cu termenii DJL Order pentru comercianți",
+    signature: "Scrieți numele complet pentru a semna", signedAs: "Semnat de {name}", official: "Termenii pentru comercianți pe care îi semnați sunt cei în engleză. Această traducere este doar pentru a vă ajuta să îi citiți.",
+  },
+  submit: {
+    testTitle: "Încercați o comandă de test", testBody: "Exersați pe o comandă inventată: o acceptați, o marcați ca Gata, apoi tastați codul de ridicare 1234. Nimeni nu este taxat.", testAction: "Trimiteți-mi o comandă de test",
+    testDone: "Comanda de test s-a încheiat",
+    checklist: "Înainte de lansare", ready: "Gata de trimis", blocked: "Terminați mai întâi acestea",
+    action: "Trimiteți pentru verificare", submitted: "Verificăm {store}. Rezultatul va apărea aici după verificare.",
+  },
+  phone: { title: "Verificați telefonul localului", body: "Sunăm sau trimitem un SMS la acest număr când o comandă așteaptă și nimeni nu răspunde pe tabletă.", send: "Trimiteți-mi un cod prin SMS", sent: "Trimis la numărul care se termină în {last4}. Poate dura un minut.", check: "Verificați telefonul", done: "Telefonul localului a fost verificat", unavailable: "Nu putem trimite SMS-uri în acest moment. Puteți trimite și puteți verifica telefonul mai târziu." },
+  review: { changes: "Am verificat localul dumneavoastră și avem nevoie de câteva modificări", rejected: "Nu am putut aproba localul dumneavoastră", wait: "Puteți trimite din nou începând cu {date}." },
+  blocker: {
+    AGREEMENT: "Acceptați termenii pentru comercianți", STRIPE_CARD_PAYMENTS: "Conectați Stripe pentru a primi plăți cu cardul", GST_HST_NUMBER: "Adăugați numărul GST/HST",
+    PHONE: "Verificați telefonul localului", ADDRESS_GEOCODE: "Verificați adresa localului", MENU: "Publicați meniul", HOURS: "Adăugați programul de funcționare",
+    FULFILLMENT_MODE: "Activați ridicarea sau livrarea", PICKUP_INSTRUCTIONS: "Adăugați instrucțiuni de ridicare", REVIEWER_CHECKS: "Verificare DJL Order",
+    TEST_ORDER: "Încercați o comandă de test", QUEBEC_POS: "Conectați Square (Quebec)", QUEBEC_FRENCH: "Adăugați denumiri în franceză pentru meniu (Quebec)",
+    RESTRICTED_ITEMS: "Eliminați produsele cu alcool, canabis sau tutun",
+    FOOD_PERMIT: "Datele autorizației dumneavoastră alimentare, verificate de DJL Order", AREA_CLOSED: "DJL Order nu este încă disponibil în zona dumneavoastră",
+  },
+  notice: {
+    GST_HST_MISSING: "Restaurantele care nu sunt înregistrate pentru GST/HST nu pot fi lansate încă. Echipa noastră vă va contacta.",
+    QST_MISSING: "Restaurantele din Quebec au nevoie și de un număr QST înainte de lansare.",
+    QUEBEC_POS_REQUIRED: "Deocamdată, localurile din Quebec primesc comenzi prin Square (reguli privind evidența vânzărilor). Îl veți conecta la pasul Meniu.",
+    STRIPE_PENDING_M3: "Conectați Stripe la Încasarea plăților. Puteți trimite acum pentru verificare și îl puteți conecta înainte de lansare.",
+    MAPLE_COURIERS_OFF: "Conectați propriul cont Uber Direct sau DoorDash în Setări, la Curieri. Până atunci, livrează doar șoferii dumneavoastră.",
+    PHONE_VERIFICATION_PENDING: "Verificați telefonul localului la ultimul pas, înainte de lansare.",
+  },
+};
