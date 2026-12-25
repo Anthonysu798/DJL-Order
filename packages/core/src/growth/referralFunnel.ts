@@ -2,7 +2,8 @@
 // started under and the credit entries: nothing is written, and nothing in the answer names a person, an order or an id.
 // An invitation belongs to the period it was used in (`joined_at`), wherever it has got to since. A link that was only opened
 // and a join that was refused leave no row, so joining is the first step there is.
-import { FUNNEL_REASONS, FUNNEL_STEPS, type FunnelReason, type ReferralFunnel, type ReferralFunnelQuery } from "@maple/contracts";
+import { FUNNEL_INVITERS_MIN, FUNNEL_REASONS, FUNNEL_STEPS, type FunnelReason, type ReferralFunnel, type ReferralFunnelQuery } from "@maple/contracts";
+import { toJsonCents } from "@maple/domain";
 import type { PoolClient } from "pg";
 import { allowRoles, type AdminActor, type AdminDeps } from "../admin/index.ts";
 import { inSystemTx } from "../payments/index.ts";
@@ -13,39 +14,44 @@ const TOP = 5;
 
 /** SQL over `r`. The first order counted: only then is it written on the invitation (collectOrders.ts). */
 const COUNTED = "r.order_id IS NOT NULL";
-/** The week after that order ended before the invitation did: it went on to be checked or paid. A refusal carries its time in
- *  `decided_at`; one without (a deleted account, 0060) is counted as ended before the week was over. */
-const EARNED = `(${COUNTED} AND CASE WHEN r.status = 'REFUSED' THEN COALESCE(r.decided_at >= r.pay_after, false) ELSE r.status IN ('REVIEW','PAID','REVERSED') END)`;
+/** The week after that order is over, or was before the invitation ended. One that waits for next month's budget, or for earning to be
+ *  switched on again, has had its week too, so refusing it later doesn't move it forward. A refusal carries its time in `decided_at`;
+ *  one without (a deleted account, 0060) is counted as ended before the week was over. $2 is now. */
+const EARNED = `(${COUNTED} AND CASE r.status WHEN 'REFUSED' THEN COALESCE(r.decided_at >= r.pay_after, false) WHEN 'ORDERED' THEN r.pay_after <= $2 WHEN 'QUEUED' THEN r.pay_after <= $2 ELSE true END)`;
+const OPEN = "r.status IN ('ORDERED','QUEUED','REVIEW')"; // the order counted, and nobody was paid or refused yet
 const PAID = "r.status IN ('PAID','REVERSED')";
 const PERIOD = "r.joined_at > $1 AND r.joined_at <= $2";
 const WORTH = "2 * t.referral_each_cents"; // both people's share, under the offer they joined with
 
 interface Totals {
-  joined: number; counted: number; earned: number; paid: number; wait_order: number; wait_week: number; wait_budget: number; wait_review: number;
-  end_order: number; end_week: number; end_review: number; undone: number; earned_cents: number; waiting_cents: number;
+  joined: number; counted: number; earned: number; paid: number; wait_order: number; wait_week: number; wait_paid: number; wait_budget: number;
+  end_order: number; end_week: number; end_paid: number; undone: number; earned_cents: string; waiting_cents: string;
 }
+/** A sum of cents is wider than an int4, so it leaves Postgres as text. */
+const jsonCents = (sum: string | undefined): number => toJsonCents(BigInt(sum ?? "0"));
 const count = (where: string, as: string) => `count(*) FILTER (WHERE ${where})::int AS ${as}`;
 
 async function readTotals(tx: PoolClient, period: readonly Date[]): Promise<Totals> {
   const { rows } = await tx.query<Totals>(
     `SELECT count(*)::int AS joined, ${count(COUNTED, "counted")}, ${count(EARNED, "earned")}, ${count(PAID, "paid")},
-       ${count("r.status = 'JOINED'", "wait_order")}, ${count("r.status IN ('ORDERED','QUEUED')", "wait_week")}, ${count("r.status = 'QUEUED'", "wait_budget")}, ${count("r.status = 'REVIEW'", "wait_review")},
-       ${count(`r.status = 'REFUSED' AND NOT ${COUNTED}`, "end_order")}, ${count(`r.status = 'REFUSED' AND ${COUNTED} AND NOT ${EARNED}`, "end_week")}, ${count(`r.status = 'REFUSED' AND ${EARNED}`, "end_review")},
+       ${count("r.status = 'JOINED'", "wait_order")}, ${count(`${OPEN} AND NOT ${EARNED}`, "wait_week")}, ${count(`${OPEN} AND ${EARNED}`, "wait_paid")}, ${count("r.status = 'QUEUED'", "wait_budget")},
+       ${count(`r.status = 'REFUSED' AND NOT ${COUNTED}`, "end_order")}, ${count(`r.status = 'REFUSED' AND ${COUNTED} AND NOT ${EARNED}`, "end_week")}, ${count(`r.status = 'REFUSED' AND ${EARNED}`, "end_paid")},
        ${count("r.status = 'REVERSED'", "undone")},
-       COALESCE(sum(${WORTH}) FILTER (WHERE ${EARNED}), 0)::int AS earned_cents, COALESCE(sum(${WORTH}) FILTER (WHERE r.status = 'REVIEW'), 0)::int AS waiting_cents
+       COALESCE(sum(${WORTH}) FILTER (WHERE ${EARNED}), 0)::text AS earned_cents, COALESCE(sum(${WORTH}) FILTER (WHERE ${OPEN} AND ${EARNED}), 0)::text AS waiting_cents
      FROM referrals r JOIN growth_terms t ON t.id = r.terms_id WHERE ${PERIOD}`, [...period]);
   const t = rows[0];
   if (!t) throw new Error("no totals for the referral funnel");
   return t;
 }
 
-/** What the books say was given and taken back for these invitations, not what their status suggests. */
+/** What the books say was given and taken back for these invitations, not what their status suggests. An entry names one invitation,
+ *  so it is counted once, whichever of the two people it belongs to. */
 async function readBooks(tx: PoolClient, period: readonly Date[]): Promise<{ paid_cents: number; taken_back_cents: number }> {
-  const { rows } = await tx.query<{ paid_cents: number; taken_back_cents: number }>(
-    `SELECT COALESCE(sum(e.available_delta_cents) FILTER (WHERE e.kind = 'EARN'), 0)::int AS paid_cents, COALESCE(-sum(e.available_delta_cents) FILTER (WHERE e.kind = 'CANCEL'), 0)::int AS taken_back_cents
+  const { rows } = await tx.query<{ paid: string; back: string }>(
+    `SELECT COALESCE(sum(e.available_delta_cents) FILTER (WHERE e.kind = 'EARN'), 0)::text AS paid, COALESCE(-sum(e.available_delta_cents) FILTER (WHERE e.kind = 'CANCEL'), 0)::text AS back
      FROM referrals r JOIN credit_entries e ON e.user_id IN (r.inviter_id, r.friend_id) AND e.source_id = r.id AND e.source IN ('REFERRAL_INVITER','REFERRAL_FRIEND')
      WHERE ${PERIOD} AND r.paid_at IS NOT NULL`, [...period]);
-  return rows[0] ?? { paid_cents: 0, taken_back_cents: 0 };
+  return { paid_cents: jsonCents(rows[0]?.paid), taken_back_cents: jsonCents(rows[0]?.back) };
 }
 
 /** A reason this code doesn't know is counted as OTHER: the column is free text, and a new rule must not break the page. */
@@ -58,7 +64,8 @@ async function readRefused(tx: PoolClient, period: readonly Date[]): Promise<Ref
 
 interface InviterRow { joined: number; counted: number; paid: number; refused: number; total: number; one: number; few: number; many: number }
 
-/** Who brings people in, by place in the list only. The id orders people with the same numbers and never leaves this query. */
+/** Who brings people in, by place in the list only. The id orders people with the same numbers and never leaves this query. With only a
+ *  few inviters a place is a person: the list of invitations to check, on the same page, shows their masked email. Then no row leaves. */
 async function readInviters(tx: PoolClient, period: readonly Date[], joined: number): Promise<ReferralFunnel["inviters"]> {
   const { rows } = await tx.query<InviterRow>(
     `WITH per AS (SELECT r.inviter_id, count(*)::int AS joined, ${count(COUNTED, "counted")}, ${count(PAID, "paid")}, ${count("r.status = 'REFUSED'", "refused")} FROM referrals r WHERE ${PERIOD} GROUP BY r.inviter_id)
@@ -68,7 +75,7 @@ async function readInviters(tx: PoolClient, period: readonly Date[], joined: num
   const first = rows[0];
   return {
     total: first?.total ?? 0, one: first?.one ?? 0, few: first?.few ?? 0, many: first?.many ?? 0,
-    top: rows.map((r, i) => ({ rank: i + 1, joined: r.joined, counted: r.counted, paid: r.paid, refused: r.refused, share_bps: share(r.joined, joined) ?? 0 })),
+    top: (first?.total ?? 0) < FUNNEL_INVITERS_MIN ? [] : rows.map((r, i) => ({ rank: i + 1, joined: r.joined, counted: r.counted, paid: r.paid, refused: r.refused, share_bps: share(r.joined, joined) ?? 0 })),
   };
 }
 
@@ -77,8 +84,8 @@ const share = (part: number, whole: number): number | null => (whole > 0 ? Math.
 
 function stepsOf(t: Totals): ReferralFunnel["steps"] {
   const counts = [t.joined, t.counted, t.earned, t.paid];
-  const waiting = [0, t.wait_order, t.wait_week, t.wait_review];
-  const ended = [0, t.end_order, t.end_week, t.end_review];
+  const waiting = [0, t.wait_order, t.wait_week, t.wait_paid];
+  const ended = [0, t.end_order, t.end_week, t.end_paid];
   return FUNNEL_STEPS.map((step, i) => ({ step, count: counts[i] ?? 0, rate_bps: i === 0 ? null : share(counts[i] ?? 0, counts[i - 1] ?? 0), waiting: waiting[i] ?? 0, ended: ended[i] ?? 0 }));
 }
 
@@ -88,7 +95,7 @@ export async function referralFunnel(tx: PoolClient, days: ReferralFunnel["days"
   return {
     days, from: period[0].toISOString(), to: now.toISOString(), steps: stepsOf(totals), waiting_for_budget: totals.wait_budget,
     refused: await readRefused(tx, period), undone: totals.undone,
-    money: { earned_cents: totals.earned_cents, waiting_cents: totals.waiting_cents, ...await readBooks(tx, period) },
+    money: { earned_cents: jsonCents(totals.earned_cents), waiting_cents: jsonCents(totals.waiting_cents), ...await readBooks(tx, period) },
     inviters: await readInviters(tx, period, totals.joined),
   };
 }

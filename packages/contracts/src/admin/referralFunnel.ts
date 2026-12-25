@@ -33,6 +33,8 @@ export const FUNNEL_REASONS = [
 export const FunnelReason = z.enum(FUNNEL_REASONS);
 export type FunnelReason = z.infer<typeof FunnelReason>;
 
+/** Below this many inviters `top` is empty: a place among so few is a person, and the invitations to check on the same page show masked emails. */
+export const FUNNEL_INVITERS_MIN = 5;
 /** One inviter, known only by their place in the list. */
 export const FunnelInviter = z.strictObject({ rank: z.number().int().min(1).max(5), joined: n, counted: n, paid: n, refused: n, share_bps: Bps });
 export type FunnelInviter = z.infer<typeof FunnelInviter>;
@@ -42,17 +44,18 @@ export const ReferralFunnel = z.strictObject({
   /** Invitations used in this time, however far they have got since. */
   from: IsoInstant, to: IsoInstant,
   steps: z.array(FunnelStep).length(FUNNEL_STEPS.length),
-  /** Of those waiting for the week to end: no room in this month's budget, so they wait for the next one. */
+  /** Of all who still wait after their first order: no room in this month's budget, so they wait for the next one. */
   waiting_for_budget: n,
   refused: z.array(z.strictObject({ reason: FunnelReason, count: n })).max(FUNNEL_REASONS.length),
   /** Paid, and taken back because the order was refunded or disputed afterwards. */
   undone: n,
-  /** Cents, for both people together. `earned`: the week is over. `waiting`: a person has to look first. `paid` and `taken_back` are what the books say. */
+  /** Cents, for both people together. `earned`: the week is over. `waiting`: of that, not paid and not refused yet. `paid` and `taken_back` are what the books say. */
   money: z.strictObject({ earned_cents: n, waiting_cents: n, paid_cents: n, taken_back_cents: n }),
   inviters: z.strictObject({
     total: n,
     /** How many inviters brought one friend, two to four, five or more. */
     one: n, few: n, many: n,
+    /** Most friends first. Empty below FUNNEL_INVITERS_MIN inviters. */
     top: z.array(FunnelInviter).max(5),
   }),
 });

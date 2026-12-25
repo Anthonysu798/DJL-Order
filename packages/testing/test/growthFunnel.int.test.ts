@@ -1,8 +1,8 @@
-// The funnel on the staff page for credits (09 §6.2): ten invitations brought to every state by the real code (checkout, kitchen,
+// The funnel on the staff page for credits (09 §6.2): eleven invitations brought to every state by the real code (checkout, kitchen,
 // refund, the three jobs, a person's decision, an account deletion), then every figure of the three periods, who may read
 // them, and that no person, order or id leaves the API. Real Postgres.
 import { buildApp, buildServices, loadConfig } from "@maple/app-api/testkit";
-import { decideReferral, getReferralFunnel, prepareReferral, type AdminActor } from "@maple/core";
+import { decideReferral, getReferralFunnel, prepareReferral, undoEarned, type AdminActor } from "@maple/core";
 import { memoryLogger } from "@maple/observability";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { growthWorld, type GrowthWorld } from "./growth.fixture.ts";
@@ -16,6 +16,7 @@ let w: GrowthWorld;
 let app: ReturnType<typeof buildApp>;
 type Funnel = Awaited<ReturnType<typeof getReferralFunnel>>;
 let empty: Funnel;
+let made: Awaited<ReturnType<typeof elevenInvitations>>;
 
 const read = (days: "7" | "30" | "90", role: AdminActor["role"] = "ADMIN") => getReferralFunnel(w.admin, w.ops(role), { days });
 const friend = async (code: string) => { await w.db.owner.query("DELETE FROM rate_limit_windows"); return w.friend(code); };
@@ -24,8 +25,8 @@ const statusOf = async (friendId: string) => { const r = await w.referral(friend
 
 /** 49 days ago: one invitation, paid. Nine days ago: six, of which one was too small, one refunded in its week, one deleted, one
  *  refused by a person, one still waiting for a person and one paid and then refunded. Today: one joined, one in its week, one
- *  waiting for next month's budget. */
-async function tenInvitations() {
+ *  waiting for next month's budget, and one joined with somebody else's link. Five people invited somebody. */
+async function elevenInvitations() {
   const first = await w.inviter();
   const old = await friend(first.code);
   await w.finished(old);
@@ -60,13 +61,14 @@ async function tenInvitations() {
   await w.days(1);
 
   const today = await w.inviter();
+  const alone = await friend((await w.inviter()).code);
   const [joined, inWeek, queued] = [await friend(today.code), await friend(today.code), await friend(today.code)];
   await w.finished(inWeek);
   await w.jobs();
   await w.db.owner.query("UPDATE growth_budget_months SET limit_cents = used_cents"); // no room left this month
   await w.finished(queued);
   await w.jobs();
-  return { old, small, refused, refunded, waiting, deleted, undone, joined, inWeek, queued };
+  return { old, small, refused, refunded, waiting, deleted, undone, joined, inWeek, queued, alone };
 }
 
 beforeAll(async () => {
@@ -79,11 +81,11 @@ beforeAll(async () => {
   });
   app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
   empty = await read("90");
-  const made = await tenInvitations();
+  made = await elevenInvitations();
   expect(await Promise.all(Object.values(made).map(statusOf))).toEqual([
-    "PAID", "REFUSED FOOD_TOO_LITTLE", "REFUSED STAFF", "REFUSED REFUNDED", "REVIEW", "REFUSED ACCOUNT_DELETED", "REVERSED REFUNDED", "JOINED", "ORDERED", "QUEUED",
+    "PAID", "REFUSED FOOD_TOO_LITTLE", "REFUSED STAFF", "REFUSED REFUNDED", "REVIEW", "REFUSED ACCOUNT_DELETED", "REVERSED REFUNDED", "JOINED", "ORDERED", "QUEUED", "JOINED",
   ]);
-}, 300_000); // sixteen orders from cart to counter: more than one test's worth of time
+}, 300_000); // seventeen orders from cart to counter: more than one test's worth of time
 
 afterAll(async () => { await w.db.dispose(); });
 
@@ -101,6 +103,12 @@ async function signIn(email: string): Promise<Session> {
 const keysOf = (x: unknown): string[] => [...new Set(Array.isArray(x) ? x.flatMap(keysOf) : x && typeof x === "object" ? Object.entries(x).flatMap(([k, v]) => [k, ...keysOf(v)]) : [])].sort();
 const step = (name: string, count: number, rate_bps: number | null, waiting: number, ended: number) => ({ step: name, count, rate_bps, waiting, ended });
 
+/** Every step is the next one plus who still waits and who ended, and everybody who ended has a reason. */
+function addsUp(f: Funnel) {
+  f.steps.slice(1).forEach((s, i) => expect(s.count + s.waiting + s.ended, `${f.days} ${s.step}`).toBe(f.steps[i]?.count));
+  expect(f.refused.reduce((n, r) => n + r.count, 0)).toBe(f.steps.reduce((n, s) => n + s.ended, 0));
+}
+
 describe("every figure", () => {
   it("before anybody was invited: four empty steps, no share, no money, nobody", () => {
     expect(empty).toMatchObject({
@@ -109,40 +117,39 @@ describe("every figure", () => {
     });
   });
 
-  it("90 days: all ten, step by step, with why four ended, what was earned, paid and taken back", async () => {
+  it("90 days: all eleven, step by step, with why four ended, what was earned, paid and taken back", async () => {
     const f = await read("90");
-    expect(f.steps).toEqual([step("JOINED", 10, null, 0, 0), step("ORDER_COUNTED", 8, 8000, 1, 1), step("EARNED", 4, 5000, 2, 2), step("PAID", 2, 5000, 1, 1)]);
+    expect(f.steps).toEqual([step("JOINED", 11, null, 0, 0), step("ORDER_COUNTED", 8, 7273, 2, 1), step("EARNED", 4, 5000, 2, 2), step("PAID", 2, 5000, 1, 1)]);
     expect([f.waiting_for_budget, f.undone]).toEqual([1, 1]);
     expect(f.refused).toEqual([{ reason: "ACCOUNT_DELETED", count: 1 }, { reason: "FOOD_TOO_LITTLE", count: 1 }, { reason: "REFUNDED", count: 1 }, { reason: "STAFF", count: 1 }]);
     expect(f.money).toEqual({ earned_cents: 4000, waiting_cents: 1000, paid_cents: 2000, taken_back_cents: 1000 });
-    expect(f.inviters).toEqual({ total: 4, one: 1, few: 3, many: 0, top: [
-      { rank: 1, joined: 4, counted: 4, paid: 0, refused: 3, share_bps: 4000 }, { rank: 2, joined: 3, counted: 2, paid: 0, refused: 0, share_bps: 3000 },
-      { rank: 3, joined: 2, counted: 1, paid: 1, refused: 1, share_bps: 2000 }, { rank: 4, joined: 1, counted: 1, paid: 1, refused: 0, share_bps: 1000 },
+    expect(f.inviters).toEqual({ total: 5, one: 2, few: 3, many: 0, top: [
+      { rank: 1, joined: 4, counted: 4, paid: 0, refused: 3, share_bps: 3636 }, { rank: 2, joined: 3, counted: 2, paid: 0, refused: 0, share_bps: 2727 },
+      { rank: 3, joined: 2, counted: 1, paid: 1, refused: 1, share_bps: 1818 }, { rank: 4, joined: 1, counted: 1, paid: 1, refused: 0, share_bps: 909 },
+      { rank: 5, joined: 1, counted: 0, paid: 0, refused: 0, share_bps: 909 },
     ] });
     expect(new Date(f.to).getTime() - new Date(f.from).getTime()).toBe(90 * DAY);
   });
 
   it("30 days: without the one from 49 days ago, and the shares are rounded to hundredths of a percent", async () => {
     const f = await read("30");
-    expect(f.steps).toEqual([step("JOINED", 9, null, 0, 0), step("ORDER_COUNTED", 7, 7778, 1, 1), step("EARNED", 3, 4286, 2, 2), step("PAID", 1, 3333, 1, 1)]);
+    expect(f.steps).toEqual([step("JOINED", 10, null, 0, 0), step("ORDER_COUNTED", 7, 7000, 2, 1), step("EARNED", 3, 4286, 2, 2), step("PAID", 1, 3333, 1, 1)]);
     expect([f.waiting_for_budget, f.undone, f.refused.length]).toEqual([1, 1, 4]);
     expect(f.money).toEqual({ earned_cents: 3000, waiting_cents: 1000, paid_cents: 1000, taken_back_cents: 1000 });
-    expect(f.inviters).toMatchObject({ total: 4, one: 2, few: 2, many: 0 });
-    expect(f.inviters.top.map((p) => [p.joined, p.counted, p.paid, p.refused, p.share_bps])).toEqual([[4, 4, 0, 3, 4444], [3, 2, 0, 0, 3333], [1, 1, 1, 0, 1111], [1, 0, 0, 1, 1111]]);
+    expect(f.inviters).toMatchObject({ total: 5, one: 3, few: 2, many: 0 });
+    expect(f.inviters.top.map((p) => [p.joined, p.counted, p.paid, p.refused, p.share_bps])).toEqual([[4, 4, 0, 3, 4000], [3, 2, 0, 0, 3000], [1, 1, 1, 0, 1000], [1, 0, 0, 0, 1000], [1, 0, 0, 1, 1000]]);
   });
 
-  it("7 days: only today's three; a step with nobody before it has no share", async () => {
+  it("7 days: only today's four; a step with nobody before it has no share, and two inviters are too few for a list by place", async () => {
     const f = await read("7");
-    expect(f.steps).toEqual([step("JOINED", 3, null, 0, 0), step("ORDER_COUNTED", 2, 6667, 1, 0), step("EARNED", 0, 0, 2, 0), step("PAID", 0, null, 0, 0)]);
+    expect(f.steps).toEqual([step("JOINED", 4, null, 0, 0), step("ORDER_COUNTED", 2, 5000, 2, 0), step("EARNED", 0, 0, 2, 0), step("PAID", 0, null, 0, 0)]);
     expect(f).toMatchObject({ waiting_for_budget: 1, undone: 0, refused: [], money: { earned_cents: 0, waiting_cents: 0, paid_cents: 0, taken_back_cents: 0 } });
-    expect(f.inviters).toEqual({ total: 1, one: 0, few: 1, many: 0, top: [{ rank: 1, joined: 3, counted: 2, paid: 0, refused: 0, share_bps: 10_000 }] });
+    expect(f.inviters).toEqual({ total: 2, one: 1, few: 1, many: 0, top: [] });
   });
 
   it("each step is the next one plus who still waits and who ended, and the paid money is what the books say", async () => {
     for (const days of ["7", "30", "90"] as const) {
-      const f = await read(days);
-      f.steps.slice(1).forEach((s, i) => expect(s.count + s.waiting + s.ended, `${days} ${s.step}`).toBe(f.steps[i]?.count));
-      expect(f.refused.reduce((n, r) => n + r.count, 0)).toBe(f.steps.reduce((n, s) => n + s.ended, 0));
+      addsUp(await read(days));
     }
     const books = await w.one<{ paid_cents: number; taken_back_cents: number }>(
       "SELECT (sum(available_delta_cents) FILTER (WHERE kind = 'EARN'))::int AS paid_cents, (-sum(available_delta_cents) FILTER (WHERE kind = 'CANCEL'))::int AS taken_back_cents FROM credit_entries WHERE source LIKE 'REFERRAL_%'");
@@ -201,5 +208,53 @@ describe("who may read it, and what leaves the API", () => {
     expect(known.map((k) => k.v)).toContain(NOTE);
     for (const k of known) expect(text, k.v).not.toContain(k.v);
     expect(text).not.toMatch(/@|\+1\d{10}|[0-9a-f]{8}-[0-9a-f]{4}-|_id"|email|name/iu);
+  });
+});
+
+// Last, because these move the clock and write in the books.
+describe("edges", () => {
+  it("a period starts just after its first moment and includes now", async () => {
+    const now = w.h.clock.now().getTime();
+    const was = (await w.one<{ at: Date }>("SELECT joined_at AS at FROM referrals WHERE friend_id = $1", [made.alone])).at;
+    const joinedAt = async (ms: number) => {
+      await w.db.owner.query("UPDATE referrals SET joined_at = $2 WHERE friend_id = $1", [made.alone, new Date(ms)]);
+      return [(await read("7")).steps[0]?.count, (await read("30")).steps[0]?.count];
+    };
+    try {
+      expect(await joinedAt(now - 7 * DAY)).toEqual([3, 10]);
+      expect(await joinedAt(now - 7 * DAY + 1)).toEqual([4, 10]);
+      expect(await joinedAt(now)).toEqual([4, 10]);
+      expect(await joinedAt(now + 1)).toEqual([3, 9]);
+      expect(await joinedAt(now - 30 * DAY)).toEqual([3, 9]);
+    } finally { await w.db.owner.query("UPDATE referrals SET joined_at = $2 WHERE friend_id = $1", [made.alone, was]); }
+  });
+
+  it("once the week is over the credit is earned, also while it waits for budget or for the job, and a refund then ends it there", async () => {
+    w.h.clock.advance(8 * DAY); // and no job has run
+    const late = await read("30");
+    expect(late.steps.slice(2)).toEqual([step("EARNED", 5, 7143, 0, 2), step("PAID", 1, 2000, 3, 1)]);
+    expect([late.waiting_for_budget, late.money.earned_cents, late.money.waiting_cents]).toEqual([1, 5000, 3000]);
+    addsUp(late);
+
+    const { id } = await w.one<{ id: string }>("SELECT order_id AS id FROM referrals WHERE friend_id = $1", [made.queued]);
+    await w.refund(id, 100);
+    await undoEarned(w.growth);
+    expect(await statusOf(made.queued)).toBe("REFUSED REFUNDED");
+    const after = await read("30");
+    expect(after.steps.slice(2)).toEqual([step("EARNED", 5, 7143, 0, 2), step("PAID", 1, 2000, 2, 2)]);
+    expect([after.waiting_for_budget, after.money.earned_cents, after.money.waiting_cents]).toEqual([0, 5000, 2000]);
+    addsUp(after);
+  });
+
+  it("sums over 2^31 cents are read whole, with both people's entries once each", async () => {
+    const before = (await read("90")).money;
+    const big = 1_500_000_000;
+    for (const [kind, cents] of [["EARN", big], ["CANCEL", -big]] as const) {
+      await w.db.owner.query(
+        `INSERT INTO credit_entries (user_id, kind, available_delta_cents, reserved_delta_cents, source, source_id, effect_key, created_at)
+         SELECT v.person, $2, $3, 0, v.source, r.id, 'test-big:' || $2 || ':' || v.source, $4 FROM referrals r, LATERAL (VALUES (r.inviter_id, 'REFERRAL_INVITER'), (r.friend_id, 'REFERRAL_FRIEND')) v (person, source) WHERE r.friend_id = $1`,
+        [made.old, kind, cents, w.h.clock.now()]);
+    }
+    expect((await read("90")).money).toEqual({ ...before, paid_cents: before.paid_cents + 2 * big, taken_back_cents: before.taken_back_cents + 2 * big });
   });
 });

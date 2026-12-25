@@ -36,7 +36,7 @@ function Step({ row }: { readonly row: FunnelRow }) {
     <li>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <span className="text-[15px] text-ink">{t(`referralFunnel.step.${row.step}`)}</span>
-        <span className="m-tnum flex items-baseline gap-3">
+        <span className="m-tnum ml-auto flex items-baseline gap-3">
           {row.rate === null ? null : <span className="text-sm text-ink-subtle">{t("referralFunnel.rate", { rate: formatPercent(row.rate, locale) })}</span>}
           <span className="font-display text-[28px] leading-9 font-medium text-ink">{n(row.count)}</span>
         </span>

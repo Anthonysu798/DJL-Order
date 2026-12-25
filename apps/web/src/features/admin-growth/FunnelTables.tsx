@@ -1,7 +1,7 @@
 // Under the funnel: why invitations ended without a credit, and who brings people in. Plain lists of counts, so the chart
 // above stays the only picture. An inviter is a place in the list; the people themselves are shown where an invitation is checked.
 "use client";
-import type { ReferralFunnel } from "@maple/contracts";
+import { FUNNEL_INVITERS_MIN, type ReferralFunnel } from "@maple/contracts";
 import { formatCount, formatPercent, useLocale, useT } from "@maple/i18n";
 
 const HEAD = "py-2 pl-3 text-right text-sm font-normal text-ink-subtle first:pl-0 first:text-left";
@@ -34,20 +34,22 @@ function Inviters({ inviters }: { readonly inviters: ReferralFunnel["inviters"] 
       <h3 id="funnel-inviters" className="text-[15px] font-medium text-ink">{t("referralFunnel.inviters.title")}</h3>
       <p className="mt-1 text-sm text-ink-subtle">{t("referralFunnel.inviters.hint")}</p>
       <p className="mt-3 text-[15px] text-ink">{t("referralFunnel.inviters.summary", { total: inviters.total, single: n(inviters.one), some: n(inviters.few), lots: n(inviters.many) })}</p>
-      <div className="mt-2 overflow-x-auto">
-        <table className="m-tnum w-full min-w-[420px] border-collapse text-[15px] text-ink">
-          <thead><tr className="border-b border-line">{columns.map((c) => <th key={c} scope="col" className={HEAD}>{t(`referralFunnel.inviters.${c}`)}</th>)}</tr></thead>
-          <tbody className="divide-y divide-line">
-            {inviters.top.map((p) => (
-              <tr key={p.rank}>
-                <th scope="row" className={`${CELL} font-normal`}>{n(p.rank)}</th>
-                <td className={CELL}>{n(p.joined)}</td><td className={CELL}>{n(p.counted)}</td><td className={CELL}>{n(p.paid)}</td><td className={CELL}>{n(p.refused)}</td>
-                <td className={CELL}>{formatPercent(p.share_bps / 10_000, locale)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {inviters.top.length === 0 ? <p className="mt-3 text-sm text-ink-subtle">{t("referralFunnel.inviters.few", { min: FUNNEL_INVITERS_MIN })}</p> : (
+        <div className="mt-2 overflow-x-auto" role="group" aria-labelledby="funnel-inviters" tabIndex={0}>
+          <table className="m-tnum w-full min-w-[420px] border-collapse text-[15px] text-ink">
+            <thead><tr className="border-b border-line">{columns.map((c) => <th key={c} scope="col" className={HEAD}>{t(`referralFunnel.inviters.${c}`)}</th>)}</tr></thead>
+            <tbody className="divide-y divide-line">
+              {inviters.top.map((p) => (
+                <tr key={p.rank}>
+                  <th scope="row" className={`${CELL} font-normal`}>{n(p.rank)}</th>
+                  <td className={CELL}>{n(p.joined)}</td><td className={CELL}>{n(p.counted)}</td><td className={CELL}>{n(p.paid)}</td><td className={CELL}>{n(p.refused)}</td>
+                  <td className={CELL}>{formatPercent(p.share_bps / 10_000, locale)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

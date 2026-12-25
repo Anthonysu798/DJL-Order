@@ -25,4 +25,4 @@ export { PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequestRow, Pr
 export {
   Area, AREA_CHECKS, AreaChange, AreaCheck, AreaCheckChange, AreaCheckKey, areaChecksFor, AreaCity, AreaCityChange, AreaImpact, AreaImpactQuery, AreaList, CityRule, PlaceStatus,
 } from "./areas.ts";
-export { FUNNEL_DAYS, FUNNEL_REASONS, FUNNEL_STEPS, FunnelInviter, FunnelReason, FunnelStep, FunnelStepKey, ReferralFunnel, ReferralFunnelQuery } from "./referralFunnel.ts";
+export { FUNNEL_DAYS, FUNNEL_INVITERS_MIN, FUNNEL_REASONS, FUNNEL_STEPS, FunnelInviter, FunnelReason, FunnelStep, FunnelStepKey, ReferralFunnel, ReferralFunnelQuery } from "./referralFunnel.ts";
