@@ -18,3 +18,4 @@ export { reviewPermit } from "./permitReviews.ts";
 export { getAdminStore, listAdminStores } from "./storeQueue.ts";
 export { AUDIT_EXPORT_ROWS, exportAuditLog, readAuditLog } from "./auditLog.ts";
 export { readLiveNumbers } from "./liveNumbers.ts";
+export { readDatabaseHealth } from "./databaseHealth.ts";

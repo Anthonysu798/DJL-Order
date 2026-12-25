@@ -1,4 +1,5 @@
 // Composition root: the only file in apps/api that wires infrastructure (docs/CODEBASE.md §3).
+import { createSystemSampler } from "./http/systemSampler.ts";
 import { randomUUID } from "node:crypto";
 import {
   cleanPhoto, createPaymentsAdapter, createSquareOAuth, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPaymentsAdapter, mockAddressGeocoder, mockGeocoder, mockPhoneLine,
@@ -99,5 +100,6 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     pos: tills(env, config, adminPool, pay.piiKey, logger),
     cleanPhoto, gstHstNumber: config.gstHstNumber, pushPublicKey: config.pushPublicKey,
   });
-  return { config, logger, ready, notWorking, services, close: async () => { await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
+  const system = createSystemSampler();
+  return { config, logger, ready, notWorking, services, system, close: async () => { system.stop(); await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
 }

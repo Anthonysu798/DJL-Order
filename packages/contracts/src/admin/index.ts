@@ -13,6 +13,7 @@ export { AdminMe, PlatformRoleWire, StaffList, StaffResetBody, StaffRow, TotpCod
 export { FeeDecision, FeePayer, FeePolicies, FeePolicyRow, FeeProposalBody, FeeProposalRow, StoreFeeNotice } from "./fees.ts";
 export { AuditPage, AuditQuery, AuditRow } from "./audit.ts";
 export { LiveNumbers, LiveStore } from "./live.ts";
+export { BuildInfo, SystemHealth, TrafficMinute, type DatabaseHealth } from "./system.ts";
 export {
   OrderSupportReply, OrderSupportThread, StoreOrderMessages, SupportCaseAction, SupportCaseDetail, SupportCaseList, SupportCaseRow, SupportCategory, SupportMessage, SupportMessageBody, SupportPriority, SupportQuery,
   SupportStatus, SupportThread,

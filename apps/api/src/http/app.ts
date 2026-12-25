@@ -9,6 +9,7 @@ import {
   merchantTeamRoutes, merchantDeviceRoutes, merchantDisputeRoutes, merchantFigureRoutes, merchantOrderRoutes, onboardingRoutes, paymentWebhookRoutes, publicCatalogRoutes,
 } from "../routes/index.ts";
 import type { ApiServices } from "./services.ts";
+import type { SystemSampler } from "./systemSampler.ts";
 import { csrf, notFound, onError, requestContext, securityHeaders, sendError, sessionContext, visitorAddress, type ApiVariables } from "./middleware/index.ts";
 
 export const MAX_BODY_BYTES = 256 * 1024;
@@ -21,6 +22,8 @@ export interface AppDeps {
   readonly notWorking?: () => Promise<readonly string[]>;
   /** Absent in edge-only tests; present in the running server. */
   readonly services?: ApiServices;
+  /** Counts what this process answers, for the console's system page (09 §11a). Absent in tests that do not ask for it. */
+  readonly system?: SystemSampler;
 }
 
 type Vars = ApiVariables;
@@ -38,6 +41,9 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     },
   });
   app.use("*", requestContext(deps.logger));
+  const { system } = deps;
+  // Probes are left out: they would drown the real traffic. A handler that throws still counts, as the answer it got.
+  if (system) app.use("/v1/*", async (c, next) => { const from = performance.now(); try { await next(); } finally { system.record(c.error ? 500 : c.res.status, performance.now() - from); } });
   app.use("*", visitorAddress(config.edgeProxySecret));
   app.use("*", securityHeaders(config.production));
   app.use("/v1/*", cors({ origin: [...config.webOrigins], credentials: true, allowHeaders: ["Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Cart-Token", "X-Tracking-Token", "X-Driver-Token"], maxAge: 600 }));
@@ -78,7 +84,7 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     paymentWebhookRoutes(app, deps.services);
     posWebhookRoutes(app, deps.services);
     courierWebhookRoutes(app, deps.services);
-    if (deps.services.admin) adminRoutes(app, deps.services.admin, deps.services, config);
+    if (deps.services.admin) adminRoutes(app, deps.services.admin, deps.services, { ...config, system: system ?? null });
     if (config.devShortcuts) devMockPaymentRoutes(app, deps.services); // local/ci on loopback only (review M2)
   }
   app.doc31("/v1/openapi.json", { openapi: "3.1.0", info: { title: "DJL Order API", version: config.version } });

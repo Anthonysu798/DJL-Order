@@ -19,6 +19,8 @@ import { adminRefundRoutes } from "./adminRefunds.ts";
 import { adminCapabilityRoutes, adminStoreRoutes } from "./adminStores.ts";
 import { adminSafetyRoutes } from "./adminSafety.ts";
 import { adminSupportRoutes } from "./adminSupport.ts";
+import { adminSystemRoutes } from "./adminSystem.ts";
+import type { SystemSampler } from "../http/systemSampler.ts";
 import { idempotencyKey } from "./carts.ts";
 
 type App = OpenAPIHono<{ Variables: ApiVariables }>;
@@ -26,7 +28,7 @@ const json = <T>(schema: T) => ({ content: { "application/json": { schema } } })
 const tags = ["admin"];
 const params = z.object({ id: z.uuid() });
 
-export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, edge: Pick<ApiConfig, "adminOrigin" | "trustedIpHeader">): void {
+export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, edge: Pick<ApiConfig, "adminOrigin" | "trustedIpHeader" | "version"> & { readonly system?: SystemSampler | null }): void {
   const { adminOrigin, trustedIpHeader } = edge;
   const actorOf = adminActorOf(deps, trustedIpHeader);
   app.use("/v1/admin/*", async (c, next) => {
@@ -73,4 +75,5 @@ export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, ed
   adminGrowthRoutes(app, deps, actorOf);
   adminSupportRoutes(app, { ...deps, env: services.commerce.env }, actorOf);
   adminControlRoutes(app, { ...deps, piiKey }, actorOf);
+  adminSystemRoutes(app, deps, actorOf, { version: edge.version, system: edge.system ?? null });
 }

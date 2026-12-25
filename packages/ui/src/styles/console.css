@@ -10,6 +10,8 @@
     /* One flat colour each: a result is green or red, never a blend. */
     --g-red: linear-gradient(var(--m-danger), var(--m-danger)); --g-green: linear-gradient(var(--m-success), var(--m-success));
     --g-night: linear-gradient(#111111, #111111);
+    /* Charts here are drawn in ink: one series, no second hue to tell apart. */
+    --m-series-1: #111111; --m-on-series-1: #ffffff;
   }
   body:has(.m-console) .m-card { border-radius: var(--m-radius-lg); box-shadow: none; }
   body:has(.m-console) .m-glass { backdrop-filter: none; }

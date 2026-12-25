@@ -60,7 +60,7 @@ components:
 
 # Design system: DJL Order
 
-Covers the customer site, the restaurant dashboard, the staff console and the chat widgets. There is one light theme and no dark one, whatever the device says. There are two looks:
+Covers the customer site, the restaurant dashboard, the staff console and the chat widgets. There is one light theme and no dark one, whatever the device says. There are three looks:
 
 | Look | Where | Class |
 |---|---|---|

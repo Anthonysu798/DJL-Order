@@ -8,6 +8,7 @@ import { Dialog } from "radix-ui";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useOnline } from "../merchant-shell/index.ts";
 import { AccountMenu } from "./AccountMenu.tsx";
+import { BuildNotice } from "./BuildNotice.tsx";
 import { ConsoleSidebar } from "./ConsoleSidebar.tsx";
 import { ConsoleTopBar } from "./ConsoleTopBar.tsx";
 import { groupsFor, placeOf, type Role } from "./navigation.ts";
@@ -51,6 +52,7 @@ export function AdminShell({ role, waiting, build, children }: AdminShellProps) 
             <AccountMenu role={role} />
           </ConsoleTopBar>
           {online ? null : <div className="px-4 pt-3 sm:px-6"><Banner tone="offline">{t("common.states.offline")}</Banner></div>}
+          <BuildNotice build={build} />
           <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none sm:pl-3">{children}</main>
         </div>
       </div>

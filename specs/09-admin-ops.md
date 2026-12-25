@@ -198,6 +198,10 @@ Each alert links to a runbook page in `docs/runbooks/<alert>.md` (to be written 
 
 Live board (`/admin`): orders in flight by stage, per-store accept time & missed count (last 2 h), delivery in progress with late flags, open exceptions by type, capability summary. Channel funnel (06 §14) per host/day. Store league table (acceptance rate, refund rate, ratings P1).
 
+### 11a. System health (`/admin/system`, OPS and ADMIN)
+
+How the API process that answered is doing, read again every 10 s while the page is open: processor share of this process and the machine's load, memory (process, heap against its limit, machine), event-loop delay, disk of the volume it runs from, database size and connections against the limit, outbox work that is due and the age of the oldest, and requests per minute for the last hour with server errors and answers that took a second or more. The figures are kept in memory per instance (a restart starts from zero; each instance has its own) and hold counts only: no caller address, no path, no customer or order. Health probes are not counted. The build each console page loaded with is shown in the side list; `GET /v1/admin/build` is read again every 5 min and, when the commit differs, a line offers to reload (nothing reloads by itself). These reads carry `X-Maple-Background: 1` and do not keep a session alive (§1). Alerts stay in §10: this page is for looking, it pages nobody.
+
 ## 12. Admin API surface (`/v1/admin/*`, admin session + CSRF, `Idempotency-Key` on writes, every write audited)
 
 | Method | Path | Role |
@@ -218,6 +222,8 @@ Live board (`/admin`): orders in flight by stage, per-store accept time & missed
 | GET/POST | `/v1/admin/reconciliation` · `/reconciliation/{id}/resolve` | FINANCE+ |
 | GET/POST | `/v1/admin/reviewers` | OPS+ |
 | GET | `/v1/admin/audit?actor=&target=&action=` | ADMIN |
+| GET | `/v1/admin/system` | OPS / ADMIN (§11a) |
+| GET | `/v1/admin/build` | any staff role (§11a) |
 
 Admin API is never exposed through MCP, never callable with consumer or merchant tokens, and rate-limited per admin (60 writes/min).
 
