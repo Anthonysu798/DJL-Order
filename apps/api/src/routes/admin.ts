@@ -14,6 +14,7 @@ import { adminAreaRoutes } from "./adminAreas.ts";
 import { adminGrowthRoutes } from "./adminGrowth.ts";
 import { adminControlRoutes } from "./adminControl.ts";
 import { adminMfaRoutes } from "./adminMfa.ts";
+import { adminSessionRoutes } from "./adminSessions.ts";
 import { adminWaitlistRoutes } from "./waitlist.ts";
 import { adminPhotoRoutes } from "./reportPhotos.ts";
 import { staffAccessRoutes } from "./staffAccess.ts";
@@ -65,6 +66,7 @@ export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, ed
   });
   adminMfaRoutes(app, { ...deps, piiKey, crypto, policy, passkeys: services.passkeys }, services, trustedIpHeader);
   staffAccessRoutes(app, { ...deps, crypto }, actorOf);
+  adminSessionRoutes(app, deps, services, actorOf);
   adminWaitlistRoutes(app, deps, actorOf);
   adminPhotoRoutes(app, { ...deps, piiKey }, actorOf);
   adminRefundRoutes(app, deps, actorOf);

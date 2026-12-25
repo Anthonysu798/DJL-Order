@@ -145,7 +145,7 @@ describe("reading the audit log", () => {
     const res = await w.call(admin, "POST", "/v1/admin/staff", { email: "night.shift@example.test", role: "SUPPORT", reason: REASON }, { "Fly-Client-IP": OFFICE }, app);
     expect(res.status, await res.clone().text()).toBe(200);
     expect((await page("?action=staff.grant"))[0]).toMatchObject({ action: "staff.grant", actor_ip: OFFICE });
-    expect((await page("?action=admin.sign_in"))[0]).toMatchObject({ actor_ip: null }); // in-process calls have no socket
+    expect((await page("?action=auth.admin_session"))[0]).toMatchObject({ actor_ip: null }); // in-process calls have no socket
     expect((await w.call(ops, "GET", "/v1/admin/audit")).status).toBe(403);
   });
 

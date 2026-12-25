@@ -17,8 +17,14 @@ export const ADMIN_IDLE_MS = 30 * 60_000;
 
 interface Row { user_id: string; kind: SessionKind; recent_auth_at: Date; last_seen_at: Date; expires_at: Date; device_id: string | null }
 
+export interface ResolveOptions {
+  /** The page asked by itself (a poll, header `X-Maple-Background: 1`), nobody touched anything. Such a request is
+   *  answered while the session lives, but it is not activity: it never moves an ADMIN session's idle clock (09 §1). */
+  readonly background?: boolean;
+}
+
 /** Returns null for unknown, revoked or expired sessions. Slides the expiry at most once a minute. */
-export async function resolveSession(deps: Omit<IdentityDeps, "crypto">, policy: IdentityPolicy, tokenHashHex: string): Promise<ActiveSession | null> {
+export async function resolveSession(deps: Omit<IdentityDeps, "crypto">, policy: IdentityPolicy, tokenHashHex: string, options: ResolveOptions = {}): Promise<ActiveSession | null> {
   const now = deps.clock.now();
   return withActor(deps.pool, { kind: "anonymous", sessionHash: tokenHashHex }, async (tx) => {
     const found = await tx.query<Row>(
@@ -28,7 +34,8 @@ export async function resolveSession(deps: Omit<IdentityDeps, "crypto">, policy:
     if (!row) return null;
     if (row.kind === "ADMIN" && now.getTime() - row.last_seen_at.getTime() > ADMIN_IDLE_MS) return null;
     let expiresAt = row.expires_at;
-    if (now.getTime() - row.last_seen_at.getTime() > TOUCH_EVERY_MS) {
+    const unattended = row.kind === "ADMIN" && options.background === true;
+    if (!unattended && now.getTime() - row.last_seen_at.getTime() > TOUCH_EVERY_MS) {
       if (row.kind !== "ADMIN") expiresAt = new Date(now.getTime() + policy.sessionTtlMs[row.kind]);
       await tx.query("UPDATE web_sessions SET last_seen_at = $2, expires_at = $3 WHERE token_hash = decode($1, 'hex')", [tokenHashHex, now, expiresAt]);
     }

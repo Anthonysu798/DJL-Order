@@ -7,6 +7,7 @@ import { enqueueEffect } from "../outbox/index.ts";
 import { inSystemTx } from "../payments/index.ts";
 import { decryptPii, encryptPii } from "../pii/index.ts";
 import { writeAudit, type PlatformRole } from "./adminAccess.ts";
+import { noteSecondStepLocked, noteWrongSecondStep } from "./signInTrail.ts";
 import { assertMayEnrol, openAdminSession, readFactors, requireStaff, type AdminMfaDeps, type Factors, type MfaCaller } from "./staffFactors.ts";
 import { matchTotpStep, newTotpSecret, otpauthUri } from "./totp.ts";
 
@@ -55,8 +56,11 @@ export async function verifyAdminTotp(deps: AdminMfaDeps, caller: MfaCaller, cod
   throw new AppError("OTP_INVALID", "That code is not right. Use the newest code in your authenticator app.", { reason: r.reason });
 }
 
-/** Guessing needs the person's email sign-in first, so a lock means that may be in someone else's hands: tell the ADMINs. */
-async function miss(tx: PoolClient, userId: string, t: TotpRow, now: Date): Promise<Attempt> {
+/** Guessing needs the person's email sign-in first, so a lock means that may be in someone else's hands: tell the ADMINs.
+ *  Each miss and each lock is on the audit log (signInTrail.ts), in the transaction that counts it. */
+async function miss(tx: PoolClient, caller: MfaCaller, t: TotpRow, now: Date): Promise<Attempt> {
+  const userId = caller.userId;
+  await noteWrongSecondStep(tx, caller, { factor: "totp", failed: t.failed_attempts + 1 }, now);
   if (t.failed_attempts + 1 < TOTP_MAX_FAILURES) {
     await tx.query("UPDATE admin_totp SET failed_attempts = failed_attempts + 1 WHERE user_id = $1", [userId]);
     return { ok: false, reason: "WRONG_CODE" };
@@ -65,6 +69,7 @@ async function miss(tx: PoolClient, userId: string, t: TotpRow, now: Date): Prom
   await tx.query("UPDATE admin_totp SET failed_attempts = 0, locked_until = $2, locks_in_a_row = LEAST(locks_in_a_row + 1, 100) WHERE user_id = $1", [userId, new Date(now.getTime() + ms)]);
   await enqueueEffect(tx, { topic: "admin.alert", aggregateId: userId, effectKey: `admin-locked:${userId}:${now.getTime()}`,
     payload: { template: "admin.locked", key: userId, scope: String(ms / 60_000) } });
+  await noteSecondStepLocked(tx, caller, { factor: "totp", minutes: ms / 60_000 }, now);
   return { ok: false, reason: "LOCKED", retryAfterMs: ms };
 }
 
@@ -77,9 +82,9 @@ async function attempt(tx: PoolClient, deps: AdminMfaDeps, caller: MfaCaller, co
   // The first code finishes enrolment, so it needs what starting it needed: a passkey may have been added in between.
   if (!t.confirmed_at) assertMayEnrol(caller, role, await readFactors(tx, caller.userId), now);
   const step = matchTotpStep(decryptPii(deps.piiKey, t.secret_enc), code, now, BigInt(t.last_step));
-  if (step === null) return miss(tx, caller.userId, t, now);
+  if (step === null) return miss(tx, caller, t, now);
   await tx.query("UPDATE admin_totp SET confirmed_at = COALESCE(confirmed_at, $2), last_step = $3, failed_attempts = 0, locked_until = NULL, locks_in_a_row = 0 WHERE user_id = $1",
     [caller.userId, now, step.toString()]);
-  const session = await openAdminSession(tx, deps, caller, { role, action: t.confirmed_at ? "admin.sign_in" : "admin.totp_confirmed", sessionHashHex, now });
+  const session = await openAdminSession(tx, deps, caller, { role, factor: "totp", enrolment: t.confirmed_at ? null : "admin.totp_confirmed", sessionHashHex, now });
   return { ok: true, ...session };
 }

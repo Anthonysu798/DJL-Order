@@ -2095,9 +2095,12 @@ export const webSessions = pgTable("web_sessions", {
 	expiresAt: timestamp("expires_at", { withTimezone: true, mode: 'string' }).notNull(),
 	revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'string' }),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	userAgent: text("user_agent"),
+	createdIp: inet("created_ip"),
 }, (table) => [
 	check("web_sessions_device_check", sql`(kind = 'DEVICE'::text) = (device_id IS NOT NULL)`),
 	check("web_sessions_kind_check", sql`kind = ANY (ARRAY['CUSTOMER'::text, 'MERCHANT'::text, 'ADMIN'::text, 'DEVICE'::text])`),
+	check("web_sessions_user_agent_check", sql`char_length(user_agent) <= 300`),
 	index("web_sessions_user").using("btree", table.userId.asc().nullsLast().op("uuid_ops")).where(sql`(revoked_at IS NULL)`),
 	unique("web_sessions_token_hash_key").on(table.tokenHash),
 ]);

@@ -12,8 +12,9 @@ export interface AdminMfaDeps extends AdminDeps {
   readonly policy: IdentityPolicy;
   readonly passkeys: PasskeyCrypto;
 }
-/** The signed-in person before the second step: any web session except a shared device. */
-export type MfaCaller = Omit<AdminActor, "role"> & { readonly sessionKind: SessionKind };
+/** The signed-in person before the second step: any web session except a shared device. `userAgent` is the request's
+ *  header as received; with `ip` it is what the ADMIN session remembers about where it was opened (SEC-013). */
+export type MfaCaller = Omit<AdminActor, "role"> & { readonly sessionKind: SessionKind; readonly userAgent: string | null };
 export interface Factors { readonly totp: boolean; readonly passkeys: number }
 
 /** The role is needed before MFA counts, so this ignores mfa_enrolled_at. No role → 404, as if /admin did not exist.
@@ -36,13 +37,18 @@ export function assertMayEnrol(caller: MfaCaller, role: PlatformRole, factors: F
   assertRecentAdminAuth({ ...caller, role }, now);
 }
 
-/** Ends the session that asked and opens the console's own (8 h, 30 min idle). */
+/** Ends the session that asked and opens the console's own (8 h, 30 min idle). Every one leaves `auth.admin_session`:
+ *  which second step passed, and whether it renewed a console session (a step-up) or came from an email sign-in.
+ *  `enrolment` is the extra row for the first use of a new factor. */
 export async function openAdminSession(
-  tx: PoolClient, deps: AdminMfaDeps, caller: MfaCaller, s: { role: PlatformRole; action: string; sessionHashHex: string; now: Date },
+  tx: PoolClient, deps: AdminMfaDeps, caller: MfaCaller,
+  s: { role: PlatformRole; factor: "totp" | "passkey"; enrolment: "admin.totp_confirmed" | "admin.passkey_added" | null; sessionHashHex: string; now: Date },
 ): Promise<{ token: string; expiresAt: Date }> {
   await tx.query("UPDATE platform_roles SET mfa_enrolled_at = COALESCE(mfa_enrolled_at, $2) WHERE user_id = $1", [caller.userId, s.now]);
   await tx.query("UPDATE web_sessions SET revoked_at = $2 WHERE token_hash = decode($1, 'hex') AND user_id = $3 AND revoked_at IS NULL", [s.sessionHashHex, s.now, caller.userId]);
-  const { token, expiresAt } = await openSession(tx, deps, deps.policy, { userId: caller.userId, kind: "ADMIN", now: s.now });
-  await writeAudit(tx, { ...caller, role: s.role }, { action: s.action, targetKind: "user", targetId: caller.userId, before: null, after: null, reason: null, now: s.now });
+  const { id, token, expiresAt } = await openSession(tx, deps, deps.policy, { userId: caller.userId, kind: "ADMIN", now: s.now, device: { userAgent: caller.userAgent, ip: caller.ip } });
+  const actor = { userId: caller.userId, role: s.role, requestId: caller.requestId, ip: caller.ip, recentAuthAt: caller.recentAuthAt };
+  if (s.enrolment) await writeAudit(tx, actor, { action: s.enrolment, targetKind: "user", targetId: caller.userId, before: null, after: null, reason: null, now: s.now });
+  await writeAudit(tx, actor, { action: "auth.admin_session", targetKind: "session", targetId: id, before: null, after: { factor: s.factor, step_up: caller.sessionKind === "ADMIN" }, reason: null, now: s.now });
   return { token, expiresAt };
 }
