@@ -45,7 +45,8 @@ export function CheckoutTop({ test, back }: TopProps) {
           <Icon icon={HelpCircleIcon} className="i" /><span>{t("pay.help")}</span><span className="cx-sr"> ({t("checkout.pay.newTab")})</span>
         </a>
         <span className="secure"><Icon icon={SquareLock02Icon} className="i s" /><span>{t("checkout.secure")}</span></span>
-        <LanguagePicker className="co-lang" />
+        {/* Its own box: the picker's utility classes would win over the rule that hides it on a phone (it is at the foot there). */}
+        <div className="co-lang"><LanguagePicker /></div>
       </div>
     </header>
   );

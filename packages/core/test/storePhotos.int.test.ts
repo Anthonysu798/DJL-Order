@@ -26,12 +26,7 @@ beforeAll(async () => {
 afterAll(async () => { await db.dispose(); });
 
 /** The same object without the two photo fields. */
-function withoutPhotos<T extends object>(o: T): Omit<T, "cover_image_url" | "logo_url"> {
-  const rest: Record<string, unknown> = { ...o };
-  delete rest.cover_image_url;
-  delete rest.logo_url;
-  return rest as Omit<T, "cover_image_url" | "logo_url">;
-}
+const withoutPhotos = (o: object) => Object.fromEntries(Object.entries(o).filter(([key]) => key !== "cover_image_url" && key !== "logo_url"));
 
 const menu = (slug: string, photoHosts?: readonly string[]) =>
   readPublicMenu(deps, { slug, now: new Date(NOON), reviewer: false, ...(photoHosts ? { photoHosts } : {}) });
