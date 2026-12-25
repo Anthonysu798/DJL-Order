@@ -16,6 +16,8 @@ const staffOf = async (res: Response) => ((await res.json()) as { staff: Staff[]
 const grant = (s: Session | null, email: string, role: string, reason = REASON) => w.call(s, "POST", "/v1/admin/staff", { email, role, reason });
 const setRole = (s: Session | null, id: string, role: string) => w.call(s, "PUT", `/v1/admin/staff/${id}/role`, { role, reason: REASON });
 const revoke = (s: Session | null, id: string) => w.call(s, "POST", `/v1/admin/staff/${id}/revoke`, { reason: REASON });
+/** Templates ending in `_you` go to the person the change is about; the others to every ADMIN. */
+const toPerson = (m: { subject: string | null }) => m.subject?.endsWith("_you") === true;
 const audit = async (action: string) => (await w.db.owner.query<{ target_id: string; before: unknown; after: unknown; reason: string; actor_id: string }>(
   "SELECT target_id, before, after, reason, actor_id FROM audit_log WHERE action = $1 ORDER BY id", [action])).rows;
 
@@ -139,6 +141,54 @@ describe("taking a role away", () => {
   });
 });
 
+describe("telling the person", () => {
+  const mine = (sent: Awaited<ReturnType<Console["alerts"]>>, to: string) => sent.filter((m) => m.to === to).map((m) => [m.subject, JSON.parse(m.body)]);
+
+  it("queues one email per change with the person's id and the role, and nothing else: no address, no reason", async () => {
+    const queued = (await w.db.owner.query<{ topic: string; effect_key: string; payload: Record<string, unknown> }>(
+      "SELECT topic, effect_key, payload FROM outbox WHERE effect_key LIKE 'staff-notice-%' AND aggregate_id = $1 ORDER BY id", [hireId])).rows;
+    expect(queued.map((q) => [q.topic, q.effect_key.split(":")[0], q.payload])).toEqual([
+      ["admin.alert", "staff-notice-granted", { template: "admin.staff_granted_you", key: "FINANCE", scope: hireId }],
+      ["admin.alert", "staff-notice-role_changed", { template: "admin.staff_role_changed_you", key: "OPS", scope: hireId }], // the same role again queued nothing
+      ["admin.alert", "staff-notice-revoked", { template: "admin.staff_revoked_you", key: "OPS", scope: hireId }],
+      ["admin.alert", "staff-notice-granted", { template: "admin.staff_granted_you", key: "SUPPORT", scope: hireId }],
+    ]);
+    expect(JSON.stringify(queued)).not.toMatch(/example\.test|video call/);
+  });
+
+  it("emails the person, and only them, what changed: also after the role is gone, and never the typed reason", async () => {
+    const sent = await w.alerts();
+    expect(mine(sent, HIRE)).toEqual([
+      ["admin.staff_granted_you", { role: "FINANCE" }], ["admin.staff_role_changed_you", { role: "OPS" }],
+      ["admin.staff_revoked_you", { role: "OPS" }], ["admin.staff_granted_you", { role: "SUPPORT" }],
+    ]);
+    expect(mine(sent, "bob@test.maple")).toEqual([["admin.staff_granted_you", { role: "SUPPORT" }]]);
+    expect(sent.filter(toPerson).map((m) => m.to).sort()).toEqual([HIRE, HIRE, HIRE, HIRE, "bob@test.maple"].sort());
+    expect(JSON.stringify(sent.filter(toPerson))).not.toContain(REASON);
+  });
+
+  it("is sent once: dispatching again sends nothing new, and the notification rows hold no address", async () => {
+    const before = (await w.alerts()).length;
+    expect((await w.alerts()).length).toBe(before);
+    const rows = (await w.db.owner.query("SELECT recipient_kind, recipient_id, channel, template, status FROM notifications WHERE template = 'admin.staff_revoked_you'")).rows;
+    expect(rows).toEqual([{ recipient_kind: "USER", recipient_id: hireId, channel: "EMAIL", template: "admin.staff_revoked_you", status: "SENT" }]);
+  });
+
+  it("someone whose account is no longer active is not written to", async () => {
+    const mail = new MemoryNotifier();
+    const notify: NotifyDeps = { pool: w.admin.pool, clock: w.clock, logger: memoryLogger(), piiKey: new Uint8Array(32), tokenPepper: new Uint8Array(32), sender: mail, webOrigin: "https://www.maple.test",
+      render: (_who, template, _locale, _channel, vars) => ({ subject: template, body: JSON.stringify(vars) }) };
+    const row = (scope: string, n: number) => ({ id: String(n), topic: "admin.alert" as const, aggregateId: scope, effectKey: `notice-test:${n}`, payload: { template: "admin.staff_revoked_you", key: "OPS", scope }, attempts: 0 });
+    await w.db.owner.query("UPDATE users SET status = 'LOCKED', version = version + 1 WHERE id = $1", [hireId]);
+    expect(await sendAdminAlert(notify, row(hireId, 1))).toEqual({ kind: "DONE" });
+    await w.db.owner.query("UPDATE users SET status = 'ACTIVE', version = version + 1 WHERE id = $1", [hireId]);
+    expect(await sendAdminAlert(notify, row("not-a-user-id", 2))).toEqual({ kind: "DONE" });
+    expect(mail.sent).toEqual([]);
+    expect(await sendAdminAlert(notify, row(hireId, 3))).toEqual({ kind: "DONE" });
+    expect(mail.sent.map((m) => [m.to, m.subject])).toEqual([[HIRE, "admin.staff_revoked_you"]]); // not the ADMINs
+  });
+});
+
 describe("telling the admins", () => {
   it("emails every ADMIN about each change", async () => {
     const sent = await w.alerts();
@@ -147,7 +197,7 @@ describe("telling the admins", () => {
     }
     const revoked = sent.find((m) => m.subject === "admin.staff_revoked");
     expect(JSON.parse(revoked?.body ?? "{}")).toEqual({ key: "staff.role:OPS", scope: hireId, actor: await w.userId("admin@test.maple") });
-    expect(JSON.stringify(sent)).not.toContain(HIRE);
+    expect(JSON.stringify(sent.filter((m) => !toPerson(m)))).not.toContain(HIRE);
   });
 
   it("until a language has the text for a change, the alert goes out in the switch template's words", async () => {

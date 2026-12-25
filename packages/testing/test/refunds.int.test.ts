@@ -136,6 +136,22 @@ describe("staff refunds (09 §1)", () => {
     expect(await count("SELECT count(*) AS n FROM audit_log WHERE target_id = $1 AND action IN ('refund.ask','refund.approve')", [o.id])).toBe(2);
   });
 
+  it("09 §12: the same refund, decision or cancellation run a second time (its answer was lost, its key lapsed) pays nothing more", async () => {
+    const o = await charged("PICKUP", 16);
+    const version = await versionOf(o.id);
+    const same = { orderId: o.id, want: { amount_cents: 500 }, reason: "OTHER", fault: "RESTAURANT", note: "customer called about it" } as const;
+    await issueStaffRefund(admin, as("OPS", 6), { ...same, expectedVersion: version });
+    expect(await codeOf(issueStaffRefund(admin, as("OPS", 6), { ...same, expectedVersion: version }))).toBe("REVISION_CONFLICT");
+    await drain(h);
+    const cancel = { orderId: o.id, expectedVersion: await versionOf(o.id), note: "customer asked us to cancel" };
+    await cancelOrderByStaff(admin, as("OPS", 6), cancel);
+    expect(await codeOf(cancelOrderByStaff(admin, as("OPS", 6), cancel))).toBe("REVISION_CONFLICT");
+    await drain(h);
+    const paid = await refundsOf(o.id);
+    expect(paid.map((r) => Number(r.amount_cents)).sort((a, b) => a - b)).toEqual([500, o.totalCents - 500]);
+    expect(await count("SELECT count(*) AS n FROM audit_log WHERE target_id = $1 AND action IN ('refund.issue','order.cancel')", [o.id])).toBe(2);
+  });
+
   it("ADM-003: above $100 an ADMIN is one of the two; refusing pays nothing", async () => {
     const o = await charged("PICKUP", 16);
     const asked = await staffIssue(as("OPS", 6), o.id, 10001);

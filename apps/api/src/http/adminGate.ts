@@ -1,5 +1,6 @@
 // The door in front of every /v1/admin/* route (specs/09 §1, §12), whatever the handler behind it remembers to check:
-//   1. writes only from the console's own origin, 2. ADMIN_IP_ALLOWLIST, 3. a session whose user is staff, 4. request limits.
+//   1. writes only from the console's own origin, 2. ADMIN_IP_ALLOWLIST, 3. a session whose user is staff, 4. request limits,
+//   5. one answer per Idempotency-Key for a write (adminWriteOnce.ts).
 // Whoever fails 1–3 gets the 404 of a path that doesn't exist. The limits come last, so a stranger can't learn that the
 // console is here by being slowed down. Handlers still ask who is calling (adminActor.ts): this is the second lock.
 import { createHash } from "node:crypto";
@@ -8,7 +9,8 @@ import { hitSharedLimit, loadAdminRole, loadStaffRole, sessionMayUseAdmin, type 
 import type { MiddlewareHandler } from "hono";
 import type { ApiConfig } from "../config.ts";
 import { ipAllowed } from "../ipRanges.ts";
-import type { AdminCtx } from "./adminActor.ts";
+import { adminActorOf, type AdminCtx } from "./adminActor.ts";
+import { adminWriteOnce } from "./adminWriteOnce.ts";
 import { clientIp, visitorOf } from "./clientIp.ts";
 import type { ApiVariables } from "./middleware/index.ts";
 import type { ApiServices } from "./services.ts";
@@ -32,6 +34,7 @@ export function adminGate(deps: AdminDeps, services: Pick<ApiServices, "pool">, 
     const retry = await hitSharedLimit({ pool: services.pool, onError: (err) => c.get("log")?.error("admin.limit_failed", { err }) }, limit, hashed(subject));
     if (retry !== null) throw new AppError("RATE_LIMITED", "Too many requests. Wait a moment, then try again.", { retry_after_s: retry });
   };
+  const once = adminWriteOnce(deps, adminActorOf(deps, edge.trustedIpHeader));
   return async (c, next) => {
     // 09 §1: the console has its own host and cookie. A code typed on the customer site would leave an ADMIN cookie
     // there, so writes from any other origin find nothing. Browsers always send Origin on writes.
@@ -50,7 +53,10 @@ export function adminGate(deps: AdminDeps, services: Pick<ApiServices, "pool">, 
       const visitor = visitorOf(c, edge.trustedIpHeader) ?? address; // a whole IPv6 home network counts as one
       if (visitor) await count(c, SECOND_STEP_TRIES_PER_ADDRESS, visitor);
     } else await count(c, ADMIN_REQUESTS, sessionHash);
+    const { write, replay } = await once.begin(c, { userId: session.userId, role });
+    if (replay) return replay;
     await next();
+    if (write) await once.end(c, write);
     c.header("Cache-Control", "no-store");
   };
 }

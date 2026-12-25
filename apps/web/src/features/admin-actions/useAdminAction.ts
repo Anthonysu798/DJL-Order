@@ -14,6 +14,8 @@ const BY_REASON: Readonly<Record<string, MessageKey>> = {
   STOPS_OPEN: "admin.errors.manyStops", SAFETY_STOP: "admin.errors.stopOpen", ORDERS_LEFT: "safety.staff.needAll", ORDERS_WAITING: "safety.staff.needAll",
   ALREADY_CLEARED: "admin.errors.alreadyCleared", NOT_CLEARED: "admin.errors.notCleared", CHECKLIST: "admin.errors.checklist", PLACE_OPEN: "admin.errors.placeOpen",
   NOT_OPEN_THERE: "admin.errors.notOpenThere", OWN_RESET: "admin.errors.ownReset", APPROVAL_WAITING: "admin.errors.approvalWaiting",
+  // The first try under this key ended without a word, so nobody knows yet whether it was saved (09 §12).
+  IN_PROGRESS: "admin.errors.unsure",
   // The same person twice, or someone tied to the restaurant or the invitation. A page that knows which says so itself.
   COSIGN_REQUIRED: "admin.errors.secondPerson",
 };

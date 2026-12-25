@@ -286,3 +286,56 @@ describe("09 §1 the idle clock", () => {
     expect(res.headers.get("access-control-allow-headers")?.toLowerCase().split(",")).toContain("x-maple-background");
   });
 });
+
+describe("09 §1 when the session in use ends", () => {
+  const CURRENT = `${SESSIONS}/current`;
+  const background = { headers: { "X-Maple-Background": "1" } };
+  interface Ends { now: string; idle_ends_at: string | null; ends_at: string }
+  const ends = async (s: Session, device = {}): Promise<Ends> => {
+    const res = await k.call(s, "GET", CURRENT, undefined, device);
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    return (await res.json()) as Ends;
+  };
+  const at = (ms: number) => new Date(ms).toISOString();
+
+  it("says the server's time, the idle end 30 minutes after the last activity and the end 8 hours after sign-in, and nothing else", async () => {
+    const s = await k.staffSignIn(STAFF.support.email);
+    const opened = k.clock.now().getTime();
+    k.clock.advance(10 * MINUTE);
+    const seen = await ends(s, background);
+    expect(seen).toEqual({ now: at(opened + 10 * MINUTE), idle_ends_at: at(opened + 30 * MINUTE), ends_at: at(opened + 8 * 60 * MINUTE) });
+    expect(Object.keys(seen).sort()).toEqual(["ends_at", "idle_ends_at", "now"]);
+  });
+
+  it("looking in the background moves nothing; asking unmarked ('Stay signed in') moves the idle end and never the 8 hours", async () => {
+    const s = await k.staffSignIn(STAFF.ops.email);
+    const opened = k.clock.now().getTime();
+    for (let minute = 5; minute <= 25; minute += 5) {
+      k.clock.advance(5 * MINUTE);
+      expect((await ends(s, background)).idle_ends_at, `minute ${minute}`).toBe(at(opened + 30 * MINUTE));
+    }
+    expect((await k.rowOf(s)).last_seen_at).toEqual(new Date(opened));
+    k.clock.advance(3 * MINUTE); // two minutes are left
+    const stayed = await ends(s);
+    expect(stayed).toEqual({ now: at(opened + 28 * MINUTE), idle_ends_at: at(opened + 58 * MINUTE), ends_at: at(opened + 8 * 60 * MINUTE) });
+    k.clock.advance(29 * MINUTE);
+    expect((await ends(s, background)).idle_ends_at).toBe(at(opened + 58 * MINUTE)); // still there, and still not moved by looking
+  });
+
+  it("near the 8 hours the idle end can lie after the end: the earlier one counts, and staying cannot move it", async () => {
+    const { session } = await k.plant(STAFF.admin.id, "ADMIN", { agoMs: 7 * 60 * MINUTE + 50 * MINUTE, idleMs: 2 * MINUTE, ttlMs: 10 * MINUTE });
+    const now = k.clock.now().getTime();
+    expect(await ends(session)).toEqual({ now: at(now), idle_ends_at: at(now + 30 * MINUTE), ends_at: at(now + 10 * MINUTE) });
+    k.clock.advance(10 * MINUTE);
+    expect(await status(session, "GET", CURRENT)).toBe(404);
+  });
+
+  it("a session that went idle, a stranger, a restaurant owner and staff before the second step find nothing (404)", async () => {
+    const s = await k.staffSignIn(STAFF.finance.email);
+    k.clock.advance(31 * MINUTE);
+    expect((await k.call(s, "GET", CURRENT, undefined, background)).status).toBe(404);
+    expect(await status(s, "GET", CURRENT)).toBe(404);
+    for (const who of [null, await k.emailSignIn(OWNER_EMAIL), await k.emailSignIn(STAFF.ops.email)]) expect(await status(who, "GET", CURRENT)).toBe(404);
+  });
+});

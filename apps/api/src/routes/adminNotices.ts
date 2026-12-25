@@ -1,7 +1,7 @@
 // The console's bell (09 §17): the caller's own inbox and their read marks. Any staff role; each sees what is addressed
 // to them or to their role. An id that is not theirs answers 404, like one that does not exist. Marking read is not on
-// the audit log (it changes one person's bell and nothing else), so it takes no Idempotency-Key either: marking twice
-// is marking once.
+// the audit log (it changes one person's bell and nothing else), and its answer is not kept under an Idempotency-Key
+// (http/adminWriteOnce.ts): marking twice is marking once.
 import { createRoute, type OpenAPIHono } from "@hono/zod-openapi";
 import { StaffNoticePage, StaffNoticeQuery, StaffNoticeRead, StaffNoticesMarked } from "@maple/contracts";
 import { listStaffNotices, markStaffNoticesRead, type AdminDeps } from "@maple/core";

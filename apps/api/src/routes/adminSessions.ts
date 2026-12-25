@@ -1,8 +1,9 @@
 // A member of staff's own sessions (09 §1, SEC-013): where they are signed in, ending one, ending all the others.
 // Any staff role; never a colleague's. Writes are audited in core (`session.revoke`, `session.revoke_others`).
+// `GET /v1/admin/sessions/current` says when the session in use ends, so the console can warn before it does.
 import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
-import { AppError, StaffSessionList, StaffSessionsRevoked } from "@maple/contracts";
-import { listMySessions, revokeMySession, revokeOtherSessions, type AdminDeps } from "@maple/core";
+import { AppError, StaffSessionEnds, StaffSessionList, StaffSessionsRevoked } from "@maple/contracts";
+import { listMySessions, readSessionEnds, revokeMySession, revokeOtherSessions, type AdminDeps } from "@maple/core";
 import { deleteCookie } from "hono/cookie";
 import type { ActorOf, AdminCtx } from "../http/adminActor.ts";
 import { CSRF_COOKIE, SESSION_COOKIE, type ApiVariables } from "../http/middleware/index.ts";
@@ -26,6 +27,14 @@ export function adminSessionRoutes(app: App, deps: AdminDeps, services: Pick<Api
   async (c) => {
     const actor = await actorOf(c);
     return c.json({ sessions: await listMySessions(deps, actor, currentHash(c)) }, 200);
+  });
+
+  // Marked `X-Maple-Background: 1` it is only a look at the clock; unmarked it is activity, like any other request.
+  app.openapi(createRoute({ method: "get", path: "/v1/admin/sessions/current", tags,
+    responses: { 200: { description: "When this session goes idle and when it ends whatever happens", ...json(StaffSessionEnds) } } }),
+  async (c) => {
+    const actor = await actorOf(c);
+    return c.json(await readSessionEnds(deps, actor, currentHash(c)), 200);
   });
 
   app.openapi(createRoute({ method: "delete", path: "/v1/admin/sessions/{id}", tags, request: { params },
