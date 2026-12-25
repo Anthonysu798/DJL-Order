@@ -45,7 +45,7 @@ export function StoreTable({ stores }: { readonly stores: LiveNumbers["stores"] 
   );
 }
 
-const CHANNELS = ["WEB", "APP", "CHATGPT", "CLAUDE", "OTHER_MCP"] as const;
+export const CHANNELS = ["WEB", "APP", "CHATGPT", "CLAUDE", "OTHER_MCP"] as const;
 
 export function ChannelTable({ channels }: { readonly channels: LiveNumbers["channels"] }) {
   const t = useT();

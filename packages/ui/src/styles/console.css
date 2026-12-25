@@ -1,0 +1,33 @@
+/* Staff console (docs/DESIGN.md, "Staff console"): white panels on a pale page, thin rules, small corners. No sky, glass,
+   pointer light or gradient. Put m-console on the frame. Dialogs, menus and messages are drawn outside the frame (portals),
+   so the values that must reach them sit on the body that holds a console. */
+@layer components {
+  body:has(.m-console) {
+    --m-bg: #f7f7f7; --m-radius-sm: 8px; --m-radius-md: 10px; --m-radius-lg: 12px;
+    --m-shadow-card: 0 0 0 0 transparent; --m-shadow-lift: 0 1px 2px rgb(0 0 0 / 0.06);
+    --m-shadow-pop: 0 16px 48px -16px rgb(0 0 0 / 0.28), 0 1px 3px rgb(0 0 0 / 0.08);
+    --m-glass: #ffffff; --m-edge: transparent;
+    /* One flat colour each: a result is green or red, never a blend. */
+    --g-red: linear-gradient(var(--m-danger), var(--m-danger)); --g-green: linear-gradient(var(--m-success), var(--m-success));
+    --g-night: linear-gradient(#111111, #111111);
+  }
+  body:has(.m-console) .m-card { border-radius: var(--m-radius-lg); box-shadow: none; }
+  body:has(.m-console) .m-glass { backdrop-filter: none; }
+  body:has(.m-console) :is(.m-glow, .m-verdict)::before, body:has(.m-console) .m-press::after { content: none; }
+  body:has(.m-console) .m-reveal { animation: none; }
+  body:has(.m-console) .m-skeleton { background: var(--m-fill); animation: none; }
+  body:has(.m-console) .m-heat-x { background: var(--m-ink); }
+  body:has(.m-console) .m-toast { border-radius: var(--m-radius-lg); box-shadow: var(--m-shadow-pop); }
+  @media (hover: hover) { body:has(.m-console) .m-lift:hover { transform: none; box-shadow: none; } }
+
+  .m-console { background: var(--m-bg); }
+  /* A row of the side list: a small step of grey marks where you are. */
+  .m-console-row { display: flex; align-items: center; gap: 10px; min-height: 36px; border-radius: 8px; padding-inline: 8px; font-size: 14px; color: var(--m-ink-muted); transition: background-color 120ms linear, color 120ms linear; }
+  .m-console-row:hover { background: var(--m-sunken); color: var(--m-ink); }
+  .m-console-row[aria-current="page"] { background: var(--m-fill); color: var(--m-ink); font-weight: 500; }
+  @media (pointer: coarse) { .m-console-row { min-height: 44px; } }
+  /* A key on the keyboard, named beside what it does. */
+  .m-keycap { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border: 1px solid var(--m-line-strong); border-radius: 5px; padding-inline: 4px; font-family: var(--font-mono); font-size: 11px; line-height: 1; color: var(--m-ink-subtle); background: var(--m-surface); }
+  /* Order codes, build numbers, addresses of machines: set in the fixed-width face, digits in columns. */
+  .m-code { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.92em; letter-spacing: 0; }
+}
