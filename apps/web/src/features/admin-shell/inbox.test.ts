@@ -3,7 +3,7 @@
 import type { StaffNotice } from "@maple/contracts";
 import type { MessageKey } from "@maple/i18n";
 import { describe, expect, it } from "vitest";
-import { EMPTY, hrefOf, inboxPath, withFresh, withOlder, withRead, type Inbox } from "./inbox.ts";
+import { EMPTY, hrefOf, inboxPath, pageOf, withFresh, withOlder, withRead, type Inbox } from "./inbox.ts";
 import { wordsOf } from "./noticeWords.ts";
 
 const id = (n: number) => `01940000-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -17,6 +17,13 @@ const box = (ns: readonly number[], next: string | null = null, unread = ns.leng
 const idsOf = (b: Inbox) => b.notices.map((n) => Number(n.id.slice(-4)));
 const none: ReadonlySet<string> = new Set();
 const t = (key: MessageKey) => key as string;
+
+describe("09 §17 an answer that is not a page of notices", () => {
+  it("is a failed read, never a list: the bell sits in the frame of every page", () => {
+    for (const bad of [null, undefined, "<html>Back soon</html>", {}, { notices: null, unread: 0 }, { notices: [] }]) expect(() => pageOf(bad)).toThrow();
+    expect(pageOf({ notices: [], unread: 0, next: null })).toEqual(EMPTY);
+  });
+});
 
 describe("09 §17 where a notice leads", () => {
   it("each kind opens the page of its thing", () => {

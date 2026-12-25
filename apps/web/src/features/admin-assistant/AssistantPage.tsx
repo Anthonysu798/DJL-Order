@@ -25,7 +25,7 @@ function Unavailable({ state }: { readonly state: "OFF" | "NOT_CONNECTED" }) {
   );
 }
 
-export function AssistantPage({ status, budget }: { readonly status: AssistantStatus; readonly budget: Budget }) {
+export function AssistantPage({ status, budget }: { readonly status: AssistantStatus; readonly budget: Budget | null }) {
   const t = useT();
   const { state } = status;
   return (
@@ -35,7 +35,7 @@ export function AssistantPage({ status, budget }: { readonly status: AssistantSt
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
           {state === "OFF" || state === "NOT_CONNECTED" ? <Unavailable state={state} /> : <AssistantChat practice={state === "PRACTICE"} />}
           <div className="flex flex-col gap-6">
-            <AssistantBudget budget={budget} />
+            {budget ? <AssistantBudget budget={budget} /> : <Panel title={t("assistantOps.budget.title")}><p className="text-sm text-ink-muted">{t("assistantOps.budget.failed")}</p></Panel>}
             <Panel title={t("staffConsole.assistant.reads.title")}>
               <ul className="flex flex-col gap-2 text-sm text-ink-muted">
                 {READS.map((k) => <li key={k} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-ink-subtle" />{t(`staffConsole.assistant.reads.${k}`)}</li>)}

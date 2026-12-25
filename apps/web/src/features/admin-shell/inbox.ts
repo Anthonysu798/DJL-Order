@@ -8,6 +8,14 @@ export const EMPTY: Inbox = { notices: [], unread: 0, next: null };
 /** The server stops counting here (contracts/admin/notices.ts); the bell says "99+". */
 export const MANY = 100;
 
+/** A 200 that is not our answer (a maintenance page, an empty body) counts as a read that failed. The bell sits in the
+ *  frame of every page, so what it holds has to be a list. */
+export function pageOf(answer: unknown): StaffNoticePage {
+  const a = answer as Partial<StaffNoticePage> | null | undefined;
+  if (!a || !Array.isArray(a.notices) || typeof a.unread !== "number") throw new Error("not a page of notices");
+  return { notices: a.notices, unread: a.unread, next: a.next ?? null };
+}
+
 export const inboxPath = (view: View, before?: string | null): `/v1/admin/${string}` => `/v1/admin/notices?view=${view}${before ? `&before=${before}` : ""}`;
 
 /** The page a notice leads to. Each role only gets notices whose page it may open. */

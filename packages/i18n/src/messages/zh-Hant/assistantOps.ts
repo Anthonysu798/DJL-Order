@@ -7,6 +7,7 @@ export const assistantOps = {
     dismiss: "略過", dismissed: "已略過建議",
   },
   budget: {
+    failed: "本月用量未能載入。請重新整理頁面再試一次。",
     title: "本月用量", used: "已用 {used} / {budget} 個權杖", share: "已用 {percent}%",
     state: { OK: "在額度之內", WARNED: "已超過 80%", STOPPED: "額度已用完" },
     warned: "達到 80% 時，已給每位管理員寄過一次電郵。",

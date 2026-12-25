@@ -14,7 +14,7 @@ describe("answerKept", () => {
       ["POST", `/v1/admin/stores/${ID}/actions`], ["POST", `/v1/admin/stores/${ID}/stops`], ["POST", `/v1/admin/exceptions/${ID}/actions`],
       ["POST", `/v1/admin/orders/${ID}/refunds`], ["POST", `/v1/admin/orders/${ID}/refunds/${ID}/decision`], ["POST", `/v1/admin/orders/${ID}/cancel`],
       ["PUT", "/v1/admin/growth/terms"], ["POST", "/v1/admin/fee-policies/proposals"], ["POST", "/v1/admin/privacy-requests"], ["POST", "/v1/admin/waitlist/invite"],
-      ["PATCH", "/v1/admin/a-route-added-next-year"], ["POST", "/v1/admin/sessionsX"],
+      ["POST", `/v1/admin/assistant/suggestions/${ID}/apply`], ["PATCH", "/v1/admin/a-route-added-next-year"], ["POST", "/v1/admin/sessionsX"],
     ] as const) expect(answerKept(method, path), `${method} ${path}`).toBe(true);
     for (const path of ["/v1/admin/staff", "/v1/admin/audit/export", "/v1/admin/me"]) expect(answerKept("GET", path), path).toBe(false);
   });

@@ -20,7 +20,7 @@ export const ANSWER_NOT_KEPT: readonly RegExp[] = [
   /^\/v1\/admin\/orders\/[^/]+\/reveal-pii$/, // a customer's phone or email: every showing is its own audit row
   /^\/v1\/admin\/privacy-requests\/[^/]+\/actions$/, // the export is everything we hold about a person, shown once
   /^\/v1\/admin\/support\//, // answers carry the customer's words; messages have their own key in core
-  /^\/v1\/admin\/assistant\//, // nothing asked and nothing answered is stored (09 §9a)
+  /^\/v1\/admin\/assistant\/ask$/, // nothing asked and nothing answered is stored (09 §9a); applying a suggestion is kept, like the sheet's own action
   /^\/v1\/admin\/notices\/read$/, // one person's read marks: marking twice is marking once (09 §17)
   /^\/v1\/admin\/orders\/[^/]+\/refunds\/preview$/, // a question sent as POST: it changes nothing
 ];

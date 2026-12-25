@@ -7,6 +7,7 @@ export const assistantOps = {
     dismiss: "Écarter", dismissed: "Suggestion écartée",
   },
   budget: {
+    failed: "Le total du mois n’a pas pu être chargé. Rechargez la page pour réessayer.",
     title: "Utilisation ce mois-ci", used: "{used} jetons sur {budget}", share: "{percent} % utilisés",
     state: { OK: "Dans les limites", WARNED: "Plus de 80 %", STOPPED: "Allocation épuisée" },
     warned: "Chaque administrateur a reçu un courriel, une seule fois, à 80 %.",

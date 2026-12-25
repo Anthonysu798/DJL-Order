@@ -2,10 +2,10 @@
 // is visible, and whenever the person asks. Reads the page makes by itself are marked as background, so an open tab
 // nobody touches still times out (09 §1); what a person does (a tab, "show older", marking read) is use of the console.
 "use client";
-import type { StaffNoticePage, StaffNoticeRead, StaffNoticesMarked } from "@maple/contracts";
+import type { StaffNoticeRead, StaffNoticesMarked } from "@maple/contracts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiCall } from "../api/index.ts";
-import { EMPTY, inboxPath, withFresh, withOlder, withRead, type Inbox, type View } from "./inbox.ts";
+import { EMPTY, inboxPath, pageOf, withFresh, withOlder, withRead, type Inbox, type View } from "./inbox.ts";
 import { BACKGROUND } from "./useWaiting.ts";
 
 const EVERY_MS = 60_000;
@@ -30,7 +30,7 @@ export function useInbox(): InboxState {
   const load = useCallback(async (quiet: boolean) => {
     const mine = turn.current;
     try {
-      const fresh = await apiCall<StaffNoticePage>("GET", inboxPath(now.current.view), undefined, quiet ? BACKGROUND : {});
+      const fresh = pageOf(await apiCall("GET", inboxPath(now.current.view), undefined, quiet ? BACKGROUND : {}));
       if (mine !== turn.current) return;
       setInbox((shown) => withFresh(shown, fresh, read.current));
       setStatus("ready");
@@ -60,7 +60,7 @@ export function useInbox(): InboxState {
     const cursor = now.current.inbox.next;
     if (!cursor) return;
     setLoadingOlder(true);
-    apiCall<StaffNoticePage>("GET", inboxPath(now.current.view, cursor))
+    apiCall("GET", inboxPath(now.current.view, cursor)).then(pageOf)
       .then((page) => setInbox((shown) => withOlder(shown, cursor, page, read.current)), () => undefined) // the button stays; pressing it again asks again
       .finally(() => setLoadingOlder(false));
   }, []);
@@ -68,8 +68,8 @@ export function useInbox(): InboxState {
   const mark = useCallback((body: StaffNoticeRead, ids: readonly string[]) => {
     for (const id of ids) read.current.add(id);
     setInbox((shown) => withRead(shown, "ids" in body ? ids : null));
-    apiCall<StaffNoticesMarked>("POST", "/v1/admin/notices/read", body)
-      .then((done) => setInbox((shown) => ({ ...shown, unread: done.unread })),
+    apiCall<StaffNoticesMarked | null | undefined>("POST", "/v1/admin/notices/read", body)
+      .then((done) => setInbox((shown) => ({ ...shown, unread: done?.unread ?? shown.unread })),
         () => { for (const id of ids) read.current.delete(id); void load(false); }); // not saved: show what the server has
   }, [load]);
   const markOne = useCallback((id: string) => mark({ ids: [id] }, [id]), [mark]);

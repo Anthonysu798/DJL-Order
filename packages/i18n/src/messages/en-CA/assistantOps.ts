@@ -8,6 +8,7 @@ export const assistantOps = {
     dismiss: "Dismiss", dismissed: "Suggestion dismissed",
   },
   budget: {
+    failed: "This month's count did not load. Reload the page to try again.",
     title: "This month's use", used: "{used} of {budget} tokens", share: "{percent}% used",
     state: { OK: "Within the allowance", WARNED: "Past 80%", STOPPED: "Allowance used up" },
     warned: "Every admin was emailed once when 80% was reached.",

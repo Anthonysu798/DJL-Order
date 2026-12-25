@@ -51,6 +51,11 @@ function Row({ notice, onOpen, onRead }: { readonly notice: StaffNotice; readonl
   );
 }
 
+function Older({ box }: { readonly box: InboxState }) {
+  const t = useT();
+  return <button type="button" disabled={box.loadingOlder} onClick={box.older} className={cx("min-h-9 rounded-sm px-3 pointer-coarse:min-h-11", quiet)}>{t(box.loadingOlder ? "common.states.loading" : "inbox.more")}</button>;
+}
+
 function Body({ box, shown, onClose }: { readonly box: InboxState; readonly shown: readonly StaffNotice[]; readonly onClose: () => void }) {
   const t = useT();
   if (shown.length === 0 && box.status !== "ready") {
@@ -62,6 +67,8 @@ function Body({ box, shown, onClose }: { readonly box: InboxState; readonly show
       </div>
     );
   }
+  // Everything on this page of Unread was just marked read, and there is more behind it.
+  if (shown.length === 0 && box.inbox.next) return <div className="px-4 py-10 text-center"><Older box={box} /></div>;
   if (shown.length === 0) {
     return (
       <div className="px-4 py-10 text-center">
@@ -75,7 +82,7 @@ function Body({ box, shown, onClose }: { readonly box: InboxState; readonly show
       {shown.map((n) => <Row key={n.id} notice={n} onRead={() => box.markOne(n.id)} onOpen={() => { if (!n.read) box.markOne(n.id); onClose(); }} />)}
       <li className="px-4 py-2 text-center text-xs text-ink-subtle">
         {box.inbox.next
-          ? <button type="button" disabled={box.loadingOlder} onClick={box.older} className={cx("min-h-9 rounded-sm px-3 pointer-coarse:min-h-11", quiet)}>{t(box.loadingOlder ? "common.states.loading" : "inbox.more")}</button>
+          ? <Older box={box} />
           : <span className="block py-1">{t("staffConsole.notices.end")}</span>}
       </li>
     </ul>

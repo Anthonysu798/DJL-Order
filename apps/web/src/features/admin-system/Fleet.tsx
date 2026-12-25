@@ -74,14 +74,17 @@ function Service({ group, answeredBy, end }: { readonly group: ServiceGroup; rea
 export function Fleet({ health }: { readonly health: SystemHealth }) {
   const t = useT();
   const locale = useLocale();
-  const { instances } = health.fleet;
+  // While a deploy is half done this page can be newer than the API that answers it.
+  const fleet = health.fleet as SystemHealth["fleet"] | undefined;
+  if (!fleet) return null;
+  const { instances } = fleet;
   const builds = buildsOf(instances);
   const list = formatList(builds.map((b) => t("systemFleet.builds.on", { version: b.version, quantity: b.instances })), locale);
   return (
     <Panel title={t("systemFleet.title")} description={t("systemFleet.hint")} bodyClassName="flex flex-col gap-6">
       {builds.length > 1 ? <Banner tone="warning">{t("systemFleet.builds.mixed", { quantity: builds.length, list })}</Banner> : null}
       {builds.length === 1 && builds[0] ? <p className="text-sm text-ink-subtle">{t("systemFleet.builds.one", { version: builds[0].version })}</p> : null}
-      {byService(instances).map((group) => <Service key={group.service} group={group} answeredBy={health.instance_id} end={health.fleet.as_of} />)}
+      {byService(instances).map((group) => <Service key={group.service} group={group} answeredBy={health.instance_id} end={fleet.as_of} />)}
     </Panel>
   );
 }
