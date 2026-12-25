@@ -2,7 +2,7 @@
 // records and your own account. Each role sees only what it may open; the API decides again on every call.
 import type { AdminMe } from "@maple/contracts";
 import type { MessageKey } from "@maple/i18n";
-import { AlertIcon, AnalyticsIcon, AuditIcon, CardIcon, FeesIcon, HomeIcon, LiveIcon, LocationIcon, PasskeyIcon, PrivacyIcon, StoreIcon, SupportIcon, SwitchIcon, WaitlistIcon, type IconGlyph } from "@maple/ui";
+import { AlertIcon, AnalyticsIcon, AuditIcon, ChatIcon, CardIcon, FeesIcon, HomeIcon, LiveIcon, LocationIcon, PasskeyIcon, PrivacyIcon, StoreIcon, SupportIcon, SwitchIcon, WaitlistIcon, type IconGlyph } from "@maple/ui";
 
 export type Role = AdminMe["role"];
 export interface NavEntry { readonly href: string; readonly key: MessageKey; readonly icon: IconGlyph; readonly roles: readonly Role[] }
@@ -28,6 +28,7 @@ export const ADMIN_GROUPS: readonly NavGroup[] = [
   { id: "control", entries: [
     { href: "/admin/switches", key: "admin.nav.switches", icon: SwitchIcon, roles: ["OPS", "ADMIN"] },
     { href: "/admin/system", key: "staffConsole.nav.system", icon: AnalyticsIcon, roles: ["OPS", "ADMIN"] },
+    { href: "/admin/assistant", key: "staffConsole.nav.assistant", icon: ChatIcon, roles: ["ADMIN"] },
   ] },
   { id: "records", entries: [
     { href: "/admin/privacy", key: "tools.nav.privacy", icon: PrivacyIcon, roles: ["ADMIN"] },
