@@ -13,8 +13,8 @@ import { deliver, guestReadyToPay, harness, orderFor } from "./paymentsFlow.fixt
 import { A, B, PEOPLE, actorOf, seededTwoStores } from "./rtTwoStores.fixture.ts";
 
 const ALICE = "00000000-0000-7000-8000-000000000001"; // a customer of the seed, member of no restaurant
-/** insufficient_privilege (grants, row-level security, guard triggers), raise_exception, check_violation. */
-const SAYS_NO = new Set(["42501", "P0001", "23514"]);
+/** insufficient_privilege: grants, row-level security, guard triggers. A row that breaks some value check first was never judged. */
+const SAYS_NO = new Set(["42501"]);
 
 let db: TestDb;
 let staffCtx: DbActorContext;
@@ -154,8 +154,16 @@ describe("an order's own facts (RT-021, ADR-007)", () => {
     // The records beside it: the customer writes none of the restaurant's, and a refund isn't for staff.
     const staff = merchantDbContext(await actorOf(db, PEOPLE.staff.id));
     const refund = `INSERT INTO refunds (id, payment_id, order_id, amount_cents, allocation, responsibility, reason, requested_by_kind, status, effect_key)
-      SELECT gen_random_uuid(), p.id, p.order_id, 100, '{}', 'MERCHANT', 'OTHER', 'MERCHANT', 'APPROVED', 'rt-refund' FROM payments p WHERE p.order_id = $1 RETURNING id`;
+      SELECT gen_random_uuid(), p.id, p.order_id, 100, '{}', 'RESTAURANT', 'OTHER', 'MERCHANT', 'APPROVED', 'rt-refund' FROM payments p WHERE p.order_id = $1 RETURNING id`;
     expect([await write(guest, refund, [id]), await write(staff, refund, [id])]).toEqual(["refused", "refused"]);
+    // Its own order with somebody else's payment: no role may write that pair, the owner and the worker included.
+    const elsewhere = await guestReadyToPay(h, 978);
+    await deliver(h, h.mock.simulateConfirm(elsewhere.clientSecret, "authorize"));
+    const other = (await orderFor(db.owner, elsewhere.checkoutId))?.id ?? "";
+    const crossed = refund.replace("p.order_id, 100", `'${id}'::uuid, 100`).replace("'rt-refund'", "'rt-crossed'");
+    await expect(write(owner, crossed, [other])).rejects.toThrow(/refunds_payment_of_order_fk/);
+    await expect(db.owner.query(crossed, [other])).rejects.toThrow(/refunds_payment_of_order_fk/);
+    expect(await write(owner, refund, [id])).toMatch(/^wrote 1/); // the ground: its own pair goes in
     const event = (type: string, kind: string) => `INSERT INTO order_events (order_id, type, dimension, actor_kind, occurred_at) VALUES ($1, '${type}', 'NOTE', '${kind}', now()) RETURNING type`;
     for (const [type, kind] of [["pos.submitted", "CUSTOMER"], ["order.accepted", "MERCHANT"], ["order.cancel_requested", "MERCHANT"]] as const) expect([type, await write(guest, event(type, kind), [id])]).toEqual([type, "refused"]);
     expect(await write(guest, event("order.cancel_requested", "CUSTOMER"), [id])).toMatch(/^wrote 1/);

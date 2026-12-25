@@ -19,7 +19,7 @@ interface RefundRow { id: string; order_id: string; status: string; reason: stri
 async function loadRefund(tx: PoolClient, refundId: string): Promise<RefundRow | null> {
   const { rows } = await tx.query<RefundRow>(
     `SELECT r.id, r.order_id, r.status, r.reason, r.amount_cents, r.refund_application_fee_cents AS fee_cents, COALESCE(r.allocation->>'repaid_undone_cents', '0') AS repaid_undone, COALESCE(r.allocation->>'fee_covered_cents', '0') AS covered_back, p.payment_intent_id AS pi, p.stripe_account_id AS account
-     FROM refunds r JOIN payments p ON p.id = r.payment_id WHERE r.id = $1 FOR UPDATE OF r`, [refundId]);
+     FROM refunds r JOIN payments p ON p.id = r.payment_id AND p.order_id = r.order_id WHERE r.id = $1 FOR UPDATE OF r`, [refundId]);
   return rows[0] ?? null;
 }
 

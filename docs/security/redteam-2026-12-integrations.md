@@ -96,6 +96,7 @@ restaurant can't end, revive or reprice one it accepted, and the worker charges 
 The request role writes orders and payments by a list of columns, creates neither, and lost its write rights on ten tables no
 request ever writes, POS links and fee policies among them. The records beside an order (events, a driver's steps, dishes left
 out, refunds) are held to the same: a customer writes none of the restaurant's, and staff can't write a refund.
+That a refund or dispute names the payment of its own order is now a foreign key, so no role can write a mixed pair.
 
 What the database wall is and is not: it catches a query that forgot to ask whose row it is. The rules read settings the
 application makes for each request, so somebody who can run any SQL as the request role could set those too. Against that,

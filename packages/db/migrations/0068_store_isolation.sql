@@ -171,6 +171,12 @@ CREATE POLICY own_words ON order_events AS RESTRICTIVE FOR INSERT TO app_rw WITH
 CREATE POLICY while_answering ON order_item_removals AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (EXISTS (
   SELECT 1 FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.id = order_item_removals.order_id AND i.id = order_item_removals.order_item_id
     AND o.fulfillment_status = 'PLACED' AND app_reaches_store(o.merchant_id, o.store_id)));
+-- A refund and a dispute name an order and a payment. That the two belong together is a key, not a check somebody has to
+-- remember: otherwise a refund on one's own order could give back another restaurant's money.
+ALTER TABLE payments ADD CONSTRAINT payments_id_order_uq UNIQUE (id, order_id);
+-- (Both columns are NOT NULL, so the pair also proves that the payment exists: the old key on payment_id alone goes.)
+ALTER TABLE refunds DROP CONSTRAINT refunds_payment_id_fkey, ADD CONSTRAINT refunds_payment_of_order_fk FOREIGN KEY (payment_id, order_id) REFERENCES payments (id, order_id);
+ALTER TABLE disputes DROP CONSTRAINT disputes_payment_id_fkey, ADD CONSTRAINT disputes_payment_of_order_fk FOREIGN KEY (payment_id, order_id) REFERENCES payments (id, order_id);
 -- 08 §2: refunds are for a MANAGER or the OWNER (how much a manager may give back is asked in core, over the whole order).
 CREATE POLICY not_staff ON refunds AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (status IN ('REQUESTED', 'APPROVED') AND EXISTS (
   SELECT 1 FROM orders o WHERE o.id = order_id AND app_reaches_store(o.merchant_id, o.store_id) AND app_team_role(o.merchant_id) IN ('OWNER', 'MANAGER')));

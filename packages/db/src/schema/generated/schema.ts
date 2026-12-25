@@ -1304,6 +1304,7 @@ export const payments = pgTable("payments", {
 	check("payments_check", sql`amount_refunded_cents <= amount_captured_cents`),
 	check("payments_check1", sql`amount_captured_cents <= amount_authorized_cents`),
 	check("payments_status_check", sql`status = ANY (ARRAY['AUTHORIZED'::text, 'CAPTURE_PENDING'::text, 'CAPTURED'::text, 'CAPTURE_FAILED'::text, 'VOID_PENDING'::text, 'VOIDED'::text, 'UNKNOWN'::text])`),
+	unique("payments_id_order_uq").on(table.id, table.orderId),
 	unique("payments_order_id_key").on(table.orderId),
 	unique("payments_stripe_account_id_payment_intent_id_key").on(table.stripeAccountId, table.paymentIntentId),
 ]);
