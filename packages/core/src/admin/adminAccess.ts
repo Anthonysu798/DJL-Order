@@ -35,12 +35,22 @@ export interface AdminDeps extends SystemPaymentsDeps {
   readonly requireMfa: boolean;
 }
 
-export async function loadAdminRole(deps: AdminDeps, userId: string): Promise<PlatformRole | null> {
+/** The person's role and whether a second step is set up. A revoked role is no role. */
+async function readRole(deps: Pick<AdminDeps, "pool">, userId: string): Promise<{ role: PlatformRole; enrolled: boolean } | null> {
   const { rows } = await deps.pool.query<{ role: PlatformRole; mfa_enrolled_at: Date | null }>(
     "SELECT role, mfa_enrolled_at FROM platform_roles WHERE user_id = $1 AND revoked_at IS NULL", [userId]);
-  const r = rows[0];
-  if (!r || (deps.requireMfa && !r.mfa_enrolled_at)) return null;
+  return rows[0] ? { role: rows[0].role, enrolled: rows[0].mfa_enrolled_at !== null } : null;
+}
+
+export async function loadAdminRole(deps: AdminDeps, userId: string): Promise<PlatformRole | null> {
+  const r = await readRole(deps, userId);
+  if (!r || (deps.requireMfa && !r.enrolled)) return null;
   return r.role;
+}
+
+/** Whether the person is staff at all, before the second step counts: enough for GET /v1/admin/me and /v1/admin/mfa/*. */
+export async function loadStaffRole(deps: Pick<AdminDeps, "pool">, userId: string): Promise<PlatformRole | null> {
+  return (await readRole(deps, userId))?.role ?? null;
 }
 
 export function allowRoles(actor: AdminActor, roles: readonly PlatformRole[]): void {

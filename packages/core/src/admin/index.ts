@@ -1,6 +1,6 @@
 // Public surface of the admin module (specs/09).
 export {
-  ADMIN_RECENT_AUTH_MS, allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, loadAdminRole, sessionMayUseAdmin, writeAudit, type AdminActor, type AdminDeps, type PlatformRole,
+  ADMIN_RECENT_AUTH_MS, allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, loadAdminRole, loadStaffRole, sessionMayUseAdmin, writeAudit, type AdminActor, type AdminDeps, type PlatformRole,
 } from "./adminAccess.ts";
 export { actOnException } from "./exceptionActions.ts";
 export { listExceptions, orderTimeline } from "./exceptionQueue.ts";
@@ -9,6 +9,7 @@ export { adminMfaStatus, startAdminTotp, TOTP_LOCK_MS, TOTP_MAX_FAILURES, verify
 export type { AdminMfaDeps, MfaCaller } from "./staffFactors.ts";
 export { addStaffPasskey, listStaffPasskeys, removeStaffPasskey, startStaffPasskey, startStaffPasskeyCheck, verifyStaffPasskey } from "./staffPasskeys.ts";
 export { listStaff, resetStaffSignIn } from "./staffAccess.ts";
+export { changeStaffRole, grantStaffRole, revokeStaffRole, type StaffGrantDeps } from "./staffRoles.ts";
 export { totpAt } from "./totp.ts";
 export { capabilityImpact, listCapabilities, setCapability } from "./capabilitySwitches.ts";
 export { areaImpact, listAreas, setAreaCheck, setCity, setProvince } from "./areas.ts";

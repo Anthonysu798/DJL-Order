@@ -11,9 +11,12 @@ export async function sendAdminAlert(deps: NotifyDeps, row: OutboxRow): Promise<
      WHERE (r.role = 'ADMIN' OR r.user_id::text = $1) AND r.revoked_at IS NULL AND u.status = 'ACTIVE' AND u.email IS NOT NULL ORDER BY u.id`,
     [template === "admin.mfa_reset" ? row.payload["key"] : null]);
   if (!deps.sender.supports("EMAIL")) return { kind: "DONE" };
+  const { fallback, actor } = row.payload;
+  const vars = { key: String(row.payload["key"]), scope: String(row.payload["scope"]), ...(typeof actor === "string" ? { actor } : {}) };
   let retry: Outcome | null = null;
   for (const a of rows) {
-    const text = deps.render("MERCHANT", template, a.locale, "EMAIL", { key: String(row.payload["key"]), scope: String(row.payload["scope"]) });
+    // A change nobody is told about is worse than one told in general words: without its own text, the fallback goes out.
+    const text = deps.render("MERCHANT", template, a.locale, "EMAIL", vars) ?? (typeof fallback === "string" ? deps.render("MERCHANT", fallback, a.locale, "EMAIL", vars) : null);
     if (!text) continue;
     const r = await sendOne(deps, { key: `${row.effectKey}:EMAIL:${a.id}`, channel: "EMAIL", to: a.email, ...text },
       { kind: "USER", id: a.id, template, locale: a.locale, orderId: null });

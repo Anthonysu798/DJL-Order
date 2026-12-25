@@ -20,6 +20,10 @@ export type DriverNotice =
   | { readonly kind: "LINK"; readonly delivery_id: string; readonly assignment_id: string }
   | { readonly kind: "OFF"; readonly delivery_id: string; readonly driver_id: string };
 
+/** An email to every ADMIN. `fallback` names a template every language already has, sent while `template` has no text
+ *  yet; `actor` is the staff id that did it, for templates that say so. */
+export interface AdminAlert { readonly template: string; readonly key: string; readonly scope: string; readonly fallback?: string; readonly actor?: string }
+
 interface EffectBase {
   readonly aggregateId: string;
   readonly effectKey: string;
@@ -31,7 +35,7 @@ export type Effect = EffectBase & (
   | { readonly topic: "notify.send"; readonly payload: CustomerNotice }
   | { readonly topic: "merchant.notify"; readonly payload: MerchantNotice }
   | { readonly topic: "team.invite"; readonly payload: { readonly invite_id: string } }
-  | { readonly topic: "admin.alert"; readonly payload: { readonly template: string; readonly key: string; readonly scope: string } }
+  | { readonly topic: "admin.alert"; readonly payload: AdminAlert }
   | { readonly topic: "support.case"; readonly payload: { readonly case_id: string; readonly message_id?: string } }
   | { readonly topic: "driver.notify"; readonly payload: DriverNotice }
   | { readonly topic: "account.farewell"; readonly payload: { readonly request_id: string } }
