@@ -139,9 +139,11 @@ CREATE OR REPLACE FUNCTION store_couriers(p_store uuid) RETURNS TABLE (account_i
 -- The worker acts on these rows as app_system, so a topic nobody listed here is refused. Money, couriers and tickets are
 -- queued only for an order of a store the caller reaches. The customer of an order may end it before the restaurant's yes,
 -- and after it only where the app offers that: no courier came (0038).
+-- Notices, cases, cards and invites are tied to a row of the caller's own in the same way; their payload names that same row.
+-- Open to all are only a line to staff and a provider's event, about which the worker asks the provider first.
 CREATE FUNCTION app_may_queue(p_topic text, p_aggregate uuid, p_payload jsonb) RETURNS boolean LANGUAGE sql STABLE
   AS $$ SELECT coalesce(p_payload->>'order_id', p_aggregate::text) = p_aggregate::text AND CASE
-      WHEN p_topic IN ('payment.capture', 'payment.refund', 'delivery.create', 'pos.submit') THEN
+      WHEN p_topic IN ('payment.capture', 'payment.refund', 'delivery.create', 'pos.submit', 'driver.notify') THEN
         EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND app_reaches_store(o.merchant_id, o.store_id))
       WHEN p_topic = 'payment.void' THEN NOT p_payload ? 'checkout_id'
         AND EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND (app_reaches_store(o.merchant_id, o.store_id) OR o.accepted_at IS NULL))
@@ -149,9 +151,17 @@ CREATE FUNCTION app_may_queue(p_topic text, p_aggregate uuid, p_payload jsonb) R
         EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND app_reaches_store(o.merchant_id, o.store_id) AND p_payload->>'by_kind' = 'MERCHANT')
         OR (p_payload->>'by_kind' = 'CUSTOMER' AND p_payload->>'why' = 'DELIVERY_UNAVAILABLE' AND order_without_courier(p_aggregate))
       WHEN p_topic = 'order.pickup_instead' THEN order_without_courier(p_aggregate)
-      ELSE false END
-    OR p_topic IN ('notify.send', 'merchant.notify', 'driver.notify', 'admin.alert', 'support.case', 'team.invite', 'webhook.process', 'webhook.conflict_check',
-      'account.passkey_added', 'account.card_notice', 'payment.saved_charge', 'card.detach', 'card.tidy') $$;
+      WHEN p_topic IN ('notify.send', 'support.case') THEN app_order_visible(p_aggregate)
+      WHEN p_topic = 'merchant.notify' THEN
+        CASE WHEN p_payload ? 'store_id' THEN p_payload->>'store_id' = p_aggregate::text AND app_owns_store(p_aggregate) ELSE app_order_visible(p_aggregate) END
+      WHEN p_topic = 'team.invite' THEN p_payload->>'invite_id' = p_aggregate::text AND EXISTS (SELECT 1 FROM merchant_invites i WHERE i.id = p_aggregate)
+      WHEN p_topic IN ('account.passkey_added', 'card.tidy') THEN p_payload->>'user_id' = app_user_id()::text
+      WHEN p_topic IN ('card.detach', 'account.card_notice') THEN
+        p_payload->>'saved_method_id' = p_aggregate::text AND EXISTS (SELECT 1 FROM payment_methods_saved m WHERE m.id = p_aggregate AND m.user_id = app_user_id())
+      WHEN p_topic = 'payment.saved_charge' THEN
+        EXISTS (SELECT 1 FROM saved_payment_attempts a WHERE a.checkout_id = p_aggregate AND a.id::text = p_payload->>'attempt_id' AND a.user_id = app_user_id())
+      WHEN p_topic IN ('admin.alert', 'webhook.process', 'webhook.conflict_check') THEN true
+      ELSE false END $$;
 CREATE POLICY own_orders ON outbox AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (app_may_queue(topic, aggregate_id, payload));
 -- Stripe and Square are asked again before anything changes, so their rows may come from the request role. Deliverect's
 -- message is the news itself and a courier's is recorded with its account's keys: both are written as app_system.

@@ -22,15 +22,19 @@ export function courierWebhookRoutes(app: App, services: ApiServices, trustedIpH
   app.post("/v1/webhooks/couriers/:accountId", async (c) => {
     const from = visitorOf(c, trustedIpHeader) ?? "unknown";
     const account = c.req.param("accountId").slice(0, 64);
-    if (gate.shut(from, account)) return c.json({ received: false }, 429); // RT-080: no read, no body, no log line per knock
-    const raw = await c.req.text();
-    const headers = Object.fromEntries(PROOF.map((name) => [name, c.req.header(name)]));
-    const answer = await recordCourierWebhook(couriers, c.req.param("accountId"), raw, headers);
-    const status = STATUS[answer];
-    // Late, unreadable or about another account is still a call with the right secret: a company catching up after an outage
-    // sends many of those at once and must not shut itself out.
-    gate.answered(from, account, answer !== "SIGNATURE" && answer !== "UNKNOWN_ACCOUNT");
-    c.get("log")?.[status === 200 ? "info" : "warn"]("webhook.courier", { answer });
-    return c.json({ received: status === 200 }, status);
+    const knock = gate.enter(from, account);
+    if (!knock) return c.json({ received: false }, 429); // RT-080: no read, no body, no log line per knock
+    let outcome: Parameters<typeof knock.done>[0] = "UNKNOWN"; // our own failure is nobody's refusal
+    try {
+      const raw = await c.req.text();
+      const headers = Object.fromEntries(PROOF.map((name) => [name, c.req.header(name)]));
+      const answer = await recordCourierWebhook(couriers, c.req.param("accountId"), raw, headers);
+      const status = STATUS[answer];
+      // Late, unreadable or about another account is still a call with the right secret: a company catching up after an outage
+      // sends many of those at once and must not shut itself out.
+      outcome = answer === "SIGNATURE" || answer === "UNKNOWN_ACCOUNT" ? "REFUSED" : "PROVED";
+      c.get("log")?.[status === 200 ? "info" : "warn"]("webhook.courier", { answer });
+      return c.json({ received: status === 200 }, status);
+    } finally { knock.done(outcome); }
   });
 }

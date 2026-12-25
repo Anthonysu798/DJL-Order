@@ -35,9 +35,9 @@ export function deliverectWebhookRoutes(app: App, d: DeliverectServices, deps: D
     const gate = knockGate(deps.clock);
     app.use(`${BASE}/*`, async (c, next) => {
       const from = visitorOf(c, deps.trustedIpHeader) ?? "unknown";
-      if (gate.shut(from, "")) return c.json({ received: false }, 429);
-      await next();
-      if (c.res.status !== 200) gate.answered(from, "", false);
+      const knock = gate.enter(from, "");
+      if (!knock) return c.json({ received: false }, 429);
+      try { await next(); } finally { knock.done(c.res.status === 200 || c.error ? "UNKNOWN" : "REFUSED"); }
       return undefined;
     });
   }

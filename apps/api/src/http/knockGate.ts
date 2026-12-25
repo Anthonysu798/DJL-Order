@@ -8,37 +8,48 @@ const REFUSED_MAX = 20;
 /** Far more than one minute of honest traffic; past it the oldest entries make room, so filling it shuts nobody out. */
 const KEPT_MAX = 10_000;
 
+/** A proved account's calls under way at the same time: a busy evening, not a flood. Refused, it gets no more than anybody. */
+const PROVEN_AT_ONCE = 200;
+
 export interface KnockGate {
-  /** True: answer 429 and read nothing. */
-  shut(from: string, account: string): boolean;
-  /** Whether a call that was let in came with the right secret. */
-  answered(from: string, account: string, proved: boolean): void;
+  /** Null: answer 429 and read nothing. Otherwise the call is let in and counts against its address until it is answered, so
+   *  a burst sent all at once is counted like one sent in turn. Call `done` exactly once, whatever happened. */
+  enter(from: string, account: string): { done(outcome: "PROVED" | "REFUSED" | "UNKNOWN"): void } | null;
 }
 
 export function knockGate(clock: { now(): Date }): KnockGate {
   let window = -1;
-  const refused = new Map<string, number>();
+  let counted = new Map<string, number>();
   const proven = new Set<string>();
   const roll = (): void => {
     const now = Math.floor(clock.now().getTime() / WINDOW_MS);
-    if (now !== window) { window = now; refused.clear(); }
+    if (now !== window) { window = now; counted = new Map(); }
   };
-  const over = (key: string): boolean => (refused.get(key) ?? 0) >= REFUSED_MAX;
+  const over = (key: string, max: number): boolean => (counted.get(key) ?? 0) >= max;
   const makeRoom = (kept: Map<string, unknown> | Set<string>): void => {
     const oldest = kept.size >= KEPT_MAX ? kept.keys().next().value : undefined;
     if (oldest !== undefined) kept.delete(oldest);
   };
-  const count = (key: string): void => { if (!refused.has(key)) makeRoom(refused); refused.set(key, (refused.get(key) ?? 0) + 1); };
+  const count = (key: string): void => { if (!counted.has(key)) makeRoom(counted); counted.set(key, (counted.get(key) ?? 0) + 1); };
   return {
-    shut(from, account) {
+    enter(from, account) {
       roll();
-      return over(`${from} ${account}`) || (over(from) && !proven.has(account));
-    },
-    answered(from, account, proved) {
-      roll();
-      if (!proved) { count(from); count(`${from} ${account}`); return; }
-      if (!proven.has(account)) makeRoom(proven);
-      proven.add(account);
+      const known = proven.has(account);
+      const own = `${from} ${account}`;
+      const wrong = `${own} refused`;
+      if (over(wrong, REFUSED_MAX) || over(own, known ? PROVEN_AT_ONCE : REFUSED_MAX) || (!known && over(from, REFUSED_MAX))) return null;
+      const keys = known ? [own] : [from, own];
+      keys.forEach(count);
+      const mine = counted; // a call that outlives its minute gives nothing back to the next one
+      return {
+        done(outcome) {
+          if (outcome === "REFUSED" && mine === counted) count(wrong);
+          if (outcome !== "REFUSED" || known) for (const key of keys) { const n = mine.get(key); if (n !== undefined) mine.set(key, Math.max(0, n - 1)); }
+          if (outcome !== "PROVED") return;
+          if (!proven.has(account)) makeRoom(proven);
+          proven.add(account);
+        },
+      };
     },
   };
 }

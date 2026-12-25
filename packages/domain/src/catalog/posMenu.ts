@@ -114,20 +114,43 @@ function choicePriceJumped(live: MenuContent, next: MenuContent): boolean {
   }));
 }
 
+/** What a dish costs at the least: its price and the cheapest answers to the choices it can't be ordered without. At many tills
+ *  the dish itself is $0 and the size carries the price. */
+function lowestPrice(item: MenuItem, groups: ReadonlyMap<string, MenuModifierGroup>): number | null {
+  if (item.priceCents === null) return null;
+  return item.groupKeys.reduce((sum, key) => {
+    const g = groups.get(key);
+    if (!g || g.minSelect === 0) return sum;
+    return sum + g.options.map((o) => o.priceDeltaCents).sort((a, b) => a - b).slice(0, g.minSelect).reduce((a, b) => a + b, 0);
+  }, item.priceCents);
+}
+
+/** 20% or more less, all together. */
+const fellTogether = (was: number, is: number): boolean => was > 0 && is * 5 <= was * 4;
+
 /** Each step may be small: what counts is how far prices are from the menu a person last put live (RT-210). One dish more than
- *  30% under its price there, or all dishes together 20% or more: a till taken over, or a slip that sells everything too cheap. */
+ *  30% under its price there, or all dishes or all choices together 20% or more: a till taken over, or a slip that sells
+ *  everything too cheap. */
 function pricesFell(approved: MenuContent, next: MenuContent): boolean {
-  const before = new Map(approved.items.map((i) => [i.stableKey, i.priceCents]));
-  let was = 0;
-  let is = 0;
+  const groupsOf = (m: MenuContent) => new Map(m.groups.map((g) => [g.stableKey, g]));
+  const [oldGroups, newGroups] = [groupsOf(approved), groupsOf(next)];
+  const before = new Map(approved.items.map((i) => [i.stableKey, lowestPrice(i, oldGroups)]));
+  const [dishes, choices] = [{ was: 0, is: 0 }, { was: 0, is: 0 }];
   for (const i of next.items) {
-    const old = before.get(i.stableKey);
-    if (typeof old !== "number" || i.priceCents === null) continue;
-    if (i.priceCents * 10 < old * 7) return true;
-    was += old;
-    is += i.priceCents;
+    const [old, now] = [before.get(i.stableKey), lowestPrice(i, newGroups)];
+    if (typeof old !== "number" || now === null) continue;
+    if (now * 10 < old * 7) return true;
+    dishes.was += old;
+    dishes.is += now;
   }
-  return is * 5 <= was * 4 && was > 0;
+  const deltas = new Map(approved.groups.flatMap((g) => g.options.map((o) => [o.stableKey, o.priceDeltaCents] as const)));
+  for (const o of next.groups.flatMap((g) => g.options)) {
+    const old = deltas.get(o.stableKey);
+    if (old === undefined || old <= 0) continue;
+    choices.was += old;
+    choices.is += o.priceDeltaCents;
+  }
+  return fellTogether(dishes.was, dishes.is) || (choices.was - choices.is >= MIN_CHOICE_CHANGE_CENTS && fellTogether(choices.was, choices.is));
 }
 
 /** Why a person must look before this menu goes live; empty = it may publish itself. `checked` was validated against `live`;
@@ -140,7 +163,7 @@ export function goLiveHolds(live: MenuContent | null, liveCheck: MenuValidation 
   if (checked.warnings.some((w) => !known.has(issueKey(w)))) holds.push("NEW_WARNINGS");
   const keys = new Set(next.items.map((i) => i.stableKey));
   if (live.items.filter((i) => !keys.has(i.stableKey)).length * 2 > live.items.length) holds.push("MANY_GONE");
-  if (choicePriceJumped(live, next)) holds.push("CHOICE_PRICE");
+  if (choicePriceJumped(live, next) || (approved && choicePriceJumped(approved, next))) holds.push("CHOICE_PRICE");
   if (approved && pricesFell(approved, next)) holds.push("PRICE_DROP");
   if (recheckAllergens > 0) holds.push("ALLERGENS");
   return holds;

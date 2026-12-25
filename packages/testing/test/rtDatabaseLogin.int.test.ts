@@ -83,7 +83,8 @@ describe("RT-021: the worker's queue as the api's own role", () => {
     ["another merchant's owner", { kind: "merchant_user", userId: B.owner, merchantIds: [B.merchant] }],
   ];
   const nobody: DbActorContext = { kind: "anonymous" };
-  const TOPICS: readonly OutboxTopic[] = ["payment.capture", "payment.void", "payment.refund", "appfee.refund", "order.cancel_approved", "delivery.create", "delivery.cancel", "pos.submit", "store.stop_orders", "store.resume_orders", "delivery.refresh"];
+  const TOPICS: readonly OutboxTopic[] = ["payment.capture", "payment.void", "payment.refund", "appfee.refund", "order.cancel_approved", "delivery.create", "delivery.cancel", "pos.submit", "store.stop_orders", "store.resume_orders", "delivery.refresh",
+    "notify.send", "merchant.notify", "driver.notify", "support.case", "team.invite", "account.passkey_added", "account.card_notice", "payment.saved_charge", "card.detach", "card.tidy"];
   /** Queued the way every use case queues: same function, same pool, somebody else's order. */
   const queue = (who: DbActorContext, topic: "payment.capture" | "payment.void" | "payment.refund" | "order.cancel_approved" | "delivery.create" | "pos.submit", orderId: string, effectKey: string, more: Record<string, unknown> = {}) =>
     withActor(rw, who, (tx) => enqueueEffect(tx, { topic, aggregateId: orderId, effectKey, payload: { order_id: orderId, ...more }, availableAt: w.h.clock.now() })).then(() => true, () => false);
@@ -120,7 +121,7 @@ describe("RT-021: the worker's queue as the api's own role", () => {
     expect((await charged(id)).received).toBeGreaterThan(0);
   });
 
-  it.each(STRANGERS)("RT-021: %s can't queue money, a courier or a ticket for somebody else's order", async (_who, ctx) => {
+  it.each(STRANGERS)("RT-021: %s can't queue money, a courier, a ticket or a message for somebody else's order", async (_who, ctx) => {
     const id = await pickup();
     const accepted: string[] = [];
     for (const topic of TOPICS) {

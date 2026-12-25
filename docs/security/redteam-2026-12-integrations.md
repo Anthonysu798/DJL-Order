@@ -85,6 +85,10 @@ member into another business they only work in; a limited manager's invite was n
 companies catching up after an outage could shut themselves out; courier accounts vanished for stores in review; two key
 shapes slipped through the logs; and a worker that did not say where it runs skipped the login check.
 
+The automated reviews of the commit and the push added three more, also closed with tests: sizes and toppings are now
+measured from the menu a person approved, not only from the last one; a burst of unproved courier calls sent all at once
+is counted as it arrives; and every queued message, card or invite is tied to a row of the caller's own.
+
 What the database wall is and is not: it catches a query that forgot to ask whose row it is. The rules read settings the
 application makes for each request, so somebody who can run any SQL as the request role could set those too. Against that,
 the protections are bind parameters everywhere and logins that own nothing.

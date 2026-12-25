@@ -87,4 +87,11 @@ describe("when a synced menu may go live by itself", () => {
     expect(check(live)).toEqual(["PRICE_DROP"]); // 64% of what a person approved, though each step was 20%
     expect(check(first)).toEqual([]);
   });
+  it("RT-210: sizes and toppings are measured from the approved menu too, however small each step", () => {
+    const sized = (cents: number) => menu([item({ priceCents: 0 })], [option({ priceDeltaCents: cents }), option({ stableKey: "sq:MOD:LARGE", name: "Large", priceDeltaCents: cents + 200, sort: 1 })]);
+    const [approved, one, two] = [sized(1000), sized(850), sized(690)];
+    const holdsFrom = (from: MenuContent, to: MenuContent) => goLiveHolds(from, validateMenu(from, from), to, validateMenu(to, from), 0, approved);
+    expect(holdsFrom(approved, one)).toEqual([]);
+    expect(holdsFrom(one, two)).toEqual(expect.arrayContaining(["CHOICE_PRICE", "PRICE_DROP"]));
+  });
 });
