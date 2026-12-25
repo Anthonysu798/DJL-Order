@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { ConfirmSheet, sayDone, useAdminAction } from "../admin-actions/index.ts";
 import { ADMIN_TIME_ZONE, AdminHeader } from "../admin-shell/index.ts";
+import { SuggestionCard } from "../admin-suggestions/index.ts";
 import { apiCall } from "../api/index.ts";
 import { CaseState } from "./CaseState.tsx";
 import { Conversation } from "./Conversation.tsx";
@@ -83,6 +84,7 @@ export function SupportCase({ initial }: { readonly initial: SupportCaseDetail }
               <p className={c.description ? "max-w-[70ch] text-[17px] leading-relaxed break-words whitespace-pre-wrap text-ink" : "text-sm text-ink-subtle"}>{c.description ?? t("tools.support.noWords")}</p>
               <Photos c={c} />
             </Panel>
+            {done ? null : <SuggestionCard from={`/v1/admin/support/cases/${c.id}/suggestion`} version={c.version} />}
             <Conversation c={c} onChanged={changed} />
           </div>
           <div className={SIDE}>

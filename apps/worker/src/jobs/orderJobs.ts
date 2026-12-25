@@ -18,7 +18,9 @@ export const renderNotification: RenderNotification = (who, template, locale, ch
   };
   const id = template.replaceAll(".", "_");
   const audience = who === "CUSTOMER" ? "customer" : "merchant";
-  const key = (leaf: string) => `notify.${audience}.${id}.${leaf}` as MessageKey;
+  // The assistant's alerts keep their words with the rest of its text (messages/<locale>/assistantOps.ts).
+  const base = template.startsWith("admin.assistant_") ? "assistantOps.mail" : `notify.${audience}`;
+  const key = (leaf: string) => `${base}.${id}.${leaf}` as MessageKey;
   const lookup = (leaf: string) => { const v = t(key(leaf), vars); return v === key(leaf) ? null : v; };
   if (channel === "SMS") { const sms = lookup("sms"); return sms ? { subject: null, body: sms } : null; }
   if (channel === "PUSH") { const push = lookup("push"); return push ? { subject: t("notify.push_title", { code: String(raw["code"] ?? "") }), body: push } : null; }

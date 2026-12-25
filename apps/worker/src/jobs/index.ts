@@ -9,3 +9,4 @@ export { posJobs } from "./posJobs.ts";
 export { growthHandlers, growthJobs } from "./growthJobs.ts";
 export { storeLocationJob } from "./storeLocationJob.ts";
 export { countedJobs, fleetJobs } from "./fleetJobs.ts";
+export { assistantJob, type AssistantJobDeps } from "./assistantJobs.ts";

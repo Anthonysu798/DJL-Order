@@ -36,6 +36,7 @@ import { legal } from "./legal.ts";
 import { staffConsole } from "./staffConsole.ts";
 import { inbox } from "./inbox.ts";
 import { systemFleet } from "./systemFleet.ts";
+import { assistantOps } from "./assistantOps.ts";
 
-export const enCA = { common, shell, orders, today, auth, menu, hours, settings, team, onboarding, checkout, payments, pos, agent, board, notify, refund, driver, couriers, track, admin, tools, safety, passkeys, access, areas, waitlist, waitlistConsole, shop, group, growth, growthConsole, landing, legal, account, cards, staffConsole, inbox, systemFleet } as const;
+export const enCA = { common, shell, orders, today, auth, menu, hours, settings, team, onboarding, checkout, payments, pos, agent, board, notify, refund, driver, couriers, track, admin, tools, safety, passkeys, access, areas, waitlist, waitlistConsole, shop, group, growth, growthConsole, landing, legal, account, cards, staffConsole, inbox, systemFleet, assistantOps } as const;
 export type Catalog = typeof enCA;

@@ -34,6 +34,7 @@ import { legal } from "./legal.ts";
 import { staffConsole } from "./staffConsole.ts";
 import { inbox } from "./inbox.ts";
 import { systemFleet } from "./systemFleet.ts";
+import { assistantOps } from "./assistantOps.ts";
 
 export const frCA = {
   common: {
@@ -125,4 +126,5 @@ export const frCA = {
   account, cards, staffConsole,
   inbox,
   systemFleet,
+  assistantOps,
 } as const satisfies CatalogShape<Catalog>;

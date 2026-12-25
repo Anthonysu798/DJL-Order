@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { sayDone, TextArea, useAdminAction } from "../admin-actions/index.ts";
 import { useAdminRole } from "../admin-shell/index.ts";
+import { SuggestionCard } from "../admin-suggestions/index.ts";
 import { apiCall } from "../api/index.ts";
 
 type Step = "requery_payment" | "mark_pos_confirmed" | "redispatch" | "requery_delivery" | "resolve";
@@ -40,12 +41,14 @@ export function ExceptionSheet({ x, onClose, onChanged }: { readonly x: Exceptio
   const [text, setText] = useState("");
   const [code, setCode] = useState<Code>(REPORTS.has(x.type) ? "CUSTOMER_CONTACTED" : "PROVIDER_CONFIRMED");
   const [result, setResult] = useState<string | null>(null);
+  // The suggestion whose step is open (09 §9): the action is then sent through it, so the run log knows it was applied.
+  const [applying, setApplying] = useState<string | null>(null);
   const mayAct = x.status !== "RESOLVED" && (role === "OPS" || role === "ADMIN" || (role === "FINANCE" && PAYMENT.has(x.type)) || (role === "SUPPORT" && REPORTS.has(x.type)));
   const own = OWN_STEP[x.type];
   const steps: Step[] = own ? [own, "resolve"] : ["resolve"];
 
   const post = (body: ExceptionAction) => action.run(async () => {
-    const r = await apiCall<ExceptionActionResult>("POST", `/v1/admin/exceptions/${x.id}/actions`, body);
+    const r = await apiCall<ExceptionActionResult>("POST", applying && body.action === step ? `/v1/admin/assistant/suggestions/${applying}/apply` : `/v1/admin/exceptions/${x.id}/actions`, body);
     if (r.requery) setResult(t(`admin.exceptions.requeryResult.${r.requery.applied}`, { status: r.requery.provider_status }));
     onChanged();
     // What the provider answered is shown in the sheet in its own words; a green note on top of "no change" would mislead.
@@ -55,19 +58,21 @@ export function ExceptionSheet({ x, onClose, onChanged }: { readonly x: Exceptio
     if (!step || !(await post(bodyFor(step, x.version, text.trim(), code)))) return;
     setText("");
     setStep(null);
+    setApplying(null);
     if (step === "resolve") onClose();
   };
   const facts = Object.entries(x.details).filter(([, v]) => v !== null);
   return (
     <Sheet busy={action.busy} open onOpenChange={(o) => !o && onClose()} title={t(`admin.exceptions.type.${x.type}`)} description={<>{x.short_code ? <span className="m-code">{x.short_code}</span> : t("admin.exceptions.noOrder")} · {x.store_name}</>} closeLabel={t("common.actions.close")}
       footer={step ? <>
-        <Button variant="ghost" disabled={action.busy} onClick={() => setStep(null)}>{t("common.actions.back")}</Button>
+        <Button variant="ghost" disabled={action.busy} onClick={() => { setStep(null); setApplying(null); }}>{t("common.actions.back")}</Button>
         <Button variant="primary" busy={action.busy} disabled={text.trim().length < 10} onClick={() => void send()}>{t(STEP_LABEL[step])}</Button>
       </> : undefined}>
       <div className="flex flex-col gap-6">
         {action.error ? <Banner tone="danger">{action.error}</Banner> : null}
         {result ? <Banner tone="info">{result}</Banner> : null}
         <p className="text-[17px] leading-relaxed text-ink">{t(`admin.exceptions.runbook.${x.type}`)}</p>
+        {step || x.status === "RESOLVED" ? null : <SuggestionCard from={`/v1/admin/exceptions/${x.id}/suggestion`} version={x.version} onApply={(s) => { setApplying(s.id); setStep(s.apply); }} />}
         {step ? (
           <div className="flex flex-col gap-4">
             {step === "resolve" ? (

@@ -27,3 +27,4 @@ export {
 } from "./areas.ts";
 export { STAFF_NOTICE_KINDS, StaffNotice, StaffNoticeKind, StaffNoticePage, StaffNoticeQuery, StaffNoticeRead, StaffNoticesMarked } from "./notices.ts";
 export { FleetHealth, FleetInstance, FleetSample, FleetService, FleetStatus } from "./fleet.ts";
+export { AssistantBudget, AssistantSuggestion, SuggestedStep, SuggestionApplied, SuggestionApply, SuggestionRead } from "./assistantOps.ts";

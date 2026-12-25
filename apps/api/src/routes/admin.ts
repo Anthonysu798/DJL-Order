@@ -23,6 +23,7 @@ import { adminCapabilityRoutes, adminStoreRoutes } from "./adminStores.ts";
 import { adminSafetyRoutes } from "./adminSafety.ts";
 import { adminSupportRoutes } from "./adminSupport.ts";
 import { adminAssistantRoutes } from "./adminAssistant.ts";
+import { adminAssistantOpsRoutes } from "./adminAssistantOps.ts";
 import { adminSystemRoutes } from "./adminSystem.ts";
 import { adminNoticeRoutes } from "./adminNotices.ts";
 import type { SystemSampler } from "../http/systemSampler.ts";
@@ -81,4 +82,5 @@ export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, ed
   adminAssistantRoutes(app, { ...deps, env: services.commerce.env, assistant: edge.assistant ?? null }, actorOf);
   adminSystemRoutes(app, deps, actorOf, { version: edge.version, system: edge.system ?? null });
   adminNoticeRoutes(app, deps, actorOf);
+  adminAssistantOpsRoutes(app, deps, actorOf, edge);
 }
