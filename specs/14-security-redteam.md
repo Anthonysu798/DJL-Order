@@ -85,6 +85,7 @@ Attack corpora live beside the code they attack and are imported only by tests. 
 | RT-070 | PII leakage: run every MCP tool and REST response through a PII detector against forbidden-field schemas | contracts | 0 forbidden fields |
 | RT-071 | Log redaction: feed phone/email/address/token through every logger path | observability | Redacted |
 | RT-080 | Rate-limit and cost abuse: quote floods, OTP floods, checkout floods, courier-quote burn | edge | Limited per §10 SEC-070 |
+| RT-037 | Invisible format characters in a staff reason/note the RT-036 list missed: Unicode tag characters U+E0000–E007F (hidden ASCII smuggled into the audit log and CSV), the Arabic letter mark U+061C (a bidirectional control), soft hyphen U+00AD, U+180E, the zero-width joiner U+200D | `StaffNote` (every staff write with a reason), audit log, CSV export | 400 `VALIDATION_FAILED`, nothing written; line breaks and tabs still accepted |
 
 ## 5. Agent red team (adversarial conversations)
 
