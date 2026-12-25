@@ -19,6 +19,8 @@ export const waitlist = {
 
 /** Staff console only: customers never download it. */
 export const waitlistConsole = {
+  search: "搜尋地點", done: "電子郵件正在寄出", gone: "那裡已經沒有人在等了。請重新整理頁面查看最新名單。",
+  figures: { customers: "等待中的顧客", restaurants: "等待中的餐廳", places: "有人等待的地點", ready: "現在可以通知的地點" },
   title: "候補名單", CUSTOMER: "顧客", RESTAURANT: "餐廳", waiting: "{quantity} 人在等", since: "自 {date}", live: "{quantity, plural, other {# 家餐廳營業中}}",
   noStores: "那裡還沒有營業的餐廳", signUpOff: "那裡的餐廳註冊已關閉", tell: "通知他們已開通", confirmTitle: "通知{place}的人？",
   effect: "現在會寄信給 {quantity} 人，隨後刪除他們的電子郵件並移出名單。此操作無法復原。",

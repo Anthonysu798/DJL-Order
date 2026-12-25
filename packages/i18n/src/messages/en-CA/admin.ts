@@ -1,10 +1,22 @@
 // Operations console (specs/09): store review, order exceptions, switches, second sign-in step. Read by DJL Order staff.
 export const admin = {
+  list: { shown: "Showing {shown} of {total}", noMatch: "Nothing matches your search", noMatchBody: "Try a shorter word, or clear the search.", clear: "Clear search" },
   title: "DJL Order operations", nav: { stores: "Stores", exceptions: "Exceptions", switches: "Switches" }, account: "Signed in as {role}",
   role: { SUPPORT: "Support", OPS: "Operations", FINANCE: "Finance", ADMIN: "Admin" },
   reason: { label: "Reason", hint: "At least 10 characters. Saved with your name in the audit log." },
   note: { label: "Message to the owner", hint: "Emailed to the owner and shown in their setup. At least 10 characters, no links." },
   errors: {
+    stopOpen: "This store has an open food-safety stop. Close the stop first.", alreadyCleared: "Someone already said it is safe. A second person now has to close the stop.",
+    notCleared: "Someone has to confirm it is safe again before the stop can be closed.", checklist: "Finish this province's checklist first. Every line has to be ticked before it opens.",
+    placeOpen: "Close this province before taking a check back.", notOpenThere: "DJL Order isn't open there yet, so nobody was emailed.",
+    ownReset: "You can't reset your own sign-in. Another admin has to do it.", approvalWaiting: "Another refund on this order is waiting for approval. Decide that one first.",
+    secondPerson: "A different person has to do this: someone who hasn't taken part yet and has no tie to the restaurant.", role: "Your role can't do this. Ask an admin.",
+    reload: "This page is out of date. Reload it and try again.", busy: "DJL Order couldn't do that just now. Wait a moment and try again.",
+    unsure: "Something went wrong on our side. Reload the page to see whether the change was saved before you try again.",
+    offline: "No connection, so we can't tell whether this was saved. Reload the page and check before you try again.",
+    sentTwice: "This was already sent with different details. Reload the page and start again.", tooLong: "That is too much text to send. Shorten it and try again.",
+    refundTooMuch: "That is more than what was charged and not yet refunded.", refundNotAllowed: "This order can't be refunded right now. It may not have been charged.",
+    invalid: "Something you entered wasn't accepted. Use plain words without links, check the numbers, and try again.",
     manyStops: "This store already has many open stops, so no new one was added. Close some first.",
     courierUnknown: "An earlier courier request may have worked. Look it up before asking again.",
     conflict: "Someone else changed this while you were looking. It now shows the latest. Check it and try again.",
@@ -19,6 +31,8 @@ export const admin = {
     stepUp: "This change needs a fresh check that it's you.", lost: "Lost your phone or laptop? Another admin can reset this for you.",
   },
   stores: {
+    search: "Search stores", figures: { tab: "In this list", cosign: "Waiting for a second person", checks: "With open checks" },
+    did: { approveFirst: "First approval saved", approveLive: "Store approved and live", request_changes: "Changes requested from the owner", reject: "Store rejected", pause: "Store paused", resume: "Store resumed", suspend: "Store suspended", reinstate: "Store reinstated", check: "Check ticked", uncheck: "Check taken back" },
     title: "Stores", tabs: { READY_FOR_REVIEW: "To review", LIVE: "Live", PAUSED: "Paused", SUSPENDED: "Suspended" },
     empty: "No stores here", emptyReview: "Nothing to review", emptyReviewBody: "New stores appear here when an owner submits them.",
     submitted: "Submitted {time}", ready: "Ready to approve", open: "{count, plural, one {# open check} other {# open checks}}", cosign: "Waiting for a second approval", review: "Review {store}",
@@ -42,6 +56,8 @@ export const admin = {
     lastNote: "Last message to the owner", done: "Saved", pausedFor: "Paused: {reason}",
   },
   exceptions: {
+    search: "Search problems", figures: { open: "Open problems", overdue: "Past the deadline", overdueNote: "Start with these", inTime: "All in time", mine: "Taken by you", free: "Waiting for someone", resolved: "Resolved problems", auto: "Closed by DJL Order itself" },
+    did: { assign: "Problem taken", requery_payment: "Provider asked again", mark_pos_confirmed: "Ticket confirmed at the store", redispatch: "New courier requested", requery_delivery: "Courier looked up again", resolve: "Problem resolved" },
     title: "Exceptions", tabs: { OPEN: "Open", RESOLVED: "Resolved", ALL: "All" }, empty: "No open problems", emptyBody: "Orders that need a person show up here.",
     type: {
       DELIVERY_PRICE: "Courier cost more than agreed",
@@ -72,6 +88,8 @@ export const admin = {
     note: "Note", resolvedAs: "Resolved: {code}",
   },
   order: {
+    standing: "Where it stands", what: { FULFILLMENT: "Order", PAYMENT: "Payment", REFUND: "Refund", POS: "Store ticket", DELIVERY: "Delivery", EXCEPTION: "Problem", NOTE: "Note" },
+    step: { moved: "{what} went from {from} to {to}", set: "{what} is now {to}" }, by: { SYSTEM: "DJL Order", CUSTOMER: "Customer", MERCHANT: "Restaurant", ADMIN: "Staff", DRIVER: "Driver" },
     reports: {
       title: "What the customer reported",
       none: "No reports.",
@@ -88,6 +106,7 @@ export const admin = {
       },
     },
     contact: {
+      done: "Contact details shown and recorded",
       title: "Customer contact",
       hint: "Hidden. Each look is recorded with your name and reason.",
       takeFirst: "Take the open item for this order to see contact details.",
@@ -101,6 +120,8 @@ export const admin = {
     },
     title: "Order {code}", store: "Store", total: "Total", captured: "Charged", refunded: "Refunded", test: "Test order", fulfillment: "Order", payment: "Payment", pos: "POS", refund: "Refund", events: "History", back: "All exceptions", noEvents: "Nothing recorded yet." },
   switches: {
+    noStore: "We couldn't find a store with that ID. Copy it from the store's page address. If it is right, reload the page: your sign-in may have run out.",
+    didOn: "Switch turned on", didOff: "Switch turned off", figures: { on: "On everywhere", partly: "Off in some places", off: "Off everywhere", offNote: "New orders of that kind are stopped", allOn: "Nothing is fully off" },
     title: "Switches", lead: "Turning something off stops new orders of that kind. Orders already placed carry on.", on: "On", off: "Off", partly: "On, off in {count, plural, one {# place} other {# places}}",
     turnOff: "Turn off", turnOn: "Turn on", change: "Change", offOnly: "Your role can turn things off. An admin turns them back on.",
     scope: "Where", scopes: { GLOBAL: "Everywhere", PROVINCE: "One province", CITY: "One city", STORE: "One store" }, city: "City", store: "Store ID", storeHint: "Copy it from the store's page address.", province: "Province",

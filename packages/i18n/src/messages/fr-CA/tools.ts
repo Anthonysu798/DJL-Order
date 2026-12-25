@@ -5,7 +5,7 @@ export const tools = {
     NOTICE_REQUIRED: "Avisez d'abord les restaurants. Il leur faut 14 jours avant le début.", NOTICE_TOO_LATE: "Le début est dans moins de 14 jours. Refusez et proposez une date plus éloignée.",
     NO_NOTICE_NEEDED: "Personne ne paie plus, aucun avis n'est requis.", ALREADY_NOTIFIED: "Les restaurants sont déjà avisés.", COSIGN_REQUIRED: "Vous avez proposé ce changement. Quelqu'un d'autre doit l'approuver.",
     FEE_PENDING: "Un changement attend déjà une décision ici.", FEE_SCHEDULED: "Un autre changement est déjà prévu pour cette période.", FEE_OVER: "Ce changement serait déjà terminé.", DECIDED: "Ce changement est déjà décidé.",
-    notFound: "Aucun résultat. Vérifiez et réessayez.",
+    notFound: "Introuvable. L'élément a peut-être disparu, ou votre session a expiré. Rechargez la page et réessayez.",
   },
   live: {
     title: "En direct", updated: "Mis à jour {time}", stale: "Actualisation impossible. Ces chiffres datent de {time}.", now: "Commandes en ce moment",
@@ -18,6 +18,8 @@ export const tools = {
     channels: "Aujourd'hui par canal", channelsHint: "Du panier à la commande, depuis minuit à Toronto.", channel: "Canal", carts: "Paniers", checkouts: "Pages de paiement", orders: "Commandes", noChannels: "Aucun panier aujourd'hui.",
   },
   support: {
+    search: "Rechercher un dossier", standing: "Ce dossier", figures: { open: "Dossiers ouverts", reply: "En attente de notre réponse", urgent: "Dossiers urgents", urgentNote: "Répondez d'abord à ceux-ci", noUrgent: "Aucun pour l'instant", running: "Avec une commande en cours", closed: "Dossiers fermés", withOrder: "Au sujet d'une commande" },
+    did: { take: "Dossier pris en charge", close: "Dossier fermé", reopen: "Dossier rouvert" }, sent: { CUSTOMER: "Envoyé au client", RESTAURANT: "Envoyé au restaurant", INTERNAL: "Note enregistrée" },
     title: "Soutien", views: { ACTIVE: "Ouverts", LIVE_ORDERS: "Commande en cours", WAITING_MERCHANT: "Attente du restaurant", WAITING_CUSTOMER: "Attente du client", DONE: "Fermés" },
     kind: "Type", allKinds: "Tous les types",
     category: { MISSING_ITEM: "Article manquant", WRONG_ITEM: "Mauvais article", QUALITY: "Qualité de la nourriture", LATE: "Retard", NOT_DELIVERED: "Non livrée", PAYMENT: "Paiement", ACCOUNT: "Compte", ALLERGY: "Réaction allergique", SAFETY: "Sécurité du livreur", OTHER: "Autre chose" },
@@ -35,6 +37,8 @@ export const tools = {
     reopenTitle: "Rouvrir ce dossier?", reopenEffect: "Il retourne dans les dossiers ouverts et dans les exceptions.",
   },
   fees: {
+    figures: { default: "Frais par défaut par commande", pending: "Changements à décider", untold: "{quantity, plural, one {# sans avis envoyé} other {# sans avis envoyé}}", own: "Restaurants à conditions particulières", decided: "Changements déjà tranchés" },
+    did: { propose: "Changement de frais envoyé pour approbation", notify: "Restaurants avisés", approve: "Frais approuvés", reject: "Changement de frais abandonné", takeBack: "Changement de frais retiré" },
     title: "Frais", lead: "Les frais de DJL Order par commande. Ils sont les mêmes, peu importe l'application d'où vient la commande.", current: "En vigueur et prévus", everywhere: "Par défaut", everywhereHint: "Les nouveaux restaurants commencent avec ces frais. Un restaurant qui a signé l’entente garde ses propres conditions : changez-les séparément.", same: "{count, plural, one {# restaurant a} other {# restaurants ont}} les conditions par défaut",
     payer: { CUSTOMER: "Payés par le client", MERCHANT: "Payés par le restaurant", NONE: "Aucuns frais" }, from: "À partir du {from}", between: "Du {from} au {to}", noCurrent: "Aucuns frais définis.",
     propose: "Proposer un changement", pending: "En attente d'une décision", nonePending: "Rien en attente.", decided: "Décidés", status: { APPROVED: "Approuvé", REJECTED: "Refusé" },
@@ -46,10 +50,13 @@ export const tools = {
     starts: "Premier jour", startsHint: "Si quelqu'un paie plus, choisissez un jour dans au moins 15 jours.", startsWrong: "Choisissez aujourd'hui ou un jour suivant.", ends: "Dernier jour (facultatif)", endsHint: "Ensuite, les frais reviennent à ce qu'ils étaient.", endsWrong: "Le dernier jour ne peut pas précéder le premier.", submit: "Envoyer pour approbation",
   },
   audit: {
+    changes: "Changements", saved: "Téléchargement lancé", figures: { rows: "Changements sur cette page", people: "Personnes qui les ont faits", system: "Faits par DJL Order" },
     title: "Journal d'audit", lead: "Tous les changements faits par le personnel, du plus récent au plus ancien. Consulter cette page ne change rien; la télécharger est consigné.", action: "L'action commence par", actionHint: "Par exemple store ou fee.approve", target: "La cible commence par", targetHint: "Un identifiant, ou un type comme order", actor: "La personne commence par", actorHint: "Son courriel",
     find: "Rechercher", export: "Télécharger en CSV", empty: "Aucun résultat", emptyBody: "Essayez un mot plus court.", older: "Plus anciens", newest: "Retour aux plus récents", system: "DJL Order", show: "Ce qui a changé", before: "Avant", after: "Après", request: "Requête {id}", nothing: "Rien d'enregistré.",
   },
   privacy: {
+    requests: "Demandes", search: "Rechercher une demande", noAccount: "Aucun compte n'a ce courriel. Vérifiez l'orthographe. S'il est exact, rechargez la page : votre session a peut-être expiré.",
+    figures: { open: "Demandes ouvertes", late: "Plus de 30 jours", lateNote: "À traiter aujourd'hui", inTime: "Toutes dans les délais", done: "Terminées" }, did: { add: "Demande ajoutée", export: "Ses données sont affichées sur cette page", complete: "Marquée comme envoyée", reject: "Demande refusée" },
     title: "Confidentialité", lead: "Chacun peut demander une copie de ses données ou la suppression de son compte. Le délai est de 30 jours dans les deux cas.", kind: { ACCESS: "Copie des données", PORTABILITY: "Données à transférer", CORRECTION: "Correction", DELETION: "Suppression du compte" },
     status: { RECEIVED: "Reçue", VERIFIED: "Vérifiée", IN_PROGRESS: "En cours", COMPLETED: "Terminée", REJECTED: "Refusée" }, due: "Échéance le {date}", overdue: "En retard depuis le {date}", finished: "Terminée le {date}", erased: "Coordonnées déjà supprimées",
     waiting: { HAS_ROLE: "En attente : cette personne travaille encore pour un restaurant ou pour DJL Order.", ACTIVE_ORDER: "En attente : une commande est encore en cours.", RECENT_ORDER: "En attente : la dernière commande s'est terminée il y a moins d'une semaine.", UNSETTLED: "En attente : un remboursement ou un signalement est encore ouvert." }, automatic: "DJL Order supprimera bientôt ce compte automatiquement.",
@@ -58,7 +65,7 @@ export const tools = {
     copyTitle: "Données pour cette demande", once: "Affichées une seule fois. Enregistrez-les avant de quitter cette page.", download: "Télécharger le fichier", print: "Imprimer ou enregistrer en PDF", hide: "Masquer",
   },
   store: {
-    joined: { title: "Comment il est arrivé", hint: "De deux restaurants aussi bons, celui qui s'est inscrit directement est affiché en premier. Aucun restaurant ne peut payer pour cela.", DIRECT: "Inscrit directement", PARTNER: "Arrivé par un partenaire", change: "Modifier", confirm: "Modifier comment {store} est arrivé?", effect: { DIRECT: "Il est affiché en premier quand il est aussi bon qu'un autre restaurant.", PARTNER: "Il est affiché après un restaurant aussi bon qui s'est inscrit directement." } },
+    joined: { done: "Mode d'adhésion enregistré", title: "Comment il est arrivé", hint: "De deux restaurants aussi bons, celui qui s'est inscrit directement est affiché en premier. Aucun restaurant ne peut payer pour cela.", DIRECT: "Inscrit directement", PARTNER: "Arrivé par un partenaire", change: "Modifier", confirm: "Modifier comment {store} est arrivé?", effect: { DIRECT: "Il est affiché en premier quand il est aussi bon qu'un autre restaurant.", PARTNER: "Il est affiché après un restaurant aussi bon qui s'est inscrit directement." } },
     cause: "Pourquoi", causes: { FOOD_SAFETY: "Salubrité des aliments", OTHER: "Autre chose" }, foodSafety: "Le propriétaire reçoit un courriel urgent et les commandes que personne n'a acceptées sont annulées sans frais. Vérifiez ensuite chaque commande des 7 derniers jours : la liste apparaît sur cette page. Deux personnes doivent lever l'arrêt.",
   },
 } as const;

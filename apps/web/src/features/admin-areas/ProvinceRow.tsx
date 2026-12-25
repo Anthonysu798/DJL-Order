@@ -52,7 +52,7 @@ function Cities({ area, mayOpen, onCity }: { readonly area: Area; readonly mayOp
   return (
     <section aria-label={t("areas.cities")}>
       <h4 className="text-sm font-medium text-ink">{t("areas.cities")}</h4>
-      {area.cities.length === 0 ? <p className="py-2 text-[15px] text-ink-muted">{t("areas.noCities")}</p> : (
+      {area.cities.length === 0 ? <p className="py-2 text-sm text-ink-subtle">{t("areas.noCities")}</p> : (
         <ul className="mt-1 divide-y divide-line">
           {area.cities.map((c) => (
             <li key={c.city_key} className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 py-2">

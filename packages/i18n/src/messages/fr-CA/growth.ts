@@ -117,6 +117,7 @@ export const growth = {
 } as const satisfies CatalogShape<typeof source>;
 
 export const growthConsole = {
+  did: { asked: "Envoyé à une deuxième personne", proposalApproved: "Approuvé et consigné", proposalRefused: "Refusé, rien n'a changé", proposalBack: "Retiré, rien n'a changé", approve: "Invitation approuvée", refuse: "Invitation refusée", write: "Note enregistrée", allowed: "Cette personne peut de nouveau gagner des crédits" },
   title: "Crédits",
   lead: "Ce que donnent les invitations et les timbres, qui attend une vérification et ce que nous devons aux restaurants.",
   month: "Donné en {month}",
@@ -158,6 +159,7 @@ export const growthConsole = {
     },
   },
   stores: {
+    search: "Rechercher un restaurant",
     reference: "Numéro de référence Interac",
     referenceHint: "Dans la confirmation de la banque, lettres et chiffres.",
     referenceBad: "Copiez le numéro de la confirmation de la banque.",

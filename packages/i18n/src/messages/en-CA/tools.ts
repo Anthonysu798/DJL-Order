@@ -5,7 +5,7 @@ export const tools = {
     NOTICE_REQUIRED: "Tell the restaurants first. They need 14 days before this starts.", NOTICE_TOO_LATE: "It starts in less than 14 days. Reject it and propose a later date.",
     NO_NOTICE_NEEDED: "Nobody pays more, so no notice is needed.", ALREADY_NOTIFIED: "The restaurants already know.", COSIGN_REQUIRED: "You proposed this. Someone else has to approve it.",
     FEE_PENDING: "A change is already waiting for a decision here.", FEE_SCHEDULED: "Another change is already planned for that time.", FEE_OVER: "This change would already be over.", DECIDED: "This change was already decided.",
-    notFound: "Nothing found for that. Check it and try again.",
+    notFound: "We couldn't find that. It may be gone, or your sign-in may have run out. Reload the page and try again.",
   },
   live: {
     title: "Live", updated: "Updated {time}", stale: "Couldn't refresh. These numbers are from {time}.", now: "Orders right now",
@@ -18,6 +18,8 @@ export const tools = {
     channels: "Today by channel", channelsHint: "From cart to order, since midnight in Toronto.", channel: "Channel", carts: "Carts", checkouts: "Payment pages", orders: "Orders", noChannels: "No carts yet today.",
   },
   support: {
+    search: "Search cases", standing: "This case", figures: { open: "Open cases", reply: "Waiting for our answer", urgent: "Urgent cases", urgentNote: "Answer these first", noUrgent: "None right now", running: "With an order under way", closed: "Closed cases", withOrder: "About an order" },
+    did: { take: "Case taken", close: "Case closed", reopen: "Case opened again" }, sent: { CUSTOMER: "Sent to the customer", RESTAURANT: "Sent to the restaurant", INTERNAL: "Note saved" },
     title: "Support", views: { ACTIVE: "Open", LIVE_ORDERS: "Order running", WAITING_MERCHANT: "Waiting for restaurant", WAITING_CUSTOMER: "Waiting for customer", DONE: "Closed" },
     kind: "Kind", allKinds: "All kinds",
     category: { MISSING_ITEM: "Missing item", WRONG_ITEM: "Wrong item", QUALITY: "Food quality", LATE: "Late", NOT_DELIVERED: "Not delivered", PAYMENT: "Payment", ACCOUNT: "Account", ALLERGY: "Allergic reaction", SAFETY: "Driver safety", OTHER: "Something else" },
@@ -35,6 +37,8 @@ export const tools = {
     reopenTitle: "Open this case again?", reopenEffect: "It goes back to the open list and to the exceptions list.",
   },
   fees: {
+    figures: { default: "Default fee per order", pending: "Changes to decide", untold: "{quantity, plural, one {# still needs its notice} other {# still need their notice}}", own: "Stores on their own terms", decided: "Changes already settled" },
+    did: { propose: "Fee change sent for approval", notify: "Restaurants told", approve: "Fee approved", reject: "Fee change dropped", takeBack: "Fee change taken back" },
     title: "Fees", lead: "DJL Order's fee per order. It is the same whichever app the order came from.", current: "In force and planned", everywhere: "Default", everywhereHint: "New stores start with the default. A store that signed the agreement keeps its own terms: change it on its own.", same: "{count, plural, one {# store has} other {# stores have}} the default amount and payer",
     payer: { CUSTOMER: "Customer pays", MERCHANT: "Restaurant pays", NONE: "No fee" }, from: "From {from}", between: "{from} to {to}", noCurrent: "No fee is set.",
     propose: "Propose a change", pending: "Waiting for a decision", nonePending: "Nothing is waiting.", decided: "Decided", status: { APPROVED: "Approved", REJECTED: "Rejected" },
@@ -46,10 +50,13 @@ export const tools = {
     starts: "First day", startsHint: "If someone pays more, choose a day at least 15 days away.", startsWrong: "Choose today or a later day.", ends: "Last day (optional)", endsHint: "After it, the fee goes back to what it was.", endsWrong: "The last day can't be before the first day.", submit: "Send for approval",
   },
   audit: {
+    changes: "Changes", saved: "Download started", figures: { rows: "Changes on this page", people: "People who made them", system: "Made by DJL Order itself" },
     title: "Audit log", lead: "Every change staff made, newest first. Looking at this page changes nothing; downloading it is recorded.", action: "Action starts with", actionHint: "For example store or fee.approve", target: "Target starts with", targetHint: "An ID, or a kind such as order", actor: "Person starts with", actorHint: "Their email",
     find: "Search", export: "Download CSV", empty: "Nothing matches", emptyBody: "Try a shorter word.", older: "Older", newest: "Back to newest", system: "DJL Order", show: "What changed", before: "Before", after: "After", request: "Request {id}", nothing: "Nothing recorded.",
   },
   privacy: {
+    requests: "Requests", search: "Search requests", noAccount: "No account has this email. Check the spelling. If it is right, reload the page: your sign-in may have run out.",
+    figures: { open: "Open requests", late: "Past 30 days", lateNote: "Do these today", inTime: "All in time", done: "Finished" }, did: { add: "Request added", export: "Their data is shown on this page", complete: "Marked as sent", reject: "Request refused" },
     title: "Privacy", lead: "People can ask for a copy of their data or for their account to be deleted. Both are due within 30 days.", kind: { ACCESS: "Copy of data", PORTABILITY: "Data to move elsewhere", CORRECTION: "Correction", DELETION: "Delete account" },
     status: { RECEIVED: "Received", VERIFIED: "Checked", IN_PROGRESS: "In progress", COMPLETED: "Done", REJECTED: "Refused" }, due: "Due {date}", overdue: "Overdue since {date}", finished: "Finished {date}", erased: "Details already deleted",
     waiting: { HAS_ROLE: "Waiting: this person still works for a restaurant or for DJL Order.", ACTIVE_ORDER: "Waiting: an order is still running.", RECENT_ORDER: "Waiting: the last order ended less than a week ago.", UNSETTLED: "Waiting: a refund or a report is still open." }, automatic: "DJL Order deletes this account by itself soon.",
@@ -58,7 +65,7 @@ export const tools = {
     copyTitle: "Data for this request", once: "Shown once. Save it before you leave this page.", download: "Download file", print: "Print or save as PDF", hide: "Hide",
   },
   store: {
-    joined: { title: "How it joined", hint: "Of two equally good restaurants, one that joined directly is listed first. No restaurant can pay for this.", DIRECT: "Joined directly", PARTNER: "Came through a partner", change: "Change", confirm: "Change how {store} joined?", effect: { DIRECT: "It is listed first when it is as good as another restaurant.", PARTNER: "It is listed after an equally good restaurant that joined directly." } },
+    joined: { done: "How it joined is saved", title: "How it joined", hint: "Of two equally good restaurants, one that joined directly is listed first. No restaurant can pay for this.", DIRECT: "Joined directly", PARTNER: "Came through a partner", change: "Change", confirm: "Change how {store} joined?", effect: { DIRECT: "It is listed first when it is as good as another restaurant.", PARTNER: "It is listed after an equally good restaurant that joined directly." } },
     cause: "Why", causes: { FOOD_SAFETY: "Food safety", OTHER: "Something else" }, foodSafety: "The owner gets an urgent email and orders nobody accepted are canceled without a charge. Then look at every order of the last 7 days: the list appears on this page. Two people have to lift the stop.",
   },
 } as const;

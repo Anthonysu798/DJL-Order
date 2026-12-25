@@ -11,7 +11,7 @@ export function PersonalCopy({ id, data, onHide }: { readonly id: string; readon
   const t = useT();
   return (
     <div data-print-only className="print:text-black">
-      <Panel title={t("tools.privacy.copyTitle")} description={id}>
+      <Panel title={t("tools.privacy.copyTitle")} description={<span className="m-code">{id}</span>}>
         <div className="flex flex-col gap-5">
           <div className="print:hidden"><Banner tone="warning">{t("tools.privacy.once")}</Banner></div>
           {/* The file carries the request's number, never the person's name or email. */}

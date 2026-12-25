@@ -22,7 +22,7 @@ export function JoinedVia({ store, send, onStale }: { readonly store: AdminStore
       </div>
       {open ? (
         <ConfirmSheet title={t("tools.store.joined.confirm", { store: store.name })} effect={t(`tools.store.joined.effect.${other}`)} confirm={t(`tools.store.joined.${other}`)}
-          ask="reason" max={500} action={action} onClose={() => setOpen(false)}
+          ask="reason" max={500} done={t("tools.store.joined.done")} action={action} onClose={() => setOpen(false)}
           onConfirm={(reason) => send({ action: "set_joined", expected_version: store.version, via: other, reason })} />
       ) : null}
     </Panel>

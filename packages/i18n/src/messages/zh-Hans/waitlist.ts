@@ -19,6 +19,8 @@ export const waitlist = {
 
 /** Staff console only: customers never download it. */
 export const waitlistConsole = {
+  search: "搜索地点", done: "邮件正在发出", gone: "那里已经没有人在等了。请刷新页面查看最新名单。",
+  figures: { customers: "等待中的顾客", restaurants: "等待中的餐厅", places: "有人等待的地点", ready: "现在可以通知的地点" },
   title: "候补名单", CUSTOMER: "顾客", RESTAURANT: "餐厅", waiting: "{quantity} 人在等", since: "自 {date}", live: "{quantity, plural, other {# 家餐厅营业中}}",
   noStores: "那里还没有营业的餐厅", signUpOff: "那里的餐厅注册已关闭", tell: "通知他们已开通", confirmTitle: "通知{place}的人？",
   effect: "现在会给 {quantity} 人各发一封邮件，随后删除他们的邮箱并移出名单。此操作无法撤销。",
