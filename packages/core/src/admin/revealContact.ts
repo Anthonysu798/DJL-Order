@@ -1,14 +1,16 @@
 // One customer contact detail, once, with a reason (09 §12, ADM-014). The audit row says who, which field and why, never
 // the value. SUPPORT only on orders whose open problem report they have taken ("own cases", 09 §1); FINANCE never.
+// Needs a second step ≤ 5 min old: an open console left on a desk must not hand out phone numbers.
 import { AppError, type RevealPiiBody, type RevealPiiResult } from "@maple/contracts";
 import { inSystemTx } from "../payments/index.ts";
 import { decryptPii } from "../pii/index.ts";
-import { allowRoles, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
+import { allowRoles, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "./adminAccess.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export async function revealContact(deps: AdminDeps & { readonly piiKey: Uint8Array }, actor: AdminActor, orderId: string, body: RevealPiiBody): Promise<RevealPiiResult> {
   allowRoles(actor, ["SUPPORT", "OPS", "ADMIN"]);
+  assertRecentAdminAuth(actor, deps.clock.now());
   if (!UUID.test(orderId)) throw new AppError("NOT_FOUND", "Order not found");
   return inSystemTx(deps.pool, async (tx) => {
     const c = (await tx.query<{ email: Buffer | null; phone: Buffer | null; first: string | null; initial: string | null; mine: boolean }>(
