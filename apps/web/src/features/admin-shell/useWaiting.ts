@@ -1,4 +1,4 @@
-// Keeps the counts in the side list and the bell current: the three queues are read again every minute while the page is
+// Keeps the counts in the side list current: the three queues are read again every minute while the page is
 // visible. These reads are marked as background, so an open tab nobody touches still times out (09 §1).
 "use client";
 import type { AdminStoreList, ExceptionList, SupportCaseList } from "@maple/contracts";
