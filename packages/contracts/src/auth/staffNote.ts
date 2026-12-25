@@ -7,8 +7,11 @@
 // message into the audit log and CSV) and format characters outside the list — soft hyphen U+00AD, the Arabic letter
 // mark U+061C (a bidirectional control, exactly what "direction overrides are refused" promised to stop), U+180E, the
 // zero-width joiner U+200D — all passed. The class is now every `\p{Cf}` plus the whole plane-14 tag block.
+// The commit review then found what `\p{Cf}` still misses: characters that draw nothing but are not "format"
+// (variation selectors U+FE00–FE0F and U+E0100–E01EF, the Hangul filler U+3164, the combining grapheme joiner U+034F)
+// and the line and paragraph separators U+2028/2029. So: every default-ignorable code point, and both separators.
 import { z } from "zod";
 
-const HIDDEN = /[^\P{Cc}\t\n\r]|\p{Cf}|[\u{E0000}-\u{E007F}]/u;
+const HIDDEN = /[^\P{Cc}\t\n\r]|\p{Cf}|\p{Default_Ignorable_Code_Point}|[\p{Zl}\p{Zp}]|[\u{E0000}-\u{E007F}]/u;
 
 export const StaffNote = z.string().trim().min(10).max(500).refine((v) => !HIDDEN.test(v), "no hidden characters");
