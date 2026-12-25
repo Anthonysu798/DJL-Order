@@ -42,6 +42,14 @@ describe("fleet health (09 §11a)", () => {
     expect(fleet.instances.map((i) => [i.service, i.status, i.instance_id.slice(-1)])).toEqual([["api", "FRESH", "d"], ["api", "FRESH", "a"], ["api", "STALE", "b"], ["mcp", "FRESH", "e"], ["worker", "FRESH", "c"]]);
   });
 
+  it("an api that restarts over and over does not push the other services off the list", () => {
+    const starts = Array.from({ length: 90 }, (_, i) => row(`0190a1b2-0000-7000-8000-0000000001${String(i).padStart(2, "0")}`, 30 + i * 30, { started_at: ago(40 + i * 30) }));
+    const { instances } = fleetFrom(newestFirst([...starts, row(W, 3_000, { service: "worker" })]), NOW);
+    expect(instances.filter((i) => i.service === "api")).toHaveLength(20);
+    expect(instances[0]?.age_s).toBe(30); // the newest are the ones kept
+    expect(instances.at(-1)).toMatchObject({ service: "worker", status: "STALE" });
+  });
+
   it("an instance without a disk figure has none, and no rows make an empty list", () => {
     expect(fleetFrom([row(A, 5, { disk_total: null, disk_free: null })], NOW).instances[0]?.disk).toBeNull();
     expect(fleetFrom([], NOW)).toEqual({ as_of: NOW.toISOString(), stale_after_s: FLEET_STALE_AFTER_S, instances: [] });

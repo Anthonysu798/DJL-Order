@@ -38,6 +38,19 @@ describe("health reporter (09 §11a)", () => {
     expect(s.writes[1]?.slice(-3)).toEqual([1, 0, 0]); // and only what was answered in it
   });
 
+  it("a sample under way when the process closes writes nothing and reports nothing", async () => {
+    const s = sink();
+    const failures: unknown[] = [];
+    let answer: (d: null) => void = () => undefined;
+    r = createHealthReporter({ pool: s.pool, service: "api", version: "abc1234", meter: meter(), disk: () => new Promise((done) => { answer = done; }), onFailure: (e) => failures.push(e) });
+    const under = r.sample();
+    r.stop();
+    s.fail(true); // the pool is closed
+    answer(null);
+    expect(await under).toBe(false);
+    expect([s.writes, failures]).toEqual([[], []]);
+  });
+
   it("every start gets its own id", () => {
     const s = sink();
     const other = createHealthReporter({ pool: s.pool, service: "worker", version: "abc1234", meter: meter() });

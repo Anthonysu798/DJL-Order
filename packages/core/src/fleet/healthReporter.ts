@@ -74,6 +74,7 @@ export function createHealthReporter(o: HealthReporterOptions): HealthReporter {
     try {
       const f = meter.read();
       const d = await disk();
+      if (stopped) return false; // the process is closing: its pool may be gone
       await o.pool.query(INSERT, [
         instanceId, o.service, o.version, new Date(startedAt), intervalS, within(f.cpu.process_pct, 102_400), within(f.cpu.load_1m, 100_000), Math.max(1, whole(f.cpu.cores)),
         whole(f.memory.rss_bytes), whole(f.memory.heap_used_bytes), whole(f.memory.heap_limit_bytes), whole(f.memory.machine_total_bytes), whole(f.memory.machine_free_bytes),
@@ -82,7 +83,7 @@ export function createHealthReporter(o: HealthReporterOptions): HealthReporter {
       failing = false;
       return true;
     } catch (error) {
-      if (!failing) {
+      if (!failing && !stopped) {
         failing = true;
         try { o.onFailure?.(error); } catch { /* telling about it must not hurt the process either */ }
       }

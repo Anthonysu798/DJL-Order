@@ -29,8 +29,8 @@ describe("running instances panel (09 §11a)", () => {
 
   it("each small chart says in words what it shows, for people who cannot see it", () => {
     const markup = html(health([instance()]));
-    expect(markup).toContain('aria-label="Requests a minute, last hour: lowest 10, highest 42, now 42"');
-    expect(markup).toContain('aria-label="Processor, last hour: lowest 4%, highest 12.5%, now 12.5%"');
+    expect(markup).toContain('aria-label="Requests a minute, last hour: lowest 10, highest 42, latest 42"');
+    expect(markup).toContain('aria-label="Processor, last hour: lowest 4%, highest 12.5%, latest 12.5%"');
     expect((markup.match(/<svg/g) ?? []).length).toBe(3);
   });
 

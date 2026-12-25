@@ -14,7 +14,7 @@ export const systemFleet = {
   up: "已執行 {span}",
   answered: "回應了本頁",
   chart: { requests: "每分鐘請求數", jobs: "每分鐘工作數", cpu: "處理器", memory: "記憶體" },
-  trend: "{what}，最近一小時：最低 {low}，最高 {high}，目前 {now}",
+  trend: "{what}，最近一小時：最低 {low}，最高 {high}，最新 {now}",
   errors: "{quantity, plural, other {最近一小時 # 個伺服器錯誤}}",
   failed: "{quantity, plural, other {最近一小時 # 次工作失敗}}",
   builds: {

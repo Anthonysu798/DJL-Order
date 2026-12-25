@@ -14,7 +14,7 @@ export const systemFleet = {
   up: "Up for {span}",
   answered: "Answered this page",
   chart: { requests: "Requests a minute", jobs: "Job runs a minute", cpu: "Processor", memory: "Memory" },
-  trend: "{what}, last hour: lowest {low}, highest {high}, now {now}",
+  trend: "{what}, last hour: lowest {low}, highest {high}, latest {now}",
   errors: "{quantity, plural, one {# server error in the last hour} other {# server errors in the last hour}}",
   failed: "{quantity, plural, one {# job run failed in the last hour} other {# job runs failed in the last hour}}",
   builds: {

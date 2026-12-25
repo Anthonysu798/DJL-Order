@@ -8,7 +8,8 @@ import type { AdminActor, AdminDeps, PlatformRole } from "./adminAccess.ts";
 export const FLEET_STALE_AFTER_S = 150;
 const WINDOW_MINUTES = 60;
 const MAX_ROWS = 6_000;
-const MAX_INSTANCES = 60;
+/** Per service (three make the contract's 60), so an API that restarts over and over cannot push the worker off the list. */
+const MAX_PER_SERVICE = 20;
 const MAX_POINTS = 120;
 const SEES_FLEET: readonly PlatformRole[] = ["OPS", "ADMIN"];
 const ORDER: readonly FleetService[] = ["api", "mcp", "worker"];
@@ -44,9 +45,10 @@ export function fleetFrom(rows: readonly FleetRow[], asOf: Date): FleetHealth {
   const by = new Map<string, FleetRow[]>();
   for (const r of rows) by.set(r.instance_id, [...(by.get(r.instance_id) ?? []), r]);
   const instances = [...by.values()].map((mine) => instanceFrom(mine, asOf)).filter((i) => i !== null);
-  instances.sort((a, b) => ORDER.indexOf(a.service) - ORDER.indexOf(b.service) || Number(a.status === "STALE") - Number(b.status === "STALE")
+  instances.sort((a, b) => Number(a.status === "STALE") - Number(b.status === "STALE")
     || b.started_at.localeCompare(a.started_at) || a.instance_id.localeCompare(b.instance_id));
-  return { as_of: asOf.toISOString(), stale_after_s: FLEET_STALE_AFTER_S, instances: instances.slice(0, MAX_INSTANCES) };
+  const listed = ORDER.flatMap((service) => instances.filter((i) => i.service === service).slice(0, MAX_PER_SERVICE));
+  return { as_of: asOf.toISOString(), stale_after_s: FLEET_STALE_AFTER_S, instances: listed };
 }
 
 export async function readFleetHealth(deps: AdminDeps, actor: AdminActor): Promise<FleetHealth> {
