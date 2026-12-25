@@ -89,7 +89,9 @@ The automated reviews of the commits and the push added more, also closed with t
 measured from the menu a person approved, not only from the last one; a burst of unproved courier calls sent all at once
 is counted as it arrives; and every queued job
 states which ids and fields it may carry, each id belonging to the same order, store or person. Before that, a job about
-one's own order could name another restaurant's refund, delivery or support case.
+one's own order could name another restaurant's refund, delivery or support case. Amounts, reasons and the text of staff alerts are
+held to what is stored, and a card hold is released only for an order that is over, checked when it is queued and again by
+the worker.
 
 What the database wall is and is not: it catches a query that forgot to ask whose row it is. The rules read settings the
 application makes for each request, so somebody who can run any SQL as the request role could set those too. Against that,

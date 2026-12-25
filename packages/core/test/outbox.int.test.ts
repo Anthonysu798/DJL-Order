@@ -16,18 +16,19 @@ const T0 = new Date("2026-12-21T18:00:00Z");
 const AGG = "01890000-0000-7000-8000-000000000001";
 const at = (ms: number) => new Date(T0.getTime() + ms);
 
-const NOTICE = { topic: "admin.alert", payload: { template: "admin.deletion", key: "k", scope: "2027-01-01" } } as const;
-async function enqueueCommitted(effectKey: string, topic: "admin.alert" | "webhook.process" = "admin.alert"): Promise<boolean> {
+const EVENT = { provider: "stripe", event_id: "evt_1", event_type: "x", account: null, object_id: null } as const;
+const NOTICE = { topic: "webhook.process", payload: EVENT } as const;
+async function enqueueCommitted(effectKey: string, topic: "webhook.process" | "webhook.conflict_check" = "webhook.process"): Promise<boolean> {
   await db.owner.query("BEGIN");
   await db.owner.query("SET LOCAL ROLE app_rw");
-  const queued = await enqueueEffect(db.owner, { ...(topic === "admin.alert" ? NOTICE : { topic, payload: { provider: "stripe", event_id: "evt_1", event_type: "x", account: null, object_id: null } }), aggregateId: AGG, effectKey, availableAt: T0 });
+  const queued = await enqueueEffect(db.owner, { ...(topic === "webhook.process" ? NOTICE : { topic, payload: { ...EVENT, type: "x", livemode: false } }), aggregateId: AGG, effectKey, availableAt: T0 });
   await db.owner.query("COMMIT");
   return queued;
 }
 
 const statusOf = async (key: string) => (await db.owner.query("SELECT status, attempts, last_error, available_at FROM outbox WHERE effect_key = $1", [key])).rows[0];
 const run = (handler: (r: OutboxRow) => Promise<Outcome>, now = T0, extra = {}) =>
-  dispatchOnce({ pool: system, now, logger: memoryLogger(), handlers: { "admin.alert": handler }, ...extra });
+  dispatchOnce({ pool: system, now, logger: memoryLogger(), handlers: { "webhook.process": handler }, ...extra });
 
 describe("outbox", () => {
   it("duplicate enqueue with the same effect key is a no-op (EC-081 style replay)", async () => {
@@ -98,7 +99,7 @@ describe("outbox", () => {
   });
 
   it("a topic without a handler goes DEAD instead of looping", async () => {
-    await enqueueCommitted("notify:1", "webhook.process");
+    await enqueueCommitted("notify:1", "webhook.conflict_check");
     expect((await run(async () => ({ kind: "DONE" }))).dead).toBe(1);
   });
 });

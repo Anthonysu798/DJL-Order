@@ -151,18 +151,23 @@ CREATE FUNCTION app_may_queue(p_topic text, p_aggregate uuid, p_payload jsonb) R
   AS $$ SELECT CASE p_topic
       -- The restaurant's own order.
       WHEN 'payment.capture' THEN app_my_store_order(p_aggregate) AND p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,amount_cents,application_fee_cents}'::text[] = '{}'
+        -- Accepted without some dishes: the order's new total, with the fee it was priced with. Never a number of the caller's own.
+        AND EXISTS (SELECT 1 FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id = p_aggregate AND o.accepted_at IS NOT NULL
+          AND coalesce(p_payload->>'amount_cents', o.total_cents::text) = o.total_cents::text AND coalesce(p_payload->>'application_fee_cents', p.application_fee_cents::text) = p.application_fee_cents::text)
       WHEN 'delivery.create' THEN app_my_store_order(p_aggregate) AND p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,attempt,agreed_cents}'::text[] = '{}'
       WHEN 'pos.submit' THEN app_my_store_order(p_aggregate) AND p_payload = jsonb_build_object('order_id', p_aggregate)
       WHEN 'payment.refund' THEN app_my_store_order(p_aggregate) AND p_payload - 'refund_id' = '{}'
         AND EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = p_aggregate AND r.id::text = p_payload->>'refund_id')
       WHEN 'driver.notify' THEN app_my_store_order(p_aggregate) AND p_payload - '{kind,delivery_id,assignment_id,driver_id}'::text[] = '{}'
         AND EXISTS (SELECT 1 FROM deliveries d WHERE d.order_id = p_aggregate AND d.id::text = p_payload->>'delivery_id')
-      -- Ending an order: the restaurant's own; its customer before the restaurant's yes, and after it only when no courier came (0038).
+      -- Ending an order. The hold goes only once the order is over, in the same transaction: queued earlier, it could run after
+      -- the restaurant's yes and leave the food unpaid. After that yes a customer ends it only when no courier came (0038).
       WHEN 'payment.void' THEN p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,reason}'::text[] = '{}'
-        AND (app_my_store_order(p_aggregate) OR EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND o.accepted_at IS NULL))
+        AND EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND o.fulfillment_status IN ('REJECTED', 'EXPIRED', 'CANCELED'))
       WHEN 'order.cancel_approved' THEN p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,why,by_kind,by_id}'::text[] = '{}'
-        AND CASE p_payload->>'by_kind' WHEN 'MERCHANT' THEN app_my_store_order(p_aggregate)
-          WHEN 'CUSTOMER' THEN p_payload->>'why' = 'DELIVERY_UNAVAILABLE' AND order_without_courier(p_aggregate) ELSE false END
+        AND CASE p_payload->>'by_kind' WHEN 'MERCHANT' THEN app_my_store_order(p_aggregate) AND p_payload->>'by_id' = app_user_id()::text
+            AND p_payload->>'why' IN ('CUSTOMER_REQUEST', 'ITEM_UNAVAILABLE', 'STORE_CLOSED', 'OTHER')
+          WHEN 'CUSTOMER' THEN p_payload->>'why' = 'DELIVERY_UNAVAILABLE' AND p_payload->>'by_id' IS NULL AND order_without_courier(p_aggregate) ELSE false END
       WHEN 'order.pickup_instead' THEN p_payload = jsonb_build_object('order_id', p_aggregate) AND order_without_courier(p_aggregate)
       -- Messages and reports about an order the caller sees, or a store they have.
       WHEN 'notify.send' THEN app_order_visible(p_aggregate) AND p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,audience,template}'::text[] = '{}'
@@ -181,7 +186,11 @@ CREATE FUNCTION app_may_queue(p_topic text, p_aggregate uuid, p_payload jsonb) R
       WHEN 'payment.saved_charge' THEN p_payload - 'attempt_id' = '{}'
         AND EXISTS (SELECT 1 FROM saved_payment_attempts a WHERE a.checkout_id = p_aggregate AND a.id::text = p_payload->>'attempt_id' AND a.user_id = app_user_id())
       -- A line to staff in fixed words, and a provider's event, about which the worker asks the provider first.
-      WHEN 'admin.alert' THEN p_payload->>'template' IN ('admin.pricing', 'admin.deletion') AND p_payload - '{template,key,scope}'::text[] = '{}'
+      -- The email shows key and scope, so they are an id of the caller's own and a date or two sums, never text.
+      WHEN 'admin.alert' THEN p_payload->>'key' = p_aggregate::text AND p_payload - '{template,key,scope}'::text[] = '{}' AND CASE p_payload->>'template'
+          WHEN 'admin.deletion' THEN p_payload->>'scope' ~ '^\d{4}-\d{2}-\d{2}$' AND EXISTS (SELECT 1 FROM data_subject_requests r WHERE r.id = p_aggregate AND r.user_id = app_user_id())
+          WHEN 'admin.pricing' THEN p_payload->>'scope' ~ '^-?\d{1,12} / -?\d{1,12}$' AND EXISTS (SELECT 1 FROM checkouts c WHERE c.id = p_aggregate)
+          ELSE false END
       WHEN 'webhook.process' THEN true
       WHEN 'webhook.conflict_check' THEN true
       ELSE false END $$;

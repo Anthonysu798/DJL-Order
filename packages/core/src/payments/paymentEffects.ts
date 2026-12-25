@@ -12,13 +12,14 @@ import { pauseAfterMissedOrders } from "./missedOrders.ts";
 import { releaseHold } from "./releaseHold.ts";
 import { addOrderEvent, CAPTURED_FEE, inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 
-interface PaymentRow { id: string; order_id: string; store_id: string; status: string; stripe_account_id: string; payment_intent_id: string; fee: string; accepted: boolean }
+interface PaymentRow { id: string; order_id: string; store_id: string; status: string; stripe_account_id: string; payment_intent_id: string; fee: string; accepted: boolean; ended: boolean }
 
 /** Order first, then payment: every writer takes the two in this order, or a refund and a capture can deadlock. */
 async function lockPayment(tx: PoolClient, orderId: string): Promise<PaymentRow | null> {
   await tx.query("SELECT 1 FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
   const { rows } = await tx.query<PaymentRow>(
-    `SELECT p.id, p.order_id, o.store_id, p.status, p.stripe_account_id, p.payment_intent_id, p.application_fee_cents AS fee, o.accepted_at IS NOT NULL AS accepted
+    `SELECT p.id, p.order_id, o.store_id, p.status, p.stripe_account_id, p.payment_intent_id, p.application_fee_cents AS fee, o.accepted_at IS NOT NULL AS accepted,
+       o.fulfillment_status IN ('REJECTED', 'EXPIRED', 'CANCELED') AS ended
      FROM payments p JOIN orders o ON o.id = p.order_id WHERE p.order_id = $1 FOR UPDATE OF p`, [orderId]);
   return rows[0] ?? null;
 }
@@ -121,6 +122,8 @@ export async function voidPayment(deps: SystemPaymentsDeps, row: OutboxRow): Pro
   const p = await paymentFor(deps, orderId);
   if (!p) return { kind: "DEAD", error: "no payment for order" };
   if (p.status === "VOIDED") return { kind: "DONE" };
+  // Read under the order's lock: a hold is released only for an order that is over, or the food would go out unpaid (RT-021).
+  if (!p.ended) return { kind: "DEAD", error: "order has not ended" };
   try {
     await deps.payments.cancelAuthorization({ paymentIntentId: p.payment_intent_id, accountId: p.stripe_account_id, reason: "abandoned" }, row.effectKey);
     await settlePayment(deps, orderId, "VOIDED", 0);
