@@ -107,6 +107,8 @@ export async function actOnException(deps: AdminDeps, actor: AdminActor, id: str
   let requery: ExceptionActionResult["requery"];
   if (a.action === "requery_payment") {
     if (!x0.order_id || !PAYMENT_TYPES.has(x0.type)) throw new AppError("VALIDATION_FAILED", "This exception has no payment to re-query");
+    // The action carries no version, and a re-query can re-arm a capture: a page left open must not do that to a closed item.
+    if (x0.status === "RESOLVED") throw new AppError("VALIDATION_FAILED", "Already resolved");
     const r = await requeryPayment(deps, x0.order_id); // provider read happens outside any transaction (AGENTS §5)
     requery = { provider_status: r.providerStatus, payment_status: r.paymentStatus, applied: r.applied };
     await inSystemTx(deps.pool, async (tx) => {
