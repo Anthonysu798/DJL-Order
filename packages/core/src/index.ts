@@ -1,7 +1,7 @@
 // Public surface of this package. Export named items only.
 export { systemClock } from "./clock/index.ts";
 export { databaseUnavailable } from "@maple/db";
-export { IDEMPOTENCY_TTL_MS, requestHash, toolIdempotencyKey, withIdempotency, type IdempotencyRequest, type IdempotentResult } from "./idempotency/index.ts";
+export { IDEMPOTENCY_TTL_MS, requestHash, sweepIdempotencyKeys, toolIdempotencyKey, withIdempotency, type IdempotencyRequest, type IdempotentResult } from "./idempotency/index.ts";
 export {
   backoffMs, dispatchOnce, enqueueEffect,
   type DispatchOptions, type DispatchReport, type Effect, type Outcome, type OutboxHandler, type OutboxHandlers, type OutboxRow, type OutboxTopic,
