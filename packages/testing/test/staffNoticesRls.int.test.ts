@@ -149,7 +149,7 @@ describe("0067 what a restaurant's connection may do", () => {
     }
     await expect(as(rw, null, (c) => raw(c, {}))).rejects.toThrow(RLS); // no owner at all
     expect((await owner((c) => raw(c, {}))).rowCount).toBe(1); // the same row is fine when everything is theirs
-    expect(await total()).toBe(before + 1);
+    expect(await total()).toBe((before ?? 0) + 1);
   });
 });
 
