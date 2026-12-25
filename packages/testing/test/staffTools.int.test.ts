@@ -224,7 +224,8 @@ describe("food safety, live numbers and the audit log", () => {
     expect(fees.rows[0]?.actor).toMatch(/@test\.maple$/);
     expect((await readAuditLog(deps, admin(), { action: "fee_" })).rows).toEqual([]);
     const csv = await exportAuditLog(deps, admin(), { action: "fee.approve" });
-    expect(csv.split("\r\n")[0]).toBe("id,at,actor_kind,actor,action,target_kind,target_id,reason,before,after,request_id");
+    expect(csv.split("\r\n")[0]).toBe("id,at,actor_kind,actor,actor_ip,action,target_kind,target_id,reason,before,after,request_id");
+    await expect(exportAuditLog(deps, { ...admin(), recentAuthAt: new Date(0) }, {})).rejects.toMatchObject({ code: "STEP_UP_REQUIRED" });
     expect((await readAuditLog(deps, admin(), { action: "audit.export" })).rows).toHaveLength(1);
   });
 });

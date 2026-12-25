@@ -8,7 +8,10 @@
 - Route group `(admin)` in `apps/web`, served only on `admin.<domain>` (separate cookie scope, `SameSite=Strict`). Admin API routes under `/v1/admin/*` reject any token without an admin role.
 - Sign-in: same identity provider + **mandatory phishing-resistant MFA** (passkey/WebAuthn; TOTP fallback). Session 8 h idle-out 30 min. Re-auth (≤ 5 min old) for: capability changes, fee policies, refunds > $100, role changes, reviewer account creation.
 - **Built:** a staff passkey or TOTP is the second factor. Another ADMIN resets both at `/admin/access`, and every ADMIN is told. Five wrong codes lock TOTP for 15 min, doubling up to 24 h, with an email to every ADMIN. `/admin` and `/v1/admin` answer only on `ADMIN_HOST`, and admin writes need `Origin` = `ADMIN_ORIGIN`. Runbook: `docs/runbooks/admin-mfa.md`.
-- Optional IP allowlist (env `ADMIN_IP_ALLOWLIST`) for production.
+- Optional IP allowlist (env `ADMIN_IP_ALLOWLIST`) for production. **Built** on the api: comma-separated addresses and CIDR blocks, IPv4 and IPv6; a malformed entry stops the start; when set, `/v1/admin/*` answers 404 to every other address (the address the audit log records: the edge's header or our web server's word, never `X-Forwarded-For`).
+- **Built:** one gate in front of every `/v1/admin/*` route answers 404 unless the session's user has an active staff role, whatever the handler behind it checks. `GET /v1/admin/me` and `/v1/admin/mfa/*` open with the role alone; everything else needs the second step too. The staff API is not in the public `/v1/openapi.json`.
+- **Built:** ADMINs give, change and take away roles in the console (§12). Each needs the second step ≤ 5 min old and a reason, is audited (`staff.grant`, `staff.role`, `staff.revoke`) and emailed to every ADMIN. Nobody changes their own role; the last ADMIN can't be demoted or removed; a new or returning person has no second step and must set one up first; taking a role away ends every session and erases the staff passkeys and authenticator.
+- **Built:** the second step ≤ 5 min old is also needed to reveal a customer's phone or email and to export the audit log.
 
 | Permission | SUPPORT | OPS | FINANCE | ADMIN |
 |---|---|---|---|---|
@@ -28,7 +31,7 @@
 | Admin user & role management | — | — | — | ✓ |
 | AI ops assistant suggestions: view / approve | ✓ / per own perms | ✓ | ✓ | ✓ |
 
-Every admin write → `audit_log` with `before/after`, `reason` (required free text ≥ 10 chars for sensitive actions), `request_id`, actor IP. Audit log viewer `/admin/audit` (filter by actor/target/action, CSV export).
+Every admin write → `audit_log` with `before/after`, `reason` (required free text ≥ 10 chars for sensitive actions), `request_id`, actor IP. Audit log viewer `/admin/audit` (filter by actor/target/action and by time, CSV export; each row shows the actor IP).
 
 ## 2. Merchant & store review (`/admin/stores/review`)
 
@@ -221,16 +224,24 @@ How the API process that answered is doing, read again every 10 s while the page
 | GET/POST | `/v1/admin/support/cases` · `/cases/{id}/messages` | SUPPORT+ |
 | POST | `/v1/admin/orders/{id}/refunds` | role limits (§1) → may create `approval_requests` |
 | POST | `/v1/admin/approvals/{id}/approve` · `/reject` | second approver ≠ requester |
-| POST | `/v1/admin/orders/{id}/reveal-pii` | `{field, reason}` → value returned once, audited |
+| POST | `/v1/admin/orders/{id}/reveal-pii` | `{field, reason}` → value returned once, audited; second step ≤ 5 min old |
 | GET/POST | `/v1/admin/fee-policies` | FINANCE propose, ADMIN approve |
 | GET/POST | `/v1/admin/reconciliation` · `/reconciliation/{id}/resolve` | FINANCE+ |
 | GET/POST | `/v1/admin/reviewers` | OPS+ |
-| GET | `/v1/admin/audit?actor=&target=&action=` | ADMIN |
+| GET | `/v1/admin/audit?actor=&target=&action=&from=&to=` | ADMIN. `from`/`to`: a UTC day (`2026-12-24`, `to` includes the whole day) or an instant with offset; `from` ≤ `to`. Rows carry `actor_ip` |
+| GET | `/v1/admin/audit/export` (same query) | ADMIN, second step ≤ 5 min old; CSV with an `actor_ip` column; the export is audited |
+| GET | `/v1/admin/staff` | ADMIN |
+| POST | `/v1/admin/staff` `{email, role, reason}` | ADMIN, second step ≤ 5 min old → staff list. Audit `staff.grant` |
+| PUT | `/v1/admin/staff/{id}/role` `{role, reason}` | ADMIN, second step ≤ 5 min old → staff list. Audit `staff.role`; the same role again is a no-op |
+| POST | `/v1/admin/staff/{id}/revoke` `{reason}` | ADMIN, second step ≤ 5 min old → staff list. Audit `staff.revoke` |
+| POST | `/v1/admin/staff/{id}/reset` `{reason}` | ADMIN, second step ≤ 5 min old → staff list. Audit `admin.mfa_reset` |
 | GET | `/v1/admin/system` | OPS / ADMIN (§11a) |
 | GET/POST | `/v1/admin/assistant` · `/assistant/ask` | ADMIN (§9a) |
 | GET | `/v1/admin/build` | any staff role (§11a) |
 
-Admin API is never exposed through MCP, never callable with consumer or merchant tokens, and rate-limited per admin (60 writes/min).
+Staff role changes refuse with `details.reason`: `OWN_ROLE` (403 `ROLE_NOT_ALLOWED`: your own role), `LAST_ADMIN` (409 `INVALID_TRANSITION`), `ALREADY_STAFF` (409: change the role instead), `ACCOUNT_NOT_ACTIVE` (409: the account is locked or being deleted). An unknown person is 404.
+
+Admin API is never exposed through MCP, never callable with consumer or merchant tokens, and rate-limited: 60 audited writes a minute per person, 600 requests a minute per session, and 10 answers a minute to the second step (`/v1/admin/mfa/verify`, `/v1/admin/mfa/passkeys/check`) per session and per address. Over a limit: 429 `RATE_LIMITED`, `retryable`, `details.retry_after_s`. The limits apply after the gate, so a caller without a role sees 404 and never 429.
 
 ## 13. Launch-day runbook (pilot city)
 
