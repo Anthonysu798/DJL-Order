@@ -12,7 +12,8 @@ export function clientIp(c: Context, trustedHeader: string | null): string | nul
   else {
     try { value = getConnInfo(c).remote.address; } catch { value = undefined; } // in-process requests (tests) have no socket
   }
-  return value && isIP(value) ? value : null;
+  const bare = value?.split("%")[0] ?? ""; // a link-local zone ("fe80::1%en0") passes isIP, and Postgres inet refuses it
+  return isIP(bare) ? bare : null;
 }
 
 /** Who a per-visitor limit counts: the address, or for IPv6 its first 64 bits, since one home or server gets all of those.

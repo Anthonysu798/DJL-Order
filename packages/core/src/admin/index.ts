@@ -10,6 +10,7 @@ export type { AdminMfaDeps, MfaCaller } from "./staffFactors.ts";
 export { addStaffPasskey, listStaffPasskeys, removeStaffPasskey, startStaffPasskey, startStaffPasskeyCheck, verifyStaffPasskey } from "./staffPasskeys.ts";
 export { listStaff, resetStaffSignIn } from "./staffAccess.ts";
 export { changeStaffRole, grantStaffRole, revokeStaffRole, type StaffGrantDeps } from "./staffRoles.ts";
+export { forgetExpiredSessionDevices } from "./forgetSessionDevices.ts";
 export { listMySessions } from "./listMySessions.ts";
 export { revokeMySession } from "./revokeMySession.ts";
 export { revokeOtherSessions } from "./revokeOtherSessions.ts";
