@@ -61,3 +61,4 @@ export * from "./address/index.ts";
 export { credentialsRing } from "./credentials/index.ts"; // opening and sealing stay inside core
 export { decryptPii, encryptPii, piiRing, rekeyPii, type RekeyColumn } from "./pii/index.ts"; // key-bound helpers; the key lives in deps, never in core
 export * from "./staffNotices/index.ts";
+export * from "./fleet/index.ts";

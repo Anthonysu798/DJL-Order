@@ -1,7 +1,8 @@
-// System health (specs/09 §11a): how this API process, its machine and its database are doing. Numbers about machines
-// only: no customer, no order, no address of a caller.
+// System health (specs/09 §11a): how this API process, its machine and its database are doing, and the list of every
+// running process (fleet.ts). Numbers about machines only: no customer, no order, no address of a caller.
 import { z } from "zod";
 import { IsoInstant } from "../auth/index.ts";
+import { FleetHealth } from "./fleet.ts";
 
 const n = z.number().int().min(0);
 const ms = z.number().min(0);
@@ -24,6 +25,10 @@ export const SystemHealth = z.strictObject({
   outbox: z.strictObject({ pending: n, oldest_pending_s: n.nullable() }),
   /** The last hour, oldest first. Empty minutes are left out. */
   traffic: z.array(TrafficMinute).max(60),
+  /** The instance that answered, as it appears in `fleet`; null when this process writes no samples. */
+  instance_id: z.uuid().nullable(),
+  /** Every process that reported in the last hour, read from the database (0069). The fields above are this instance's own. */
+  fleet: FleetHealth,
 });
 export type SystemHealth = z.infer<typeof SystemHealth>;
 /** What the database part of the answer holds (read in core); the rest is measured in the API process. */

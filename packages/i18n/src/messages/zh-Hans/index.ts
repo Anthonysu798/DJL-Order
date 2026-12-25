@@ -33,6 +33,7 @@ import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
 import { staffConsole } from "./staffConsole.ts";
 import { inbox } from "./inbox.ts";
+import { systemFleet } from "./systemFleet.ts";
 
 export const zhHans = {
   common: {
@@ -123,4 +124,5 @@ export const zhHans = {
   landing, legal,
   account, cards, staffConsole,
   inbox,
+  systemFleet,
 } as const satisfies CatalogShape<Catalog>;

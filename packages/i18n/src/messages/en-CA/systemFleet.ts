@@ -1,0 +1,25 @@
+// The list of running instances on the console's System page (specs/09 §11a).
+export const systemFleet = {
+  lead: "Every running instance, the API instance that answered and the database. Updated {time}",
+  scope: "The list of instances is read from the database: each process writes one sample a minute, and samples are kept for a day. The figures at the top and the panels under the list are measured in the API instance that answered.",
+  title: "Running instances",
+  hint: "Every process that reported in the last hour. One sample a minute.",
+  service: { api: "API", mcp: "MCP server", worker: "Worker" },
+  reporting: "{quantity, plural, one {# reporting} other {# reporting}}",
+  none: "Nothing has reported in the last hour",
+  silent: "None of these is reporting now",
+  status: { FRESH: "Reporting", STALE: "Silent for {age}" },
+  instance: "Instance {id}",
+  build: "Commit",
+  up: "Up for {span}",
+  answered: "Answered this page",
+  chart: { requests: "Requests a minute", jobs: "Job runs a minute", cpu: "Processor", memory: "Memory" },
+  trend: "{what}, last hour: lowest {low}, highest {high}, latest {now}",
+  errors: "{quantity, plural, one {# server error in the last hour} other {# server errors in the last hour}}",
+  failed: "{quantity, plural, one {# job run failed in the last hour} other {# job runs failed in the last hour}}",
+  builds: {
+    one: "Every reporting instance runs commit {version}.",
+    mixed: "{quantity, plural, one {# commit is running} other {# commits are running at once}}. A deploy may be half finished: {list}.",
+    on: "{version} on {quantity, plural, one {# instance} other {# instances}}",
+  },
+} as const;

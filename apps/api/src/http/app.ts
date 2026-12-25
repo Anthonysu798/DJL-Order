@@ -47,8 +47,9 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
   });
   app.use("*", requestContext(deps.logger));
   const { system } = deps;
-  // Probes are left out: they would drown the real traffic. A handler that throws still counts, as the answer it got.
-  if (system) app.use("/v1/*", async (c, next) => { const from = performance.now(); try { await next(); } finally { system.record(c.error ? 500 : c.res.status, performance.now() - from); } });
+  // Probes are left out: they would drown the real traffic. A handler that throws still counts, as the answer
+  // it got: a refusal (404, 409) is thrown too, and is not a server error.
+  if (system) app.use("/v1/*", async (c, next) => { const from = performance.now(); let status = 500; try { await next(); status = c.res.status; } finally { system.record(status, performance.now() - from); } });
   app.use("*", visitorAddress(config.edgeProxySecret));
   app.use("*", securityHeaders(config.production));
   app.use("/v1/*", cors({ origin: [...config.webOrigins], credentials: true, allowHeaders: ["Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Cart-Token", "X-Tracking-Token", "X-Driver-Token", BACKGROUND_HEADER], maxAge: 600 }));

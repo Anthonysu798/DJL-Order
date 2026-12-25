@@ -918,6 +918,7 @@ RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (
 | 0065 | `erase_person` also clears `referrals.prepared_note`, whatever the invitation's status | PRIV-005: what staff wrote about a person goes with their account |
 | 0066 | `web_sessions.user_agent text` (≤ 300 chars, cleaned by core), `web_sessions.created_ip inet` · trigger `web_sessions_forget_device` (both set to NULL in the statement that sets `revoked_at`) | 09 §1, SEC-013: staff see where they are signed in and end any session (`/v1/admin/sessions`). The browser and address are personal data, kept only while the session can be shown to its owner; `erase_person` revokes, so it forgets them too. Store tablets (`DEVICE`) leave both empty. RLS unchanged (0013) |
 | 0067 | `staff_notices` (kind, `roles text[]` or `user_id`, `target_id`/`target_key`, `actor_id`, `event_key` UNIQUE, `created_at` in whole ms), `staff_notice_reads` (`notice_id`, `user_id`, `read_at`) · `app_staff_role()` · `sweep_staff_notices(before)` (SECURITY DEFINER) | 09 §17: the console's bell is a stored inbox. No PII and no free text. RLS on both, and unlike every other table not open to `app_system` as a whole: it reads only what is addressed to the transaction's person or to the role `platform_roles` holds for them, inserts notices, never updates or deletes. `app_rw` may only insert `STORE_SUBMITTED` for a store its owner owns. Kept 30 days (worker `notices.sweep`) |
+| 0069 | `service_health` (PK `instance_id`, `sampled_at`; `service` api/mcp/worker, `version`, `started_at`, `interval_s`, processor, load, cores, five memory figures, `loop_p99_ms`, two disk figures, `requests`, `errors`, `slow`; CHECKs on every column) · index on `sampled_at` · RLS: `app_rw` INSERT only (no read), `app_system` SELECT/INSERT/DELETE, no UPDATE for anyone · the INSERT privilege leaves `sampled_at` out, so the database's clock stamps every row | 09 §11a: every process writes a sample a minute so the console lists every running instance and the commit each runs. Figures about machines only; no tenant data, so no row in the two-tenant fixture. Kept 24 hours (`fleet.sweep`) |
 
 The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
 
@@ -1038,4 +1039,5 @@ Envelope: `{ id, type, version: 1, occurred_at, aggregate: {kind, id}, correlati
 | Guest carts never converted | 7 days |
 | MCP request logs (no PII, no prompts) | 30 days |
 | Support case photos | 180 days |
+| Process health samples (`service_health`; no PII) | 24 hours |
 | Deleted account | PII erased within 30 days; financial records kept, pseudonymized |

@@ -2,18 +2,18 @@
 import {
   createPaymentsAdapter, createSquareOAuth, DeliverectAdapter, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPosAdapter, postmarkNotifier, routingNotifier, SquareAdapter, twilioNotifier, type NotificationSender, type PosProvider, uberDirectFactory, webPushSender,
 } from "@maple/adapters";
-import { countedPayments, countsTestOrders, posTokenReader, systemClock } from "@maple/core";
+import { countedPayments, countsTestOrders, posTokenReader, createHealthReporter, systemClock, type HealthReporter } from "@maple/core";
 import { createPool } from "@maple/db";
 import { createLogger, type Logger } from "@maple/observability";
 import { loadConfig, type WorkerConfig } from "./config.ts";
-import { deliveryHandlers, deliveryJobs, growthHandlers, growthJobs, invariantJob, mockCourierJob, orderHandlers, outboxDispatchJob, runInvariants, paymentHandlers, paymentSweepJobs, posJobs, renderNotification, storeLocationJob } from "./jobs/index.ts";
+import { countedJobs, deliveryHandlers, deliveryJobs, fleetJobs, growthHandlers, growthJobs, invariantJob, mockCourierJob, orderHandlers, outboxDispatchJob, runInvariants, paymentHandlers, paymentSweepJobs, posJobs, renderNotification, storeLocationJob } from "./jobs/index.ts";
 import { loadWorkerNotifyEnv } from "./notifyConfig.ts";
 import { loadDeliverectWorkerEnv, loadSquareWorkerEnv } from "./posConfig.ts";
 import { loadWorkerPaymentsEnv } from "./paymentsConfig.ts";
 import type { Job } from "./schedule.ts";
 
 export function createContainer(env: Record<string, string | undefined>): {
-  config: WorkerConfig; jobs: Job[]; logger: Logger; checkInvariantsOnce: () => Promise<number>; close: () => Promise<void>;
+  config: WorkerConfig; jobs: Job[]; fleet: HealthReporter; logger: Logger; checkInvariantsOnce: () => Promise<number>; close: () => Promise<void>;
 } {
   const config = loadConfig(env);
   const logger = createLogger({ service: "worker", level: config.logLevel, bindings: { version: config.version } });
@@ -59,5 +59,9 @@ export function createContainer(env: Record<string, string | undefined>): {
     const maps = googleGeocoder({ apiKey: config.mapsApiKey, onFailure: (reason) => logger.error("maps.lookup_failed", { reason }) });
     jobs.push(storeLocationJob({ ...deps, geocodeAddress: maps.geocodeAddress }));
   } else if (!note.devShortcuts) logger.error("stores.location.disabled", { reason: "GOOGLE_MAPS_API_KEY is not set" }); // positions would pass 30 days
-  return { config, jobs, logger, checkInvariantsOnce: () => runInvariants(deps), close: () => pool.end() };
+  jobs.push(...fleetJobs(deps));
+  // 09 §11a: the worker writes a sample a minute like the api and the mcp server, so the console lists it too. A write
+  // that fails is said once in the log and changes nothing else. main.ts starts it; the one-off scripts never do.
+  const fleet = createHealthReporter({ pool, service: "worker", version: config.version, onFailure: (err) => logger.error("fleet.sample_failed", { err }) });
+  return { config, jobs: countedJobs(jobs, fleet), fleet, logger, checkInvariantsOnce: () => runInvariants(deps), close: async () => { fleet.stop(); await pool.end(); } };
 }

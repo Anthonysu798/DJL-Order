@@ -1,7 +1,7 @@
 // Composition root: the only file in apps/mcp that wires infrastructure (docs/CODEBASE.md §3).
 import { createPaymentsAdapter, googleGeocoder, MockDeliveryAdapter, mockGeocoder } from "@maple/adapters";
 import { destinationHash, normalizeEmail, remoteKeys } from "@maple/auth";
-import { countedPayments, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type SharedLimit } from "@maple/core";
+import { countedPayments, createHealthReporter, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type HealthReporter, type SharedLimit } from "@maple/core";
 import { createPool, databaseReady } from "@maple/db";
 import { TERMS_VERSION } from "@maple/i18n/server";
 import { optionalBearer } from "./auth/index.ts";
@@ -12,7 +12,7 @@ import { loadPaymentsEnv } from "./paymentsConfig.ts";
 import { loadWidgets } from "./widgets/index.ts";
 import { reportUnlistedApps } from "./unlistedApps.ts";
 
-export function createContainer(env: Record<string, string | undefined>): AppDeps & { config: McpConfig; close: () => Promise<void> } {
+export function createContainer(env: Record<string, string | undefined>): AppDeps & { config: McpConfig; fleet: HealthReporter; close: () => Promise<void> } {
   const config = loadConfig(env);
   const keys = remoteKeys(config.oauth.jwksUrl);
   const bearer = (resource: URL) => optionalBearer(resource, { issuer: config.oauth.issuer, resource: resource.href, keys });
@@ -51,5 +51,9 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     widgets: loadWidgets(),
   };
   const ready = databaseReady(pool);
-  return { config, bearer, webOrigin: pay.webOrigin, ready, services, close: () => pool.end() };
+  // 09 §11a: this instance writes a sample a minute, so the console lists it beside the api and the worker. Fixed line
+  // only when a write fails (driver errors can echo connection details), once, and nothing else changes. main.ts
+  // starts it: building a container writes nothing.
+  const fleet = createHealthReporter({ pool, service: "mcp", version: config.version, onFailure: () => console.error("fleet.sample_failed: this instance is missing from the console's list") });
+  return { config, bearer, webOrigin: pay.webOrigin, ready, services, fleet, onAnswer: (status, ms) => fleet.record(status >= 500, ms), close: async () => { fleet.stop(); await pool.end(); } };
 }

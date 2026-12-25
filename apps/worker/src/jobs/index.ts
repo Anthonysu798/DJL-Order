@@ -8,3 +8,4 @@ export { deliveryHandlers, deliveryJobs, mockCourierJob } from "./deliveryJobs.t
 export { posJobs } from "./posJobs.ts";
 export { growthHandlers, growthJobs } from "./growthJobs.ts";
 export { storeLocationJob } from "./storeLocationJob.ts";
+export { countedJobs, fleetJobs } from "./fleetJobs.ts";
