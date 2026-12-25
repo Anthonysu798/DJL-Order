@@ -1,6 +1,7 @@
 // Environment for the REST edge. Parsed once at start; anything missing or malformed stops the process (fail closed).
 import { credentialsRing } from "@maple/core";
 import { z } from "zod";
+import { parseIpRanges, type IpRange } from "./ipRanges.ts";
 
 const Env = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
@@ -23,6 +24,9 @@ const Env = z.object({
   /** Web origin of the staff console, e.g. https://admin.example.ca (also listed in WEB_ORIGINS). Required with
    * ADMIN_DATABASE_URL outside local dev: admin writes from any other origin are answered 404. */
   ADMIN_ORIGIN: z.string().url().optional(),
+  /** Addresses and CIDR blocks (IPv4, IPv6), comma separated, that may reach /v1/admin/*; anyone else gets 404 (09 §1).
+   * Empty: no restriction. An entry that is neither stops the start. */
+  ADMIN_IP_ALLOWLIST: z.string().max(4000).default(""),
   /** The one header our edge overwrites with the client address (audit log). Unset: the socket address. */
   TRUSTED_IP_HEADER: z.enum(["fly-client-ip", "cf-connecting-ip"]).optional(),
   /** Shared with the web server only: with it, the visitor address the web server passes on is believed. */
@@ -61,6 +65,8 @@ export interface ApiConfig {
   readonly devShortcuts: boolean;
   readonly adminDatabaseUrl: string | null;
   readonly adminOrigin: string | null;
+  /** Empty: every address may reach the staff API. */
+  readonly adminIpAllowlist: readonly IpRange[];
   readonly trustedIpHeader: string | null;
   readonly edgeProxySecret: string | null;
   readonly gstHstNumber: string;
@@ -96,7 +102,7 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
     authPepper: Buffer.from(e.AUTH_PEPPER_HEX ?? DEV_PEPPER_HEX, "hex"), mailpitUrl: e.MAILPIT_URL,
     port: e.API_PORT, bindHost: e.API_BIND_HOST, webOrigins, databaseUrl: e.DATABASE_URL,
     logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), production: e.NODE_ENV === "production", mapleEnv, devShortcuts,
-    adminDatabaseUrl: e.ADMIN_DATABASE_URL ?? (devShortcuts ? e.DATABASE_URL : null), adminOrigin: e.ADMIN_ORIGIN ?? null,
+    adminDatabaseUrl: e.ADMIN_DATABASE_URL ?? (devShortcuts ? e.DATABASE_URL : null), adminOrigin: e.ADMIN_ORIGIN ?? null, adminIpAllowlist: parseIpRanges(e.ADMIN_IP_ALLOWLIST),
     trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, edgeProxySecret: e.EDGE_PROXY_SECRET ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
   };
 }

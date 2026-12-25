@@ -1,11 +1,12 @@
 // Admin API (specs/09 §12), exception queue, actions, order timeline, stores and switches. Mounted only when the admin pool is
-// configured. A caller without an active platform role gets 404 — the routes look absent (no existence oracle).
+// configured. A caller without an active platform role gets 404 — the routes look absent (no existence oracle): once at
+// the door for every path under /v1/admin (http/adminGate.ts), and again in each handler.
 // Writes need the session's CSRF token (global middleware) and an Idempotency-Key; every write is audited in core.
 import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
-import { AppError, ExceptionAction, ExceptionActionResult, ExceptionList, ExceptionQuery, OrderTimeline, RevealPiiBody, RevealPiiResult } from "@maple/contracts";
+import { ExceptionAction, ExceptionActionResult, ExceptionList, ExceptionQuery, OrderTimeline, RevealPiiBody, RevealPiiResult } from "@maple/contracts";
 import { actOnException, listExceptions, orderTimeline, revealContact, type AdminDeps } from "@maple/core";
-import type { ApiConfig } from "../config.ts";
 import { adminActorOf } from "../http/adminActor.ts";
+import { adminGate, type AdminEdge } from "../http/adminGate.ts";
 import type { ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
 import { adminAreaRoutes } from "./adminAreas.ts";
@@ -26,16 +27,10 @@ const json = <T>(schema: T) => ({ content: { "application/json": { schema } } })
 const tags = ["admin"];
 const params = z.object({ id: z.uuid() });
 
-export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, edge: Pick<ApiConfig, "adminOrigin" | "trustedIpHeader">): void {
-  const { adminOrigin, trustedIpHeader } = edge;
+export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, edge: AdminEdge): void {
+  const { trustedIpHeader } = edge;
   const actorOf = adminActorOf(deps, trustedIpHeader);
-  app.use("/v1/admin/*", async (c, next) => {
-    // 09 §1: the console has its own host and cookie. A code typed on the customer site would leave an ADMIN cookie
-    // there, so writes from any other origin find nothing. Browsers always send Origin on writes.
-    if (adminOrigin && c.req.method !== "GET" && c.req.header("origin") !== adminOrigin) throw new AppError("NOT_FOUND", "Not found");
-    await next();
-    c.header("Cache-Control", "no-store");
-  });
+  app.use("/v1/admin/*", adminGate(deps, services, edge));
 
   app.openapi(createRoute({ method: "get", path: "/v1/admin/exceptions", tags, request: { query: ExceptionQuery },
     responses: { 200: { description: "Exception queue, by severity then age", ...json(ExceptionList) } } }),
@@ -62,7 +57,7 @@ export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, ed
     return c.json(await revealContact({ ...deps, piiKey }, await actorOf(c), c.req.valid("param").id, c.req.valid("json")), 200);
   });
   adminMfaRoutes(app, { ...deps, piiKey, crypto, policy, passkeys: services.passkeys }, services, trustedIpHeader);
-  staffAccessRoutes(app, deps, actorOf);
+  staffAccessRoutes(app, { ...deps, crypto }, actorOf);
   adminWaitlistRoutes(app, deps, actorOf);
   adminPhotoRoutes(app, { ...deps, piiKey }, actorOf);
   adminRefundRoutes(app, deps, actorOf);

@@ -133,6 +133,8 @@ describe("ADM-001 admin sign-in", () => {
     expect(statuses).toEqual([422, 422, 422, 422, 429]);
     expect((await call(s, "POST", "/v1/admin/mfa/verify", { code: right() })).status).toBe(429);
     clock.advance(15 * 60_000);
+    // The door's own limit (ten answers a minute, 09 §12) counts on the database's clock, which this test does not move.
+    await db.owner.query("DELETE FROM rate_limit_windows");
     for (let i = 0; i < 4; i++) await call(s, "POST", "/v1/admin/mfa/verify", { code: wrong() });
     const second = await call(s, "POST", "/v1/admin/mfa/verify", { code: wrong() });
     expect(await second.json()).toMatchObject({ error: { code: "RATE_LIMITED", details: { retry_after_s: 1800 } } });
