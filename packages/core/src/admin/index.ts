@@ -9,6 +9,10 @@ export { adminMfaStatus, startAdminTotp, TOTP_LOCK_MS, TOTP_MAX_FAILURES, verify
 export type { AdminMfaDeps, MfaCaller } from "./staffFactors.ts";
 export { addStaffPasskey, listStaffPasskeys, removeStaffPasskey, startStaffPasskey, startStaffPasskeyCheck, verifyStaffPasskey } from "./staffPasskeys.ts";
 export { listStaff, resetStaffSignIn } from "./staffAccess.ts";
+export { listMySessions } from "./listMySessions.ts";
+export { revokeMySession } from "./revokeMySession.ts";
+export { revokeOtherSessions } from "./revokeOtherSessions.ts";
+export { signOutStaff } from "./staffSignOut.ts";
 export { totpAt } from "./totp.ts";
 export { capabilityImpact, listCapabilities, setCapability } from "./capabilitySwitches.ts";
 export { areaImpact, listAreas, setAreaCheck, setCity, setProvince } from "./areas.ts";
