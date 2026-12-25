@@ -10,6 +10,7 @@ export {
   CAPABILITY_KEYS, CapabilityChange, CapabilityImpact, CapabilityImpactQuery, CapabilityKey, CapabilityList, CapabilityScopeKind, CapabilityState, CapabilitySwitch,
 } from "./capabilities.ts";
 export { AdminMe, PlatformRoleWire, StaffList, StaffResetBody, StaffRow, TotpCode, TotpSetup } from "./mfa.ts";
+export { StaffSession, StaffSessionKind, StaffSessionList, StaffSessionsRevoked } from "./sessions.ts";
 export { FeeDecision, FeePayer, FeePolicies, FeePolicyRow, FeeProposalBody, FeeProposalRow, StoreFeeNotice } from "./fees.ts";
 export { AuditPage, AuditQuery, AuditRow } from "./audit.ts";
 export { LiveNumbers, LiveStore } from "./live.ts";
