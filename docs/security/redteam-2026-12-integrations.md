@@ -94,7 +94,8 @@ held to what is stored, and a card hold is released only for an order that is ov
 the worker. The order row those rules rely on is guarded as well: a customer can only call off an order nobody accepted, a
 restaurant can't end, revive or reprice one it accepted, and the worker charges the order's own total, whatever a job says.
 The request role writes orders and payments by a list of columns, creates neither, and lost its write rights on ten tables no
-request ever writes, POS links and fee policies among them.
+request ever writes, POS links and fee policies among them. The records beside an order (events, a driver's steps, dishes left
+out, refunds) are held to the same: a customer writes none of the restaurant's, and staff can't write a refund.
 
 What the database wall is and is not: it catches a query that forgot to ask whose row it is. The rules read settings the
 application makes for each request, so somebody who can run any SQL as the request role could set those too. Against that,

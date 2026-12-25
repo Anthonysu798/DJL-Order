@@ -157,6 +157,23 @@ CREATE POLICY own_driver ON deliveries AS RESTRICTIVE FOR INSERT TO app_rw
   WITH CHECK (provider = 'MERCHANT' AND EXISTS (SELECT 1 FROM orders o WHERE o.id = order_id AND app_reaches_store(o.merchant_id, o.store_id)));
 CREATE POLICY restaurant_moves ON deliveries AS RESTRICTIVE FOR UPDATE TO app_rw
   USING (EXISTS (SELECT 1 FROM orders o WHERE o.id = order_id AND app_reaches_store(o.merchant_id, o.store_id)));
+-- Whose courier it is, what it costs and who pays are fixed when it is made, or the worker's. (price_rise_cents: "book it anyway".)
+REVOKE UPDATE ON deliveries FROM app_rw;
+GRANT UPDATE (status, driver_id, courier_first_name, driver_token_hash, driver_token_expires_at, assigned_at, picked_up_at, delivered_at, proof, failure_reason, price_rise_cents, version) ON deliveries TO app_rw;
+
+-- ── 3c. The records beside them ──
+-- They are read as evidence (a dispute, a refund, "was it sent to the till"), so the customer can't write the restaurant's part.
+CREATE POLICY own_driver ON delivery_events AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (EXISTS (
+  SELECT 1 FROM deliveries d JOIN orders o ON o.id = d.order_id WHERE d.id = delivery_id AND d.provider = 'MERCHANT' AND app_reaches_store(o.merchant_id, o.store_id)));
+CREATE POLICY own_words ON order_events AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (EXISTS (
+  SELECT 1 FROM orders o WHERE o.id = order_id AND (app_reaches_store(o.merchant_id, o.store_id)
+    OR (actor_kind = 'CUSTOMER' AND type IN ('order.canceled', 'order.cancel_requested', 'order.no_courier_choice')))));
+CREATE POLICY while_answering ON order_item_removals AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (EXISTS (
+  SELECT 1 FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.id = order_item_removals.order_id AND i.id = order_item_removals.order_item_id
+    AND o.fulfillment_status = 'PLACED' AND app_reaches_store(o.merchant_id, o.store_id)));
+-- 08 §2: refunds are for a MANAGER or the OWNER (how much a manager may give back is asked in core, over the whole order).
+CREATE POLICY not_staff ON refunds AS RESTRICTIVE FOR INSERT TO app_rw WITH CHECK (status IN ('REQUESTED', 'APPROVED') AND EXISTS (
+  SELECT 1 FROM orders o WHERE o.id = order_id AND app_reaches_store(o.merchant_id, o.store_id) AND app_team_role(o.merchant_id) IN ('OWNER', 'MANAGER')));
 
 -- ── 4. Sessions ──
 REVOKE UPDATE ON web_sessions FROM app_rw;
@@ -232,7 +249,8 @@ CREATE FUNCTION app_may_queue(p_topic text, p_aggregate uuid, p_payload jsonb) R
         AND EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND o.fulfillment_status IN ('REJECTED', 'EXPIRED', 'CANCELED')
           AND (app_reaches_store(o.merchant_id, o.store_id) OR o.accepted_at IS NULL))
       WHEN 'order.cancel_approved' THEN p_payload->>'order_id' = p_aggregate::text AND p_payload - '{order_id,why,by_kind,by_id}'::text[] = '{}'
-        AND CASE p_payload->>'by_kind' WHEN 'MERCHANT' THEN app_my_store_order(p_aggregate) AND p_payload->>'by_id' = app_user_id()::text
+        AND CASE p_payload->>'by_kind' WHEN 'MERCHANT' THEN p_payload->>'by_id' = app_user_id()::text
+            AND EXISTS (SELECT 1 FROM orders o WHERE o.id = p_aggregate AND app_reaches_store(o.merchant_id, o.store_id) AND app_team_role(o.merchant_id) IN ('OWNER', 'MANAGER'))
             AND p_payload->>'why' IN ('CUSTOMER_REQUEST', 'ITEM_UNAVAILABLE', 'STORE_CLOSED', 'OTHER')
           WHEN 'CUSTOMER' THEN p_payload->>'why' = 'DELIVERY_UNAVAILABLE' AND p_payload->>'by_id' IS NULL AND order_without_courier(p_aggregate) ELSE false END
       WHEN 'order.pickup_instead' THEN p_payload = jsonb_build_object('order_id', p_aggregate) AND order_without_courier(p_aggregate)

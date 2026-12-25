@@ -151,6 +151,21 @@ describe("an order's own facts (RT-021, ADR-007)", () => {
       for (const ctx of [guest, owner]) expect([change, await set(ctx, change)]).toEqual([change, "refused"]);
     }
     expect(await set(owner, "fulfillment_status = 'PREPARING'")).toMatch(/^wrote 1/);
+    // The records beside it: the customer writes none of the restaurant's, and a refund isn't for staff.
+    const staff = merchantDbContext(await actorOf(db, PEOPLE.staff.id));
+    const refund = `INSERT INTO refunds (id, payment_id, order_id, amount_cents, allocation, responsibility, reason, requested_by_kind, status, effect_key)
+      SELECT gen_random_uuid(), p.id, p.order_id, 100, '{}', 'MERCHANT', 'OTHER', 'MERCHANT', 'APPROVED', 'rt-refund' FROM payments p WHERE p.order_id = $1 RETURNING id`;
+    expect([await write(guest, refund, [id]), await write(staff, refund, [id])]).toEqual(["refused", "refused"]);
+    const event = (type: string, kind: string) => `INSERT INTO order_events (order_id, type, dimension, actor_kind, occurred_at) VALUES ($1, '${type}', 'NOTE', '${kind}', now()) RETURNING type`;
+    for (const [type, kind] of [["pos.submitted", "CUSTOMER"], ["order.accepted", "MERCHANT"], ["order.cancel_requested", "MERCHANT"]] as const) expect([type, await write(guest, event(type, kind), [id])]).toEqual([type, "refused"]);
+    expect(await write(guest, event("order.cancel_requested", "CUSTOMER"), [id])).toMatch(/^wrote 1/);
+    const removal = "INSERT INTO order_item_removals (order_id, order_item_id, quantity, removed_by, created_at) SELECT order_id, id, 1, $2, now() FROM order_items WHERE order_id = $1 LIMIT 1 RETURNING quantity";
+    for (const ctx of [guest, owner]) expect(await write(ctx, removal, [id, PEOPLE.owner.id])).toBe("refused"); // accepted: too late for both
+    await db.owner.query("INSERT INTO deliveries (id, order_id, attempt, provider, status, cost_cents, created_at) VALUES ('01890000-0000-7000-8000-0000000000d1', $1, 1, 'MERCHANT', 'ASSIGNED', 0, now())", [id]);
+    expect(await write(guest, "INSERT INTO delivery_events (delivery_id, provider_event_id, status, occurred_at) VALUES ('01890000-0000-7000-8000-0000000000d1', 'rt', 'DELIVERED', now()) RETURNING status", [])).toBe("refused");
+    for (const change of ["provider = 'UBER_DIRECT'", "billed_to = 'STORE'", "cost_cents = 1", "restaurant_extra_cents = 1", "courier_account_id = NULL"]) {
+      for (const ctx of [guest, owner]) expect([change, await write(ctx, `UPDATE deliveries SET ${change}, version = version + 1 WHERE order_id = $1 RETURNING provider`, [id])]).toEqual([change, "refused"]);
+    }
     // The money behind it: never called charged or given back, credited, or made up, by either of them.
     for (const ctx of [guest, owner]) {
       for (const change of ["status = 'CAPTURED'", "status = 'VOIDED'", "amount_captured_cents = 1", "amount_refunded_cents = 1", "application_fee_cents = 0"]) {
