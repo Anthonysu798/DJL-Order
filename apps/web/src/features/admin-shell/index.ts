@@ -6,4 +6,5 @@ export { FigureStrip, type Figure } from "./FigureStrip.tsx";
 export { ADMIN_TIME_ZONE } from "./navigation.ts";
 export { SignOutButton } from "./SignOutButton.tsx";
 export { waitingFrom } from "./notices.ts";
+export { useQuietList } from "./useQuietList.ts";
 export { BACKGROUND } from "./useWaiting.ts";

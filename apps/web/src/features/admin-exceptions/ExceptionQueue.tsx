@@ -4,14 +4,13 @@ import type { ExceptionList, ExceptionRow } from "@maple/contracts";
 import { formatCount, formatScheduled, useLocale, useT } from "@maple/i18n";
 import { PageBody, Panel, StatusChip, ViewPanel, ViewTabs, type Tone } from "@maple/ui";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ListFoot, ListSearch, useListSearch } from "../admin-actions/index.ts";
-import { ADMIN_TIME_ZONE, AdminHeader, ConsoleEmpty, FigureStrip, type Figure } from "../admin-shell/index.ts";
+import { ADMIN_TIME_ZONE, AdminHeader, ConsoleEmpty, FigureStrip, useQuietList, type Figure } from "../admin-shell/index.ts";
 import { ExceptionSheet } from "./ExceptionSheet.tsx";
 import { EXCEPTION_TABS, type ExceptionTab } from "./tabs.ts";
 
 const TONE: Record<ExceptionRow["severity"], Tone> = { P0: "danger", P1: "danger", P2: "warning", P3: "neutral" };
-const REFRESH_MS = 30_000;
 
 /** Counted from the rows on the page. The resolved tab has nothing left to do, so it says how they were closed. */
 function useFigures(rows: readonly ExceptionRow[], tab: ExceptionTab): readonly Figure[] {
@@ -53,14 +52,11 @@ function Row({ x, onOpen }: { readonly x: ExceptionRow; readonly onOpen: () => v
   );
 }
 
-export function ExceptionQueue({ tab, list }: { readonly tab: ExceptionTab; readonly list: ExceptionList }) {
+export function ExceptionQueue({ tab, list: first }: { readonly tab: ExceptionTab; readonly list: ExceptionList }) {
   const t = useT();
   const router = useRouter();
   const [openId, setOpenId] = useState<string | null>(null);
-  useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, REFRESH_MS);
-    return () => clearInterval(id);
-  }, [router]);
+  const list = useQuietList(first, `/v1/admin/exceptions?status=${tab}`);
   const figures = useFigures(list.exceptions, tab);
   const search = useListSearch(list.exceptions, (x) => [x.short_code, x.store_name, t(`admin.exceptions.type.${x.type}`)]);
   const open = list.exceptions.find((x) => x.id === openId) ?? null;

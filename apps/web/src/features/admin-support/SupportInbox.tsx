@@ -5,13 +5,11 @@ import { formatCount, formatScheduled, useLocale, useT } from "@maple/i18n";
 import { ChevronRightIcon, Icon, PageBody, Panel, ViewPanel, ViewTabs } from "@maple/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import { ListFoot, ListSearch, useListSearch } from "../admin-actions/index.ts";
-import { ADMIN_TIME_ZONE, AdminHeader, ConsoleEmpty, FigureStrip, type Figure } from "../admin-shell/index.ts";
+import { ADMIN_TIME_ZONE, AdminHeader, ConsoleEmpty, FigureStrip, useQuietList, type Figure } from "../admin-shell/index.ts";
 import { CaseState } from "./CaseState.tsx";
 import { SUPPORT_CATEGORIES, SUPPORT_VIEWS, type SupportView } from "./views.ts";
 
-const REFRESH_MS = 30_000;
 interface Props { readonly view: SupportView; readonly category: SupportCategory | null; readonly list: SupportCaseList }
 const isDone = (c: SupportCaseRow) => c.status === "RESOLVED" || c.status === "CLOSED";
 
@@ -48,13 +46,10 @@ function Row({ c }: { readonly c: SupportCaseRow }) {
   );
 }
 
-export function SupportInbox({ view, category, list }: Props) {
+export function SupportInbox({ view, category, list: first }: Props) {
   const t = useT();
   const router = useRouter();
-  useEffect(() => {
-    const id = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, REFRESH_MS);
-    return () => clearInterval(id);
-  }, [router]);
+  const list = useQuietList(first, `/v1/admin/support/cases?${new URLSearchParams({ view, ...(category ? { category } : {}) }).toString()}`);
   const go = (v: string, c: string | null) => router.push(`/admin/support?${new URLSearchParams({ view: v, ...(c ? { category: c } : {}) }).toString()}`);
   const figures = useFigures(list.cases, view);
   const search = useListSearch(list.cases, (c) => [c.short_code, c.store_name, t(`tools.support.category.${c.category}`)]);
