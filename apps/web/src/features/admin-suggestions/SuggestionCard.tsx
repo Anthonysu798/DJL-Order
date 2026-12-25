@@ -51,7 +51,7 @@ export function SuggestionCard({ from, version, onApply }: SuggestionCardProps) 
       <p className="text-sm text-ink-subtle">{t("assistantOps.suggestion.note")}</p>
       {s.may_act ? (
         <div className="flex flex-wrap items-center gap-2">
-          {apply && onApply ? <Button variant="primary" disabled={action.busy} aria-describedby={`suggestion-apply-${s.id}`} onClick={() => onApply({ ...s, apply })}>{t("assistantOps.suggestion.apply")}</Button> : null}
+          {apply && onApply ? <Button disabled={action.busy} aria-describedby={`suggestion-apply-${s.id}`} onClick={() => onApply({ ...s, apply })}>{t("assistantOps.suggestion.apply")}</Button> : null}
           <Button busy={action.busy} onClick={() => void dismiss()}>{t("assistantOps.suggestion.dismiss")}</Button>
           {apply && onApply ? <p id={`suggestion-apply-${s.id}`} className="basis-full text-sm text-ink-subtle">{t("assistantOps.suggestion.applyHint")}</p> : null}
         </div>
