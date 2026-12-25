@@ -5,6 +5,7 @@ import { AppError, type OnboardingStatus, type SubmitStep } from "@maple/contrac
 import { DomainError, transitionStore, type StoreStatus } from "@maple/domain";
 import { requireRole, type MerchantActor } from "../access/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
+import { addStaffNotice } from "../staffNotices/index.ts";
 import { lockDraftStore, ownerDbContext } from "./ownerScope.ts";
 import type { OnboardingDeps, StepOptions, StepResult } from "./ports.ts";
 import { readOnboardingStatus, runStep } from "./readStatus.ts";
@@ -36,6 +37,8 @@ export async function submitForReview(
       topic: "merchant.notify", aggregateId: store.id, effectKey: `store-in-review:${store.id}:${store.version + 1}`,
       payload: { template: "merchant.store_in_review", store_id: store.id, channel: "EMAIL" },
     });
+    // 09 §17: the reviewers' bell. Written as the owner, who may announce their own store and nothing else (0067).
+    await addStaffNotice(tx, { kind: "STORE_SUBMITTED", targetId: store.id, eventKey: `store-submitted:${store.id}:${store.version + 1}`, now });
     return { storeId: store.id };
   });
 }
