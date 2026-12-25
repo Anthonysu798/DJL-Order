@@ -1,6 +1,7 @@
 // Who is staff (09 §1, §12): an ADMIN gives a role, changes it or takes it away. Each needs a second step ≤ 5 min old and a
-// reason, is audited in the same transaction, and every ADMIN is emailed, so nobody does it quietly. Nobody changes their
-// own role, and the console never loses its last ADMIN. Roles are read on every request: a change works at once.
+// reason, is audited in the same transaction, and every ADMIN is emailed, so nobody does it quietly. The person is
+// emailed too: what changed and who to ask, without the typed reason. Nobody changes their own role, and the console
+// never loses its last ADMIN. Roles are read on every request: a change works at once.
 import { AppError, type StaffGrantBody, type StaffRow } from "@maple/contracts";
 import { uuidv7 } from "@maple/db";
 import type { PoolClient } from "pg";
@@ -39,11 +40,16 @@ async function dropStaffFactors(tx: PoolClient, userId: string): Promise<void> {
   await tx.query("DELETE FROM passkeys WHERE user_id = $1 AND scope = 'STAFF'", [userId]);
 }
 
-/** The alert has its own template per change; until a language has that text, the switch template says it in general words. */
+/** The alert has its own template per change; until a language has that text, the switch template says it in general words.
+ *  The person concerned gets their own email (notifications/sendStaffNotice.ts): sent after commit, once per change. */
 async function tellAdmins(tx: PoolClient, actor: AdminActor, change: Change, userId: string, role: PlatformRole, now: Date): Promise<void> {
   await enqueueEffect(tx, {
     topic: "admin.alert", aggregateId: userId, effectKey: `staff-${change}:${userId}:${now.getTime()}`,
     payload: { template: `admin.staff_${change}`, fallback: change === "revoked" ? "admin.switch_off" : "admin.switch_on", key: `staff.role:${role}`, scope: userId, actor: actor.userId },
+  });
+  await enqueueEffect(tx, {
+    topic: "admin.alert", aggregateId: userId, effectKey: `staff-notice-${change}:${userId}:${now.getTime()}`,
+    payload: { template: `admin.staff_${change}_you`, key: role, scope: userId },
   });
 }
 

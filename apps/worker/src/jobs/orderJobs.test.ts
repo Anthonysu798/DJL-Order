@@ -66,6 +66,18 @@ describe("notification templates (08 §6)", () => {
     expect(renderNotification("CUSTOMER", "support.reply", "en-CA", "EMAIL", facts)?.body).toContain("Two teas are on us.");
   });
 
+  it("the person whose staff role changed is told what changed and who to ask, in every language", () => {
+    for (const locale of ["en-CA", "zh-Hans", "zh-Hant", "fr-CA"] as const) {
+      for (const t of ["admin.staff_granted_you", "admin.staff_role_changed_you", "admin.staff_revoked_you"]) {
+        const m = renderNotification("MERCHANT", t, locale, "EMAIL", { role: "FINANCE" });
+        expect(m?.subject, `${t} ${locale}`).toBeTruthy();
+        expect(m?.body, `${t} ${locale}`).toContain("FINANCE");
+        expect(`${m?.subject} ${m?.body}`, `${t} ${locale}`).not.toMatch(/\{[a-z_]+\}|https?:/);
+      }
+    }
+    expect(renderNotification("MERCHANT", "admin.staff_revoked_you", "en-CA", "EMAIL", { role: "OPS" })?.body).toContain("reply to this email or ask a DJL Order admin");
+  });
+
   it("a refund says how much, in the reader's own money format", () => {
     expect(renderNotification("CUSTOMER", "refund.issued", "en-CA", "EMAIL", vars)?.subject).toBe("$12.50 refunded for order K7P-2QX");
     expect(renderNotification("CUSTOMER", "refund.issued", "fr-CA", "EMAIL", vars)?.subject).toMatch(/12,50\s\$ remboursés/);

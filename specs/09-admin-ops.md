@@ -15,6 +15,8 @@
 - **Built:** one gate in front of every `/v1/admin/*` route answers 404 unless the session's user has an active staff role, whatever the handler behind it checks. `GET /v1/admin/me` and `/v1/admin/mfa/*` open with the role alone; everything else needs the second step too. The staff API is not in the public `/v1/openapi.json`.
 - **Built:** ADMINs give, change and take away roles in the console (§12). Each needs the second step ≤ 5 min old and a reason, is audited (`staff.grant`, `staff.role`, `staff.revoke`) and emailed to every ADMIN. Nobody changes their own role; the last ADMIN can't be demoted or removed; a new or returning person has no second step and must set one up first; taking a role away ends every session and erases the staff passkeys and authenticator.
 - **Built:** the second step ≤ 5 min old is also needed to reveal a customer's phone or email and to export the audit log.
+- **Built (the person is told):** when a role is given, changed or taken away, the person concerned gets their own email besides the one to every ADMIN: what changed, the role, and who to ask (reply to the email, or a DJL Order admin). Plain text, in the person's language, no link, and never the reason the admin typed (that stays in the audit log). Queued with the change (`staff-notice-<change>:<user>:<time>`), sent after commit; a person whose account is not active is not written to.
+- **Built (a warning before the session ends):** `GET /v1/admin/sessions/current` answers `{now, idle_ends_at, ends_at}` for the session in use. The console asks with `X-Maple-Background: 1` (once a minute, every 15 s near the end), which is not activity, and shows a notice under the top bar from 5 minutes before the idle end: "Stay signed in" (the same read without the mark, so the idle end moves) and "Sign out". Near the 8 hours the notice only says when: that end cannot be moved. When the API no longer knows the session (run out, or ended from another device: that read and `GET /v1/admin/me` both answer 404), the browser goes to `/sign-in?next=/admin&ended=1`, which says "You were signed out. Your session ended."
 
 | Permission | SUPPORT | OPS | FINANCE | ADMIN |
 |---|---|---|---|---|
@@ -241,10 +243,20 @@ How the API process that answered is doing, read again every 10 s while the page
 | GET | `/v1/admin/system` | OPS / ADMIN (§11a) |
 | GET/POST | `/v1/admin/assistant` · `/assistant/ask` | ADMIN (§9a) |
 | GET | `/v1/admin/build` | any staff role (§11a) |
+| GET | `/v1/admin/sessions/current` | any staff role → `{now, idle_ends_at, ends_at}` (§1); with `X-Maple-Background: 1` it is not activity |
 
 Staff role changes refuse with `details.reason`: `OWN_ROLE` (403 `ROLE_NOT_ALLOWED`: your own role), `LAST_ADMIN` (409 `INVALID_TRANSITION`), `ALREADY_STAFF` (409: change the role instead), `ACCOUNT_NOT_ACTIVE` (409: the account is locked or being deleted). An unknown person is 404.
 
 Admin API is never exposed through MCP, never callable with consumer or merchant tokens, and rate-limited: 60 audited writes a minute per person, 600 requests a minute per session, and 10 answers a minute to the second step (`/v1/admin/mfa/verify`, `/v1/admin/mfa/passkeys/check`) per session and per address. Over a limit: 429 `RATE_LIMITED`, `retryable`, `details.retry_after_s`. The limits apply after the gate, so a caller without a role sees 404 and never 429.
+
+**`Idempotency-Key` (built).** Every `POST`, `PUT`, `PATCH` and `DELETE` under `/v1/admin` needs the header (8–128 of letters, digits, `_ . : -`; missing or malformed → 400). The gate stores it in `idempotency_keys` per person (`user:<id>`, operation `admin.write`) with a hash of method, path, query, the caller's role and the body:
+
+- the same key with the same request → the first answer again, with the header `Idempotent-Replayed: true`; the handler does not run, so nothing is changed, audited or queued twice;
+- the same key with another body, another path, or after the person's role changed → 409 `IDEMPOTENCY_CONFLICT`; so is a second request while the first is still running;
+- only a 2xx answer is kept: for a day, or 30 days under `/v1/admin/orders`, `/growth` and `/fee-policies`. Any refusal (`STEP_UP_REQUIRED`, a wrong field, a rule) gives the key back, so the console answers the second step and sends the same change again under the same key;
+- one person's key is nobody else's, and a caller without a role still sees 404 before any of this.
+
+Answers that are never kept, so these run again each time they are sent: `/v1/admin/mfa/*` and `/v1/admin/sessions*` (secrets and cookies), `reveal-pii` and `privacy-requests/{id}/actions` (a customer's data, shown once; every showing is its own audit row), `/v1/admin/support/*` (the customer's words; messages keep their own key in core), `/v1/admin/assistant/*` (nothing asked or answered is stored, §9a) and `refunds/preview` (changes nothing). The key and the work are not one transaction (admin services open their own): if the process dies between the change and storing the answer, the claim lapses after 2 minutes and a repeat runs again, which the state checks of each action make safe, as before.
 
 ## 13. Launch-day runbook (pilot city)
 
