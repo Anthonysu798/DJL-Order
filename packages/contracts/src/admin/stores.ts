@@ -1,6 +1,6 @@
 // Store review and status actions (specs/09 §2, §12). Business facts only: owner names, emails and phones stay out.
 import { z } from "zod";
-import { IsoInstant, StoreStatusWire, Uuid } from "../auth/index.ts";
+import { IsoInstant, StaffNote, StoreStatusWire, Uuid } from "../auth/index.ts";
 import { LiveBlockerWire } from "../merchant/index.ts";
 import { StorePermits } from "../permits/index.ts";
 import { SafetyIncident } from "../safety/index.ts";
@@ -41,7 +41,7 @@ export const AdminStoreDetail = AdminStoreRow.extend({
 export type AdminStoreDetail = z.infer<typeof AdminStoreDetail>;
 
 const version = z.number().int().min(0);
-const reason = z.string().trim().min(10).max(500);
+const reason = StaffNote;
 /** Sent to the owner by email, so it is plain text without links. */
 const note = z.string().trim().min(10).max(1000).refine((v) => !/https?:|www\./i.test(v), "no links");
 export const AdminStoreAction = z.discriminatedUnion("action", [

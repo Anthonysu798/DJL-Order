@@ -75,11 +75,11 @@ test("a reported problem is answered by staff, passed to the restaurant and clos
   await staff.context().close();
 });
 
-test("each role sees its own pages, and everyone starts on the live numbers", async ({ page }, info) => {
+test("each role sees its own pages, and everyone starts on the overview", async ({ page }, info) => {
   const { t } = projectLocale(info);
   await signIn(page, "support@test.maple");
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { level: 1, name: t("tools.live.title") })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: t("staffConsole.nav.overview") })).toBeVisible();
   await expect(page.getByRole("link", { name: t("tools.nav.fees"), exact: true })).toHaveCount(0);
   for (const path of ["stores", "fees", "audit", "privacy"]) expect((await page.goto(`/admin/${path}`))?.status()).toBe(404);
   await signIn(page, "admin@test.maple");
@@ -168,7 +168,7 @@ test("EC-202: a copy of someone's data is shown once, and the audit log has it",
 
   await page.goto("/admin/audit");
   await page.getByLabel(t("tools.audit.action")).fill("privacy");
-  await page.getByRole("button", { name: t("tools.audit.find") }).click();
+  await page.getByRole("button", { name: t("tools.audit.find"), exact: true }).click();
   await page.waitForURL(/action=privacy/);
   await expect(page.getByText(REASON).first()).toBeVisible();
   const [log] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: t("tools.audit.export") }).click()]);

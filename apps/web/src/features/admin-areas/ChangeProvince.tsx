@@ -24,7 +24,7 @@ export function ChangeProvince({ area, mayOpen, onClose, onChanged, onStale }: S
   const closing = wire.status === "CLOSED";
   return (
     <ConfirmSheet title={t(`areas.province.${area.province}`)} effect={t("areas.lead")} confirm={t(closing ? "areas.confirmClose" : area.status === "CLOSED" ? "areas.confirmOpen" : "areas.save")} danger={closing}
-      ask="reason" max={500} ready={missing.length === 0 && typeof impact === "object"} action={action} onClose={onClose}
+      ask="reason" max={500} ready={missing.length === 0 && typeof impact === "object"} done={t(closing ? "areas.didClose" : area.status === "CLOSED" ? "areas.didOpen" : "areas.didSave")} action={action} onClose={onClose}
       onConfirm={async (reason) => onChanged(await apiCall<AreaList>("PUT", `/v1/admin/areas/${area.province}`, { ...wire, reason, expected_version: area.version }))}>
       <RadioRows label={t("areas.newState")} value={choice} onChange={setChoice}
         rows={choices.map((c) => ({ value: c, label: t(`areas.choice.${c}`), ...(c === "CLOSED" ? {} : { note: t(`areas.choice.${c}_NOTE`) }) }))} />

@@ -3,6 +3,7 @@ import { AppError } from "@maple/contracts";
 import { asStoreTablet, loadMerchantAccess, resolveSession, tabletStore, type ActiveSession, type MerchantAccess } from "@maple/core";
 import type { MiddlewareHandler } from "hono";
 import { getCookie } from "hono/cookie";
+import { BACKGROUND_HEADER } from "../sessionDevice.ts";
 import type { ApiServices } from "../services.ts";
 import { SESSION_COOKIE } from "./csrf.ts";
 import type { ApiVariables } from "./requestContext.ts";
@@ -18,7 +19,9 @@ export function sessionContext(services: ApiServices): MiddlewareHandler<Env> {
   return async (c, next) => {
     const hash = services.hashSession(getCookie(c, SESSION_COOKIE));
     c.set("sessionHash", hash);
-    c.set("session", hash ? await resolveSession(services, services.policy, hash) : null);
+    // 09 §1: a page that polls by itself says so; such a request is answered but never keeps an ADMIN session from going idle.
+    const background = c.req.header(BACKGROUND_HEADER) === "1";
+    c.set("session", hash ? await resolveSession(services, services.policy, hash, { background }) : null);
     return next();
   };
 }

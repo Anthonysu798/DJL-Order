@@ -31,6 +31,7 @@ export const safety = {
     errors: { past: "這份證件已經到期。", waiting: "您上次提交的還在核對中。", unsafe: "請只用普通文字和數字，不要放連結。", invalid: "請檢查號碼、簽發機構和日期。" },
   },
   staff: {
+    didStart: "食品安全停業已開始", didClear: "已確認安全，等待另一個人關閉", didClose: "停業已關閉", didOutcome: "{code} 的結果已儲存",
     title: "食品安全停業", body: "所有停業都關閉後，餐廳才能恢復銷售。每一次都要給每個訂單記錄結果，並由兩個人確認。", another: "再開始一次停業",
     startTitle: "開始食品安全停業？", startEffect: "新訂單停止，沒人接的訂單取消且不收費，店主會收到緊急郵件。",
     by: { RESTAURANT: "由餐廳發起", STAFF: "由 DJL Order 發起" }, since: "{time} 之後的訂單", progress: "已查看 {reviewed} / {affected} 個訂單",
@@ -44,6 +45,7 @@ export const safety = {
     stillStopped: "沒有未關閉的停業。請先補齊缺少的內容，再恢復餐廳。",
   },
   review: {
+    didVerify: "證件已通過", didReject: "證件已拒絕",
     title: "執照和保險", none: "還沒有提交。", issuer: "由 {issuer} 簽發", verify: "核對無誤", reject: "拒絕", verifyTitle: "這份證件有效嗎？", rejectTitle: "拒絕這份證件？",
     ranOut: "這份證件已到期，無法通過。",
     verifyEffect: "請先向簽發機構核對號碼。確認後立即生效，並取代舊的一份。", rejectEffect: "店主會透過郵件收到您的說明，並可以重新提交。",

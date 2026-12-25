@@ -33,6 +33,7 @@ import { group } from "./group.ts";
 import { growth, growthConsole } from "./growth.ts";
 import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
+import { staffConsole } from "./staffConsole.ts";
 // The customer site in the new look: one namespace per screen.
 import { frame } from "./frame.ts";
 import { feed } from "./feed.ts";
@@ -62,7 +63,7 @@ import { groupOrder } from "./groupOrder.ts";
 import { chatOrder } from "./chatOrder.ts";
 import { plainPages } from "./plainPages.ts";
 
-export const enCA = { common, shell, orders, today, auth, menu, hours, settings, team, onboarding, checkout, payments, pos, agent, board, notify, refund, driver, couriers, track, admin, tools, safety, passkeys, access, areas, waitlist, waitlistConsole, shop, group, growth, growthConsole, landing, legal, account, cards,
+export const enCA = { common, shell, orders, today, auth, menu, hours, settings, team, onboarding, checkout, payments, pos, agent, board, notify, refund, driver, couriers, track, admin, tools, safety, passkeys, access, areas, waitlist, waitlistConsole, shop, group, growth, growthConsole, landing, legal, account, cards, staffConsole,
   frame, feed, find, store, dish, bag, pay, tracking, receipt, help, helpChat, signin, verify, signup,
   gate, missing, profile, places, wallet, lang, security, alerts, history, credit, groupOrder, chatOrder, plainPages } as const;
 export type Catalog = typeof enCA;

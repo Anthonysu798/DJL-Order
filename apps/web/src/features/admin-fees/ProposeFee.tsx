@@ -4,26 +4,28 @@ import type { FeePayer, FeePolicies } from "@maple/contracts";
 import { useT } from "@maple/i18n";
 import { Field } from "@maple/ui";
 import { useState } from "react";
-import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
+import { ConfirmSheet, useAdminAction, type OwnWords } from "../admin-actions/index.ts";
 import { ADMIN_TIME_ZONE } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 import { readFeeForm, today, type FeeForm, type FeeProblem } from "./feeForm.ts";
 
 const PAYERS = ["CUSTOMER", "MERCHANT", "NONE"] as const satisfies readonly FeePayer[];
+/** Only for one store: there "not found" is the id that was typed. */
+const WORDS: OwnWords = { NOT_FOUND: "admin.switches.noStore" };
 const SELECT = "min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink";
 
 export function ProposeFee({ onClose, onChanged }: { readonly onClose: () => void; readonly onChanged: (f: FeePolicies) => void }) {
   const t = useT();
-  const action = useAdminAction();
   const [now] = useState(() => Date.now());
   const [f, setF] = useState<FeeForm>({ oneStore: false, storeId: "", payer: "CUSTOMER", amount: "", first: "", last: "" });
+  const action = useAdminAction(undefined, f.oneStore ? WORDS : undefined);
   const [seen, setSeen] = useState<ReadonlySet<FeeProblem>>(new Set());
   const set = (part: Partial<FeeForm>) => setF((x) => ({ ...x, ...part }));
   const { problems, terms } = readFeeForm(f, now, ADMIN_TIME_ZONE);
   const wrong = (p: FeeProblem) => seen.has(p) && problems.includes(p);
   const leave = (p: FeeProblem) => () => setSeen((s) => new Set(s).add(p));
   return (
-    <ConfirmSheet title={t("tools.fees.formTitle")} effect={t("tools.fees.formEffect")} confirm={t("tools.fees.submit")} ask="reason" max={500} ready={terms !== null} action={action} onClose={onClose}
+    <ConfirmSheet title={t("tools.fees.formTitle")} effect={t("tools.fees.formEffect")} confirm={t("tools.fees.submit")} ask="reason" max={500} ready={terms !== null} done={t("tools.fees.did.propose")} action={action} onClose={onClose}
       onConfirm={async (reason) => { if (terms) onChanged(await apiCall<FeePolicies>("POST", "/v1/admin/fee-policies/proposals", { ...terms, reason })); }}>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="fee-where" className="text-sm font-medium text-ink">{t("tools.fees.where")}</label>

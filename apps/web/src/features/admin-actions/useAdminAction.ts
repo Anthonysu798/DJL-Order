@@ -5,30 +5,42 @@ import { useT, type MessageKey } from "@maple/i18n";
 import { useRef, useState } from "react";
 import { ApiFailure } from "../api/index.ts";
 
-/** Why a fee change can't go on (09 §6). COSIGN_REQUIRED is also a store's: the page that asks decides the words. */
-const FEE_REASONS = ["NOTICE_REQUIRED", "NOTICE_TOO_LATE", "NO_NOTICE_NEEDED", "ALREADY_NOTIFIED", "FEE_PENDING", "FEE_SCHEDULED", "FEE_OVER", "DECIDED"] as const;
+/** Why a change was refused, by the `reason` the API gives: fees (09 §6), credits (09 §6.1), stores and stops (09 §2), places (09 §3.4). */
+const BY_REASON: Readonly<Record<string, MessageKey>> = {
+  NOTICE_REQUIRED: "tools.errors.NOTICE_REQUIRED", NOTICE_TOO_LATE: "tools.errors.NOTICE_TOO_LATE", NO_NOTICE_NEEDED: "tools.errors.NO_NOTICE_NEEDED", ALREADY_NOTIFIED: "tools.errors.ALREADY_NOTIFIED",
+  FEE_PENDING: "tools.errors.FEE_PENDING", FEE_SCHEDULED: "tools.errors.FEE_SCHEDULED", FEE_OVER: "tools.errors.FEE_OVER", DECIDED: "tools.errors.DECIDED",
+  ALREADY_WAITING: "growthConsole.errors.ALREADY_WAITING", REFERENCE_USED: "growthConsole.errors.REFERENCE_USED", TOO_MUCH: "growthConsole.errors.TOO_MUCH", ADMIN_REQUIRED: "growthConsole.errors.ADMIN_REQUIRED",
+  ASKER_NOT_ALLOWED: "growthConsole.errors.ASKER_NOT_ALLOWED", STALE: "growthConsole.errors.STALE", EARNING_OFF: "growthConsole.errors.EARNING_OFF",
+  STOPS_OPEN: "admin.errors.manyStops", SAFETY_STOP: "admin.errors.stopOpen", ORDERS_LEFT: "safety.staff.needAll", ORDERS_WAITING: "safety.staff.needAll",
+  ALREADY_CLEARED: "admin.errors.alreadyCleared", NOT_CLEARED: "admin.errors.notCleared", CHECKLIST: "admin.errors.checklist", PLACE_OPEN: "admin.errors.placeOpen",
+  NOT_OPEN_THERE: "admin.errors.notOpenThere", OWN_RESET: "admin.errors.ownReset", APPROVAL_WAITING: "admin.errors.approvalWaiting",
+  // The same person twice, or someone tied to the restaurant or the invitation. A page that knows which says so itself.
+  COSIGN_REQUIRED: "admin.errors.secondPerson",
+};
+/** By the API's code, when no reason came with it. OFFLINE is the browser's own: no network, or no answer in time. */
+const BY_CODE: Readonly<Record<string, MessageKey>> = {
+  REVISION_CONFLICT: "admin.errors.conflict", DELIVERY_OUTCOME_UNKNOWN: "admin.errors.courierUnknown", INVALID_TRANSITION: "admin.errors.transition", NOT_FOUND: "tools.errors.notFound",
+  RATE_LIMITED: "admin.errors.rate", ROLE_NOT_ALLOWED: "admin.errors.role", CSRF_FAILED: "admin.errors.reload", RETRYABLE: "admin.errors.busy", INTERNAL: "admin.errors.unsure",
+  OFFLINE: "admin.errors.offline", IDEMPOTENCY_CONFLICT: "admin.errors.sentTwice", PAYLOAD_TOO_LARGE: "admin.errors.tooLong",
+  REFUND_EXCEEDS_CAPTURED: "admin.errors.refundTooMuch", REFUND_NOT_ALLOWED: "admin.errors.refundNotAllowed",
+};
+/** A page's own words for a reason or a code, where the shared ones would be vague ("Nobody is waiting there"). */
+export type OwnWords = Readonly<Record<string, MessageKey>>;
 
-/** Credits (09 §6.1). */
-const CREDIT_REASONS = ["ALREADY_WAITING", "REFERENCE_USED", "TOO_MUCH", "ADMIN_REQUIRED", "ASKER_NOT_ALLOWED", "STALE", "EARNING_OFF"] as const;
+/** "Not accepted" without a field named is the API's way of saying the thing is already done (09 §4). */
+const noField = (e: ApiFailure) => e.code === "VALIDATION_FAILED" && e.details["fields"] === undefined && e.details["field"] === undefined;
 
-function messageFor(e: unknown): MessageKey {
+function messageFor(e: unknown, own: OwnWords): MessageKey {
   if (!(e instanceof ApiFailure)) return "shell.errors.actionFailed";
-  const fee = FEE_REASONS.find((r) => r === e.details["reason"]);
-  if (fee) return `tools.errors.${fee}`;
-  const credit = CREDIT_REASONS.find((r) => r === e.details["reason"]);
-  if (credit) return `growthConsole.errors.${credit}`;
-  if (e.details["reason"] === "STOPS_OPEN") return "admin.errors.manyStops";
-  if (e.details["reason"] === "COSIGN_REQUIRED") return "admin.errors.sameReviewer";
+  const reason = e.details["reason"];
+  if (typeof reason === "string" && Object.hasOwn(own, reason)) return own[reason] ?? "shell.errors.actionFailed";
+  if (typeof reason === "string" && Object.hasOwn(BY_REASON, reason)) return BY_REASON[reason] ?? "shell.errors.actionFailed";
   if (Array.isArray(e.details["blockers"])) return "admin.errors.blocked";
-  if (e.code === "REVISION_CONFLICT") return "admin.errors.conflict";
-  if (e.code === "DELIVERY_OUTCOME_UNKNOWN") return "admin.errors.courierUnknown";
-  if (e.code === "INVALID_TRANSITION") return "admin.errors.transition";
-  if (e.code === "NOT_FOUND") return "tools.errors.notFound";
-  if (e.code === "RATE_LIMITED") return "admin.errors.rate";
-  if (e.code === "ROLE_NOT_ALLOWED") return "shell.errors.roleNotAllowed";
-  return "shell.errors.actionFailed";
+  if (Object.hasOwn(own, e.code)) return own[e.code] ?? "shell.errors.actionFailed";
+  if (e.code === "VALIDATION_FAILED") return noField(e) ? "admin.errors.transition" : "admin.errors.invalid";
+  return (Object.hasOwn(BY_CODE, e.code) ? BY_CODE[e.code] : undefined) ?? "shell.errors.actionFailed";
 }
-const stale = (e: unknown) => e instanceof ApiFailure && (e.code === "REVISION_CONFLICT" || e.code === "INVALID_TRANSITION");
+const stale = (e: unknown) => e instanceof ApiFailure && (e.code === "REVISION_CONFLICT" || e.code === "INVALID_TRANSITION" || noField(e));
 
 export interface AdminAction {
   readonly busy: boolean;
@@ -41,7 +53,9 @@ export interface AdminAction {
   readonly clear: () => void;
 }
 
-export function useAdminAction(onStale?: () => void): AdminAction {
+const NO_WORDS: OwnWords = {};
+
+export function useAdminAction(onStale?: () => void, own: OwnWords = NO_WORDS): AdminAction {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +73,7 @@ export function useAdminAction(onStale?: () => void): AdminAction {
         waiting.current = work;
         setNeedsCode(true);
       } else {
-        setError(t(messageFor(e)));
+        setError(t(messageFor(e, own)));
         if (stale(e)) onStale?.();
       }
       return false;

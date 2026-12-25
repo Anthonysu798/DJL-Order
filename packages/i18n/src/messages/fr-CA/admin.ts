@@ -1,10 +1,22 @@
 // Operations console (specs/09), fr-CA.
 export const admin = {
+  list: { shown: "{shown} sur {total} affichés", noMatch: "Rien ne correspond à votre recherche", noMatchBody: "Essayez un mot plus court, ou effacez la recherche.", clear: "Effacer la recherche" },
   title: "Opérations DJL Order", nav: { stores: "Restaurants", exceptions: "Exceptions", switches: "Commutateurs" }, account: "Connecté : {role}",
   role: { SUPPORT: "Soutien", OPS: "Opérations", FINANCE: "Finances", ADMIN: "Admin" },
   reason: { label: "Raison", hint: "Au moins 10 caractères. Conservée avec votre nom dans le journal d'audit." },
   note: { label: "Message au propriétaire", hint: "Envoyé par courriel et affiché dans sa configuration. Au moins 10 caractères, sans lien." },
   errors: {
+    stopOpen: "Ce restaurant a un arrêt pour salubrité ouvert. Fermez d'abord l'arrêt.", alreadyCleared: "Quelqu'un a déjà confirmé que c'est sûr. Une deuxième personne doit maintenant fermer l'arrêt.",
+    notCleared: "Quelqu'un doit d'abord confirmer que c'est de nouveau sûr avant de fermer l'arrêt.", checklist: "Terminez d'abord la liste de cette province. Chaque ligne doit être cochée avant l'ouverture.",
+    placeOpen: "Fermez cette province avant de retirer une vérification.", notOpenThere: "DJL Order n'est pas encore ouvert là-bas; personne n'a reçu de courriel.",
+    ownReset: "Vous ne pouvez pas réinitialiser votre propre connexion. Un autre administrateur doit le faire.", approvalWaiting: "Un autre remboursement pour cette commande attend une approbation. Décidez d'abord de celui-là.",
+    secondPerson: "Une autre personne doit le faire : quelqu'un qui n'y a pas encore participé et qui n'a aucun lien avec le restaurant.", role: "Votre rôle ne permet pas de faire ceci. Demandez à un administrateur.",
+    reload: "Cette page n'est plus à jour. Rechargez-la et réessayez.", busy: "DJL Order n'a pas pu le faire pour l'instant. Attendez un moment et réessayez.",
+    unsure: "Une erreur s'est produite de notre côté. Rechargez la page pour voir si le changement a été enregistré avant de réessayer.",
+    offline: "Pas de connexion; impossible de savoir si le changement a été enregistré. Rechargez la page et vérifiez avant de réessayer.",
+    sentTwice: "Ceci a déjà été envoyé avec d'autres détails. Rechargez la page et recommencez.", tooLong: "Le texte est trop long pour être envoyé. Raccourcissez-le et réessayez.",
+    refundTooMuch: "C'est plus que ce qui a été facturé et pas encore remboursé.", refundNotAllowed: "Cette commande ne peut pas être remboursée pour l'instant. Elle n'a peut-être pas été facturée.",
+    invalid: "Une de vos entrées n'a pas été acceptée. Utilisez des mots simples, sans lien, vérifiez les chiffres et réessayez.",
     manyStops: "Ce restaurant a déjà beaucoup d'arrêts ouverts; aucun autre n'a été ajouté. Fermez-en d'abord.",
     courierUnknown: "Une demande de livreur précédente a peut-être fonctionné. Vérifiez-la avant d'en refaire une.",
     conflict: "Quelqu'un d'autre a modifié ceci entre-temps. La version à jour est affichée. Vérifiez et réessayez.",
@@ -19,6 +31,8 @@ export const admin = {
     stepUp: "Ce changement exige une nouvelle vérification.", lost: "Téléphone ou portable perdu? Un autre admin peut réinitialiser cette étape.",
   },
   stores: {
+    search: "Rechercher un restaurant", figures: { tab: "Dans cette liste", cosign: "En attente d'une deuxième personne", checks: "Vérifications à terminer" },
+    did: { approveFirst: "Première approbation enregistrée", approveLive: "Restaurant approuvé et en ligne", request_changes: "Changements demandés au propriétaire", reject: "Restaurant refusé", pause: "Restaurant mis en pause", resume: "Restaurant remis en service", suspend: "Restaurant suspendu", reinstate: "Restaurant rétabli", check: "Vérification cochée", uncheck: "Vérification retirée" },
     title: "Restaurants", tabs: { READY_FOR_REVIEW: "À vérifier", LIVE: "En ligne", PAUSED: "En pause", SUSPENDED: "Suspendus" },
     empty: "Aucun restaurant ici", emptyReview: "Rien à vérifier", emptyReviewBody: "Les nouveaux restaurants apparaissent ici quand leur propriétaire les soumet.",
     submitted: "Soumis {time}", ready: "Prêt à approuver", open: "{count, plural, one {# vérification ouverte} other {# vérifications ouvertes}}", cosign: "En attente d'une deuxième approbation", review: "Vérifier {store}",
@@ -42,6 +56,8 @@ export const admin = {
     lastNote: "Dernier message au propriétaire", done: "Enregistré", pausedFor: "En pause : {reason}",
   },
   exceptions: {
+    search: "Rechercher un problème", figures: { open: "Problèmes ouverts", overdue: "Échéance dépassée", overdueNote: "Commencez par ceux-ci", inTime: "Tous dans les temps", mine: "Pris par vous", free: "En attente de quelqu'un", resolved: "Problèmes réglés", auto: "Fermés par DJL Order" },
+    did: { assign: "Problème pris en charge", requery_payment: "Fournisseur interrogé de nouveau", mark_pos_confirmed: "Billet confirmé au restaurant", redispatch: "Nouveau livreur demandé", requery_delivery: "Livreur vérifié de nouveau", resolve: "Problème réglé" },
     title: "Exceptions", tabs: { OPEN: "Ouvertes", RESOLVED: "Réglées", ALL: "Toutes" }, empty: "Aucun problème ouvert", emptyBody: "Les commandes qui exigent une personne apparaissent ici.",
     type: {
       DELIVERY_PRICE: "Le coursier a coûté plus que convenu",
@@ -72,6 +88,8 @@ export const admin = {
     note: "Note", resolvedAs: "Réglé : {code}",
   },
   order: {
+    standing: "Où elle en est", what: { FULFILLMENT: "Commande", PAYMENT: "Paiement", REFUND: "Remboursement", POS: "Billet du restaurant", DELIVERY: "Livraison", EXCEPTION: "Problème", NOTE: "Note" },
+    step: { moved: "{what} : de {from} à {to}", set: "{what} : maintenant {to}" }, by: { SYSTEM: "DJL Order", CUSTOMER: "Client", MERCHANT: "Restaurant", ADMIN: "Personnel", DRIVER: "Livreur" },
     reports: {
       title: "Signalements du client",
       none: "Aucun signalement.",
@@ -88,6 +106,7 @@ export const admin = {
       },
     },
     contact: {
+      done: "Coordonnées affichées et consignées",
       title: "Coordonnées du client",
       hint: "Masquées. Chaque consultation est consignée avec votre nom et le motif.",
       takeFirst: "Prenez en charge l'élément ouvert de cette commande pour voir les coordonnées.",
@@ -101,6 +120,8 @@ export const admin = {
     },
     title: "Commande {code}", store: "Restaurant", total: "Total", captured: "Débité", refunded: "Remboursé", test: "Commande test", fulfillment: "Commande", payment: "Paiement", pos: "Point de vente", refund: "Remboursement", events: "Historique", back: "Toutes les exceptions", noEvents: "Rien d'enregistré pour l'instant." },
   switches: {
+    noStore: "Aucun restaurant n'a cet identifiant. Copiez-le depuis l'adresse de la page du restaurant. S'il est exact, rechargez la page : votre session a peut-être expiré.",
+    didOn: "Commutateur activé", didOff: "Commutateur désactivé", figures: { on: "Activés partout", partly: "Désactivés à certains endroits", off: "Désactivés partout", offNote: "Les nouvelles commandes de ce type sont arrêtées", allOn: "Rien n'est entièrement désactivé" },
     title: "Commutateurs", lead: "Désactiver un élément arrête les nouvelles commandes de ce type. Les commandes déjà passées continuent.", on: "Activé", off: "Désactivé", partly: "Activé, désactivé à {count, plural, one {# endroit} other {# endroits}}",
     turnOff: "Désactiver", turnOn: "Activer", change: "Modifier", offOnly: "Votre rôle peut désactiver. Un admin réactive.",
     scope: "Où", scopes: { GLOBAL: "Partout", PROVINCE: "Une province", CITY: "Une ville", STORE: "Un restaurant" }, city: "Ville", store: "ID du restaurant", storeHint: "Copiez-le de l'adresse de la page du restaurant.", province: "Province",

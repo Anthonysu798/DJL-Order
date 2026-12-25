@@ -1,10 +1,21 @@
 // Operations console (specs/09), zh-Hans.
 export const admin = {
+  list: { shown: "共 {total} 条，显示 {shown} 条", noMatch: "没有符合搜索的内容", noMatchBody: "试试更短的词，或清除搜索。", clear: "清除搜索" },
   title: "DJL Order 运营", nav: { stores: "门店", exceptions: "异常", switches: "开关" }, account: "当前身份：{role}",
   role: { SUPPORT: "客服", OPS: "运营", FINANCE: "财务", ADMIN: "管理员" },
   reason: { label: "原因", hint: "至少 10 个字符，会连同您的姓名记入审计日志。" },
   note: { label: "给店主的留言", hint: "会通过邮件发送，并显示在店主的设置页。至少 10 个字符，不能含链接。" },
   errors: {
+    stopOpen: "这家门店有一次未关闭的食品安全停业。请先关闭停业。", alreadyCleared: "已有人确认恢复安全。现在需要另一个人关闭这次停业。",
+    notCleared: "要先有人确认已恢复安全，才能关闭这次停业。", checklist: "请先完成该省的清单。每一项都勾选后才能开放。",
+    placeOpen: "请先关闭该省，再撤回勾选。", notOpenThere: "DJL Order 在那里还没有开通，所以没有发出邮件。",
+    ownReset: "您不能重置自己的登录。需要另一位管理员来操作。", approvalWaiting: "这个订单已有一笔退款在等待批准。请先处理那一笔。",
+    secondPerson: "这一步需要换一个人来做：此人之前没有参与，并且与这家餐厅没有关联。", role: "您的角色不能进行此操作。请找管理员。",
+    reload: "此页面已过期。请刷新后重试。", busy: "DJL Order 暂时无法完成此操作。请稍等再试。",
+    unsure: "我们这边出了错。请先刷新页面，确认改动是否已保存，再重试。", offline: "没有网络连接，无法确认是否已保存。请刷新页面核对后再重试。",
+    sentTwice: "这项操作已用不同的内容提交过。请刷新页面后重新开始。", tooLong: "文字太长，无法提交。请缩短后重试。",
+    refundTooMuch: "金额超过了已收取且尚未退还的部分。", refundNotAllowed: "这个订单现在不能退款，可能还没有扣款。",
+    invalid: "您填写的内容有一处未被接受。请使用普通文字、不要带链接，核对数字后重试。",
     manyStops: "这家餐厅已有多次未关闭的停业，没有再新增。请先关闭一些。",
     courierUnknown: "之前的叫单可能已成功，请先查询再重新叫单。",
     conflict: "刚才有其他人改动了这里。现在显示的是最新内容，请核对后重试。", rate: "一分钟内改动太多，请稍等再试。", transition: "这一步已无法进行。页面现在显示最新内容。",
@@ -18,6 +29,8 @@ export const admin = {
     stepUp: "此改动需要重新确认是您本人。", lost: "手机或电脑丢了？其他管理员可以为您重置。",
   },
   stores: {
+    search: "搜索门店", figures: { tab: "本列表", cosign: "等待第二个人", checks: "有未完成的检查" },
+    did: { approveFirst: "第一次批准已保存", approveLive: "门店已批准并上线", request_changes: "已请店主修改", reject: "已拒绝这家门店", pause: "门店已暂停", resume: "门店已恢复", suspend: "门店已停用", reinstate: "门店已恢复启用", check: "已勾选检查", uncheck: "已撤回勾选" },
     title: "门店", tabs: { READY_FOR_REVIEW: "待审核", LIVE: "营业中", PAUSED: "已暂停", SUSPENDED: "已停用" },
     empty: "这里没有门店", emptyReview: "没有待审核的门店", emptyReviewBody: "店主提交后，新门店会显示在这里。",
     submitted: "提交于 {time}", ready: "可以批准", open: "{count, plural, other {# 项检查未完成}}", cosign: "等待第二人批准", review: "审核 {store}",
@@ -38,6 +51,8 @@ export const admin = {
     lastNote: "上次给店主的留言", done: "已保存", pausedFor: "已暂停：{reason}",
   },
   exceptions: {
+    search: "搜索问题", figures: { open: "未处理的问题", overdue: "已超时", overdueNote: "请先处理这些", inTime: "都在时限内", mine: "由您处理的", free: "等待有人处理", resolved: "已处理的问题", auto: "由 DJL Order 自动关闭" },
+    did: { assign: "已由您处理", requery_payment: "已再次查询服务商", mark_pos_confirmed: "已确认门店收到小票", redispatch: "已重新叫骑手", requery_delivery: "已再次查询骑手", resolve: "问题已处理" },
     title: "异常", tabs: { OPEN: "未处理", RESOLVED: "已处理", ALL: "全部" }, empty: "没有未处理的问题", emptyBody: "需要人工处理的订单会显示在这里。",
     type: {
       DELIVERY_PRICE: "配送费高于约定",
@@ -67,6 +82,8 @@ export const admin = {
     note: "备注", resolvedAs: "已处理：{code}",
   },
   order: {
+    standing: "当前状态", what: { FULFILLMENT: "订单", PAYMENT: "付款", REFUND: "退款", POS: "门店小票", DELIVERY: "配送", EXCEPTION: "问题", NOTE: "备注" },
+    step: { moved: "{what}：从 {from} 变为 {to}", set: "{what}：现为 {to}" }, by: { SYSTEM: "DJL Order", CUSTOMER: "顾客", MERCHANT: "餐厅", ADMIN: "员工", DRIVER: "骑手" },
     reports: {
       title: "顾客反馈",
       none: "没有反馈。",
@@ -83,6 +100,7 @@ export const admin = {
       },
     },
     contact: {
+      done: "联系方式已显示并记录",
       title: "顾客联系方式",
       hint: "已隐藏。每次查看都会记录您的姓名和原因。",
       takeFirst: "请先接手此订单的待处理事项，才能查看联系方式。",
@@ -96,6 +114,8 @@ export const admin = {
     },
     title: "订单 {code}", store: "门店", total: "总计", captured: "已扣款", refunded: "已退款", test: "测试订单", fulfillment: "订单", payment: "付款", pos: "POS", refund: "退款", events: "记录", back: "全部异常", noEvents: "暂无记录。" },
   switches: {
+    noStore: "找不到这个 ID 的门店。请从门店页面的地址中复制。如果没有错，请刷新页面：您的登录可能已过期。",
+    didOn: "开关已开启", didOff: "开关已关闭", figures: { on: "全部开启", partly: "部分地方已关", off: "全部关闭", offNote: "该类新订单已停止", allOn: "没有完全关闭的开关" },
     title: "开关", lead: "关闭某一项会停止该类新订单，已下的订单照常进行。", on: "开", off: "关", partly: "开，{count, plural, other {# 处已关}}",
     turnOff: "关闭", turnOn: "开启", change: "更改", offOnly: "您的身份只能关闭，由管理员重新开启。",
     scope: "范围", scopes: { GLOBAL: "全部", PROVINCE: "一个省", CITY: "一个城市", STORE: "一家门店" }, city: "城市", store: "门店 ID", storeHint: "从门店页面的网址中复制。", province: "省份",

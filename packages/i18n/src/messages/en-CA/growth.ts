@@ -112,6 +112,7 @@ export const growth = {
 } as const;
 
 export const growthConsole = {
+  did: { asked: "Sent to a second person", proposalApproved: "Approved and recorded", proposalRefused: "Turned down, nothing changed", proposalBack: "Taken back, nothing changed", approve: "Invitation approved", refuse: "Invitation refused", write: "Note saved", allowed: "They can earn again" },
   title: "Credits",
   lead: "What invitations and stamps give away, who waits for a check, and what we owe restaurants.",
   month: "Given away in {month}",
@@ -153,6 +154,7 @@ export const growthConsole = {
     },
   },
   stores: {
+    search: "Search restaurants",
     reference: "Interac reference number",
     referenceHint: "From the bank's confirmation, letters and digits.",
     referenceBad: "Copy the number from the bank's confirmation.",

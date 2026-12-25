@@ -31,6 +31,7 @@ import { group } from "./group.ts";
 import { growth, growthConsole } from "./growth.ts";
 import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
+import { staffConsole } from "./staffConsole.ts";
 // The customer site in the new look: one namespace per screen.
 import { frame } from "./frame.ts";
 import { feed } from "./feed.ts";
@@ -147,7 +148,7 @@ export const frCA = {
   shop,
   group, growth, growthConsole,
   landing, legal,
-  account, cards,
+  account, cards, staffConsole,
   frame, feed, find, store, dish, bag, pay, tracking, receipt, help, helpChat, signin, verify, signup,
   gate, missing, profile, places, wallet, lang, security, alerts, history, credit, groupOrder, chatOrder, plainPages,
 } as const satisfies CatalogShape<Catalog>;

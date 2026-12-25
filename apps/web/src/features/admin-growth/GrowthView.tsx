@@ -2,10 +2,10 @@
 // Every amount and every decision is the server's.
 "use client";
 import type { AdminGrowth } from "@maple/contracts";
-import { formatCents, useLocale, useT } from "@maple/i18n";
-import { AmountRow, PageBody, Panel, StatusChip } from "@maple/ui";
+import { formatCents, formatCount, useLocale, useT } from "@maple/i18n";
+import { PageBody, Panel, StatusChip } from "@maple/ui";
 import { useState } from "react";
-import { AdminHeader } from "../admin-shell/index.ts";
+import { AdminHeader, FigureStrip, type Figure } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 import { OfferPanel } from "./OfferPanel.tsx";
 import { ProposalList } from "./ProposalList.tsx";
@@ -13,54 +13,64 @@ import { ReviewList } from "./ReviewList.tsx";
 import { StoppedList } from "./StoppedList.tsx";
 import { StoreDebts } from "./StoreDebts.tsx";
 
+function useMonthName(month: string): string {
+  const locale = useLocale();
+  return new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${month}-15T00:00:00Z`));
+}
+
+/** Amounts as the server sent them; the only thing counted here is how many invitations wait. */
+function useFigures(data: AdminGrowth): readonly Figure[] {
+  const t = useT();
+  const locale = useLocale();
+  const month = useMonthName(data.month.month);
+  return [
+    { label: t("growthConsole.month", { month }), value: formatCents(data.month.used_cents, locale), note: t("growthConsole.ofLimit", { limit: formatCents(data.month.limit_cents, locale) }) },
+    { label: t("growthConsole.reviews.title"), value: formatCount(data.reviews.length, locale) },
+    { label: t("growthConsole.outstanding"), value: formatCents(data.outstanding_cents, locale) },
+    { label: t("growthConsole.held"), value: formatCents(data.held_cents, locale) },
+  ];
+}
+
+/** The month's limit as one flat bar, and whether earning and spending are on. The bar only shows a share; the amounts beside it are the server's. */
 function Month({ data }: { readonly data: AdminGrowth }) {
   const t = useT();
   const locale = useLocale();
   const m = data.month;
   const money = (c: number) => formatCents(c, locale);
-  const name = new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${m.month}-15T00:00:00Z`));
+  const share = Math.min(100, (m.used_cents / Math.max(1, m.limit_cents)) * 100);
+  const month = useMonthName(m.month);
+  const row = (label: string, on: boolean) => (
+    <div className="flex items-center justify-between gap-3 py-2 text-[15px]"><dt className="text-ink-subtle">{label}</dt><dd><StatusChip tone={on ? "success" : "neutral"}>{t(on ? "growthConsole.on" : "growthConsole.off")}</StatusChip></dd></div>
+  );
   return (
-    <Panel tone="ember">
-      <p className="text-[15px] font-medium text-ink">{t("growthConsole.month", { month: name })}</p>
-      <p className="mt-4 flex flex-wrap items-baseline gap-x-3 text-ink"><span className="m-figure text-[64px]">{money(m.used_cents)}</span><span className="m-tnum text-lg">{t("growthConsole.ofLimit", { limit: money(m.limit_cents) })}</span></p>
-      <span aria-hidden className="m-hatch mt-6 block h-3.5 rounded-full"><span className="m-grow-x block h-full min-w-1 rounded-full bg-ink" style={{ width: `${Math.min(100, (m.used_cents / Math.max(1, m.limit_cents)) * 100)}%` }} /></span>
-      {m.waiting_cents > 0 ? <p className="mt-4 text-[15px] text-ink">{t("growthConsole.waiting", { amount: money(m.waiting_cents) })}</p> : null}
+    <Panel title={t("growthConsole.month", { month })}>
+      <p className="m-tnum flex flex-wrap items-baseline gap-x-2 text-ink"><span className="font-display text-[28px] leading-9 font-medium">{money(m.used_cents)}</span><span className="text-[15px] text-ink-subtle">{t("growthConsole.ofLimit", { limit: money(m.limit_cents) })}</span></p>
+      <span aria-hidden className="mt-3 block h-2 overflow-hidden rounded-full bg-fill"><span className="block h-full min-w-1 rounded-full bg-ink" style={{ width: `${share}%` }} /></span>
+      {m.waiting_cents > 0 ? <p className="mt-3 text-sm text-ink-subtle">{t("growthConsole.waiting", { amount: money(m.waiting_cents) })}</p> : null}
+      <dl className="mt-4 divide-y divide-line border-t border-line">{row(t("growthConsole.earning"), data.earning_on)}{row(t("growthConsole.spending"), data.spending_on)}</dl>
+      <p className="mt-2 text-sm text-ink-subtle">{t("growthConsole.switches")}</p>
     </Panel>
   );
 }
 
 export function GrowthView({ initial }: { readonly initial: AdminGrowth }) {
   const t = useT();
-  const locale = useLocale();
   const [data, setData] = useState(initial);
   const reload = () => { apiCall<AdminGrowth>("GET", "/v1/admin/growth").then(setData, () => undefined); };
   const part = { data, onChanged: setData, onStale: reload };
-  const chip = (on: boolean) => <StatusChip tone={on ? "success" : "neutral"}>{t(on ? "growthConsole.on" : "growthConsole.off")}</StatusChip>;
+  const figures = useFigures(data);
   return (
     <>
-      <AdminHeader title={t("growthConsole.title")} />
+      <AdminHeader title={t("growthConsole.title")} subtitle={t("growthConsole.lead")} />
       <PageBody>
-        <p className="-mt-3 max-w-prose text-[15px] text-ink-muted">{t("growthConsole.lead")}</p>
+        <FigureStrip figures={figures} />
         <ProposalList {...part} />
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <ReviewList {...part} />
-          <div className="grid gap-4">
-            <Month data={data} />
-            <Panel>
-              <dl>
-                <AmountRow label={t("growthConsole.outstanding")} value={formatCents(data.outstanding_cents, locale)} />
-                <AmountRow label={t("growthConsole.held")} value={formatCents(data.held_cents, locale)} />
-              </dl>
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] text-ink">
-                <span className="flex items-center gap-2">{t("growthConsole.earning")} {chip(data.earning_on)}</span>
-                <span className="flex items-center gap-2">{t("growthConsole.spending")} {chip(data.spending_on)}</span>
-              </div>
-              <p className="mt-2 text-sm text-ink-subtle">{t("growthConsole.switches")}</p>
-            </Panel>
-          </div>
+          <Month data={data} />
         </div>
         <StoreDebts {...part} />
-        <div className="grid items-start gap-4 xl:grid-cols-2"><OfferPanel {...part} /><StoppedList {...part} /></div>
+        <div className="grid items-start gap-6 xl:grid-cols-2"><OfferPanel {...part} /><StoppedList {...part} /></div>
       </PageBody>
     </>
   );

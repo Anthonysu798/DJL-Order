@@ -1,5 +1,7 @@
 // Lieux ouverts et fermés (specs/09 §3.4). MACHINE-DRAFTED, not yet reviewed.
 export const areas = {
+  provinces: "Provinces et territoires", didOpen: "Lieu ouvert", didClose: "Lieu fermé", didSave: "Lieu enregistré", didTick: "Ligne cochée", didUntick: "Coche retirée",
+  figures: { open: "Provinces ouvertes", listed: "{quantity, plural, one {# dans certaines villes seulement} other {# dans certaines villes seulement}}", closed: "Provinces fermées", stores: "Restaurants dans les provinces ouvertes" },
   title: "Lieux", lead: "On ne peut commander que là où un lieu est ouvert. Fermer un lieu masque ses restaurants et arrête les nouveaux paniers et paiements. Les commandes déjà passées, les remboursements et l'aide continuent.",
   closeOnly: "Votre rôle permet de fermer des lieux. Un administrateur les ouvre.", open: "Ouvert", closed: "Fermé", listed: "Ouvert dans certaines villes",
   province: {

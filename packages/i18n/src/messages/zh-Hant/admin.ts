@@ -1,10 +1,21 @@
 // Operations console (specs/09), zh-Hant.
 export const admin = {
+  list: { shown: "共 {total} 筆，顯示 {shown} 筆", noMatch: "沒有符合搜尋的內容", noMatchBody: "試試更短的詞，或清除搜尋。", clear: "清除搜尋" },
   title: "DJL Order 營運", nav: { stores: "門市", exceptions: "異常", switches: "開關" }, account: "目前身分：{role}",
   role: { SUPPORT: "客服", OPS: "營運", FINANCE: "財務", ADMIN: "管理員" },
   reason: { label: "原因", hint: "至少 10 個字元，會連同您的姓名記入稽核記錄。" },
   note: { label: "給店主的留言", hint: "會透過電子郵件寄出，並顯示在店主的設定頁。至少 10 個字元，不能含連結。" },
   errors: {
+    stopOpen: "這家門市有一次未關閉的食品安全停業。請先關閉停業。", alreadyCleared: "已有人確認恢復安全。現在需要另一個人關閉這次停業。",
+    notCleared: "要先有人確認已恢復安全，才能關閉這次停業。", checklist: "請先完成該省的清單。每一項都勾選後才能開放。",
+    placeOpen: "請先關閉該省，再撤回勾選。", notOpenThere: "DJL Order 在那裡還沒有開通，所以沒有寄出電子郵件。",
+    ownReset: "您不能重設自己的登入。需要另一位管理員來操作。", approvalWaiting: "這筆訂單已有一筆退款在等待核准。請先處理那一筆。",
+    secondPerson: "這一步需要換一個人來做：此人之前沒有參與，並且與這家餐廳沒有關聯。", role: "您的角色不能進行此操作。請找管理員。",
+    reload: "此頁面已過期。請重新整理後再試。", busy: "DJL Order 暫時無法完成此操作。請稍等再試。",
+    unsure: "我們這邊出了錯。請先重新整理頁面，確認改動是否已儲存，再重試。", offline: "沒有網路連線，無法確認是否已儲存。請重新整理頁面核對後再重試。",
+    sentTwice: "這項操作已用不同的內容提交過。請重新整理頁面後重新開始。", tooLong: "文字太長，無法提交。請縮短後再試。",
+    refundTooMuch: "金額超過了已收取且尚未退還的部分。", refundNotAllowed: "這筆訂單現在不能退款，可能還沒有扣款。",
+    invalid: "您填寫的內容有一處未被接受。請使用一般文字、不要帶連結，核對數字後再試。",
     manyStops: "這家餐廳已有多次未關閉的停業，沒有再新增。請先關閉一些。",
     courierUnknown: "之前的叫單可能已成功，請先查詢再重新叫單。",
     conflict: "剛才有其他人改動了這裡。現在顯示的是最新內容，請核對後再試。", rate: "一分鐘內改動太多，請稍等再試。", transition: "這一步已無法進行。頁面現在顯示最新內容。",
@@ -18,6 +29,8 @@ export const admin = {
     stepUp: "此改動需要重新確認是您本人。", lost: "手機或電腦遺失？其他管理員可以為您重設。",
   },
   stores: {
+    search: "搜尋門市", figures: { tab: "本清單", cosign: "等待第二個人", checks: "有未完成的檢查" },
+    did: { approveFirst: "第一次核准已儲存", approveLive: "門市已核准並上線", request_changes: "已請店主修改", reject: "已拒絕這家門市", pause: "門市已暫停", resume: "門市已恢復", suspend: "門市已停用", reinstate: "門市已恢復啟用", check: "已勾選檢查", uncheck: "已撤回勾選" },
     title: "門市", tabs: { READY_FOR_REVIEW: "待審核", LIVE: "營業中", PAUSED: "已暫停", SUSPENDED: "已停用" },
     empty: "這裡沒有門市", emptyReview: "沒有待審核的門市", emptyReviewBody: "店主提交後，新門市會顯示在這裡。",
     submitted: "提交於 {time}", ready: "可以核准", open: "{count, plural, other {# 項檢查未完成}}", cosign: "等待第二人核准", review: "審核 {store}",
@@ -38,6 +51,8 @@ export const admin = {
     lastNote: "上次給店主的留言", done: "已儲存", pausedFor: "已暫停：{reason}",
   },
   exceptions: {
+    search: "搜尋問題", figures: { open: "未處理的問題", overdue: "已逾時", overdueNote: "請先處理這些", inTime: "都在時限內", mine: "由您處理的", free: "等待有人處理", resolved: "已處理的問題", auto: "由 DJL Order 自動關閉" },
+    did: { assign: "已由您處理", requery_payment: "已再次查詢服務商", mark_pos_confirmed: "已確認門市收到單據", redispatch: "已重新叫外送員", requery_delivery: "已再次查詢外送員", resolve: "問題已處理" },
     title: "異常", tabs: { OPEN: "未處理", RESOLVED: "已處理", ALL: "全部" }, empty: "沒有未處理的問題", emptyBody: "需要人工處理的訂單會顯示在這裡。",
     type: {
       DELIVERY_PRICE: "外送費高於約定",
@@ -67,6 +82,8 @@ export const admin = {
     note: "備註", resolvedAs: "已處理：{code}",
   },
   order: {
+    standing: "目前狀態", what: { FULFILLMENT: "訂單", PAYMENT: "付款", REFUND: "退款", POS: "門市單據", DELIVERY: "外送", EXCEPTION: "問題", NOTE: "備註" },
+    step: { moved: "{what}：從 {from} 變為 {to}", set: "{what}：現為 {to}" }, by: { SYSTEM: "DJL Order", CUSTOMER: "顧客", MERCHANT: "餐廳", ADMIN: "員工", DRIVER: "外送員" },
     reports: {
       title: "顧客回報",
       none: "沒有回報。",
@@ -83,6 +100,7 @@ export const admin = {
       },
     },
     contact: {
+      done: "聯絡方式已顯示並記錄",
       title: "顧客聯絡方式",
       hint: "已隱藏。每次檢視都會記錄您的姓名和原因。",
       takeFirst: "請先接手此訂單的待處理事項，才能檢視聯絡方式。",
@@ -96,6 +114,8 @@ export const admin = {
     },
     title: "訂單 {code}", store: "門市", total: "總計", captured: "已扣款", refunded: "已退款", test: "測試訂單", fulfillment: "訂單", payment: "付款", pos: "POS", refund: "退款", events: "記錄", back: "全部異常", noEvents: "暫無記錄。" },
   switches: {
+    noStore: "找不到這個 ID 的門市。請從門市頁面的網址中複製。如果沒有錯，請重新整理頁面：您的登入可能已過期。",
+    didOn: "開關已開啟", didOff: "開關已關閉", figures: { on: "全部開啟", partly: "部分地方已關", off: "全部關閉", offNote: "該類新訂單已停止", allOn: "沒有完全關閉的開關" },
     title: "開關", lead: "關閉某一項會停止該類新訂單，已下的訂單照常進行。", on: "開", off: "關", partly: "開，{count, plural, other {# 處已關}}",
     turnOff: "關閉", turnOn: "開啟", change: "變更", offOnly: "您的身分只能關閉，由管理員重新開啟。",
     scope: "範圍", scopes: { GLOBAL: "全部", PROVINCE: "一個省", CITY: "一個城市", STORE: "一家門市" }, city: "城市", store: "門市 ID", storeHint: "從門市頁面的網址中複製。", province: "省份",

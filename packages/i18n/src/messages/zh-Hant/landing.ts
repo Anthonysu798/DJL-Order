@@ -80,7 +80,7 @@ export const landing = {
   numbers: {
     title: "說到做到的\n幾個數字", region: "有關 DJL Order 的數字", previous: "上一個數字", next: "下一個數字", play: "播放", pause: "暫停",
     commission: { say: "每一單 0% 佣金", title: "每一單的\n佣金", foot: "收入歸您", mark: "沒有" }, fee: { say: "固定 1 加元服務費，由顧客支付", title: "固定服務費，\n由顧客支付", foot: "每一單都一樣" },
-    tools: { say: "助理點餐時可以使用 15 個工具", title: "助理可以用的\n工具", foot: "從搜尋到訂單狀態" }, languages: { say: "本頁開頭有 32 種語言", title: "本頁的\n語言", foot: "其中四種從右往左讀", mark: "選一種" },
+    tools: { say: "助理點餐時可以使用 16 個工具", title: "助理可以用的\n工具", foot: "從搜尋到訂單狀態" }, languages: { say: "本頁開頭有 32 種語言", title: "本頁的\n語言", foot: "其中四種從右往左讀", mark: "選一種" },
     digits: { say: "櫃檯和您自己的司機都會核對 4 位數字", title: "交餐之前\n核對的數字", foot: "在櫃檯，或由您的司機" },
   },
   paid: {

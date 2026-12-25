@@ -2,17 +2,31 @@
 // for. A copy is made here, sent from the support mailbox by a person, then marked as sent.
 "use client";
 import type { PrivacyAction, PrivacyRequestRow, PrivacyRequests } from "@maple/contracts";
-import { formatDay, useLocale, useT } from "@maple/i18n";
-import { Button, EmptyState, Field, PageBody, Panel, PrivacyIcon, StatusChip } from "@maple/ui";
+import { formatCount, formatDay, useLocale, useT } from "@maple/i18n";
+import { Button, Field, PageBody, Panel, StatusChip } from "@maple/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
-import { ADMIN_TIME_ZONE, AdminHeader } from "../admin-shell/index.ts";
+import { ConfirmSheet, ListFoot, ListSearch, useAdminAction, useListSearch, type OwnWords } from "../admin-actions/index.ts";
+import { ADMIN_TIME_ZONE, AdminHeader, ConsoleEmpty, FigureStrip, type Figure } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 import { PersonalCopy, type Copy } from "./PersonalCopy.tsx";
 
 const isDone = (r: PrivacyRequestRow) => r.status === "COMPLETED" || r.status === "REJECTED";
 const WORDS = { export: "show", complete: "complete", reject: "reject" } as const;
+const NO_ACCOUNT: OwnWords = { NOT_FOUND: "tools.privacy.noAccount" };
+
+/** Open, late and finished requests, counted from the list on the page. */
+function useFigures(rows: readonly PrivacyRequestRow[]): readonly Figure[] {
+  const t = useT();
+  const locale = useLocale();
+  const open = rows.filter((r) => !isDone(r));
+  const late = open.filter((r) => r.overdue).length;
+  return [
+    { label: t("tools.privacy.figures.open"), value: formatCount(open.length, locale) },
+    { label: t("tools.privacy.figures.late"), value: formatCount(late, locale), note: t(late ? "tools.privacy.figures.lateNote" : "tools.privacy.figures.inTime"), bad: late > 0 },
+    { label: t("tools.privacy.figures.done"), value: formatCount(rows.length - open.length, locale) },
+  ];
+}
 
 function Row({ r, onAsk }: { readonly r: PrivacyRequestRow; readonly onAsk: (a: PrivacyAction["action"]) => void }) {
   const t = useT();
@@ -26,7 +40,7 @@ function Row({ r, onAsk }: { readonly r: PrivacyRequestRow; readonly onAsk: (a: 
           <span className="block text-[15px] font-medium text-ink">{t(`tools.privacy.kind.${r.kind}`)}</span>
           <span className="block truncate text-sm text-ink-subtle">{r.email_masked ?? t("tools.privacy.erased")}</span>
         </span>
-        <span className={`m-tnum text-sm ${r.overdue && !isDone(r) ? "font-medium text-danger" : "text-ink-muted"}`}>{when}</span>
+        <span className={`m-tnum text-sm ${r.overdue && !isDone(r) ? "font-medium text-danger" : "text-ink-subtle"}`}>{when}</span>
         <StatusChip tone={r.status === "COMPLETED" ? "success" : isDone(r) ? "neutral" : "warning"}>{t(`tools.privacy.status.${r.status}`)}</StatusChip>
       </div>
       {isDone(r) ? null : (
@@ -44,12 +58,12 @@ function Row({ r, onAsk }: { readonly r: PrivacyRequestRow; readonly onAsk: (a: 
 
 function AddRequest({ onClose, onChanged }: { readonly onClose: () => void; readonly onChanged: (r: PrivacyRequests) => void }) {
   const t = useT();
-  const action = useAdminAction();
+  const action = useAdminAction(undefined, NO_ACCOUNT);
   const [email, setEmail] = useState("");
   const [left, setLeft] = useState(false);
   const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   return (
-    <ConfirmSheet title={t("tools.privacy.addTitle")} effect={t("tools.privacy.addEffect")} confirm={t("tools.privacy.addConfirm")} ask="reason" max={500} ready={ok} action={action} onClose={onClose}
+    <ConfirmSheet title={t("tools.privacy.addTitle")} effect={t("tools.privacy.addEffect")} confirm={t("tools.privacy.addConfirm")} ask="reason" max={500} ready={ok} done={t("tools.privacy.did.add")} action={action} onClose={onClose}
       onConfirm={async (reason) => onChanged(await apiCall<PrivacyRequests>("POST", "/v1/admin/privacy-requests", { email: email.trim(), reason }))}>
       <Field type="email" autoComplete="off" label={t("tools.privacy.email")} error={left && !ok ? t("tools.privacy.emailWrong") : null} maxLength={254} value={email} onBlur={() => setLeft(true)} onChange={(e) => setEmail(e.target.value)} />
     </ConfirmSheet>
@@ -72,23 +86,22 @@ export function PrivacyView({ initial }: { readonly initial: PrivacyRequests }) 
     await reload().catch(() => undefined); // the change is made; the list catches up on the next look
   };
   const words = asking ? WORDS[asking.action] : null;
+  const figures = useFigures(list.requests);
+  const search = useListSearch(list.requests, (r) => [r.email_masked, t(`tools.privacy.kind.${r.kind}`)]);
   return (
     <>
-      <AdminHeader title={t("tools.privacy.title")} />
+      <AdminHeader title={t("tools.privacy.title")} subtitle={t("tools.privacy.lead")} actions={<Button variant="primary" onClick={() => setAdding(true)}>{t("tools.privacy.add")}</Button>} />
       <PageBody>
-        <div className="-mt-1 flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-prose text-[15px] text-ink-muted">{t("tools.privacy.lead")}</p>
-          <Button variant="primary" onClick={() => setAdding(true)}>{t("tools.privacy.add")}</Button>
-        </div>
+        <FigureStrip figures={figures} />
         {copy ? <PersonalCopy id={copy.id} data={copy.data} onHide={() => setCopy(null)} /> : null}
-        <Panel bodyClassName="p-0">
-          {list.requests.length === 0 ? <EmptyState icon={PrivacyIcon} title={t("tools.privacy.empty")} body={t("tools.privacy.emptyBody")} />
-            : <ul className="divide-y divide-line">{list.requests.map((r) => <Row key={r.id} r={r} onAsk={(a) => setAsking({ r, action: a })} />)}</ul>}
+        <Panel title={t("tools.privacy.requests")} {...(list.requests.length > 0 ? { actions: <ListSearch label={t("tools.privacy.search")} value={search.query} onChange={search.setQuery} /> } : {})}>
+          {list.requests.length === 0 ? <ConsoleEmpty art="ticket" title={t("tools.privacy.empty")} body={t("tools.privacy.emptyBody")} />
+            : <ListFoot search={search}><ul className="-mt-2 divide-y divide-line">{search.shown.map((r) => <Row key={r.id} r={r} onAsk={(a) => setAsking({ r, action: a })} />)}</ul></ListFoot>}
         </Panel>
       </PageBody>
       {adding ? <AddRequest onClose={() => setAdding(false)} onChanged={setList} /> : null}
       {asking && words ? (
-        <ConfirmSheet title={t(`tools.privacy.${words}Title`)} effect={t(`tools.privacy.${words}Effect`)} confirm={t(`tools.privacy.${words}`)} danger={asking.action === "reject"} ask="reason" max={500} action={action}
+        <ConfirmSheet title={t(`tools.privacy.${words}Title`)} effect={t(`tools.privacy.${words}Effect`)} confirm={t(`tools.privacy.${words}`)} danger={asking.action === "reject"} ask="reason" max={500} done={t(`tools.privacy.did.${asking.action}`)} action={action}
           onClose={() => setAsking(null)} onConfirm={send} />
       ) : null}
     </>

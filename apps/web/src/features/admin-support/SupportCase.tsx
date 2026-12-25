@@ -3,20 +3,21 @@
 "use client";
 import type { SupportCaseAction, SupportCaseDetail } from "@maple/contracts";
 import { formatScheduled, useLocale, useT } from "@maple/i18n";
-import { Banner, Button, PageBody, Panel } from "@maple/ui";
+import { BackIcon, Banner, Button, Icon, PageBody, Panel } from "@maple/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
+import { ConfirmSheet, sayDone, useAdminAction } from "../admin-actions/index.ts";
 import { ADMIN_TIME_ZONE, AdminHeader } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 import { CaseState } from "./CaseState.tsx";
 import { Conversation } from "./Conversation.tsx";
 
+const SIDE = "flex min-w-0 flex-col gap-6 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto";
 const LINK = "inline-flex min-h-11 w-fit items-center text-[15px] font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink";
 
 function Row({ label, children }: { readonly label: string; readonly children: ReactNode }) {
-  return <div className="flex items-baseline justify-between gap-3 py-2 text-[15px]"><dt className="text-ink-subtle">{label}</dt><dd className="m-tnum min-w-0 text-right break-words text-ink">{children}</dd></div>;
+  return <div className="flex items-baseline justify-between gap-3 py-2 text-[15px]"><dt className="text-ink-subtle">{label}</dt><dd className="m-tnum min-w-0 text-right font-medium break-words text-ink">{children}</dd></div>;
 }
 
 /** Opens in its own tab at full size. */
@@ -68,14 +69,15 @@ export function SupportCase({ initial }: { readonly initial: SupportCaseDetail }
   const changed = (next: SupportCaseDetail) => { setC(next); router.refresh(); }; // the rail badge
   const action = useAdminAction(() => { void apiCall<SupportCaseDetail>("GET", path).then(setC, () => undefined); });
   const act = async (a: SupportCaseAction) => changed(await apiCall<SupportCaseDetail>("POST", `${path}/actions`, a));
+  const take = async () => { if (await action.run(() => act({ action: "take", expected_version: c.version }))) sayDone(t("tools.support.did.take")); };
   const done = c.status === "RESOLVED" || c.status === "CLOSED";
   return (
     <>
-      <AdminHeader title={t(`tools.support.category.${c.category}`)} subtitle={[c.short_code, c.store_name].filter(Boolean).join(" · ")} />
+      <AdminHeader title={t(`tools.support.category.${c.category}`)} subtitle={c.short_code || c.store_name ? <>{c.short_code ? <span className="m-code">{c.short_code}</span> : null}{c.short_code && c.store_name ? " · " : null}{c.store_name}</> : undefined} />
       <PageBody>
-        <Link href="/admin/support" className="-mt-2 inline-flex min-h-11 w-fit items-center text-[15px] text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink">{t("tools.support.back")}</Link>
+        <Link href="/admin/support" className="-mt-2 inline-flex min-h-11 w-fit items-center gap-1.5 text-[15px] text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink"><Icon icon={BackIcon} size={16} />{t("tools.support.back")}</Link>
         {action.error && !asking ? <Banner tone="danger">{action.error}</Banner> : null}
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
           <div className="flex min-w-0 flex-col gap-6">
             <Panel title={t("tools.support.reported")} description={t("tools.support.opened", { time: formatScheduled(c.created_at, locale, ADMIN_TIME_ZONE) })}>
               <p className={c.description ? "max-w-[70ch] text-[17px] leading-relaxed break-words whitespace-pre-wrap text-ink" : "text-sm text-ink-subtle"}>{c.description ?? t("tools.support.noWords")}</p>
@@ -83,13 +85,12 @@ export function SupportCase({ initial }: { readonly initial: SupportCaseDetail }
             </Panel>
             <Conversation c={c} onChanged={changed} />
           </div>
-          <div className="flex min-w-0 flex-col gap-6">
-            <Panel>
+          <div className={SIDE}>
+            <Panel title={t("tools.support.standing")} actions={<CaseState c={c} />}>
               <div className="flex flex-col items-start gap-4">
-                <CaseState c={c} />
                 <p className="text-[15px] text-ink-muted">{t(c.assigned_to_me ? "admin.exceptions.mine" : c.assigned ? "admin.exceptions.taken" : "admin.exceptions.free")}</p>
                 <div className="flex flex-wrap gap-2">
-                  {done || c.assigned_to_me ? null : <Button busy={action.busy && !asking} onClick={() => void action.run(() => act({ action: "take", expected_version: c.version }))}>{t("tools.support.take")}</Button>}
+                  {done || c.assigned_to_me ? null : <Button variant="primary" busy={action.busy && !asking} onClick={() => void take()}>{t("tools.support.take")}</Button>}
                   <Button onClick={() => setAsking(done ? "reopen" : "close")}>{t(done ? "tools.support.reopen" : "tools.support.close")}</Button>
                 </div>
               </div>
@@ -99,7 +100,7 @@ export function SupportCase({ initial }: { readonly initial: SupportCaseDetail }
         </div>
       </PageBody>
       {asking ? (
-        <ConfirmSheet title={t(`tools.support.${asking}Title`)} effect={t(`tools.support.${asking}Effect`)} confirm={t(`tools.support.${asking}`)} ask="reason" max={500} action={action} onClose={() => setAsking(null)}
+        <ConfirmSheet title={t(`tools.support.${asking}Title`)} effect={t(`tools.support.${asking}Effect`)} confirm={t(`tools.support.${asking}`)} ask="reason" max={500} done={t(`tools.support.did.${asking}`)} action={action} onClose={() => setAsking(null)}
           onConfirm={(reason) => act({ action: asking, expected_version: c.version, reason })} />
       ) : null}
     </>

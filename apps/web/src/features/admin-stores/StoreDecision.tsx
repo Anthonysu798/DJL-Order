@@ -4,13 +4,19 @@ import type { AdminStoreAction, AdminStoreDetail } from "@maple/contracts";
 import { useT } from "@maple/i18n";
 import { Button, Panel } from "@maple/ui";
 import { useState } from "react";
-import { ConfirmSheet, useAdminAction } from "../admin-actions/index.ts";
+import { ConfirmSheet, useAdminAction, type OwnWords } from "../admin-actions/index.ts";
 import { useAdminRole } from "../admin-shell/index.ts";
 
 type Decision = Exclude<AdminStoreAction["action"], "check" | "set_joined">;
 const BY_STATUS: Partial<Record<AdminStoreDetail["status"], readonly Decision[]>> = {
   READY_FOR_REVIEW: ["approve", "request_changes", "reject"], LIVE: ["pause", "suspend"], PAUSED: ["resume", "suspend"], SUSPENDED: ["reinstate"],
 };
+/** Two approvals without an admin. MINE adds what the page can tell: this person approved first. Any other "second person"
+ * refusal is someone who belongs to the restaurant, and the shared words cover that. */
+const WORDS: OwnWords = { ROLE_NOT_ALLOWED: "growthConsole.errors.ADMIN_REQUIRED" };
+const MINE: OwnWords = { ...WORDS, COSIGN_REQUIRED: "admin.errors.sameReviewer" };
+/** What this role may do to a store in this state; nothing for those who only look. */
+export const decisionsFor = (role: string, status: AdminStoreDetail["status"]): readonly Decision[] => (role === "OPS" || role === "ADMIN" ? BY_STATUS[status] ?? [] : []);
 const DANGER = new Set<Decision>(["reject", "pause", "suspend"]);
 const NOTE = new Set<Decision>(["request_changes", "reject"]);
 type Cause = Extract<AdminStoreAction, { action: "suspend" }>["cause"];
@@ -41,11 +47,11 @@ function CauseChoice({ value, onChange }: { readonly value: Cause | null; readon
 export function StoreDecision({ store, send, onStale }: { readonly store: AdminStoreDetail; readonly send: (a: AdminStoreAction) => Promise<void>; readonly onStale: () => void }) {
   const t = useT();
   const role = useAdminRole();
-  const action = useAdminAction(onStale);
+  const action = useAdminAction(onStale, store.approval?.by_me ? MINE : WORDS);
   const [open, setOpen] = useState<Decision | null>(null);
   const [cause, setCause] = useState<Cause | null>(null);
   const close = () => { setOpen(null); setCause(null); };
-  const choices = role === "OPS" || role === "ADMIN" ? BY_STATUS[store.status] ?? [] : [];
+  const choices = decisionsFor(role, store.status);
   const waiting = store.approval ? t(store.approval.by_me ? "admin.stores.youApproved" : "admin.stores.firstDone") : t("admin.stores.twoPeople");
   if (choices.length === 0) return null;
   // A store with an open food-safety stop comes back by lifting the stop, never from here (EC-244).
@@ -60,7 +66,7 @@ export function StoreDecision({ store, send, onStale }: { readonly store: AdminS
       {open ? (
         <ConfirmSheet title={t(`admin.stores.confirm.${open}`, { store: store.name })} effect={t(`admin.stores.effect.${open}`)} confirm={t(`admin.stores.action.${open}`)}
           danger={DANGER.has(open)} ask={NOTE.has(open) ? "note" : "reason"} max={NOTE.has(open) ? 1000 : 500} action={action} onClose={close}
-          ready={open !== "suspend" || cause !== null} onConfirm={(text) => send(toAction(open, store.version, text, cause ?? "OTHER"))}>
+          ready={open !== "suspend" || cause !== null} done={t(open !== "approve" ? `admin.stores.did.${open}` : store.approval ? "admin.stores.did.approveLive" : "admin.stores.did.approveFirst")} onConfirm={(text) => send(toAction(open, store.version, text, cause ?? "OTHER"))}>
           {open === "suspend" ? <CauseChoice value={cause} onChange={setCause} /> : null}
         </ConfirmSheet>
       ) : null}

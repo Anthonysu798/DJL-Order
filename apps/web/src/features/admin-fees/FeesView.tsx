@@ -1,10 +1,10 @@
 // DJL Order's fee per order (specs/09 §6, ADM-011): what is in force, what waits for a second person, what was decided.
 "use client";
 import type { FeePolicies, FeePolicyRow, FeeProposalRow } from "@maple/contracts";
-import { formatCents, useLocale, useT } from "@maple/i18n";
-import { Button, PageBody, Panel, StatusChip } from "@maple/ui";
+import { formatCents, formatCount, useLocale, useT } from "@maple/i18n";
+import { Button, cx, PageBody, Panel, StatusChip } from "@maple/ui";
 import { useState } from "react";
-import { ADMIN_TIME_ZONE, AdminHeader } from "../admin-shell/index.ts";
+import { ADMIN_TIME_ZONE, AdminHeader, ConsoleEmpty, FigureStrip, type Figure } from "../admin-shell/index.ts";
 import { FeeDecisions } from "./FeeDecisions.tsx";
 import { ProposeFee } from "./ProposeFee.tsx";
 
@@ -20,9 +20,9 @@ export function FeeTermsLine({ x }: { readonly x: Terms }) {
       <span className="m-tnum w-20 font-display text-[22px] leading-none font-medium text-ink">{formatCents(x.amount_cents, locale)}</span>
       <span className="min-w-0 flex-1 basis-48">
         <span className="block text-[15px] font-medium break-words text-ink">{x.store_id ? x.store_name ?? x.store_id : t("tools.fees.everywhere")}</span>
-        <span className="block text-sm text-ink-muted">{t(`tools.fees.payer.${x.payer}`)}</span>
+        <span className="block text-sm text-ink-subtle">{t(`tools.fees.payer.${x.payer}`)}</span>
       </span>
-      <span className="m-tnum text-sm text-ink-muted">{x.effective_to ? t("tools.fees.between", { from: day(x.effective_from), to: day(Date.parse(x.effective_to) - 1) }) : t("tools.fees.from", { from: day(x.effective_from) })}</span>
+      <span className="m-tnum text-sm text-ink-subtle">{x.effective_to ? t("tools.fees.between", { from: day(x.effective_from), to: day(Date.parse(x.effective_to) - 1) }) : t("tools.fees.from", { from: day(x.effective_from) })}</span>
     </div>
   );
 }
@@ -31,8 +31,8 @@ function Decided({ rows }: { readonly rows: readonly FeeProposalRow[] }) {
   const t = useT();
   if (rows.length === 0) return null;
   return (
-    <Panel title={t("tools.fees.decided")} bodyClassName="py-0">
-      <ul className="divide-y divide-line">
+    <Panel title={t("tools.fees.decided")}>
+      <ul className="-my-4 divide-y divide-line">
         {rows.map((p) => (
           <li key={p.id} className="flex flex-col gap-2 py-4">
             <FeeTermsLine x={p} />
@@ -56,10 +56,10 @@ function InForce({ rows }: { readonly rows: readonly FeePolicyRow[] }) {
   const same = rows.filter(plain);
   const line = (x: FeePolicyRow) => <li key={x.id} className="py-4"><FeeTermsLine x={x} /></li>;
   return (
-    <Panel title={t("tools.fees.current")} description={t("tools.fees.everywhereHint")} bodyClassName="py-0">
-      {rows.length === 0 ? <p className="py-4 text-sm text-ink-subtle">{t("tools.fees.noCurrent")}</p> : <ul className="divide-y divide-line">{rows.filter((x) => !plain(x)).map(line)}</ul>}
+    <Panel title={t("tools.fees.current")} description={t("tools.fees.everywhereHint")}>
+      {rows.length === 0 ? <ConsoleEmpty art="food" title={t("tools.fees.noCurrent")} /> : <ul className={cx("-mt-4 divide-y divide-line", same.length === 0 && "-mb-4")}>{rows.filter((x) => !plain(x)).map(line)}</ul>}
       {same.length > 0 ? (
-        <details className="border-t border-line">
+        <details className="-mb-2 border-t border-line">
           <summary className="flex min-h-12 cursor-pointer items-center text-[15px] font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">{t("tools.fees.same", { count: same.length })}</summary>
           <ul className="divide-y divide-line border-t border-line">{same.map(line)}</ul>
         </details>
@@ -68,18 +68,31 @@ function InForce({ rows }: { readonly rows: readonly FeePolicyRow[] }) {
   );
 }
 
+/** The default as the server sent it, and how much waits: counted from the page's own lists. */
+function useFigures(fees: FeePolicies): readonly Figure[] {
+  const t = useT();
+  const locale = useLocale();
+  const base = fees.current.find((x) => !x.store_id);
+  const pending = fees.proposals.filter((p) => p.status === "PENDING");
+  const untold = pending.filter((p) => p.needs_notice && !p.notified_at).length;
+  return [
+    ...(base ? [{ label: t("tools.fees.figures.default"), value: formatCents(base.amount_cents, locale), note: t(`tools.fees.payer.${base.payer}`) }] : []),
+    { label: t("tools.fees.figures.pending"), value: formatCount(pending.length, locale), ...(untold ? { note: t("tools.fees.figures.untold", { quantity: untold }) } : {}) },
+    { label: t("tools.fees.figures.own"), value: formatCount(new Set(fees.current.flatMap((x) => (x.store_id ? [x.store_id] : []))).size, locale) },
+    { label: t("tools.fees.figures.decided"), value: formatCount(fees.proposals.length - pending.length, locale) },
+  ];
+}
+
 export function FeesView({ initial }: { readonly initial: FeePolicies }) {
   const t = useT();
   const [fees, setFees] = useState(initial);
   const [writing, setWriting] = useState(false);
+  const figures = useFigures(fees);
   return (
     <>
-      <AdminHeader title={t("tools.fees.title")} />
+      <AdminHeader title={t("tools.fees.title")} subtitle={t("tools.fees.lead")} {...(fees.may_propose ? { actions: <Button variant="primary" onClick={() => setWriting(true)}>{t("tools.fees.propose")}</Button> } : {})} />
       <PageBody>
-        <div className="-mt-1 flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-prose text-[15px] text-ink-muted">{t("tools.fees.lead")}</p>
-          {fees.may_propose ? <Button variant="primary" onClick={() => setWriting(true)}>{t("tools.fees.propose")}</Button> : null}
-        </div>
+        <FigureStrip figures={figures} />
         <FeeDecisions fees={fees} onChanged={setFees} />
         <InForce rows={fees.current} />
         <Decided rows={fees.proposals.filter((p) => p.status !== "PENDING")} />

@@ -55,7 +55,7 @@ function Stop({ stop, onStore, onStale }: { readonly stop: SafetyIncident; reado
       {why && !stop.cleared?.by_me ? <p id={why} className="-mt-2 text-sm text-ink-muted">{t("safety.staff.needAll")}</p> : null}
       {step ? (
         <ConfirmSheet title={t(`safety.staff.${step}Title`)} effect={t(`safety.staff.${step}Effect`)} confirm={t(`safety.staff.${step}`)} ask="reason" max={step === "clear" ? 1000 : 500}
-          action={action} onClose={() => setStep(null)} onConfirm={send} />
+          done={t(step === "clear" ? "safety.staff.didClear" : "safety.staff.didClose")} action={action} onClose={() => setStep(null)} onConfirm={send} />
       ) : null}
     </li>
   );
@@ -83,7 +83,7 @@ export function SafetyStops({ store, onStore, onStale }: { readonly store: Admin
         </Banner>
       ) : null}
       {starting ? (
-        <ConfirmSheet title={t("safety.staff.startTitle")} effect={t("safety.staff.startEffect")} confirm={t("safety.stop.confirm")} danger ask="reason" max={1000} action={action} onClose={() => setStarting(false)} onConfirm={start} />
+        <ConfirmSheet title={t("safety.staff.startTitle")} effect={t("safety.staff.startEffect")} confirm={t("safety.stop.confirm")} danger ask="reason" max={1000} done={t("safety.staff.didStart")} action={action} onClose={() => setStarting(false)} onConfirm={start} />
       ) : null}
     </Panel>
   );

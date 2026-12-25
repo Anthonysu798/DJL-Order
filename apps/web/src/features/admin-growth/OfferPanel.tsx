@@ -25,7 +25,7 @@ function ChangeOffer({ data, onChanged, onStale, onClose }: PartProps & { readon
   const [input, setInput] = useState(() => toInput(data.terms, locale));
   const next: GrowthTerms | null = fromInput(input);
   return (
-    <ConfirmSheet title={t("growthConsole.terms.change")} effect={t("growthConsole.terms.effect")} confirm={t("growthConsole.terms.ask")} ask="reason" max={MAX_REASON} ready={next !== null} action={action} onClose={onClose}
+    <ConfirmSheet title={t("growthConsole.terms.change")} effect={t("growthConsole.terms.effect")} confirm={t("growthConsole.terms.ask")} ask="reason" max={MAX_REASON} ready={next !== null} done={t("growthConsole.did.asked")} action={action} onClose={onClose}
       onConfirm={async (reason) => onChanged(await apiCall<AdminGrowth>("PUT", "/v1/admin/growth/terms", { terms: next, expected_id: data.terms.id, reason }))}>
       <div className="grid gap-4 sm:grid-cols-2">
         {FIELDS.map((f) => (

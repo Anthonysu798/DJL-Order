@@ -115,6 +115,7 @@ export const growth = {
 } as const satisfies CatalogShape<typeof source>;
 
 export const growthConsole = {
+  did: { asked: "已交給第二個人", proposalApproved: "已核准並記錄", proposalRefused: "已拒絕，沒有任何改動", proposalBack: "已撤回，沒有任何改動", approve: "邀請已核准", refuse: "邀請已拒絕", write: "備註已儲存", allowed: "此人可以再次獲得抵扣金" },
   title: "折抵金",
   lead: "邀請與印章的發放、待核對的邀請，以及我們欠付餐廳的金額。",
   month: "{month} 已發放",
@@ -156,6 +157,7 @@ export const growthConsole = {
     },
   },
   stores: {
+    search: "搜尋餐廳",
     reference: "Interac 參考編號",
     referenceHint: "見銀行確認訊息，由字母和數字組成。",
     referenceBad: "請從銀行確認訊息中複製編號。",

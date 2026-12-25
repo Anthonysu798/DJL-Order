@@ -6,7 +6,7 @@ import { formatScheduled, useLocale, useT } from "@maple/i18n";
 import { Banner, Button, CodeDisplay, Skeleton, StatusChip } from "@maple/ui";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useAdminAction } from "../admin-actions/index.ts";
+import { sayDone, useAdminAction } from "../admin-actions/index.ts";
 import { ADMIN_TIME_ZONE } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 
@@ -21,7 +21,7 @@ function Row({ o, saving, onSet }: { readonly o: AffectedOrder; readonly saving:
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
       <Link href={`/admin/orders/${o.id}`} className="inline-flex min-h-11 items-center underline decoration-line-strong underline-offset-4 hover:decoration-ink"><CodeDisplay code={o.short_code} size="sm" /></Link>
-      <span className="m-tnum min-w-0 flex-1 text-sm text-ink-muted">{formatScheduled(o.placed_at, locale, ADMIN_TIME_ZONE)}</span>
+      <span className="m-tnum min-w-0 flex-1 text-sm text-ink-subtle">{formatScheduled(o.placed_at, locale, ADMIN_TIME_ZONE)}</span>
       {o.reported ? <StatusChip tone="danger">{t("safety.staff.reported")}</StatusChip> : null}
       <select aria-label={t("safety.staff.outcome", { code: o.short_code })} value={saving ?? o.outcome ?? ""} aria-disabled={saving !== null} aria-busy={saving !== null}
         onChange={(e) => { const next = OUTCOMES.find((x) => x === e.target.value); if (next && saving === null) onSet(next); }}
@@ -52,10 +52,11 @@ export function AffectedOrders({ stopId, onCounts }: { readonly stopId: string; 
   useEffect(() => { void load(null); }, [load]);
   const set = async (o: AffectedOrder, outcome: AffectedOutcome) => {
     setSaving((old) => new Map(old).set(o.id, outcome));
-    await action.run(async () => {
+    const saved = await action.run(async () => {
       onCounts(await apiCall<Counts>("PUT", `${path}/${o.id}`, { outcome }));
       setOrders((old) => old?.map((x) => (x.id === o.id ? { ...x, outcome } : x)) ?? null);
     });
+    if (saved) sayDone(t("safety.staff.didOutcome", { code: o.short_code }));
     setSaving((old) => { const next = new Map(old); next.delete(o.id); return next; });
   };
   return (
