@@ -2,8 +2,9 @@
 "use client";
 import type { HostedGroup } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, ConfirmDialog, StatusDot } from "@maple/ui";
 import { useState } from "react";
+import { KitDialog } from "../shop-kit/index.ts";
+import { initialOf } from "./groupPerson.ts";
 import type { HostedGroupFlow } from "./useHostedGroup.ts";
 
 type Person = HostedGroup["people"][number];
@@ -13,26 +14,30 @@ export function PeopleList({ flow, group }: { readonly flow: HostedGroupFlow; re
   const [leaving, setLeaving] = useState<Person | null>(null);
   return (
     <div>
-      <h3 className="text-base font-bold text-ink">{t("group.host.people")}</h3>
-      {group.people.length === 0 ? <p className="mt-1 text-[15px] text-ink-muted">{t("group.host.nobody")}</p> : (
-        <ul className="mt-1 divide-y divide-line">
+      <h3 className="gh-ppl-h">{t("group.host.people")}{group.people.length > 0 ? <span className="bdg" aria-hidden="true">{group.people.length}</span> : null}</h3>
+      {group.people.length === 0 ? <p className="gh-none">{t("group.host.nobody")}</p> : (
+        <ul className="gh-ppl">
           {group.people.map((p) => (
-            <li key={p.member_id} className="flex min-h-14 items-center justify-between gap-3 py-1.5">
-              <div className="min-w-0">
-                <p className="text-[15px] font-medium break-words text-ink">{p.name}</p>
-                <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-subtle">
-                  <span className="inline-flex items-center gap-1.5"><StatusDot tone={p.done ? "success" : "neutral"} />{t(p.done ? "group.host.done" : "group.host.choosing")}</span>
-                  <span className="m-tnum">{t("group.host.dishes", { count: p.item_count })}</span>
+            <li key={p.member_id} className="gh-p">
+              <span className="gh-av" aria-hidden="true" data-i={initialOf(p.name)} />
+              <div className="gh-p-tx">
+                <b>{p.name}</b>
+                <p className="gh-p-s">
+                  <span><span className={p.done ? "dot" : "dot off"} aria-hidden="true" />{t(p.done ? "group.host.done" : "group.host.choosing")}</span>
+                  <span>{t("group.host.dishes", { count: p.item_count })}</span>
                 </p>
-                {p.sold_out ? <p className="mt-1 m-fault">{t("group.host.soldOut")}</p> : null}
+                {p.sold_out ? <p className="wb-tag r">{t("group.host.soldOut")}</p> : null}
               </div>
-              <Button variant="ghost" shape="key" className="min-h-11 shrink-0" disabled={flow.busy} aria-label={t("group.host.removeName", { name: p.name })} onClick={() => { flow.clear(); setLeaving(p); }}>{t("group.host.remove")}</Button>
+              <button type="button" className="btn wb-ghost press wb-sm" disabled={flow.busy} aria-label={t("group.host.removeName", { name: p.name })} onClick={() => { flow.clear(); setLeaving(p); }}>{t("group.host.remove")}</button>
             </li>
           ))}
         </ul>
       )}
-      <ConfirmDialog open={leaving !== null} onOpenChange={(open) => { if (!open) setLeaving(null); }} title={t("group.host.removeTitle", { name: leaving?.name ?? "" })} body={t("group.host.removeBody")}
-        keepLabel={t("group.host.keep")} actionLabel={t("group.host.remove")} busy={flow.busy} onAction={() => { if (leaving) void flow.remove(leaving.member_id).then(() => setLeaving(null)); }} />
+      <KitDialog confirm open={leaving !== null} onOpenChange={(open) => { if (!open) setLeaving(null); }} title={t("group.host.removeTitle", { name: leaving?.name ?? "" })} description={t("group.host.removeBody")} closeLabel={t("group.host.close")} busy={flow.busy}
+        footer={<>
+          <button type="button" className="btn w press gh-fb" disabled={flow.busy} onClick={() => setLeaving(null)}>{t("group.host.keep")}</button>
+          <button type="button" className="btn wb-danger press gh-fb" disabled={flow.busy} aria-busy={flow.busy} onClick={() => { if (leaving) void flow.remove(leaving.member_id).then(() => setLeaving(null)); }}>{flow.busy ? <span className="wb-spin" aria-hidden="true" /> : null}{t("group.host.remove")}</button>
+        </>} />
     </div>
   );
 }

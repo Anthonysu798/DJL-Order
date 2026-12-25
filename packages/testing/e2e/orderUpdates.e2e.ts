@@ -39,11 +39,11 @@ test("someone turns on updates for their order, and off again", async ({ page },
   const card = page.getByRole("region", { name: t("track.updates.title") });
   await expect(card.getByText(t("track.updates.body"))).toBeVisible();
   expect(calls).toHaveLength(0); // nothing happens before the tap
-  await card.getByRole("button", { name: t("track.updates.on") }).click();
+  await card.getByRole("switch").click();
   await expect(card.getByText(t("track.updates.active"))).toBeVisible();
   await expectAccessible(page);
   await page.screenshot({ path: join(SHOTS, `order-updates-${project}.png`) });
-  await card.getByRole("button", { name: t("track.updates.off") }).click();
+  await card.getByRole("switch").click();
   await expect(card.getByText(t("track.updates.body"))).toBeVisible();
   expect(calls).toEqual([
     { method: "POST", body: { endpoint: ENDPOINT, keys: { p256dh: KEY, auth: "BTBZMqHH6r4Tts7J_aSIgg" } } }, // gitleaks:allow (RFC 8291 example key)
@@ -57,7 +57,7 @@ test("a no in the browser is explained", async ({ page }, info) => {
   await withHelper(page, "denied");
   await payAsGuest(page, t, `updates.no.${project}@example.test`);
   const card = page.getByRole("region", { name: t("track.updates.title") });
-  await card.getByRole("button", { name: t("track.updates.on") }).click();
+  await card.getByRole("switch").click();
   await expect(card.getByRole("alert")).toHaveText(t("track.updates.blocked"));
   await expectAccessible(page);
 });

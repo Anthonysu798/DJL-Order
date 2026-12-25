@@ -79,7 +79,9 @@ test("S4, S6, S7: the fee, cutlery and the seller are on the way to the Pay butt
   const { t } = projectLocale(info);
   const project = info.project.name;
   await page.goto("/s/boba-lab-king");
-  await expect(page.getByText(t("shop.store.serviceFee", { fee: "$1.00" }))).toBeVisible();
+  const fee = page.getByRole("main").getByText(t("store.facts.feeLabel"));
+  await expect(fee).toBeVisible();
+  await expect(fee.locator("..")).toContainText("$1.00");
   await page.getByRole("button", { name: "Classic Milk Tea", exact: true }).click();
   const dish = page.getByRole("dialog");
   for (const group of await dish.getByRole("group").all()) if (await group.getByRole("radio").count()) await group.getByRole("radio").first().check();

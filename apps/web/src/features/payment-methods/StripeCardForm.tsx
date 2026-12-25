@@ -3,14 +3,16 @@
 // with. Docs: https://docs.stripe.com/payments/finalize-payments-on-the-server?type=setup
 "use client";
 import { useLocale, useT } from "@maple/i18n";
-import { Button, Notice } from "@maple/ui";
+import { AlertCircleIcon, Icon, PadlockIcon } from "@maple/ui";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { useState, type FormEvent } from "react";
 import { elementsAppearance, readThemeTokens, stripeLocale } from "../stripe-ui/index.ts";
 import type { CardFormProps, CardRefusal } from "./cardsApi.ts";
 
-interface Props extends CardFormProps { readonly publishableKey: string | null }
+/** `onBusy` tells the dialog around the form that a card is on its way, so it does not close under it. */
+interface FormProps extends CardFormProps { readonly onBusy?: (busy: boolean) => void }
+interface Props extends FormProps { readonly publishableKey: string | null }
 
 export function StripeCardForm(props: Props) {
   const locale = useLocale();
@@ -25,20 +27,26 @@ export function StripeCardForm(props: Props) {
 /** Nothing to type into, so the only way on is back. */
 function LoadFailed({ onCancel }: { readonly onCancel: () => void }) {
   const t = useT();
-  return <><Notice tone="danger" role="alert">{t("cards.loadFailed")}</Notice><Button shape="key" className="mt-4" onClick={onCancel}>{t("cards.cancel")}</Button></>;
+  return (
+    <div className="pm-form">
+      <p role="alert" className="alert"><Icon icon={AlertCircleIcon} className="i" /><span>{t("cards.loadFailed")}</span></p>
+      <div className="wb-dlg-f"><button type="button" className="btn w d press" onClick={onCancel}>{t("cards.cancel")}</button></div>
+    </div>
+  );
 }
 
-function Form({ describedBy, onToken, onCancel, children }: CardFormProps) {
+function Form({ describedBy, onToken, onCancel, onBusy, children }: FormProps) {
   const t = useT();
   const stripe = useStripe();
   const elements = useElements();
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const mark = (next: boolean) => { setBusy(next); onBusy?.(next); };
   const [problem, setProblem] = useState<CardRefusal | "failed" | "loadFailed" | null>(null);
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
     if (!stripe || !elements || busy) return;
-    setBusy(true);
+    mark(true);
     setProblem(null);
     try {
       const { error: unfinished } = await elements.submit(); // Stripe marks the field itself
@@ -49,16 +57,21 @@ function Form({ describedBy, onToken, onCancel, children }: CardFormProps) {
     } catch {
       setProblem("failed");
     }
-    setBusy(false);
+    mark(false);
   };
   return (
-    <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-6">
-      <PaymentElement options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never", link: "never" }, terms: { card: "never" } }} onReady={() => setReady(true)} onLoadError={() => setProblem("loadFailed")} />
+    <form noValidate onSubmit={(e) => void submit(e)} className="pm-form">
+      <div className="pm-pp">
+        <p className="pm-pp-h"><Icon icon={PadlockIcon} className="i s" /><span>{t("wallet.secure")}</span></p>
+        <PaymentElement options={{ layout: "tabs", wallets: { applePay: "never", googlePay: "never", link: "never" }, terms: { card: "never" } }} onReady={() => setReady(true)} onLoadError={() => setProblem("loadFailed")} />
+      </div>
+      {problem ? <p role="alert" className="alert"><Icon icon={AlertCircleIcon} className="i" /><span>{t(`cards.${problem}`)}</span></p> : null}
       {children}
-      {problem ? <p role="alert" className="m-fault">{t(`cards.${problem}`)}</p> : null}
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <Button type="submit" variant="primary" shape="key" size="lg" busy={busy} disabled={!ready} aria-describedby={describedBy}>{t("cards.save")}</Button>
-        <Button variant="ghost" shape="key" size="lg" disabled={busy} onClick={onCancel}>{t("cards.cancel")}</Button>
+      <div className="wb-dlg-f">
+        <button type="button" className="btn w d press" disabled={busy} onClick={onCancel}>{t("cards.cancel")}</button>
+        <button type="submit" className="btn k d press" disabled={!ready || busy} aria-busy={busy || undefined} aria-describedby={describedBy}>
+          {busy ? <span className="wb-spin" aria-hidden="true" /> : null}{t("cards.save")}
+        </button>
       </div>
     </form>
   );

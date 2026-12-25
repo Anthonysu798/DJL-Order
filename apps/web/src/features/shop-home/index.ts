@@ -1,2 +1,3 @@
-// Public surface of the shop-home feature: the landing page.
-export { HomePage, type AssistantLinks } from "./HomePage.tsx";
+// Public surface of the shop-home feature: the home feed at /.
+export { HomeFeed } from "./HomeFeed.tsx";
+export type { AssistantLinks } from "./AssistantBand.tsx";

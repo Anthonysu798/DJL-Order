@@ -1,15 +1,16 @@
 // The person's orders, newest first, wherever they were placed (site or chat). Amounts and stages are the server's.
+// This is the short list inside the account page; /account/orders (features/order-history) is the full page. Drawn with
+// the customer site's shared classes (features/shop-kit).
 "use client";
 import type { AccountOrders } from "@maple/contracts";
 import { formatCents, formatScheduled, useLocale, useT } from "@maple/i18n";
-import { Blank, Button, buttonVariants, Section } from "@maple/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { accountApi } from "./accountApi.ts";
 import { OrderAgainResult, useOrderAgain } from "./OrderAgain.tsx";
 
 type Order = AccountOrders["orders"][number];
-const link = "inline-flex min-h-11 items-center text-[15px] font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink";
+const link = "wb-lk inline-flex min-h-11 items-center text-[15px]";
 
 function OrderRow({ order: o, timeZone }: { readonly order: Order; readonly timeZone: string }) {
   const t = useT();
@@ -17,15 +18,15 @@ function OrderRow({ order: o, timeZone }: { readonly order: Order; readonly time
   const store = o.store_name;
   const again = useOrderAgain(o.order_id);
   return (
-    <li className="grid gap-x-6 gap-y-1 pt-5 pb-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <div className="min-w-0">
-        <h3 className="text-lg leading-6 font-bold break-words text-ink">{store}</h3>
-        <p className="text-[15px] text-ink">{t(`track.stage.${o.stage}`, { store })}</p>
-        <p className="mt-0.5 text-[15px] break-words text-ink-muted">{o.items_summary}</p>
-        <time dateTime={o.placed_at} className="m-tnum text-sm text-ink-subtle">{formatScheduled(o.placed_at, locale, timeZone)}</time>
+    <li className="wb-row flex-wrap items-start">
+      <div className="wb-tx">
+        <b className="break-words">{store}</b>
+        <span className="text-ink">{t(`track.stage.${o.stage}`, { store })}</span>
+        <span className="break-words">{o.items_summary}</span>
+        <span><time dateTime={o.placed_at}>{formatScheduled(o.placed_at, locale, timeZone)}</time></span>
       </div>
-      <p className="m-tnum text-lg leading-6 font-bold text-ink sm:text-right">{formatCents(o.total_cents, locale)}</p>
-      <p className="flex flex-wrap gap-x-5 sm:col-span-2">
+      <p className="ml-auto text-base font-semibold whitespace-nowrap">{formatCents(o.total_cents, locale)}</p>
+      <p className="flex basis-full flex-wrap gap-x-5">
         <Link href={`/o/${o.order_id}`} aria-label={t("account.orders.viewFrom", { store })} className={link}>{t("account.orders.view")}</Link>
         <Link href={`/help/orders/${o.order_id}`} aria-label={t("account.orders.helpWith", { store })} className={link}>{t("account.orders.help")}</Link>
         <Link href={`/o/${o.order_id}/receipt`} aria-label={t("account.orders.receiptFrom", { store })} className={link}>{t("track.receipt.view")}</Link>
@@ -33,7 +34,7 @@ function OrderRow({ order: o, timeZone }: { readonly order: Order; readonly time
           <button type="button" aria-disabled={again.state.kind === "busy"} aria-label={t("account.orders.againFrom", { store })} className={link} onClick={() => void again.start()}>{t("account.orders.again")}</button>
         )}
       </p>
-      <div className="sm:col-span-2"><OrderAgainResult state={again.state} storeSlug={o.store_slug} /></div>
+      {again.state.kind === "idle" ? null : <div className="basis-full"><OrderAgainResult state={again.state} storeSlug={o.store_slug} /></div>}
     </li>
   );
 }
@@ -45,7 +46,7 @@ export function OrderList({ first, timeZone }: { readonly first: AccountOrders; 
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const more = async () => {
-    if (!cursor) return;
+    if (!cursor || busy) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -58,19 +59,20 @@ export function OrderList({ first, timeZone }: { readonly first: AccountOrders; 
       setBusy(false);
     }
   };
-  if (orders.length === 0) {
-    return (
-      <Section title={t("account.orders.title")}>
-        <Blank title={t("account.orders.emptyTitle")} body={t("account.orders.emptyBody")}
-          action={<Link href="/search" className={buttonVariants({ variant: "primary", shape: "key" })}>{t("account.orders.find")}</Link>} />
-      </Section>
-    );
-  }
   return (
-    <Section title={t("account.orders.title")}>
-      <ul className="divide-y divide-line border-t border-line">{orders.map((o) => <OrderRow key={o.order_id} order={o} timeZone={timeZone} />)}</ul>
-      {cursor ? <Button shape="key" className="mt-5" busy={busy} onClick={() => void more()}>{t("account.orders.more")}</Button> : null}
-      {failed ? <p role="alert" className="mt-2 m-fault">{t("account.orders.failed")}</p> : null}
-    </Section>
+    <section aria-labelledby="account-orders">
+      <div className="sec-h"><h2 id="account-orders">{t("account.orders.title")}</h2></div>
+      {orders.length === 0 ? (
+        <div className="wb-card wb-empty">
+          <h3>{t("account.orders.emptyTitle")}</h3>
+          <p>{t("account.orders.emptyBody")}</p>
+          <Link href="/search" className="btn k d press">{t("account.orders.find")}</Link>
+        </div>
+      ) : (
+        <ul className="wb-card">{orders.map((o) => <OrderRow key={o.order_id} order={o} timeZone={timeZone} />)}</ul>
+      )}
+      {cursor ? <div className="wb-act"><button type="button" className="btn w d press" aria-disabled={busy} onClick={() => void more()}>{t("account.orders.more")}</button></div> : null}
+      {failed ? <p role="alert" className="m wb-red mt-2 font-medium">{t("account.orders.failed")}</p> : null}
+    </section>
   );
 }

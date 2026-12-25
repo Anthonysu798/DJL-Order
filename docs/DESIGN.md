@@ -1,6 +1,6 @@
 ---
 name: DJL Order
-description: One light theme in black, white and grey, two looks. Customers get a plain sheet under a black bar. Restaurants get "Service light", a dashboard whose sky follows the clock.
+description: One light theme in black, white and grey, two looks. Customers get a food-ordering app: a side rail, a white top bar, food pictures. Restaurants get "Service light", a dashboard whose sky follows the clock.
 colors:
   bg: "#F3F3F3"
   rail: "#FFFFFF"
@@ -64,7 +64,7 @@ Covers the customer site, the restaurant dashboard, the staff console and the ch
 
 | Look | Where | Class |
 |---|---|---|
-| **Customer site**: plain, flat, no gradient | every page a customer or driver opens: `/`, `/search`, `/s/…`, `/cart`, `/account…`, `/help…`, `/legal/…`, `/waitlist…`, `/c/…`, `/o/…`, `/d`, the 404, error and offline pages | `m-plain` |
+| **Customer site**: a food-ordering app in black and white | every page a customer or driver opens: `/`, `/search`, `/s/…`, `/cart`, `/account…`, `/help…`, `/legal/…`, `/waitlist…`, `/c/…`, `/o/…`, `/d`, the 404, error and offline pages | `m-plain` |
 | **Service light**: sky, cards, one ember panel | the restaurant dashboard (`/m`), its onboarding, the staff console (`/admin`) | `m-sky` |
 
 Tokens, type, icons, words and the rules under "Always" are shared. The sections "Overview", "Shapes and depth", "Components" and "Motion" describe Service light unless they say otherwise.
@@ -86,7 +86,7 @@ Code: tokens in `packages/ui/src/styles/tokens.css`, surfaces, motion and messag
 
 - **Sky** (`m-sky`): three soft lights, fixed behind the page. The dashboard takes them from the restaurant's own clock (`daypart.ts`: morning, midday, evening, night). Onboarding and the staff console keep midday.
 - **Ember** (`--g-ember`): the main panel and progress already made. Text on it is always dark.
-- **Main button** (`--m-button`): solid black with white text, flat. Never orange. On the customer site the button beside it is a grey plate (`--m-fill`) without an edge.
+- **Main button** (`--m-button`): solid black with white text, flat. Never orange. The customer site draws its own (`.btn` in the kit).
 - **Ink**: a filled ink pill marks the page you are on and the choice you made. Counts are ink too, white on a black part.
 - **Red** (`--g-red`) is a mistake or something that cannot be undone. **Green** (`--m-success`, `--g-green`) is a success, a place that is open, or where an order is now. Both carry white text and are never decoration.
 - **Text**: ink, ink-muted, ink-subtle. All reach 4.5:1 on every surface.
@@ -117,31 +117,26 @@ Breakpoints 600, 1024 and 1280px. Everything sits on a 4px grid. Cards are 16px 
 
 ## Customer site
 
-Somebody hungry compares places and prices, then pays. So every customer page is one flat sheet: nothing glows, floats or moves by itself, and the food, the time and the price are the loudest things on it.
+Somebody hungry compares places and prices, then pays. The site works like a food-ordering app: the food, the time and the price are the loudest things on it, and the frame around them stays quiet. The approved design is the artifact `602840ea` (DECISIONS-LOG 2026-12-24); its phone boards are for the later app, not this site.
 
-- **Character.** Exact, quick, sure of itself: the bold plainness people know from Uber, with our own name, face and photo. **World.** The takeaway counter: the printed menu, the bill, the card machine.
-- **Moment.** The real kitchen photo on the landing page (`docs/PHOTOS.md`), and the bill wherever there is one. Its total is the largest number on the page. **Signature.** The bottom line of a guest check: one rule above the total, two below (`m-bottom-line`). Only under a total.
-- **Surface.** `m-plain` on the page: white. The bar on top is black (`m-topbar`). Thin rules and space part the sections. No cards, sky, glass, glow, gradient, torn paper, ember panel, hatching or entrance motion. One `bg-sunken` band at most.
-- **Corners.** 8px on fields and buttons (`shape="key"`), 12px on photos and dialogs. Round only for steppers, the plus on a dish and the filter buttons of a phone. `m-plain` changes the radius variables, so shared controls follow.
-- **Type.** Headings are bold (700), everything else 400 or 500. Title 32px, 36 from 600px (`PAGE_TITLE`); a restaurant's name 36 to 48px; the landing title 38 to 60px. Section title 20 to 24px. Body 15 to 16px. Notes 14px. Total 28px. All at the normal width of the face.
-- **Width.** 1120px for the bar and every page (`PLAIN_WIDTH`), so nothing shifts between two pages.
-- **Colour.** One black button per screen. The choice you made is black too; grey plates (`bg-fill`) carry what can be pressed; green is open or live; red is a mistake.
-- **Fields.** A field with an icon in front (place, search) is a grey plate. A plain form field keeps its 1px edge, so an empty one can be seen (WCAG 1.4.11).
-- **Frame** (`ShopHeader`, `ShopFooter`). A black bar: name, Restaurants, Help, language, account, cart. The cart button at the foot of the screen is solid.
-- **Restaurants.** From 1024px the filters are a list at the left; below that, buttons in a row. Each restaurant is a row between rules: name, what and how far, open or not, how soon.
-- **Menu.** Set as it is printed: name, price, what it is, allergens. Sections at the left from 1024px, a row that sticks to the top on phones. A dish opens in a sheet the height of the screen (`Sheet plain`).
-- **Cart.** Like checkout: the order at the left, the bill at the right. On a phone the price comes last, above the button.
-- **Pages about one thing** (help, legal, waitlist, sign-in, an address) use `TitlePage`: the name at the left, the thing at the right.
-- **Nothing here** (`Blank`): what is the case, what helps, one way on. No box, no drawing.
+- **Where it lives.** `features/shop-kit` holds the controls (`kit.css` lists every class at the top), `features/shop-shell` the frame. Everything sits under one root class, `.cx`, so nothing reaches the dashboard or the console. A screen's own styles go in its `styles/` folder, inside `@layer components { .cx { … } }`.
+- **Frame** (`CustomerShell`). A side rail (order, account, more, language, what an order costs, sign in) and a white top bar (Pickup or Delivery, area, search, cart). Below 1100px the rail goes away; below 760px tabs sit at the foot of the screen. Sign-in, the gate and "not found" stand alone (`data-bare`); help for one order fills the window (`data-fill`).
+- **Width.** Container queries on the root, never `@media`: `@container app (max-width:760px)` is a phone, `1100px` is where the rail goes.
+- **Surface.** White, with grey plates and cards that have a hairline and one soft shadow. No glass, no coloured gradients, no glow. The black button carries the only gradient, from ink to ink.
+- **Colour.** Black, white and grey. Green is open, live or done; red is a mistake or an ending. All other colour comes from the food.
+- **Corners.** Buttons, chips, search and the area are pills. Fields and restaurant cards 12px, panels 16px, photos inside a card follow its corner.
+- **Pictures.** The restaurant's own photo when there is one (`ShopPhoto`); otherwise a drawn picture of its kind of food (`public/shop/categories`), and for a kind without a drawing its initial. A drawing never stands in for a dish on a menu.
+- **Moments.** The drawn foods in the category strip, the photo wall beside sign-in, the drawn object on the order page. **Signature.** The guest check: one rule above a total, two below. Only under a total.
+- **Type.** Headings 700, everything else 400 or 500. Page title 32px (28 on a phone), a restaurant's name 30 to 44px by width, a total 28px, the ready time larger still.
+- **Motion.** Things rise once when they arrive, buttons give under the finger (0.96), a count bumps when it changes, a dish sheet slides in. Two things move by themselves, the photo wall and the example questions: both have a pause button. Reduced motion stops all of it.
+- **Truth.** A page shows only what the API returns: no ratings, no "popular near you", no invented counts. Money is the server's text or its cents, never added up in the browser.
 
 ### Paying and following an order
 
-- **Header.** Checkout has no links out, only the name, a lock with "Secure checkout" and the language.
-- **Checkout** from 1024px: details at the left, the bill at the right behind an upright rule, in view while the details scroll. On a phone the bill comes first and the total is repeated above the Pay button.
-- **Order page**: the restaurant and order code, what is happening, then the one thing to read across a counter at 44px: the ready time, or the code once it's ready. Under it the steps as a plain list: ink dots behind, one green dot now, hollow dots ahead, red where it stopped. The bill at the right. No pop-up repeats what the page says.
-- **Saved cards**: rows between thin rules. The network's mark, brand and last four digits, expiry, a switch for chat payment, a quiet Remove. "Add a card" is the last row, an empty card slot.
-- **Card marks** (`CardMark`): the networks' own marks on a white card face in both themes. They name a card the person saved and are never decoration. A network without a mark gets the plain card icon.
-- **Controls** (Radix, in the shadcn/ui pattern): `Section`, `SwitchRow`, `CheckRow`, `RadioRows`, `ChoiceSegments`, `ConfirmDialog`, `Notice`. A switch acts at once. A checkbox waits for the form's button.
+- **Checkout** (`/c/…`) has no rail. How you want it, your details, tip, who you buy from, payment at the left; the bill at the right, in view while the details scroll, with the Pay button on it. On a phone the bill follows the steps and Pay stays at the foot of the screen.
+- **Order page** (`/o/…`): what is happening, the ready time or the code to show at the counter, and four steps. There is no map: the API gives no positions.
+- **Cart.** Beside the menu on a wide screen (`CartPanel`), a bar at the foot on a narrow one, and a page of its own at `/cart`.
+- **Saved cards** pay in a chat only, and the page says so. Card marks (`CardMark`) are the networks' own, on a white card face.
 - **Stripe's form** is drawn to match (`elementsAppearance`), with 16px text so phones don't zoom in.
 
 ## Shapes and depth (Service light)
@@ -158,7 +153,7 @@ Somebody hungry compares places and prices, then pays. So every customer page is
 - **Order ticket**: light runs round its edge until somebody answers it.
 - **Progress** (`RouteStrip`): filled bars behind, hatched ahead, red where an order ended early.
 - **Figures** (`RollingNumber`, `StatTile`): digits roll to the new value. Screen readers get the number once.
-- **Buttons**: 36 (44 on touch) / 44 / 56px. `shape="key"` has the corners of a field and goes down when pressed: always on the customer site, and in forms where the two stand together.
+- **Buttons**: 36 (44 on touch) / 44 / 56px. `shape="key"` has the corners of a field and goes down when pressed: on driver pages, and in forms where the two stand together.
 - **Lists** are real `<select>` elements with a styled list (`styles/select.css`). A browser that cannot style the list shows its own.
 - **Sign-in** is one light page for everyone (`m-day`), whatever the theme of the dashboard, beside a photo of a real kitchen (`docs/PHOTOS.md`).
 - **Icons**: Hugeicons free, stroke-rounded, through `Icon` (18px, stroke 1.6). Add glyphs to `icons.ts` under the name of their job.

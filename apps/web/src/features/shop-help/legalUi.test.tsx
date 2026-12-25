@@ -2,7 +2,7 @@
 import { getTranslator, termsText, type ShownTerms } from "@maple/i18n/server";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { LegalPage, type LegalPageName } from "./LegalPage.tsx";
+import { LEGAL_PAGES, LegalPage, type LegalPageName } from "./LegalPage.tsx";
 
 const t = getTranslator("en-CA");
 const show = (terms: ShownTerms, page: LegalPageName = "terms") => renderToStaticMarkup(<LegalPage t={t} page={page} email="a@b.test" terms={terms} />).replace(/&#x27;/g, "'");
@@ -25,5 +25,16 @@ describe("legal pages", () => {
     const out = show({ version: "v0", state: "OLDER_GONE", t });
     expect(out).toContain("Version v0 is an older version");
     expect(out).toContain(t("legal.terms.seller.body"));
+  });
+  it("say it is a draft before the text, and list the sections with links that land on them", () => {
+    const out = show(termsText(undefined, "en-CA"), "privacy");
+    expect(out.indexOf(t("legal.draft"))).toBeGreaterThan(-1);
+    expect(out.indexOf(t("legal.draft"))).toBeLessThan(out.indexOf(t("legal.privacy.collect.body")));
+    expect(out.match(/<h1/g)).toHaveLength(1);
+    for (const s of LEGAL_PAGES.privacy) {
+      expect(out).toContain(`<a href="#legal-${s}">`);
+      expect(out).toContain(`<section id="legal-${s}" aria-labelledby="legal-${s}-title">`);
+    }
+    expect(out).toContain(t("plainPages.onThisPage"));
   });
 });

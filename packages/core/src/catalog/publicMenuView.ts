@@ -1,5 +1,5 @@
 // Builds the public menu (specs/02 §4, §6; 06 §5.2; CAT-010, AT-005, AT-008) from content + overlay. Pure.
-import { ALLERGEN_DISCLAIMER_KEY, type PublicCategory, type PublicGroup, type PublicItem, type PublicMenuResponse } from "@maple/contracts";
+import { ALLERGEN_DISCLAIMER_KEY, publicPhotoUrl, type PublicCategory, type PublicGroup, type PublicItem, type PublicMenuResponse } from "@maple/contracts";
 import { names } from "./menuWire.ts";
 import { isWithinWindows, requiredChoiceSoldOut, type MenuContent, type MenuItem, type MenuModifierGroup } from "@maple/domain";
 
@@ -39,16 +39,19 @@ export interface PublicMenuInput {
   readonly now: Date;
   /** Dish keys in the most orders lately, first is most (EC-239). */
   readonly popular?: readonly string[];
+  /** Given (the website): a dish photo is null unless it is on one of these hosts. Not given: as stored. */
+  readonly photoHosts?: readonly string[];
 }
 
-export function publicMenuView({ store, versionId, content, overlay, now, popular = [] }: PublicMenuInput): PublicMenuResponse {
+export function publicMenuView({ store, versionId, content, overlay, now, popular = [], photoHosts }: PublicMenuInput): PublicMenuResponse {
   const byKey = new Map(content.groups.map((g) => [g.stableKey, g]));
+  const photo = (url: string | null) => (photoHosts ? publicPhotoUrl(url, photoHosts) : url);
   const categories: PublicCategory[] = [...content.categories].sort((a, b) => a.sort - b.sort).map((c) => {
     const servedNow = isWithinWindows(c.availableWindows, now, store.timezone);
     const items = content.items
       .filter((i) => i.categoryKey === c.key)
       .sort((a, b) => a.sort - b.sort || (a.stableKey < b.stableKey ? -1 : 1))
-      .flatMap((i) => (i.priceCents === null ? [] : [publicItem(i, i.priceCents, servedNow, overlay, byKey, popular)]));
+      .flatMap((i) => (i.priceCents === null ? [] : [{ ...publicItem(i, i.priceCents, servedNow, overlay, byKey, popular), image_url: photo(i.imageUrl) }]));
     const windows = c.availableWindows?.map((w) => ({ days: [...w.days], from: w.from, to: w.to }));
     return { category_id: c.key, name: c.name, ...names(c), ...(windows ? { available_windows: windows } : {}), served_now: servedNow, items };
   });

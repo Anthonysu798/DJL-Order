@@ -1,9 +1,9 @@
 // "Order again" on one past order: the server refills the person's cart from today's menu. Nothing changed → straight to
-// the cart; otherwise what changed is said here first (06 §5.12). Prices are always today's.
+// the cart; otherwise what changed is said here first (06 §5.12). Prices are always today's. Drawn with the customer
+// site's shared classes (features/shop-kit), so it reads the same in the account's list and on /account/orders.
 "use client";
 import type { WebReorderResult } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { buttonVariants } from "@maple/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -38,15 +38,16 @@ export function OrderAgainResult({ state, storeSlug }: { readonly state: State; 
   const t = useT();
   if (state.kind === "idle") return null;
   if (state.kind !== "changed") {
-    return <p role={state.kind === "failed" ? "alert" : "status"} className={`text-sm ${state.kind === "failed" ? "text-danger" : "text-ink-muted"}`}>{t(`account.orders.${state.kind === "failed" ? "againFailed" : "againBusy"}`)}</p>;
+    const failed = state.kind === "failed";
+    return <p role={failed ? "alert" : "status"} className={failed ? "m wb-red font-medium" : "m"}>{t(`account.orders.${failed ? "againFailed" : "againBusy"}`)}</p>;
   }
   const { cart, changes } = state.result;
   const empty = cart.lines.length === 0;
   return (
-    <div role="status" className="mt-1 rounded-sm border border-line-strong p-4 text-[15px] text-ink">
-      <p className="font-medium">{t(empty ? "account.orders.nothingLeft" : "account.orders.changedTitle")}</p>
-      {empty ? null : <ul className="mt-1 text-ink-muted">{changes.map((c, i) => <li key={`${i}-${c.item}`} className="break-words">{t(`account.orders.change.${c.change}`, { item: c.item })}</li>)}</ul>}
-      <Link href={empty ? `/s/${storeSlug}` : "/cart"} className={`${buttonVariants({ variant: "secondary", shape: "key" })} mt-3 w-fit`}>{t(empty ? "account.orders.seeMenu" : "shop.bar.view")}</Link>
+    <div role="status" className="rounded-[14px] border border-line p-4 text-[15px] text-ink">
+      <p className="font-semibold">{t(empty ? "account.orders.nothingLeft" : "account.orders.changedTitle")}</p>
+      {empty ? null : <ul className="m mt-1">{changes.map((c, i) => <li key={`${i}-${c.item}`} className="break-words">{t(`account.orders.change.${c.change}`, { item: c.item })}</li>)}</ul>}
+      <Link href={empty ? `/s/${storeSlug}` : "/cart"} className="btn w d press wb-sm mt-3">{t(empty ? "account.orders.seeMenu" : "shop.bar.view")}</Link>
     </div>
   );
 }

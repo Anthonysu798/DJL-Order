@@ -36,7 +36,7 @@ describe("robots.txt and sitemap.xml", () => {
     const xml = sitemapXml(ORIGIN);
     expect(xml).toContain("<loc>https://www.example.ca/zh/restaurants</loc>");
     expect(xml).toContain('hreflang="x-default" href="https://www.example.ca/restaurants"');
-    expect(xml.match(/<url>/g)).toHaveLength(7 * 4);
+    expect(xml.match(/<url>/g)).toHaveLength(8 * 4);
     expect(xml).not.toMatch(/account|cart|admin|\/en[/<"]/);
   });
   it("llms.txt and the home page say who we are, with real addresses and no launch we have not had", () => {

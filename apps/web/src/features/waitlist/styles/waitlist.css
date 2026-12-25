@@ -1,0 +1,24 @@
+/* The waitlist forms, in the approved look: the kit's fields and buttons (shop-kit/kit.css) in one narrow column, as on
+   the sign-in design. Scoped under .cx; widths are container queries on the root. */
+@layer components {
+  .cx {
+    .wl-form { display: grid; gap: 14px; max-width: 480px }
+    .wl-form .alert { margin-top: 0 }
+    .wl-place { display: grid; grid-template-columns: minmax(0,1fr) 132px; gap: 12px; align-items: start }
+    .wl-promise { font-size: 14px; line-height: 1.5; color: var(--muted) }
+    .wl-go { margin-top: 2px }
+    .wl-leave { font-size: 14px; color: var(--muted) }
+    .wl-leave .wb-lk { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500 }
+
+    /* after it is sent */
+    .wl-done { max-width: 480px; animation: cx-rise .4s var(--ease) both }
+    .wl-done .wb-ic { width: 48px; height: 48px; border-radius: 14px; margin-bottom: 16px; background: var(--cx-ok-wash); color: var(--cx-ok-ink) }
+    .wl-done h2 { font-size: 20px; font-weight: 700; line-height: 1.3 }
+    .wl-done p { margin-top: 6px; color: var(--muted); max-width: 44ch }
+    .wl-done .wb-act { margin-top: 20px }
+
+    @container app (max-width:760px) {
+      .wl-place { grid-template-columns: minmax(0,1fr) 112px }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+/* /search in the new look: the filter chips, the line about our fee, the title row with the sort switch, the grid of
+   restaurant cards and the states around it. Ported from the approved board (Main: .chips, .note, .sec, .grid, .blank).
+   The chip, the switch, the buttons and the card are the kit's; this file only places them.
+   Loaded by SearchView.tsx; every class is under .cx and starts with sr-. */
+@layer components {
+  .cx {
+    /* filter chips: one row that scrolls sideways; the padding keeps a focus ring from being cut by the scroller */
+    .sr-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -2px -4px 0 }
+    .sr-chips::-webkit-scrollbar { display: none }
+    /* 40 px to the eye (the design), 44 px to the finger */
+    .sr-chips .chip { position: relative }
+    .sr-chips .chip::before { content: ""; position: absolute; inset: -2px 0 }
+    .sr-sep { flex: none; width: 1px; height: 24px; align-self: center; margin: 0 4px; background: var(--line) }
+    .chip.sr-clear { background: none; text-decoration: underline; text-underline-offset: 3px }
+    .chip.sr-clear:hover { background: var(--fill) }
+
+    .sr-note { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; margin-top: 16px }
+    .sr-off { display: flex; gap: 10px; align-items: center; padding: 12px 14px; margin-bottom: 16px; border-radius: 12px; background: var(--sunk); font-size: 14px; font-weight: 500 }
+
+    /* title row: the page's h1 looks like the board's section title; then the count and the sort switch */
+    .sr-head { flex-wrap: wrap; row-gap: 8px }
+    .sr-head h1 { flex: 1 1 240px; min-width: 0; font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere }
+    .sr-count { white-space: nowrap }
+    .sr-sort .seg-b::before { content: ""; position: absolute; inset: -4px 0 }
+
+    .sr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 32px 20px; list-style: none; margin: 0; padding: 0 }
+    .sr-grid > li { min-width: 0 }
+    .sr-more { display: flex; justify-content: center; margin-top: 40px }
+    .sr-more .btn { min-width: 168px }
+
+    /* nothing found, or the search failed */
+    .sr-blank h2 { font-size: 20px; font-weight: 700; line-height: 1.25 }
+    .sr-blank p { font-size: 15px; margin: 8px 0 20px }
+    .sr-blank p:last-child { margin-bottom: 0 }
+    .sr-near { margin-top: 8px }
+    .sr-near h2 { font-size: 20px; font-weight: 700; line-height: 1.2; margin-bottom: 16px }
+
+    /* no area yet: the question, why a postal code is enough, the place form */
+    .sr-where { max-width: 520px; padding: 40px 0 56px }
+    .sr-plates { display: flex; margin: 0 0 20px -6px }
+    .sr-plates img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 8px 8px rgb(0 0 0/.12)) }
+    .sr-plates img + img { margin-left: -10px }
+    .sr-plates img:nth-child(1) { transform: rotate(-8deg) }
+    .sr-plates img:nth-child(3) { transform: rotate(8deg) }
+    .sr-where h1 { font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em }
+    .sr-where > p { font-size: 15px; color: var(--muted); margin: 8px 0 24px; max-width: 46ch }
+
+    @container app (min-width:1101px) {
+      /* on a wide screen the rail's receipt already says what an order costs */
+      .sr-note { display: none }
+    }
+    @container app (max-width:760px) {
+      /* the row of chips runs to the screen's edge */
+      .sr-chips { margin-inline: -16px; padding-inline: 16px }
+      .sr-head h1 { flex-basis: 100%; font-size: 20px }
+      .sr-count { flex: 1 }
+      .sr-grid { grid-template-columns: 1fr; gap: 28px }
+      .sr-more { margin-top: 32px }
+      .sr-more .btn { width: 100% }
+      .sr-where { padding: 24px 0 40px }
+      .sr-where h1 { font-size: 28px }
+    }
+  }
+}

@@ -1,0 +1,268 @@
+/* Checkout (/c/[id]) as the approved Checkout board draws it. The page stands outside the shop frame, so it has its own
+   slim bar and its own root: <div class="cx co-app">. Buttons, fields, the switch, the checkbox, order lines, bill rows
+   and the red message are the kit's (shop-kit/kit.css); this sheet holds only what is the checkout's own.
+
+   .co-app(.co-testing)  the page root; .co-testing makes room for the test-payments line under the bar
+   .co-top               what stays at the top: .co-testline (CHK-009) and .cbar-in (the bar: .co-back, .wm, .chelp, .secure)
+   .co-body              everything under the bar
+   .co                   the page: .co-l (the steps) beside .co-r (the receipt); one column on a phone
+   .co-h1                the big "Checkout" (the page's h1 is the restaurant's name, kept for screen readers)
+   .blk(.first) > .blk-h a step and its heading row (h2 + .held, the price-hold time)
+   .tile(.co-mode)       a grey note with an icon; .co-mode is how the order is handed over (.co-ic black round icon)
+   .co-row               a bordered row with one action at its end (saved details, the confirmed address)
+   .co-name              first name beside the short "last initial" field
+   .co-acts              a form's buttons
+   .rg > .rg-r           joined radio rows (saved addresses); Radix marks the chosen one with data-state="checked"
+   .tips > .tip          the five tip choices (Radix radio items)
+   .sum > .sum-h + .sum-b   phone only: the order under the title, folded or open
+   .co-qty               how many of a line (the lines have no photos)
+   .co-logo              the restaurant's initial in a circle (no logo comes with a checkout)
+   .co-bill              the bill rows; .co-sub a small note under a row's label
+   .co-act               the receipt's notices and its one button; .paybtn the button; .co-slot where Stripe's form puts its own
+   .co-need              why the button is off
+   .paybar               phone only: the same notices and button, kept at the bottom of the screen
+   .alert.co-info / .co-warn   the kit's message in a calm and in a warning tone
+   .co-legal             the two legal links, each tall enough for a thumb
+   .co-state             a page with one thing to say (a link that cannot be used, an order being edited)
+   .co-foot              phone only: the language, which has no room in the bar there
+   .co-sk-*              the loading shapes */
+@keyframes co-tick { from { opacity: 0; transform: translateY(7px); filter: blur(3px) } }
+
+@layer components {
+  .cx {
+    &.co-app { --co-bar: 64px; --co-test: 0px; display: flex; flex-direction: column; min-height: 100dvh }
+    &.co-app.co-testing { --co-test: 40px }
+
+    /* the bar */
+    .co-top { position: sticky; top: 0; z-index: 20; background: var(--m-surface); box-shadow: 0 1px 0 var(--line) }
+    .co-testline { background: var(--sunk); box-shadow: inset 0 -1px 0 var(--line) }
+    .co-testline p { display: flex; align-items: center; gap: 10px; max-width: 1168px; min-height: 40px; margin: 0 auto; padding: 0 24px; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden }
+    .co-testline b { font-weight: 500 }
+    .co-testline .more { color: var(--muted); overflow: hidden; text-overflow: ellipsis }
+    .co-testdot { width: 8px; height: 8px; border-radius: 99px; background: var(--m-attention); flex: none }
+    .cbar-in { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; max-width: 1168px; margin: 0 auto }
+    .cbar-in .wm { font-size: 21px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; margin-right: 8px }
+    .co-grow { flex: 1 }
+    .co-back { display: none }
+    .chelp { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; min-width: 44px; height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--m-ink); white-space: nowrap; transition: background-color .16s linear,transform .2s var(--ease) }
+    .chelp:hover { background: var(--sunk) }
+    .secure { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap }
+    .co-lang { flex: none; margin-right: -12px }
+
+    /* the page */
+    .co-body { flex: 1; display: flex; flex-direction: column }
+    .co-wrap { flex: 1; display: flex; flex-direction: column }
+    .co-body :is(input, select, textarea, button, a, [tabindex]):focus { scroll-margin-top: calc(var(--co-bar) + var(--co-test) + 24px); scroll-margin-bottom: 152px }
+    .co-strip { width: 100%; max-width: 1168px; margin: 0 auto; padding: 12px 24px 0 }
+    .co-strip:empty { display: none }
+    .co-strip .alert { margin-top: 0 }
+    .co-strip .co-draft + .alert { margin-top: 8px }
+    .co-strip .co-draft { font-size: 12px; color: var(--subtle) }
+    .co { display: grid; grid-template-columns: minmax(0,1fr) 400px; gap: 56px; width: 100%; max-width: 1168px; margin: 0 auto; padding: 20px 24px 80px; align-items: start }
+    .co-l { min-width: 0 }
+    .co-h1 { font-size: 36px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; margin-bottom: 8px }
+    .co-from { margin-top: -2px }
+    .blk { padding: 32px 0; border-top: 1px solid var(--line) }
+    .blk.first { border-top: 0; padding-top: 16px }
+    .blk:focus { outline: 0 }
+    .blk-h { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px }
+    .blk-h h2 { flex: 1; min-width: 0; font-size: 22px; font-weight: 700; line-height: 1.2 }
+    .held { display: inline-flex; align-items: center; gap: 6px; align-self: center; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums }
+    .held.soon { color: var(--m-warning) }
+    .lbl { font-size: 14px; font-weight: 600; margin: 24px 0 8px }
+    .amt { display: inline-block }
+    .amt.go { animation: co-tick .38s var(--ease) }
+
+    /* grey notes */
+    .tile { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; background: var(--sunk); margin-top: 12px; overflow-wrap: anywhere }
+    .blk-h + .tile { margin-top: 0 }
+    .tile.in { animation: cx-rise .4s var(--ease) }
+    .tile > .i { margin-top: 1px }
+    .tile > div, .tile > p { flex: 1; min-width: 0 }
+    .tile > .btn { flex: none; align-self: center }
+    .tile b { display: block; font-weight: 500 }
+    .tile .m { display: block }
+    .tile.co-mode { align-items: center }
+    .tile.co-mode b { font-size: 16px; font-weight: 600; line-height: 1.3 }
+    .tile.co-mode .m { font-size: 13px; line-height: 1.4 }
+    .co-ic { width: 36px; height: 36px; border-radius: 99px; display: grid; place-items: center; flex: none; background: var(--m-ink); color: var(--m-on-accent) }
+
+    /* rows and forms */
+    .co-row { display: flex; align-items: center; gap: 16px; padding: 10px 16px; min-height: 64px; border-radius: 14px; border: 1px solid var(--line); margin-top: 12px; overflow-wrap: anywhere }
+    .blk-h + .co-row { margin-top: 0 }
+    .co-row > div { flex: 1; min-width: 0 }
+    .co-row b { display: block; font-weight: 500 }
+    .co-row .m { display: block }
+    .co-form { display: flex; flex-direction: column; gap: 12px }
+    .co-form > .alert { margin-top: 0 }
+    .co-form > .ck, .co-form > .swr { margin-top: 0 }
+    .co-form .ck { text-align: left }
+    .co-form .lbl { margin: 0 0 8px }
+    .co-form .fl:has(:disabled) { opacity: .6 }
+    .co-addr .adr-ta { margin-top: 4px }
+    .co-form .ck[aria-disabled="true"], .co-form .ck:disabled { opacity: .6; pointer-events: none }
+    .co-name { display: grid; grid-template-columns: minmax(0,1fr) 9rem; gap: 12px; align-items: start }
+    .co-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px }
+    .btn.busy:disabled { background: var(--m-button-hover); color: var(--m-on-accent) }
+    .btn.plate.busy:disabled, .btn.wb-ghost.busy:disabled { background: var(--fill); color: var(--m-ink) }
+    .sp { width: 18px; height: 18px; border-radius: 99px; border: 2.5px solid rgb(127 127 127/.4); border-top-color: currentColor; animation: cx-spin .8s linear infinite; flex: none }
+    .swr .tx { flex: 1; min-width: 0 }
+    .swr .tx b { display: block; font-weight: 500 }
+
+    /* joined radio rows */
+    .rg { position: relative; border-radius: 14px; border: 1px solid var(--line); overflow: hidden }
+    .rg-r { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; text-align: left; transition: background-color .16s linear }
+    .rg-r ~ .rg-r { box-shadow: inset 0 1px 0 var(--line) }
+    .rg-r:hover { background: color-mix(in srgb,var(--m-ink) 2%,var(--m-surface)) }
+    .rg-r[data-state="checked"] { background: var(--sunk) }
+    .rg-r:focus-visible { outline-offset: -2px }
+    .rg-r:disabled { pointer-events: none; opacity: .6 }
+    .rg-r .mk { width: 22px; height: 22px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--m-field); flex: none; transition: box-shadow .2s var(--ease) }
+    .rg-r[data-state="checked"] .mk { box-shadow: inset 0 0 0 7px var(--m-ink) }
+    .rg-r .tx { flex: 1; min-width: 0; overflow-wrap: anywhere }
+    .rg-r b { display: block; font-size: 15px; font-weight: 500; line-height: 1.35 }
+    .rg-r[data-state="checked"] b { font-weight: 600 }
+    .rg-r .m { display: block }
+
+    /* tip */
+    .tips { position: relative; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px }
+    .tip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 60px; border-radius: 14px; background: var(--fill); text-align: center; transition: transform .2s var(--ease),background-color .16s linear,color .16s linear,opacity .16s linear }
+    .tip:hover { background: var(--fill-h) }
+    .tip:active { transform: scale(.96) }
+    .tip b { font-size: 15px; font-weight: 600; line-height: 1.3 }
+    .tip[data-state="checked"] { background: var(--m-ink); color: var(--m-on-accent) }
+    .tip:disabled { pointer-events: none }
+    .tips[data-disabled] .tip:not([data-state="checked"]) { opacity: .55 }
+
+    /* the order and the bill */
+    .ln { list-style: none }
+    .ln > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere }
+    .ln .m { display: block }
+    .co-qty { flex: none; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 12px; background: var(--sunk); display: grid; place-items: center; font-size: 13px; font-weight: 600; white-space: nowrap }
+    .chg { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px }
+    .chg:disabled { color: var(--cx-dim); text-decoration: none; pointer-events: none }
+    .sum { display: none }
+    .co-logo { width: 44px; height: 44px; border-radius: 99px; background: var(--sunk); box-shadow: 0 0 0 1px rgb(0 0 0/.1); display: grid; place-items: center; flex: none; font-size: 18px; font-weight: 700; line-height: 1 }
+    .co-r { position: sticky; top: calc(var(--co-bar) + var(--co-test) + 24px); max-height: calc(100dvh - var(--co-bar) - var(--co-test) - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--line); padding: 24px }
+    .co-r .hd { display: flex; gap: 12px; align-items: center }
+    .co-r .hd > div { min-width: 0; overflow-wrap: anywhere }
+    .co-r .hd .nm { font-weight: 600; font-size: 16px; line-height: 1.3 }
+    .co-r .lns { margin: 16px 0 12px; padding: 8px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line) }
+    .co-bill-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+    .co-tot { display: none }
+    .co-bill .bill-r dd, .co-bill .bill-t dd { margin: 0; text-align: right; white-space: nowrap }
+    .co-bill .bill-r dt { min-width: 0 }
+    .co-bill .bill-t dd { font-size: 28px; line-height: 1.1; letter-spacing: -.01em }
+    .co-sub { display: block; font-size: 13px; line-height: 1.4; color: var(--muted) }
+    .co-allin { font-size: 13px; color: var(--muted); margin-top: 10px }
+    .co-act .alert, .paybar .alert { overflow-wrap: anywhere }
+    .co-note:focus { outline: 0 }
+    .alert.co-info { background: var(--sunk); color: var(--m-ink) }
+    .alert.co-warn { background: var(--m-warning-wash); color: var(--m-warning) }
+    .paybtn { width: 100%; height: 56px; font-size: 17px; font-weight: 600; margin-top: 20px }
+    .paybtn.busy { pointer-events: none }
+    .co-slot:empty { display: none }
+    .co-need { font-size: 13px; line-height: 1.45; color: var(--m-ink); text-align: center; margin-top: 10px }
+    .fine p + p { margin-top: 2px }
+    .co-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px }
+    .co-legal a { display: inline-flex; align-items: center; min-height: 44px; color: var(--m-ink) }
+    .paybar { display: none }
+
+    /* who sells it */
+    .co-seller { overflow-wrap: anywhere }
+    .co-seller .tel { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px }
+    .co-seller .m + .m { margin-top: 8px }
+    .co-seller .m { max-width: 60ch }
+    .co-seller > p:first-of-type { font-weight: 500 }
+
+    /* payment */
+    .co-paybody { display: flex; flex-direction: column; gap: 12px }
+    .co-paybody > .tile, .co-paybody > .alert, .co-paybody > .or { margin-top: 0; margin-bottom: 0 }
+    .co-mock h3 { font-size: 15px; font-weight: 600 }
+    .co-mock .m { margin-top: 2px; max-width: 60ch }
+    .co-mock .co-acts { margin-top: 12px }
+    .co-mock .co-acts .btn { flex: 1 1 auto }
+
+    /* a page with one thing to say */
+    .co-state { width: 100%; max-width: 472px; margin: 0 auto; padding: 64px 24px 80px; text-align: center }
+    .co-state:focus { outline: 0 }
+    .co-state-b { width: 72px; height: 72px; border-radius: 99px; background: var(--sunk); display: grid; place-items: center; margin: 0 auto }
+    .co-state-b .i { width: 30px; height: 30px }
+    .co-state h1 { font-size: 32px; font-weight: 700; line-height: 1.1; margin-top: 24px; overflow-wrap: anywhere }
+    .co-state p { font-size: 15px; color: var(--muted); margin-top: 8px }
+    .co-state .btn { margin-top: 28px; width: 100% }
+
+    /* loading */
+    .co-sk-title { width: 190px; max-width: 60%; height: 40px; margin-bottom: 8px }
+    .co-sk-h { width: 180px; max-width: 50%; height: 26px; border-radius: 8px; margin-bottom: 16px }
+    .co-sk-tile { height: 64px; border-radius: 14px }
+    .co-sk-f { height: 56px; margin-bottom: 12px }
+    .co-sk-btn { width: 140px; height: 44px; border-radius: 999px }
+    .co-sk-pay { height: 160px }
+    .co-paybody > .co-sk-f { margin-bottom: 0 }
+    .co-sk-row { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; margin-bottom: 8px; border-bottom: 1px solid var(--line) }
+    .co-sk-logo { width: 44px; height: 44px; flex: none }
+    .co-sk-name { width: 150px }
+    .co-sk-bill { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0 }
+    .co-sk-w1 { width: 96px }
+    .co-sk-w2 { width: 52px }
+    .co-sk-pay-b { height: 56px; border-radius: 999px; margin-top: 20px }
+
+    .co-foot { display: none }
+
+    @container app (max-width:560px) {
+      .chelp { padding: 0 }
+      .chelp span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    }
+
+    @container app (max-width:359px) {
+      .secure span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    }
+
+    @container app (max-width:760px) {
+      .co-testline p { padding: 0 16px }
+      .co-testline .more { display: none }
+      .cbar-in { height: 56px; padding: 0 12px 0 8px; gap: 4px }
+      .co-back { display: inline-flex }
+      .cbar-in .wm { font-size: 19px; flex: none }
+      .cbar-in .wm:first-child { margin-left: 8px }
+      .co-lang { display: none }
+      .co-strip { padding: 12px 16px 0 }
+      .co { display: block; padding: 12px 16px 0 }
+      .co-l > .back-l { display: none }
+      .co-h1 { font-size: 28px; margin: 4px 0 12px }
+      .sum { display: block; border-radius: 16px; border: 1px solid var(--line) }
+      .sum-h { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px 10px 14px; border-radius: 15px; text-align: left }
+      .sum-h:focus-visible { outline-offset: -2px }
+      .sum-h .co-logo { width: 40px; height: 40px; font-size: 16px }
+      .sum-h .tx { flex: 1; min-width: 0 }
+      .sum-h .tx b { display: block; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+      .sum-h .tx .m { display: block }
+      .sum-h .tot { font-weight: 700; font-size: 16px; white-space: nowrap }
+      .sum-h .chev { color: var(--subtle); transition: transform .28s var(--ease) }
+      .sum-h[aria-expanded="true"] .chev { transform: rotate(180deg) }
+      .sum-b { padding: 6px 14px 4px; box-shadow: inset 0 1px 0 var(--line); animation: cx-fade .3s linear }
+      .blk, .blk.first { margin: 20px -16px 0; padding: 24px 16px 4px; border-top: 8px solid var(--sunk) }
+      .blk-h { margin-bottom: 14px }
+      .blk-h h2 { font-size: 20px }
+      .two { grid-template-columns: 1fr }
+      .tips { gap: 6px }
+      .co-acts .btn { flex: 1 1 auto }
+      .co-r { position: static; max-height: none; overflow: visible; margin: 20px -16px 0; padding: 24px 16px; border-radius: 0; box-shadow: none; border-top: 8px solid var(--sunk) }
+      .co-bill-h { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; font-size: 20px; font-weight: 700; line-height: 1.2; margin-bottom: 12px }
+      .co-tot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 12px; font-size: 17px; font-weight: 600 }
+      .co-r .hd, .co-r .lns, .co-r .co-act { display: none }
+      .fine { text-align: left }
+      .fine .dk { display: none }
+      .co-legal { justify-content: flex-start }
+      .paybar { display: block; position: sticky; bottom: 0; z-index: 20; margin-top: auto; background: var(--m-surface); padding: 12px 16px max(14px,env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--line),0 -12px 24px -16px rgb(0 0 0/.2) }
+      .paybar .alert { margin: 0 0 10px }
+      .paybar .alert + .paybtn, .paybar .paybtn { margin-top: 0 }
+      .paybar .co-need { margin-top: 8px }
+      .paybar .cap { font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; margin-top: 8px }
+      .co-state { padding: 48px 20px 40px }
+      .co-state h1 { font-size: 28px }
+      .co-foot { display: flex; justify-content: center; padding: 8px 16px 20px }
+    }
+  }
+}

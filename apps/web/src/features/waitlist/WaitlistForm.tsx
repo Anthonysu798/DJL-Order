@@ -3,19 +3,42 @@
 "use client";
 import type { WaitlistKind } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
-import { Blank, Button, CheckCircleIcon, Field, Notice } from "@maple/ui";
+import { AlertCircleIcon, ArrowDown01Icon, Icon } from "@maple/ui";
 import Link from "next/link";
 import { useState } from "react";
 import { PROVINCES } from "../address-form/index.ts";
 import { ApiFailure, apiCall } from "../api/index.ts";
+import { KitField } from "../shop-kit/index.ts";
 import { cityOf } from "./waitlistLink.ts";
+import { Failed, looksLikeEmail, SendButton, Sent } from "./WaitlistParts.tsx";
 
+type Province = (typeof PROVINCES)[number] | "";
 type Problem = "email" | "city" | "province" | "busy" | "failed";
 const problemOf = (e: unknown): Problem => (e instanceof ApiFailure && e.code === "RATE_LIMITED" ? "busy" : e instanceof ApiFailure && e.code === "VALIDATION_FAILED" ? "email" : "failed");
 
 function LeaveLink() {
   const t = useT();
-  return <p className="text-sm"><Link href="/waitlist/leave" className="inline-flex min-h-11 items-center text-ink-muted underline underline-offset-4 hover:text-ink">{t("waitlist.leave.link")}</Link></p>;
+  return <p className="wl-leave"><Link href="/waitlist/leave" className="wb-lk">{t("waitlist.leave.link")}</Link></p>;
+}
+
+/** The kit's select with its label inside. Starts empty and is never guessed: the wrong province would never match a
+ * city that opens. */
+function ProvinceField({ value, onChange, error }: { readonly value: Province; readonly onChange: (next: Province) => void; readonly error: string | undefined }) {
+  const t = useT();
+  return (
+    <div className="fw">
+      <label className={error ? "fl wb-sel bad" : "fl wb-sel"}>
+        <select id="waitlist-province" autoComplete="address-level1" required value={value} onChange={(e) => onChange(PROVINCES.find((p) => p === e.target.value) ?? "")}
+          aria-invalid={error ? true : undefined} aria-describedby={error ? "waitlist-province-error" : undefined}>
+          <option value="">–</option>
+          {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
+        </select>
+        <span className="fl-l">{t("checkout.address.province")}</span>
+        <Icon icon={ArrowDown01Icon} className="i" />
+      </label>
+      {error ? <p id="waitlist-province-error" className="err" role="alert"><Icon icon={AlertCircleIcon} className="i s" />{error}</p> : null}
+    </div>
+  );
 }
 
 export function WaitlistForm({ kind, city: first }: { readonly kind: WaitlistKind; readonly city: string }) {
@@ -24,13 +47,13 @@ export function WaitlistForm({ kind, city: first }: { readonly kind: WaitlistKin
   const words = kind === "CUSTOMER" ? "customer" : "restaurant";
   const [email, setEmail] = useState("");
   const [city, setCity] = useState(first);
-  const [province, setProvince] = useState<(typeof PROVINCES)[number] | "">("") /* never guessed: the wrong one would never match a city that opens */;
+  const [province, setProvince] = useState<Province>("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [done, setDone] = useState(false);
 
   const send = async () => {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setProblem("email");
+    if (!looksLikeEmail(email)) return setProblem("email");
     if (!cityOf(city)) return setProblem("city");
     if (!province) return setProblem("province");
     setBusy(true);
@@ -44,34 +67,24 @@ export function WaitlistForm({ kind, city: first }: { readonly kind: WaitlistKin
 
   if (done) {
     return (
-      <div role="status">
-        <Blank icon={CheckCircleIcon} title={t("waitlist.doneTitle")} body={t(`waitlist.${words}.done`, { place: city.trim() })}
-          action={kind === "CUSTOMER" ? <Link href="/search" className="inline-flex min-h-11 items-center text-[15px] font-medium text-ink underline underline-offset-4">{t("waitlist.lookElsewhere")}</Link> : undefined} />
+      <Sent title={t("waitlist.doneTitle")} body={t(`waitlist.${words}.done`, { place: city.trim() })}
+        action={kind === "CUSTOMER" ? <Link href="/search" className="btn w d press">{t("waitlist.lookElsewhere")}</Link> : undefined}>
         <LeaveLink />
-      </div>
+      </Sent>
     );
   }
   return (
-    <form noValidate className="flex max-w-[600px] flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      {problem === "busy" || problem === "failed" ? <Notice tone="danger">{t(`waitlist.problem.${problem}`)}</Notice> : null}
-      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_7rem]">
-        <Field label={t("waitlist.city")} autoComplete="address-level2" required maxLength={40} value={city} onChange={(e) => setCity(e.target.value)}
+    <form method="post" noValidate className="wl-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+      {problem === "busy" || problem === "failed" ? <Failed>{t(`waitlist.problem.${problem}`)}</Failed> : null}
+      <div className="wl-place">
+        <KitField label={t("waitlist.city")} autoComplete="address-level2" required maxLength={40} value={city} onChange={(e) => setCity(e.target.value)}
           error={problem === "city" ? t("waitlist.problem.city") : undefined} />
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="waitlist-province" className="text-sm font-medium text-ink">{t("checkout.address.province")}</label>
-          <select id="waitlist-province" autoComplete="address-level1" required value={province} onChange={(e) => setProvince(PROVINCES.find((p) => p === e.target.value) ?? "")}
-            aria-invalid={problem === "province"} aria-describedby={problem === "province" ? "waitlist-province-error" : undefined}
-            className="min-h-12 rounded-sm border border-field bg-surface px-3 text-base text-ink hover:border-ink-subtle">
-            <option value="">–</option>
-            {PROVINCES.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
-          {problem === "province" ? <p id="waitlist-province-error" className="m-fault">{t("waitlist.problem.province")}</p> : null}
-        </div>
+        <ProvinceField value={province} onChange={setProvince} error={problem === "province" ? t("waitlist.problem.province") : undefined} />
       </div>
-      <Field label={t("waitlist.email")} type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}
+      <KitField label={t("waitlist.email")} type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}
         error={problem === "email" ? t("waitlist.problem.email") : undefined} />
-      <p className="text-sm text-ink-muted">{t(`waitlist.${words}.promise`)}</p>
-      <Button type="submit" variant="primary" size="lg" shape="key" busy={busy} className="w-fit">{t("waitlist.submit")}</Button>
+      <p className="wl-promise">{t(`waitlist.${words}.promise`)}</p>
+      <SendButton busy={busy}>{t("waitlist.submit")}</SendButton>
       <LeaveLink />
     </form>
   );

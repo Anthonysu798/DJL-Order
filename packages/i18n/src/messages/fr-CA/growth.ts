@@ -89,8 +89,6 @@ export const growth = {
     lead: "Commandez auprès de restaurants locaux, à leurs propres prix. Quand votre première commande contient {min} ou plus de nourriture, votre ami et vous recevez chacun un crédit de {amount}.",
     accept: "Utiliser cette invitation",
     sameLater: "Les crédits servent à une commande suivante, pas à celle-ci.",
-    newHere: "Nouveau ici",
-    haveAccount: "J’ai un compte",
     already: "Vous avez déjà utilisé une invitation. La première compte.",
     seeInvite: "Ouvrir votre invitation",
     cannotUse: "Cette invitation ne peut pas être utilisée. Vous pouvez quand même commander.",

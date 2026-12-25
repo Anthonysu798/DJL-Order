@@ -6,7 +6,7 @@ import { localizedPath } from "./alternates.ts";
 
 // Rules match by prefix, so each name is closed off: "/*/cart" alone would also hide a store called /s/cartel.
 const PRIVATE = ["c/", "o/", ...["m", "d", "admin", "onboarding", "account", "cart", "search"].flatMap((name) => [`${name}$`, `${name}/`, `${name}?`])];
-const PAGES = ["/", "/restaurants", "/help", "/legal/terms", "/legal/privacy", "/legal/refunds", "/legal/accessibility"] as const;
+const PAGES = ["/", "/restaurants", "/chat", "/help", "/legal/terms", "/legal/privacy", "/legal/refunds", "/legal/accessibility"] as const;
 
 export function robotsText(origin: URL | undefined): string {
   const closed = ["/v1/", ...PRIVATE.flatMap((p) => [`/${p}`, `/*/${p}`])].map((p) => `Disallow: ${p}`);

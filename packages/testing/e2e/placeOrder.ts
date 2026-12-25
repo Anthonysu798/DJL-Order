@@ -59,11 +59,11 @@ const OWN_DRIVER_DRINK: Basket = { slug: "pho-linh-spadina", item: "drinks_fresh
 export async function deliveryAsGuest(page: Page, t: ReturnType<typeof projectLocale>["t"], email: string, basket: Basket = OWN_DRIVER_DRINK): Promise<string> {
   const link = await checkoutLink(basket);
   await openAsGuest(page, t, email, link, true);
-  await page.getByLabel(t("checkout.address.line1"), { exact: true }).fill("100 Queen's Park");
-  await page.getByLabel(t("checkout.address.line2"), { exact: true }).fill("Unit 4");
-  await page.getByLabel(t("checkout.address.city"), { exact: true }).fill("Toronto");
-  await page.getByLabel(t("checkout.address.postal"), { exact: true }).fill("M5S 1A1");
-  await page.getByLabel(t("checkout.address.notes"), { exact: true }).fill("Buzz 104");
+  await page.getByLabel(t("places.form.street"), { exact: true }).fill("100 Queen's Park");
+  await page.getByLabel(t("places.form.unit"), { exact: true }).fill("Unit 4");
+  await page.getByLabel(t("places.form.city"), { exact: true }).fill("Toronto");
+  await page.getByLabel(t("places.form.postal"), { exact: true }).fill("M5S 1A1");
+  await page.getByRole("textbox", { name: t("places.form.notes") }).fill("Buzz 104");
   await page.getByRole("button", { name: t("checkout.address.save") }).click();
   return pay(page, t);
 }

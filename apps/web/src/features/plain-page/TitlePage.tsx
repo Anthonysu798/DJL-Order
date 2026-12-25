@@ -1,27 +1,34 @@
-// A page about one thing: its name and what it is for at the left, the thing itself at the right; stacked on a phone.
+// A page about one thing, in the customer site's look: its name and what it is for at the top (the kit's title block),
+// then the thing itself in one readable column. Used only inside the customer frame (CustomerShell), whose classes these
+// are; the pages outside it (driver, restaurant desk) have their own.
 import type { ReactNode } from "react";
-import { PAGE_TITLE, PLAIN_WIDTH } from "./SplitSheet.tsx";
+import "./styles/plain.css";
 
 interface Props {
   readonly title: ReactNode;
   readonly lead?: ReactNode;
   /** To be read before the rest: that this is a draft. */
   readonly note?: ReactNode;
-  /** What else there is: a way back, how to reach a person. Under the title, and at the end of the page on a phone. */
+  /** What else there is: a way back, how to reach a person. At the end of the page. */
   readonly aside?: ReactNode;
+  /** Kept beside the column on a wide window and left out on a narrow one, so never the only way to anything. */
+  readonly side?: ReactNode;
   readonly children: ReactNode;
 }
 
-export function TitlePage({ title, lead, note, aside, children }: Props) {
+export function TitlePage({ title, lead, note, aside, side, children }: Props) {
   return (
-    <main id="main" className={`${PLAIN_WIDTH} flex-1 pt-8 pb-20 sm:pt-12 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[auto_1fr] md:gap-x-16`}>
-      <div className="min-w-0">
-        <h1 className={PAGE_TITLE}>{title}</h1>
-        {lead ? <p className="mt-2 max-w-[44ch] text-base text-pretty text-ink-muted">{lead}</p> : null}
-        {note ? <div className="mt-6">{note}</div> : null}
+    <main id="main" className="main wb-pg">
+      <div className="wb-pg-h">
+        <h1>{title}</h1>
+        {lead ? <p>{lead}</p> : null}
       </div>
-      <div className="mt-8 min-w-0 md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0">{children}</div>
-      {aside ? <div className="mt-8 min-w-0 md:col-start-1 md:mt-6">{aside}</div> : null}
+      {note ? <div className="pp-note">{note}</div> : null}
+      <div className={side ? "pp-cols" : undefined}>
+        <div className="pp-body">{children}</div>
+        {side ? <div className="pp-side">{side}</div> : null}
+      </div>
+      {aside ? <div className="pp-aside">{aside}</div> : null}
     </main>
   );
 }

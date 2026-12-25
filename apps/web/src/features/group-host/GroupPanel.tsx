@@ -2,13 +2,14 @@
 "use client";
 import type { HostedGroup } from "@maple/contracts";
 import { formatCents, formatClock, useLocale, useT } from "@maple/i18n";
-import { Button, Notice, Section } from "@maple/ui";
-import { useState } from "react";
+import { AlertCircleIcon, HourglassIcon, Icon, RefreshIcon, Settings01Icon, UserGroupIcon } from "@maple/ui";
+import { useId, useState } from "react";
 import { GroupForm } from "./GroupForm.tsx";
 import { NewLink } from "./NewLink.tsx";
 import { PeopleList } from "./PeopleList.tsx";
 import { ShareLink } from "./ShareLink.tsx";
 import type { HostedGroupFlow } from "./useHostedGroup.ts";
+import "./styles/host.css";
 
 const MORE_MINUTES = 30;
 
@@ -19,19 +20,19 @@ function Running({ flow, group, store }: { readonly flow: HostedGroupFlow; reado
   const open = group.state === "OPEN";
   const ask = (what: "settings" | "link") => { flow.clear(); setAsking(what); };
   return (
-    <div className="flex flex-col gap-6">
+    <div className="gh-body">
       <div>
-        <p role="status" className="text-[15px] text-ink">{open ? t("group.host.until", { time: formatClock(new Date(group.closes_at), locale, group.timezone) }) : t("group.host.closed")}</p>
-        {group.limit_cents !== null ? <p className="m-tnum text-sm text-ink-subtle">{t("group.host.limitIs", { amount: formatCents(group.limit_cents, locale) })}</p> : null}
+        <p role="status" className="gh-st"><span className={open ? "dot live" : "dot off"} aria-hidden="true" />{open ? t("group.host.until", { time: formatClock(new Date(group.closes_at), locale, group.timezone) }) : t("group.host.closed")}</p>
+        {group.limit_cents !== null ? <p className="m gh-lim">{t("group.host.limitIs", { amount: formatCents(group.limit_cents, locale) })}</p> : null}
       </div>
-      {open ? (flow.link ? <ShareLink link={flow.link} store={store} /> : <p className="text-[15px] text-ink-muted">{t("group.host.linkGone")}</p>) : null}
+      {open ? (flow.link ? <ShareLink link={flow.link} store={store} /> : <p className="gh-gone">{t("group.host.linkGone")}</p>) : null}
       <PeopleList flow={flow} group={group} />
-      {flow.problem && asking !== "settings" ? <Notice tone="danger" role="alert">{t(flow.problem)}</Notice> : null}
-      <div className="flex flex-wrap gap-2">
-        {open ? <Button shape="key" className="min-h-11" disabled={flow.busy} onClick={() => void flow.update({ closed: true })}>{t("group.host.stop")}</Button>
-          : <Button shape="key" className="min-h-11" disabled={flow.busy} onClick={() => void flow.update({ closes_in_minutes: MORE_MINUTES })}>{t("group.host.again")}</Button>}
-        <Button variant="ghost" shape="key" className="min-h-11" disabled={flow.busy} onClick={() => ask("settings")}>{t("group.host.settings")}</Button>
-        <Button variant="ghost" shape="key" className="min-h-11" disabled={flow.busy} onClick={() => ask("link")}>{t("group.host.newLink")}</Button>
+      {flow.problem && asking !== "settings" ? <p className="alert" role="alert"><Icon icon={AlertCircleIcon} className="i" /><span>{t(flow.problem)}</span></p> : null}
+      <div className="gh-acts">
+        {open ? <button type="button" className="btn w d press" disabled={flow.busy} onClick={() => void flow.update({ closed: true })}>{t("group.host.stop")}</button>
+          : <button type="button" className="btn w d press" disabled={flow.busy} onClick={() => void flow.update({ closes_in_minutes: MORE_MINUTES })}>{t("group.host.again")}</button>}
+        <button type="button" className="btn wb-ghost press" disabled={flow.busy} onClick={() => ask("settings")}><Icon icon={Settings01Icon} className="i" />{t("group.host.settings")}</button>
+        <button type="button" className="btn wb-ghost press" disabled={flow.busy} onClick={() => ask("link")}><Icon icon={RefreshIcon} className="i" />{t("group.host.newLink")}</button>
       </div>
       {asking === "settings" ? <GroupForm flow={flow} group={group} onClose={() => setAsking(null)} /> : null}
       {asking === "link" ? <NewLink flow={flow} group={group} onClose={() => setAsking(null)} /> : null}
@@ -42,14 +43,26 @@ function Running({ flow, group, store }: { readonly flow: HostedGroupFlow; reado
 /** Nothing at all while it isn't known, or where group orders are switched off. */
 export function GroupPanel({ flow, store }: { readonly flow: HostedGroupFlow; readonly store: string }) {
   const t = useT();
+  const titleId = useId();
   const [starting, setStarting] = useState(false);
-  if (flow.group) return <Section title={t("group.host.title")}><Running flow={flow} group={flow.group} store={store} /></Section>;
+  if (flow.group) {
+    return (
+      <section className="wb-card wb-pad gh" aria-labelledby={titleId}>
+        <div className="gh-h"><span className="wb-ic" aria-hidden="true"><Icon icon={UserGroupIcon} className="i" /></span><h2 id={titleId}>{t("group.host.title")}</h2></div>
+        <Running flow={flow} group={flow.group} store={store} />
+      </section>
+    );
+  }
   if (!flow.offered) return null;
   return (
-    <Section title={t("group.host.title")} description={t("group.host.lead")}>
-      <Button shape="key" className="min-h-11" onClick={() => { flow.clear(); setStarting(true); }}>{t("group.host.start")}</Button>
+    <section className="wb-card gh" aria-labelledby={titleId}>
+      <div className="wb-row gh-row">
+        <span className="wb-ic" aria-hidden="true"><Icon icon={UserGroupIcon} className="i" /></span>
+        <div className="wb-tx"><h2 id={titleId}>{t("group.host.title")}</h2><span>{t("group.host.lead")}</span></div>
+        <div className="wb-acts"><button type="button" className="btn plate press" onClick={() => { flow.clear(); setStarting(true); }}><Icon icon={UserGroupIcon} className="i" />{t("group.host.start")}</button></div>
+      </div>
       {starting ? <GroupForm flow={flow} group={null} onClose={() => setStarting(false)} /> : null}
-    </Section>
+    </section>
   );
 }
 
@@ -57,5 +70,5 @@ export function GroupPanel({ flow, store }: { readonly flow: HostedGroupFlow; re
 export function StillChoosing({ group }: { readonly group: HostedGroup | null }) {
   const t = useT();
   const count = group?.state === "OPEN" ? group.people.filter((p) => !p.done).length : 0;
-  return count > 0 ? <Notice>{t("group.host.waiting", { count })}</Notice> : null;
+  return count > 0 ? <p className="gh-wait"><Icon icon={HourglassIcon} className="i s" /><span>{t("group.host.waiting", { count })}</span></p> : null;
 }

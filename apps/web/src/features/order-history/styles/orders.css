@@ -1,0 +1,123 @@
+/* Your orders (/account/orders), from the approved Web-Orders board: the live cards on top, then the finished orders by
+   month. Everything sits under .wb-orders (on the page's .wb-pg column), inside the kit's root, so no name here can meet
+   another screen's. Loaded by OrdersPage and by the loading skeleton.
+
+   .wb-osec            a section of the page · .wb-oh its h2 (20 px)
+   .wb-logo            the round 44 px plate where a logo would be: the restaurant's initial
+   .wb-live            a live order's card (a link): .wb-live-top (plate + .wb-live-m name and items + .oc-st pill),
+                       .wb-live-mid (.wb-live-eta small line over a large one + .wb-live-tot total + .wb-live-go button),
+                       .wb-live-segs the five-step bar, .wb-live-st its words (.wb-past done, .wb-now now, .wb-end keeps a
+                       late step's word inside the card on a phone)
+   .wb-og              one month: .wb-om its h3, .wb-olist the card of rows
+   .wb-orow            a finished order: plate · .wb-o-main · .wb-o-when · .wb-o-st tag · .wb-o-tot · .wb-acts · .wb-o-res
+                       (what "Order again" led to, on a line of its own). The row lays itself out by the width of its own
+                       list (container `olist`), because the list is narrower beside the side rail than without it.
+   .wb-o-more          the "show older" button under the last month · .wb-o-note the offline line
+   .wb-first           the empty state (and, with .wb-fail, the one for a list that could not be read)
+   .wb-osk             skeleton pieces, the same boxes as the real ones */
+@layer components {
+  .cx .wb-orders {
+    .wb-oh { font-size: 20px; font-weight: 700; line-height: 1.25 }
+    .wb-osec + .wb-osec { margin-top: 40px }
+    .wb-logo { width: 44px; height: 44px; border-radius: 99px; box-shadow: 0 0 0 1px rgb(0 0 0/.1); flex: none; display: grid; place-items: center; background: var(--sunk); color: var(--m-ink); font-size: 17px; font-weight: 700; line-height: 1; overflow: hidden }
+
+    /* live order */
+    .wb-live { display: block; margin-top: 12px; padding: 20px; border-radius: 20px; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.07),0 1px 2px rgb(0 0 0/.05),0 16px 40px -20px rgb(0 0 0/.22); transition: box-shadow .2s linear,transform .2s var(--ease) }
+    .wb-live:hover { box-shadow: 0 0 0 1px rgb(0 0 0/.14),0 1px 2px rgb(0 0 0/.05),0 20px 44px -20px rgb(0 0 0/.32) }
+    .wb-live:active { transform: scale(.99) }
+    .wb-live:focus-visible { outline-offset: 3px }
+    .wb-live-top { display: flex; align-items: center; gap: 14px }
+    .wb-live-m { flex: 1; min-width: 0 }
+    .wb-live-m b { display: block; font-size: 17px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .wb-live-m span { display: block; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .wb-live-top .oc-st { flex: none }
+    .wb-live-mid { display: flex; align-items: flex-end; gap: 20px; margin-top: 20px }
+    .wb-live-eta { flex: 1; min-width: 0; font-size: 15px; color: var(--muted) }
+    .wb-live-eta b { display: block; font-size: 40px; font-weight: 700; line-height: 1.05; letter-spacing: -.03em; color: var(--m-ink); margin-top: 2px }
+    .wb-live-tot { text-align: right; font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap }
+    .wb-live-tot span { display: block; font-size: 13px; font-weight: 400; color: var(--muted) }
+    .wb-live-segs { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin-top: 20px }
+    .wb-live-segs i { height: 6px; border-radius: 6px; background: #dcdcdc }
+    .wb-live-segs .d { background: var(--green) }
+    .wb-live-segs .n { background: linear-gradient(90deg,var(--green) 55%,#dcdcdc 55%) }
+    .wb-live-st { display: grid; grid-template-columns: repeat(5,1fr); gap: 6px; margin-top: 8px; font-size: 12px; color: var(--subtle) }
+    .wb-live-st span { min-width: 0; overflow-wrap: anywhere }
+    .wb-live-st .wb-now { color: var(--m-ink); font-weight: 700 }
+    .wb-live-st .wb-past { color: var(--m-ink) }
+
+    /* finished orders */
+    .wb-om { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 600; margin: 28px 0 10px }
+    .wb-om span { display: inline-block }
+    .wb-om span::first-letter { text-transform: uppercase }
+    .wb-og:first-of-type .wb-om { margin-top: 16px }
+    .wb-olist { list-style: none; margin: 0; padding: 0; container: olist / inline-size }
+    .wb-orow { display: grid; grid-template-columns: 44px minmax(0,1.5fr) minmax(0,1fr) 96px 84px auto; align-items: center; gap: 16px; padding: 14px 20px; transition: background-color .16s linear }
+    .wb-orow + .wb-orow { box-shadow: inset 0 1px 0 var(--line) }
+    .wb-orow:hover { background: color-mix(in srgb,var(--sunk) 45%,var(--m-surface)) }
+    .wb-orow:first-child { border-radius: 16px 16px 0 0 } .wb-orow:last-child { border-radius: 0 0 16px 16px }
+    .wb-orow:only-child { border-radius: 16px }
+    .wb-o-main { min-width: 0 }
+    .wb-o-main b { display: block; font-weight: 600; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .wb-o-main span { display: block; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .wb-o-when { display: block; min-width: 0; font-size: 14px; line-height: 1.45 }
+    .wb-o-when span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .wb-o-when span + span { color: var(--muted) }
+    .wb-o-st { justify-self: start }
+    .wb-o-tot { text-align: right; font-weight: 600; white-space: nowrap }
+    .wb-orow .wb-acts { padding: 0; justify-content: flex-end; gap: 2px }
+    .wb-orow .wb-acts .btn.w { margin-right: 4px }
+    .wb-orow .wb-acts .btn.wb-ghost { padding: 0 12px }
+    .wb-o-res { grid-column: 1 / -1; padding-left: 60px }
+    .wb-o-res:empty { display: none }
+    .wb-o-more { display: flex; justify-content: center; margin-top: 24px }
+    .wb-o-err { margin-top: 12px; text-align: center; font-weight: 500 }
+    .wb-o-note { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 24px; padding: 12px 14px; border-radius: 12px; background: var(--sunk); font-size: 14px; font-weight: 500; line-height: 1.4 }
+    .wb-o-note .i { margin-top: 0 }
+
+    /* nothing yet, or nothing could be read */
+    .wb-first { margin-top: 4px; padding: 48px 32px; align-items: center; text-align: center }
+    .wb-first img { width: 112px; height: 112px; object-fit: contain; margin-bottom: 8px }
+    .wb-first h2 { font-size: 24px; font-weight: 700 }
+    .wb-first p { margin: 8px 0 24px; font-size: 16px }
+    .wb-first .wb-ic { margin-bottom: 16px }
+
+    /* skeleton: the same boxes, empty */
+    .wb-osk-h1 { width: 220px; height: 36px }
+    .wb-osk-p { width: 140px; margin-top: 12px }
+    .wb-osk-h2 { width: 130px; height: 24px; border-radius: 8px }
+    .wb-osk-om { width: 150px; height: 18px; border-radius: 6px; margin: 16px 0 12px }
+    .wb-osk .wb-orow:hover { background: none }
+    .wb-osk-logo { width: 44px; height: 44px; flex: none }
+    .wb-osk-a { width: 100%; max-width: 220px } .wb-osk-b { width: 70%; max-width: 160px; margin-top: 8px }
+    .wb-osk-tag { width: 76px; height: 24px; border-radius: 99px }
+    .wb-osk-tot { width: 60px; justify-self: end }
+    .wb-osk-acts { width: 250px; height: 40px; border-radius: 99px }
+
+    /* the list is narrow (beside the rail on a small laptop, or on a tablet or phone): each order becomes a small card */
+    @container olist (max-width:900px) {
+      .wb-orow { grid-template-columns: 44px minmax(0,1fr) auto; gap: 6px 12px; padding: 14px 16px; align-items: start }
+      .wb-o-when { grid-column: 2; grid-row: 2 }
+      .wb-o-st { grid-column: 3; grid-row: 2; justify-self: end }
+      .wb-orow .wb-acts { grid-column: 1 / -1; padding: 6px 0 0; flex-basis: auto; flex-wrap: wrap; justify-content: flex-start; gap: 6px }
+      .wb-orow .wb-acts .btn { flex: 1 }
+      .wb-orow .wb-acts .btn.w { margin-right: 0 }
+      .wb-o-res { padding-left: 0 }
+      .wb-osk-tot { grid-column: 3; grid-row: 1 }
+      .wb-osk-acts { grid-column: 1 / -1; width: 100%; max-width: none; margin-top: 6px }
+    }
+
+    @container app (max-width:760px) {
+      .wb-live { padding: 16px }
+      .wb-live-mid { flex-wrap: wrap; gap: 12px }
+      .wb-live-top .oc-st { display: none }
+      .wb-live-m span { white-space: normal }
+      .wb-live-eta b { font-size: 34px }
+      .wb-live-go { flex-basis: 100% }
+      .wb-live-st span:not(.wb-now) { visibility: hidden }
+      .wb-live-st .wb-now { white-space: nowrap; overflow-wrap: normal }
+      .wb-live-st .wb-now.wb-end { justify-self: end; width: max-content; text-align: right }
+      .wb-first { padding: 36px 20px }
+      .wb-o-more .btn { width: 100% }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyAddress, normalizePostal, validateAddress } from "./addressForm.ts";
+import { emptyAddress, errorsAfter, normalizePostal, validateAddress } from "./addressForm.ts";
 
 const good = { ...emptyAddress(), line1: "100 Queen's Park", line2: "Unit 4", city: "Toronto", postal: "m5s1a1", notes: "Buzz 104" };
 
@@ -18,6 +18,14 @@ describe("delivery address form (05 §3.2)", () => {
     expect(validateAddress({ ...good, city: " " })).toMatchObject({ ok: false, errors: { city: "city" } });
     expect(validateAddress({ ...good, province: "BC" })).toMatchObject({ ok: false, errors: { postal: "postalProvince" } });
     expect(validateAddress({ ...good, postal: "12345" })).toMatchObject({ ok: false, errors: { postal: "postal" } });
+  });
+
+  it("a message goes when its field is edited; the postal code's also when the province changes", () => {
+    const errors = { line1: "line1", postal: "postalProvince" } as const;
+    expect(errorsAfter(errors, { line1: "1 Main St" })).toEqual({ postal: "postalProvince" });
+    expect(errorsAfter(errors, { province: "BC" })).toEqual({ line1: "line1" });
+    expect(errorsAfter(errors, { notes: "x", line2: "4" })).toBe(errors);
+    expect(errorsAfter({}, { city: "Toronto" })).toEqual({});
   });
 
   it("empty optional fields become null", () => {

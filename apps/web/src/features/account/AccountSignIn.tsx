@@ -1,18 +1,8 @@
-// /account when signed out: the email people order with, then a code. The API answers alike for unknown emails, so this
-// page explains how accounts are made instead of saying "no such account".
-"use client";
-import { useT } from "@maple/i18n";
-import { TitlePage } from "../plain-page/index.ts";
-import { SignInForm } from "../sign-in/index.ts";
+// What an account page shows in its own place when nobody is signed in (the API answered 401): the "Sign in to
+// continue" screen, whose button leads to the customers' sign-in page and back to `next`. The email-and-code form that
+// used to sit here is on that page now, and so is the development mailbox link.
+import { SignInGate } from "../shop-states/index.ts";
 
-export function AccountSignIn({ next, showDevMailbox }: { readonly next: string; readonly showDevMailbox: boolean }) {
-  const t = useT();
-  return (
-    <TitlePage title={t("account.signIn.title")} lead={t("account.signIn.lead")}>
-      <div className="max-w-[440px]">
-        <SignInForm customer next={next} showDevMailbox={showDevMailbox} />
-        <p className="mt-8 border-t border-line pt-5 text-[15px] text-ink-muted">{t("account.signIn.firstTime")}</p>
-      </div>
-    </TitlePage>
-  );
+export function AccountSignIn({ next }: { readonly next: string; readonly showDevMailbox: boolean }) {
+  return <SignInGate next={next} />;
 }

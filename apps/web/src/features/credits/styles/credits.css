@@ -1,0 +1,107 @@
+/* Credits, invitations and the page a friend lands on (/account/credits, /account/invite, /invite/{code}), in the look of the
+   account pages of the approved design: the 1040 px column, white cards with rows, and one black card for the amount (the
+   design's black card on the sign-in and security page). Shared controls come from the kit (shop-kit/kit.css).
+
+   .cr-pg       the page column (with .wb-pg) · .cr-cols > .cr-main + .cr-side   content and the rules beside it
+   .cr-bal      the black card: .cr-bal-k label · .cr-bal-l + .cr-bal-n the amount · .cr-bal-notes · .cr-bal-a buttons
+   .cr-h        section heading (20 px) · .cr-sh its row · .cr-ch heading inside a card (16 px) · .cr-sl line under it
+   .cr-list     a card of .wb-row rows · .cr-amt the amount at the end of a row (.up = added)
+   .cr-dots > .cr-dot(.on)   the stamp card · .cr-count
+   .cr-rules    a list with ticks · .cr-note (.warn) a message with an icon and, perhaps, a button
+   .cr-link     the link to copy · .cr-quote what the friend reads */
+@layer components {
+  .cx {
+    .cr-pg .wb-pg-h p { max-width: 62ch }
+    .cr-pg .back-l + .wb-pg-h { padding-top: 4px }
+    .cr-cols { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 24px 32px; align-items: start }
+    .cr-main, .cr-side { display: flex; flex-direction: column; gap: 24px; min-width: 0 }
+    .cr-side { position: sticky; top: 92px }
+    .cr-top { margin-bottom: 24px }
+
+    /* the amount */
+    .cr-bal { padding: 24px; border-radius: 24px; background: var(--m-ink); color: var(--m-on-accent); box-shadow: 0 24px 40px -28px rgb(0 0 0/.6) }
+    .cr-bal-k { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 10px; border-radius: 99px; background: rgb(255 255 255/.14); box-shadow: inset 0 0 0 1px rgb(255 255 255/.14); font-size: 13px; font-weight: 600 }
+    .cr-bal-l { margin-top: 20px; font-size: 15px; color: #cfcfcf }
+    .cr-bal-n { margin-top: 2px; font-size: 56px; font-weight: 700; line-height: 1.05; letter-spacing: -.03em; overflow-wrap: anywhere }
+    .cr-bal-k + .cr-bal-n { margin-top: 16px }
+    .cr-bal-notes { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid rgb(255 255 255/.16) }
+    .cr-bal-notes p { display: flex; gap: 8px; align-items: flex-start; max-width: 60ch; font-size: 14px; line-height: 1.45; color: #cfcfcf }
+    .cr-bal-notes .i { margin-top: 2px }
+    .cr-bal-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px }
+    .cr-bal :where(a, button):focus-visible { outline-color: #fff }
+    .cr-bal .btn.w { color: var(--m-ink) }
+
+    /* headings */
+    .cr-h { font-size: 20px; font-weight: 700; line-height: 1.25 }
+    .cr-sh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px }
+    .cr-sh .cr-h { flex: 1; min-width: 0 }
+    .cr-ch { font-size: 16px; font-weight: 600; line-height: 1.3 }
+    .cr-sl { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--muted) }
+    .cr-card-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px }
+    .cr-card-h .cr-ch { flex: 1; min-width: 0 }
+
+    /* rows with an amount or a tag at the end */
+    .cr-list { list-style: none; margin: 0; padding: 0 }
+    .cr-list .wb-tx b { overflow-wrap: anywhere }
+    .cr-amt { flex: none; font-weight: 600; white-space: nowrap }
+    .cr-amt.up { color: var(--cx-ok-ink) }
+
+    /* stamps */
+    .cr-dots { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px }
+    .cr-dot { width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center; border: 1.5px dashed var(--cx-dash); color: var(--m-on-accent) }
+    .cr-dot.on { border: 0; background: var(--m-ink); animation: cx-pop .3s var(--ease) both; animation-delay: calc(var(--i,0)*40ms) }
+    .cr-dot .i { stroke-width: 2.2 }
+    .cr-count { margin-top: 12px; font-size: 15px; font-weight: 600 }
+    .cr-count + .cr-sl { margin-top: 2px }
+
+    /* rules, messages */
+    .cr-rules { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px }
+    .cr-rules li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: var(--muted) }
+    .cr-rules .i { margin-top: 2px; color: var(--m-ink); stroke-width: 2 }
+    .cr-note { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--sunk) }
+    .cr-note .st { width: 36px; height: 36px; border-radius: 99px; display: grid; place-items: center; flex: none; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.08) }
+    .cr-note p { flex: 1 1 220px; min-width: 0; font-size: 14px; line-height: 1.45 }
+    .cr-note.warn { background: var(--cx-bad-wash) }
+    .cr-note.warn .st { color: var(--danger) }
+    .cr-foot { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--muted) }
+    .cr-foot .i { margin-top: 1px }
+
+    /* the person's own link */
+    .cr-link { display: flex; align-items: center; gap: 10px; min-height: 56px; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line) }
+    .cr-link .i { color: var(--subtle) }
+    .cr-link-t { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; word-break: break-all; user-select: all }
+    .cr-quote { margin: 20px 0 0; padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--cx-dash) }
+    .cr-quote figcaption { font-size: 12px; line-height: 1.45; color: var(--subtle); margin-bottom: 8px }
+    .cr-quote blockquote { margin: 0; font-size: 15px; line-height: 1.5 }
+
+    /* forms inside a card */
+    .cr-form { display: flex; flex-direction: column; gap: 16px; max-width: 440px; margin-top: 16px }
+    .cr-form .wb-act { margin-top: 0 }
+    .cr-form .wb-st { margin-top: 0 }
+    .cr-go { margin-top: 20px }
+    .cr-go .alert { margin-top: 12px }
+    .cr-pg .wb-empty p:last-child { margin-bottom: 0 }
+
+    /* while the server reads */
+    .cr-sk-h { width: 220px; max-width: 70%; height: 37px }
+    .cr-sk-p { width: 420px; max-width: 90%; margin-top: 12px }
+    .cr-sk-bal { height: 232px; border-radius: 24px }
+    .cr-sk-list { height: 288px; border-radius: 16px }
+    .cr-sk-card { height: 196px; border-radius: 16px }
+
+    @container app (max-width:900px) {
+      .cr-cols { display: flex; flex-direction: column; gap: 20px }
+      .cr-main, .cr-side { display: contents }
+      /* on one column the stamp card comes before the history */
+      .cr-bal { order: -2 } .cr-stamps { order: -1 }
+    }
+    @container app (max-width:760px) {
+      .cr-bal { padding: 20px; border-radius: 20px }
+      .cr-bal-n { font-size: 44px }
+      .cr-bal-a .btn, .cr-form .wb-act .btn, .cr-share .wb-act .btn { flex: 1 1 auto }
+      .cr-list .wb-row { flex-wrap: nowrap }
+      .cr-top { margin-bottom: 20px }
+      .cr-h { font-size: 18px }
+    }
+  }
+}

@@ -31,6 +31,7 @@ export const PublicItem = z.strictObject({
   description_short: z.string().max(140).nullable(),
   description: z.string().max(600).nullable(),
   price_cents: z.number().int().min(0).max(100_000),
+  /** On the REST menu: only an address on our photo host, otherwise null (photoUrl.ts). */
   image_url: z.string().max(2_048).nullable(),
   available: z.boolean(),
   unavailable_reason: UnavailableReason.nullable(),
@@ -70,6 +71,9 @@ export const PublicStoreBasics = z.strictObject({
   service_fee_cents: z.number().int().min(0),
   /** The restaurant's own public address, where a pickup order is collected. */
   address: z.string().max(200).optional(),
+  /** REST only, for the website; left out of what MCP tools send. An https address on our photo host (photoUrl.ts), or null. */
+  cover_image_url: z.string().max(2_048).nullable().optional(),
+  logo_url: z.string().max(2_048).nullable().optional(),
 });
 
 export const PublicMenuResponse = z.strictObject({
@@ -85,4 +89,5 @@ export type PublicItem = z.infer<typeof PublicItem>;
 export type PublicOption = z.infer<typeof PublicOption>;
 export type PublicGroup = z.infer<typeof PublicGroup>;
 export type PublicCategory = z.infer<typeof PublicCategory>;
+export type PublicStoreBasics = z.infer<typeof PublicStoreBasics>;
 export type PublicMenuResponse = z.infer<typeof PublicMenuResponse>;

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "@maple/ui/styles.css";
 @import "../src/features/landing/styles/theme.css";
+/* The customer site's shared controls and frame (the redesign). Both are scoped under .cx and sit in the components layer. */
+@import "../src/features/shop-kit/kit.css";
+@import "../src/features/shop-shell/shell.css";
 
 /* Tailwind scans the shared UI kit too. */
 @source "../../../packages/ui/src";

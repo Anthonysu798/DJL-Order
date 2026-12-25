@@ -1,0 +1,36 @@
+// Customer site, new look: order tracking (/o/[id]). Words the page already had stay in track.ts; these are the ones the
+// new layout added. Plain and short: the pill names the stage in two or three words, the headline says the rest.
+export const tracking = {
+  title: "Your order",
+  help: "Help",
+  now: "Now",
+  pill: {
+    AWAITING_PAYMENT: "Confirming payment",
+    WAITING_FOR_RESTAURANT: "Waiting for the restaurant",
+    PREPARING: "Being prepared",
+    READY_FOR_PICKUP: "Ready for pickup",
+    COURIER_ON_THE_WAY_TO_RESTAURANT: "Waiting for the courier",
+    OUT_FOR_DELIVERY: "On the way",
+    DELIVERED: "Delivered",
+    COMPLETED: "Picked up",
+    COMPLETED_DELIVERY: "Delivered",
+    CANCELED: "Canceled",
+    REFUNDED: "Refunded",
+    PAYMENT_ISSUE: "Payment problem",
+    noCourier: "No courier found",
+    driverReady: "Ready for the driver",
+  },
+  place: { title: "Where to pick up" },
+  carrier: { courier: "Your courier", driver: "Driver from {store}" },
+  links: { receipt: "Get the receipt", problem: "Report a problem" },
+  again: {
+    start: "Order again",
+    busy: "Building your cart…",
+    failed: "We couldn't start that order again. Try again.",
+    changed: "Some things changed since last time",
+    nothingLeft: "Nothing from this order is on the menu today.",
+    viewCart: "View cart",
+    seeMenu: "See the menu",
+    change: { PRICE_CHANGED: "{item}: new price", UNAVAILABLE: "{item}: not available today", OPTION_UNAVAILABLE: "{item}: a choice you made isn't offered now" },
+  },
+};

@@ -2,15 +2,18 @@
 "use client";
 import type { FriendPhoneSent, MyInvite } from "@maple/contracts";
 import { useLocale, useT, type MessageKey } from "@maple/i18n";
-import { Button, Field, Section, toast } from "@maple/ui";
-import { useState, type FormEvent } from "react";
+import { AlertCircleIcon, Icon, SmartPhone01Icon, toast } from "@maple/ui";
+import { useId, useState, type FormEvent } from "react";
 import { apiCall } from "../api/index.ts";
 import { toE164 } from "../phone-number/index.ts";
+import { KitField } from "../shop-kit/index.ts";
+import { CodeBoxes } from "./CodeBoxes.tsx";
 import { alreadyConfirmed, phoneProblem } from "./inviteProblem.ts";
 
 export function ConfirmPhone({ onDone }: { readonly onDone: (invite: MyInvite) => void }) {
   const t = useT();
   const locale = useLocale();
+  const noteId = useId();
   const [number, setNumber] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState<{ readonly phone: string; readonly challenge: string } | null>(null);
@@ -41,21 +44,28 @@ export function ConfirmPhone({ onDone }: { readonly onDone: (invite: MyInvite) =
       onDone(invite);
     });
   };
+  const off = busy || (sent !== null && code.length !== 6);
   return (
-    <Section title={t("growth.phone.title")} description={t("growth.phone.lead")}>
-      <form noValidate onSubmit={submit} className="flex max-w-[440px] flex-col gap-4">
+    <section className="wb-card wb-pad rise">
+      <div className="cr-card-h"><span className="wb-ic" aria-hidden="true"><Icon icon={SmartPhone01Icon} className="i" /></span><h2 className="cr-ch">{t("growth.phone.title")}</h2></div>
+      <p className="cr-sl">{t("growth.phone.lead")}</p>
+      <form method="post" noValidate onSubmit={submit} className="cr-form">
         {sent ? (
-          <Field label={t("auth.code.label")} hint={t("growth.phone.codeHint", { last4: sent.phone.slice(-4) })} error={error ? t(error) : null} inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
-            value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputClassName="m-tnum" />
+          <div>
+            <CodeBoxes value={code} onChange={(digits) => { setCode(digits); setError(null); }} label={t("auth.code.label")} describedBy={noteId} bad={error !== null} busy={busy} />
+            <div className="wb-st" id={noteId}>
+              {error ? <p className="no" role="alert"><Icon icon={AlertCircleIcon} className="i s" /><span>{t(error)}</span></p> : <p className="m">{t("growth.phone.codeHint", { last4: sent.phone.slice(-4) })}</p>}
+            </div>
+          </div>
         ) : (
-          <Field label={t("growth.phone.label")} error={error ? t(error) : null} type="tel" autoComplete="tel" inputMode="tel" value={number} inputClassName="m-tnum" onChange={(e) => { setNumber(e.target.value); setError(null); }} />
+          <KitField label={t("growth.phone.label")} error={error ? t(error) : null} type="tel" autoComplete="tel" inputMode="tel" value={number} onChange={(e) => { setNumber(e.target.value); setError(null); }} />
         )}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" variant="primary" shape="key" className="min-h-12" busy={busy} disabled={sent !== null && code.length !== 6}>{t(sent ? "growth.phone.confirm" : "growth.phone.send")}</Button>
-          {sent ? <Button variant="ghost" shape="key" disabled={busy} onClick={() => void send(sent.phone)}>{t("auth.code.resend")}</Button> : null}
-          {sent ? <Button variant="ghost" shape="key" disabled={busy} onClick={() => { setSent(null); setError(null); }}>{t("common.actions.cancel")}</Button> : null}
+        <div className="wb-act">
+          <button type="submit" className="btn k d press" disabled={off} aria-busy={busy}>{busy ? <span className="wb-spin" aria-hidden="true" /> : null}{t(sent ? "growth.phone.confirm" : "growth.phone.send")}</button>
+          {sent ? <button type="button" className="btn wb-ghost press" disabled={busy} onClick={() => void send(sent.phone)}>{t("auth.code.resend")}</button> : null}
+          {sent ? <button type="button" className="btn wb-ghost press" disabled={busy} onClick={() => { setSent(null); setError(null); }}>{t("common.actions.cancel")}</button> : null}
         </div>
       </form>
-    </Section>
+    </section>
   );
 }

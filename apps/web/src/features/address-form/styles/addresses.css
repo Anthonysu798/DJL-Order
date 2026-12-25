@@ -1,0 +1,88 @@
+/* Saved addresses and the street-address fields (the approved Web-Settings-Addresses board). The cards, rows, tags,
+   buttons, chips, the floating-label field and the checkbox are the kit's (shop-kit/kit.css); the page's headings are the
+   settings frame's (account-settings/styles/settings.css). This sheet holds only what is the address form's own:
+
+   .adr-form            the form card: room for the round close button at its top right corner
+   .adr-lab             Home / Work / Other: .adr-lab-t the word above, .adr-lab-c the row of chips, .adr-name the name field
+   .adr-grid            the fields on six columns (.c6 .c4 .c2 span them); one column on a phone
+   .adr-postal          the postal code is typed in capitals
+   .adr-ta              the notes box with its count (.cnt) in the corner; .adr-opt the lighter "(optional)"
+   .adr-ck-t            the first line of the "make default" checkbox
+   .adr-area .adr-gone  in a row of the list: where the address is, and that its street cannot be read any more
+   .adr-done            "saved, go back to your chat"
+   .adr-sk-*            the loading shapes
+
+   The fields are also drawn at checkout, so everything sits under .cx and not under the settings page. */
+@layer components {
+  .cx {
+    /* the list */
+    .wb-row .adr-gone { margin-top: 2px; color: var(--cx-bad-ink) }
+    .wb-row .wb-acts .btn[aria-busy="true"] { pointer-events: none }
+    .adr-full { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: 13px; line-height: 1.45; color: var(--muted) }
+    .adr-full .i { margin-top: 1px }
+
+    /* the form card */
+    .adr-form { position: relative }
+    .adr-form > .rnd { position: absolute; right: 12px; top: 12px; color: var(--m-ink) }
+    .adr-form > .rnd:hover { background: var(--sunk) }
+    .adr-form > .wb-ch { padding-right: 44px }
+    .adr-form .alert { margin-top: 16px }
+    .adr-form .wb-act { margin-top: 16px }
+
+    /* Home / Work / Other */
+    .adr-lab { margin: 0 0 16px; min-width: 0 }
+    .adr-lab-t { font-size: 14px; font-weight: 600; margin-bottom: 8px }
+    .adr-lab-c { display: flex; flex-wrap: wrap; gap: 8px }
+    .adr-lab .chip .i { width: 16px; height: 16px }
+    .adr-lab .chip:disabled { opacity: .6; pointer-events: none }
+    .adr-name { margin: 0 0 16px; animation: cx-fade .2s linear }
+
+    /* the fields */
+    .adr-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px }
+    .adr-grid > .c6 { grid-column: span 6 }
+    .adr-grid > .c4 { grid-column: span 4 }
+    .adr-grid > .c2 { grid-column: span 2 }
+    .adr-grid .fl select { padding-right: 40px; text-overflow: ellipsis }
+    .adr-grid .fl:has(:disabled), .adr-ta:has(:disabled) { opacity: .6 }
+    .adr-postal input { text-transform: uppercase }
+    .adr-postal input::placeholder { text-transform: none }
+
+    /* the notes */
+    .adr-ta { display: block; position: relative; margin-top: 20px }
+    .adr-ta > span:first-child { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px }
+    .adr-ta .adr-opt { font-weight: 400; color: var(--subtle) }
+    .adr-ta textarea { display: block; width: 100%; resize: none; height: 84px; padding: 12px 14px 24px; border: 0; border-radius: 12px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-field); font: inherit; font-size: 16px; line-height: 1.4; color: var(--m-ink); outline: 0; transition: box-shadow .16s linear }
+    .adr-ta textarea::placeholder { color: var(--subtle) }
+    .adr-ta textarea:hover { box-shadow: inset 0 0 0 1px var(--m-ink) }
+    .adr-ta textarea:focus { box-shadow: inset 0 0 0 2px var(--m-ink) }
+    .adr-ta .cnt { position: absolute; right: 12px; bottom: 6px; font-size: 12px; font-weight: 400; color: var(--subtle); pointer-events: none }
+
+    /* make default */
+    .adr-form .ck { margin-top: 8px }
+    .adr-form .ck:disabled { opacity: .6; pointer-events: none }
+    .adr-ck-t { display: block; font-size: 15px; font-weight: 500 }
+    .adr-form .ck .m { display: block }
+
+    /* saved, from a chat */
+    .adr-done { display: flex; align-items: flex-start; gap: 14px }
+    .adr-done .wb-ic { background: var(--cx-ok-wash); color: var(--cx-ok-ink) }
+    .adr-done p { min-width: 0; padding-top: 8px; font-weight: 500 }
+    .adr-done .back-l { margin-top: 4px }
+
+    /* loading */
+    .adr-sk-h { width: 132px; height: 24px; border-radius: 8px }
+    .adr-sk-l { width: min(520px,100%); margin-top: 12px }
+    .adr-sk-l + .adr-sk-l { width: min(360px,80%); margin-top: 8px; margin-bottom: 22px }
+    .adr-sk-ic { width: 40px; height: 40px; flex: none }
+    .adr-sk-n { width: 96px }
+    .adr-sk-a { width: 168px; margin-top: 8px }
+    .adr-sk-b { width: 148px; height: 40px; border-radius: 999px }
+
+    @container app (max-width:760px) {
+      .adr-grid > .c4, .adr-grid > .c2 { grid-column: span 6 }
+      .adr-lab .chip { height: 44px }
+      .adr-form > .rnd { width: 44px; height: 44px; right: 8px; top: 8px }
+      .adr-sk-b { width: 120px; height: 44px }
+    }
+  }
+}

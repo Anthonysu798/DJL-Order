@@ -3,10 +3,10 @@
 "use client";
 import type { PayCheckoutResponse } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button } from "@maple/ui";
 import { useState, type ReactNode } from "react";
 import { ApiFailure } from "../api/index.ts";
 import { checkoutApi } from "./checkoutApi.ts";
+import { CoButton } from "./CheckoutControls.tsx";
 import type { ActionKeys } from "./checkoutModel.ts";
 
 interface Props {
@@ -35,19 +35,13 @@ export function MockPayment({ pay, keys, total, onAuthorized, onDeclined }: Prop
     }
   };
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h3 className="text-[15px] font-medium text-ink">{t("checkout.mock.title")}</h3>
-        <p className="mt-1 max-w-[60ch] text-sm text-ink-subtle">{t("checkout.mock.body")}</p>
-      </div>
+    <div className="co-mock">
+      <h3>{t("checkout.mock.title")}</h3>
+      <p className="m">{t("checkout.mock.body")}</p>
       {total}
-      <div className="flex flex-wrap gap-3">
-        <Button variant="primary" size="lg" shape="key" className="flex-auto" busy={busy === "authorize"} disabled={busy !== null} onClick={() => void send("authorize")}>
-          {t("checkout.mock.approve")}
-        </Button>
-        <Button variant="secondary" size="lg" shape="key" className="flex-auto" busy={busy === "decline"} disabled={busy !== null} onClick={() => void send("decline")}>
-          {t("checkout.mock.decline")}
-        </Button>
+      <div className="co-acts">
+        <CoButton className="lg" busy={busy === "authorize"} disabled={busy !== null} onClick={() => void send("authorize")}>{t("checkout.mock.approve")}</CoButton>
+        <CoButton look="plate" className="lg" busy={busy === "decline"} disabled={busy !== null} onClick={() => void send("decline")}>{t("checkout.mock.decline")}</CoButton>
       </div>
     </div>
   );

@@ -1,42 +1,75 @@
-// Page chrome for the public checkout: a plain header bar, the persistent test-mode line (CHK-009) and the store.
+// Page chrome for the public checkout, as the approved board draws it: the slim bar (help, "Secure checkout", language),
+// the persistent test-mode line (CHK-009), the title, and the language again at the foot of a phone.
 "use client";
 import type { CheckoutReview } from "@maple/contracts";
-import { formatClock, useLocale, useT } from "@maple/i18n";
-import { Icon, LockIcon } from "@maple/ui";
-import { PAGE_TITLE, PlainHeader, TestLine } from "../plain-page/index.ts";
+import { useT } from "@maple/i18n";
+import { ArrowLeft02Icon, HelpCircleIcon, Icon, SquareLock02Icon } from "@maple/ui";
+import Link from "next/link";
+import { LanguagePicker } from "../language-picker/index.ts";
 
-export function CheckoutHeader() {
-  const t = useT();
-  return <PlainHeader aside={<span className="hidden items-center gap-1.5 text-sm text-ink-muted min-[420px]:inline-flex"><Icon icon={LockIcon} size={16} />{t("checkout.secure")}</span>} />;
+/** Where "back" goes: the restaurant's menu, for an order started on this site. An order from a chat has no page behind it. */
+export function storeBack(review: CheckoutReview): string | null {
+  return review.channel === "WEB" ? `/s/${encodeURIComponent(review.store.slug)}` : null;
 }
 
-export function TestModeBanner() {
+function TestModeBanner() {
   const t = useT();
-  return <TestLine more={t("checkout.testBannerBody")}>{t("checkout.testBanner")}</TestLine>;
+  return (
+    <div className="co-testline">
+      <p role="note">
+        <span className="co-testdot" aria-hidden="true" />
+        <b>{t("checkout.testBanner")}</b>
+        <span className="more">{t("checkout.testBannerBody")}</span>
+      </p>
+    </div>
+  );
+}
+
+interface TopProps {
+  /** No real money moves: the line that says so stays on screen with the bar. */
+  readonly test: boolean;
+  readonly back: { readonly href: string; readonly label: string } | null;
+}
+
+export function CheckoutTop({ test, back }: TopProps) {
+  const t = useT();
+  return (
+    <header className="co-top">
+      {test ? <TestModeBanner /> : null}
+      <div className="cbar-in">
+        {back ? <Link className="rnd press co-back" href={back.href} aria-label={back.label}><Icon icon={ArrowLeft02Icon} className="i" /></Link> : null}
+        <Link className="wm" href="/">{t("common.appName")}</Link>
+        <span className="co-grow" />
+        {/* Beside the page, like the legal texts: nothing typed here is lost. */}
+        <a href="/help" target="_blank" rel="noopener noreferrer" className="chelp press">
+          <Icon icon={HelpCircleIcon} className="i" /><span>{t("pay.help")}</span><span className="cx-sr"> ({t("checkout.pay.newTab")})</span>
+        </a>
+        <span className="secure"><Icon icon={SquareLock02Icon} className="i s" /><span>{t("checkout.secure")}</span></span>
+        <LanguagePicker className="co-lang" />
+      </div>
+    </header>
+  );
+}
+
+/** The bar has no room for the language on a phone, so it stands at the end of the page there. */
+export function CheckoutFoot() {
+  return <div className="co-foot"><LanguagePicker /></div>;
 }
 
 const ASSISTANTS = new Set(["CHATGPT", "CLAUDE", "OTHER_MCP"]);
 
-export function StoreHeader({ review }: { readonly review: CheckoutReview }) {
+/** The top of the steps. The big word is "Checkout"; the page's one h1 stays the restaurant's name, which is what a
+ *  screen reader (and anything else that asks what this page is about) should hear first. */
+export function CheckoutLead({ review }: { readonly review: CheckoutReview }) {
   const t = useT();
-  const locale = useLocale();
-  const pickup = review.quote.fulfillment === "PICKUP";
-  const readyAt = review.quote.estimated_ready_at;
-  const zone = review.store.timezone; // the restaurant's clock, wherever the customer is (M8 A10)
+  const back = storeBack(review);
   const channel = review.channel === "CHATGPT" || review.channel === "CLAUDE" ? review.channel : "other";
   return (
-    <section aria-labelledby="checkout-store">
-      <h1 id="checkout-store" className={PAGE_TITLE}>{review.store.name}</h1>
-      <p className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[15px] text-ink-muted">
-        <span className="font-medium text-ink">{pickup ? t("checkout.store.pickup") : t("checkout.store.delivery")}</span>
-        {readyAt ? <span className="m-tnum">{t("checkout.store.readyAround", { time: formatClock(readyAt, locale, zone) })}</span> : null}
-      </p>
-      {ASSISTANTS.has(review.channel) ? <p className="mt-1 text-sm text-ink-subtle">{t(`checkout.fromChannel.${channel}`)}</p> : null}
-      {pickup && review.store.pickup_instructions ? (
-        <p className="mt-4 max-w-[60ch] text-sm break-words text-ink-muted">
-          <span className="block font-medium text-ink">{t("checkout.store.instructions")}</span> {review.store.pickup_instructions}
-        </p>
-      ) : null}
-    </section>
+    <>
+      {back ? <Link href={back} className="back-l"><Icon icon={ArrowLeft02Icon} className="i s" />{t("pay.back", { store: review.store.name })}</Link> : null}
+      <p className="co-h1" aria-hidden="true">{t("pay.title")}</p>
+      <h1 className="cx-sr">{review.store.name}</h1>
+      {ASSISTANTS.has(review.channel) ? <p className="m co-from">{t(`checkout.fromChannel.${channel}`)}</p> : null}
+    </>
   );
 }

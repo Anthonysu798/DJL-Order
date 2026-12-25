@@ -1,6 +1,6 @@
 // search_restaurants / POST /v1/search/stores (specs/06 §5.1, CAT-004, CAT-009). Anonymous, read-only.
 // Hard filters → rank (domain rank-v2) → page. Empty results say why, so the agent can tell the user.
-import { AppError, type SearchResult, type SearchStoresRequest, type SearchStoresResponse } from "@maple/contracts";
+import { AppError, publicPhotoUrl, type SearchResult, type SearchStoresRequest, type SearchStoresResponse } from "@maple/contracts";
 import { nearestPerBrand, RANKING_VERSION, rankStores, type Clock } from "@maple/domain";
 import { withActor } from "@maple/db";
 import type { Pool } from "pg";
@@ -12,7 +12,13 @@ import { customerServiceFees } from "./serviceFee.ts";
 import { storeOffer, type StoreOffer } from "./storeOffer.ts";
 
 export interface SearchDeps { readonly pool: Pool; readonly clock: Clock; readonly geocoder: Geocoder }
-export interface SearchOptions { readonly reviewMode?: boolean }
+export interface SearchOptions {
+  readonly reviewMode?: boolean;
+  /** The website's photo hosts (REST). Given: each result carries cover_image_url and logo_url, null unless on one of
+   * them. Not given (MCP): the two fields are left out, so what the tools send stays as it was. */
+  readonly photoHosts?: readonly string[];
+}
+type Hosts = SearchOptions["photoHosts"];
 
 const NEW_STORE_DAYS = 30;
 const round2 = (n: number): number => Math.round(n * 100) / 100;
@@ -44,7 +50,10 @@ function readyIn(f: SearchStoresRequest["fulfillment"], o: StoreOffer): number |
   return p === null ? d : d === null ? p : Math.min(p, d);
 }
 
-function toResult(r: CandidateRow, o: StoreOffer, at: Date, feeCents: number, items?: SearchResult["matched_items"]): SearchResult {
+const photos = (r: CandidateRow, hosts: Hosts) =>
+  (hosts ? { cover_image_url: publicPhotoUrl(r.hero_image_url, hosts), logo_url: publicPhotoUrl(r.logo_url, hosts) } : {});
+
+function toResult(r: CandidateRow, o: StoreOffer, at: Date, feeCents: number, hosts: Hosts, items?: SearchResult["matched_items"]): SearchResult {
   const isNew = at.getTime() - r.created_at.getTime() < NEW_STORE_DAYS * 86_400_000;
   return {
     store_id: r.id, slug: r.slug, name: r.name, cuisines: r.cuisine_tags, city: r.city,
@@ -57,6 +66,7 @@ function toResult(r: CandidateRow, o: StoreOffer, at: Date, feeCents: number, it
     matched_items: items && items.length > 0 ? items : undefined,
     // Prices on DJL Order are the restaurant's in-store prices (PRD D3), so every store carries the badge.
     badges: isNew ? ["IN_STORE_PRICES", "NEW"] : ["IN_STORE_PRICES"],
+    ...photos(r, hosts),
   };
 }
 
@@ -66,13 +76,13 @@ const NEARBY_LOOKED_AT = 20;
 type Tx = Parameters<typeof findCandidates>[0];
 
 /** Nothing matched the words: the nearest places that can take an order now, nearest first. */
-async function nearbyOpen(tx: Tx, near: readonly CandidateRow[], f: SearchStoresRequest["fulfillment"], at: Date): Promise<SearchResult[]> {
+async function nearbyOpen(tx: Tx, near: readonly CandidateRow[], f: SearchStoresRequest["fulfillment"], at: Date, hosts: Hosts): Promise<SearchResult[]> {
   const found: SearchResult[] = [];
   const first = near.filter((n) => n.can_order).slice(0, NEARBY_LOOKED_AT);
   const fees = await customerServiceFees(tx, first.map((r) => r.id), at);
   for (const r of first) {
     const offer = storeOffer(r, await loadSchedule(tx, r.id, r.timezone), at);
-    if (wants(f, offer)) found.push(toResult(r, offer, at, fees.get(r.id) ?? 0));
+    if (wants(f, offer)) found.push(toResult(r, offer, at, fees.get(r.id) ?? 0, hosts));
     if (found.length === NEARBY_MAX) break;
   }
   return found;
@@ -113,12 +123,12 @@ export async function searchStores(deps: SearchDeps, req: SearchStoresRequest, o
     const results = page.map((p) => {
       const row = byId.get(p.storeId) as CandidateRow;
       const mine = items.filter((i) => i.store_id === p.storeId).map((i) => ({ item_id: i.id, name: i.name, price_cents: Number(i.price_cents) }));
-      return toResult(row, offers.get(p.storeId) as StoreOffer, at, fees.get(p.storeId) ?? 0, mine);
+      return toResult(row, offers.get(p.storeId) as StoreOffer, at, fees.get(p.storeId) ?? 0, opts.photoHosts, mine);
     });
     const empty_reason = ranked.length > 0 ? undefined
       : nearby.length === 0 ? "NO_LIVE_STORES_NEARBY" as const
       : matched.length === 0 ? "NO_MATCH" as const : "ALL_CLOSED" as const;
-    const nearby_open = empty_reason === "NO_MATCH" ? await nearbyOpen(tx, nearby, req.fulfillment, at) : [];
+    const nearby_open = empty_reason === "NO_MATCH" ? await nearbyOpen(tx, nearby, req.fulfillment, at, opts.photoHosts) : [];
     const more = offset + req.page_size < ranked.length;
     return {
       location_resolved, results, ranking_version: RANKING_VERSION,

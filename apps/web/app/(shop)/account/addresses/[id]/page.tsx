@@ -1,8 +1,9 @@
-// /account/addresses/[id] — change one saved address. Someone else's id is simply not in the person's own list: 404.
+// /account/addresses/[id] — change one saved address, under the saved list. Someone else's id is simply not in the person's own list: 404.
 import type { AccountAddresses } from "@maple/contracts";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AccountSignIn, AddressEditor } from "@/features/account/index.ts";
+import { SettingsFrame } from "@/features/account-settings/index.ts";
 import { localizedTitle } from "@/features/preferences/index.ts";
 import { serverGet } from "@/features/server-api/index.ts";
 
@@ -18,5 +19,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!mine.ok) throw new Error("address could not be loaded"); // error.tsx offers a retry
   const address = mine.data.addresses.find((a) => a.address_id === id);
   if (!address) notFound();
-  return <AddressEditor address={address} />;
+  return <SettingsFrame current="addresses"><AddressEditor address={address} saved={mine.data.addresses} /></SettingsFrame>;
 }

@@ -29,12 +29,12 @@ test("a guest finds a restaurant, builds a cart and pays", async ({ page }, info
   await shot(page, "home", project);
 
   await findFood(page, t, "M5V 2T6");
-  await page.waitForURL("**/search");
+  await expect(page.getByRole("heading", { name: t("feed.list.all") })).toBeVisible(); // the restaurants open in place
   expect(new URL(page.url()).search).toBe(""); // the place never reaches the address bar
   const store = page.getByRole("link", { name: /Boba Lab/ }).first();
   await expect(store).toBeVisible();
   await expectAccessible(page);
-  await shot(page, "search", project);
+  await shot(page, "feed", project);
 
   await store.click();
   await page.waitForURL("**/s/boba-lab-king");
@@ -48,7 +48,9 @@ test("a guest finds a restaurant, builds a cart and pays", async ({ page }, info
   await shot(page, "item", project, false);
   await page.keyboard.press("Escape");
   await chooseMilkTea(page, t);
-  await page.getByRole("link", { name: new RegExp(t("shop.bar.view")) }).click();
+  // Beside the menu there is room for the order itself; on a phone a bar leads to it.
+  if (project.endsWith("375")) await page.getByRole("link", { name: new RegExp(t("store.bar.view")) }).click();
+  else await page.getByRole("link", { name: t("shop.shell.cartCount", { count: 1 }) }).click();
 
   await page.waitForURL("**/cart");
   await page.getByRole("button", { name: t("shop.item.more", { name: "Classic Milk Tea" }) }).click();
