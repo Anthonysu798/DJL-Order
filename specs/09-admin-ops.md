@@ -160,6 +160,17 @@ Templates (en-CA examples; all with fr-CA and zh-Hans):
 - **Offer:** two people. A new row from now on; invitations and stamp cards already started keep theirs. This month's limit follows, never below what is promised.
 - **Daily check** (`growth.check`): balances and what people owe = Σ entries, reserved credits have a live payment, charged orders have a spent credit, owed = Σ entries, month used = Σ paid and set aside, every earned credit has its invitation or reward. A difference opens `CREDIT_MISMATCH`, switches `growth.earn` off and emails the ADMINs. It repairs nothing.
 
+### 6.2 The path of an invitation (top of `/admin/growth`)
+- **Read:** every staff role, like the page: `GET /v1/admin/growth/funnel?days=7|30|90`, 30 when it isn't said, nothing else may be asked. Four reads in one repeatable-read, read-only transaction. Nothing is written and nothing is audited: the answer is counts and amounts.
+- **Which invitations:** those used (`referrals.joined_at`) in the last 7, 30 or 90 days, wherever they have got to since. So every step is part of the one before, and a share never passes 100%. With a week to wait after the order, the 7-day view shows almost nobody paid. Opening a link and a join that was refused leave no row, so joining is the first step.
+- **Steps:** joined → first order counted (`order_id` is set) → week over, credit earned (`REVIEW`, `PAID`, `REVERSED`, or refused at or after `pay_after`) → both paid (`PAID`, `REVERSED`). For each step after the first: its share of the step before in hundredths of a percent (null when that step is empty), how many of the step before still wait (no order yet; in their week, and how many of those wait for next month's budget; waiting for a person), and how many ended. Step + waiting + ended = the step before.
+- **Why they ended:** `refuse_reason`, counted. One this code doesn't know is counted as `OTHER`. Paid and then taken back after a refund or dispute (`REVERSED`) is counted by itself.
+- **Money**, in cents and for both people together: earned (under the offer each started with), waiting for a person, and paid and taken back as `credit_entries` say. The page shows what the server sends and works out no amount.
+- **Who brings people in:** how many people invited somebody; how many of them brought one friend, two to four, five or more; and the five with the most friends by their place in the list: joined, order counted, paid, ended, share of all. No id, name, email, phone, code or order. Who is behind an invitation is shown only where it is checked (§6.1).
+- **Kinds:** there is one kind of invitation, a customer invites a customer. Restaurants are not invited with a link, so nothing is split.
+- **Page:** one chart in ink, a bar per step against the first; reasons and inviters as plain lists under it. It reads again when another period is picked, when somebody tries again after a failed read, and after a decision on the page; there is no timer. If the read fails the rest of the page still opens.
+- Tests: `growthFunnel.int.test.ts` (every figure of the three periods, who may read, what leaves the API), `referralFunnel.test.ts`, `funnelRows.test.ts`.
+
 ## 7. Finance & reconciliation (`/admin/finance`)
 
 - Daily dashboard: GMV, orders, application fees (expected vs Stripe-reported), delivery costs vs recoveries, tips passed through, refunds by responsibility, platform credits, contribution per order, card dispute rate.
@@ -241,6 +252,7 @@ How the API process that answered is doing, read again every 10 s while the page
 | GET | `/v1/admin/system` | OPS / ADMIN (§11a) |
 | GET/POST | `/v1/admin/assistant` · `/assistant/ask` | ADMIN (§9a) |
 | GET | `/v1/admin/build` | any staff role (§11a) |
+| GET | `/v1/admin/growth/funnel?days=7\|30\|90` | any staff role (§6.2); counts and amounts only |
 
 Staff role changes refuse with `details.reason`: `OWN_ROLE` (403 `ROLE_NOT_ALLOWED`: your own role), `LAST_ADMIN` (409 `INVALID_TRANSITION`), `ALREADY_STAFF` (409: change the role instead), `ACCOUNT_NOT_ACTIVE` (409: the account is locked or being deleted). An unknown person is 404.
 

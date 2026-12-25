@@ -1,7 +1,7 @@
 // /admin/growth: this month's money, invitations waiting for a person, what we owe restaurants, who was stopped, and the offer.
 // Every amount and every decision is the server's.
 "use client";
-import type { AdminGrowth } from "@maple/contracts";
+import type { AdminGrowth, ReferralFunnel } from "@maple/contracts";
 import { formatCents, formatCount, useLocale, useT } from "@maple/i18n";
 import { PageBody, Panel, StatusChip } from "@maple/ui";
 import { useState } from "react";
@@ -9,6 +9,7 @@ import { AdminHeader, FigureStrip, type Figure } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
 import { OfferPanel } from "./OfferPanel.tsx";
 import { ProposalList } from "./ProposalList.tsx";
+import { ReferralFunnelPanel } from "./ReferralFunnel.tsx";
 import { ReviewList } from "./ReviewList.tsx";
 import { StoppedList } from "./StoppedList.tsx";
 import { StoreDebts } from "./StoreDebts.tsx";
@@ -53,17 +54,20 @@ function Month({ data }: { readonly data: AdminGrowth }) {
   );
 }
 
-export function GrowthView({ initial }: { readonly initial: AdminGrowth }) {
+/** `funnel`: null when that read failed; the section then says so and offers to try again, and the rest of the page works. */
+export function GrowthView({ initial, funnel }: { readonly initial: AdminGrowth; readonly funnel: ReferralFunnel | null }) {
   const t = useT();
   const [data, setData] = useState(initial);
+  const [changes, setChanges] = useState(0);
   const reload = () => { apiCall<AdminGrowth>("GET", "/v1/admin/growth").then(setData, () => undefined); };
-  const part = { data, onChanged: setData, onStale: reload };
+  const part = { data, onChanged: (next: AdminGrowth) => { setData(next); setChanges((n) => n + 1); }, onStale: reload };
   const figures = useFigures(data);
   return (
     <>
       <AdminHeader title={t("growthConsole.title")} subtitle={t("growthConsole.lead")} />
       <PageBody>
         <FigureStrip figures={figures} />
+        <ReferralFunnelPanel initial={funnel} changes={changes} />
         <ProposalList {...part} />
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <ReviewList {...part} />
