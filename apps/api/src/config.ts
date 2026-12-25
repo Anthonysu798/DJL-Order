@@ -36,6 +36,10 @@ const Env = z.object({
   /** 32 random bytes, hex: seals the courier and POS keys restaurants give us (M11 §4.6). Unset outside local dev: nothing
    * can be connected. Same value for the api and the worker; the previous key only while it is being changed. */
   CREDENTIALS_KEY_HEX: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  /** Claude API key for the console's assistant (09 §9a), its own key and workspace. Unset: the assistant says it is not
+   * connected (local dev answers with a stand-in). Deliberately not ANTHROPIC_API_KEY: a key in a developer's shell must
+   * not make the local console send anything. */
+  OPS_ASSISTANT_API_KEY: z.string().min(20).optional(),
   CREDENTIALS_KEY_PREVIOUS_HEX: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 
@@ -65,6 +69,7 @@ export interface ApiConfig {
   readonly edgeProxySecret: string | null;
   readonly gstHstNumber: string;
   readonly mapsApiKey: string | null;
+  readonly assistantApiKey: string | null;
   readonly pushPublicKey: string | null;
   /** null: no courier or POS account can be connected. */
   readonly credentialsKey: Uint8Array | null;
@@ -97,6 +102,6 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
     port: e.API_PORT, bindHost: e.API_BIND_HOST, webOrigins, databaseUrl: e.DATABASE_URL,
     logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), production: e.NODE_ENV === "production", mapleEnv, devShortcuts,
     adminDatabaseUrl: e.ADMIN_DATABASE_URL ?? (devShortcuts ? e.DATABASE_URL : null), adminOrigin: e.ADMIN_ORIGIN ?? null,
-    trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, edgeProxySecret: e.EDGE_PROXY_SECRET ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
+    trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, edgeProxySecret: e.EDGE_PROXY_SECRET ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, assistantApiKey: e.OPS_ASSISTANT_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
   };
 }

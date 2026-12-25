@@ -1,4 +1,5 @@
 // REST edge (specs/00 §5): request context → security headers → CORS → body cap → CSRF → routes → envelope errors.
+import type { AssistantDeps } from "@maple/core";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Logger } from "@maple/observability";
 import { bodyLimit } from "hono/body-limit";
@@ -24,6 +25,8 @@ export interface AppDeps {
   readonly services?: ApiServices;
   /** Counts what this process answers, for the console's system page (09 §11a). Absent in tests that do not ask for it. */
   readonly system?: SystemSampler;
+  /** The console's assistant (09 §9a). Absent: it answers "not connected". */
+  readonly assistant?: AssistantDeps["assistant"];
 }
 
 type Vars = ApiVariables;
@@ -84,7 +87,7 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     paymentWebhookRoutes(app, deps.services);
     posWebhookRoutes(app, deps.services);
     courierWebhookRoutes(app, deps.services);
-    if (deps.services.admin) adminRoutes(app, deps.services.admin, deps.services, { ...config, system: system ?? null });
+    if (deps.services.admin) adminRoutes(app, deps.services.admin, deps.services, { ...config, system: system ?? null, assistant: deps.assistant ?? null });
     if (config.devShortcuts) devMockPaymentRoutes(app, deps.services); // local/ci on loopback only (review M2)
   }
   app.doc31("/v1/openapi.json", { openapi: "3.1.0", info: { title: "DJL Order API", version: config.version } });

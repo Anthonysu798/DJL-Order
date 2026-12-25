@@ -19,3 +19,4 @@ export { getAdminStore, listAdminStores } from "./storeQueue.ts";
 export { AUDIT_EXPORT_ROWS, exportAuditLog, readAuditLog } from "./auditLog.ts";
 export { readLiveNumbers } from "./liveNumbers.ts";
 export { readDatabaseHealth } from "./databaseHealth.ts";
+export { askAssistant, readAssistantStatus, ASSISTANT_PROMPT_VERSION, type AssistantDeps } from "./assistant.ts";

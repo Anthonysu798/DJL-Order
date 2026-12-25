@@ -1,6 +1,7 @@
 // Admin API (specs/09 §12), exception queue, actions, order timeline, stores and switches. Mounted only when the admin pool is
 // configured. A caller without an active platform role gets 404 — the routes look absent (no existence oracle).
 // Writes need the session's CSRF token (global middleware) and an Idempotency-Key; every write is audited in core.
+import type { AssistantDeps } from "@maple/core";
 import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
 import { AppError, ExceptionAction, ExceptionActionResult, ExceptionList, ExceptionQuery, OrderTimeline, RevealPiiBody, RevealPiiResult } from "@maple/contracts";
 import { actOnException, listExceptions, orderTimeline, revealContact, type AdminDeps } from "@maple/core";
@@ -19,6 +20,7 @@ import { adminRefundRoutes } from "./adminRefunds.ts";
 import { adminCapabilityRoutes, adminStoreRoutes } from "./adminStores.ts";
 import { adminSafetyRoutes } from "./adminSafety.ts";
 import { adminSupportRoutes } from "./adminSupport.ts";
+import { adminAssistantRoutes } from "./adminAssistant.ts";
 import { adminSystemRoutes } from "./adminSystem.ts";
 import type { SystemSampler } from "../http/systemSampler.ts";
 import { idempotencyKey } from "./carts.ts";
@@ -28,7 +30,7 @@ const json = <T>(schema: T) => ({ content: { "application/json": { schema } } })
 const tags = ["admin"];
 const params = z.object({ id: z.uuid() });
 
-export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, edge: Pick<ApiConfig, "adminOrigin" | "trustedIpHeader" | "version"> & { readonly system?: SystemSampler | null }): void {
+export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, edge: Pick<ApiConfig, "adminOrigin" | "trustedIpHeader" | "version"> & { readonly system?: SystemSampler | null; readonly assistant?: AssistantDeps["assistant"] }): void {
   const { adminOrigin, trustedIpHeader } = edge;
   const actorOf = adminActorOf(deps, trustedIpHeader);
   app.use("/v1/admin/*", async (c, next) => {
@@ -75,5 +77,6 @@ export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, ed
   adminGrowthRoutes(app, deps, actorOf);
   adminSupportRoutes(app, { ...deps, env: services.commerce.env }, actorOf);
   adminControlRoutes(app, { ...deps, piiKey }, actorOf);
+  adminAssistantRoutes(app, { ...deps, env: services.commerce.env, assistant: edge.assistant ?? null }, actorOf);
   adminSystemRoutes(app, deps, actorOf, { version: edge.version, system: edge.system ?? null });
 }

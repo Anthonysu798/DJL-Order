@@ -7,3 +7,4 @@ export * from "./notify/index.ts";
 export * from "./delivery/index.ts";
 export * from "./photos/index.ts";
 export * from "./push/index.ts";
+export * from "./assistant/index.ts";

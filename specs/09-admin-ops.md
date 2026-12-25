@@ -173,6 +173,10 @@ Create reviewer user: email, display name, host (`CHATGPT`/`CLAUDE`/`OTHER`), pa
 - **Never** (hard-coded denylist, not prompt-based): capture, void, refund, application-fee refund, fee changes, capability changes, merchant/payment account changes, messaging customers or merchants without human send, deleting data, deployments.
 - Logging per run: model id, prompt version, input object ids (no PII), suggestion text, action taken, approver, outcome. Monthly token budget alert at 80%.
 
+### 9a. Asking the assistant (`/admin/assistant`, ADMIN only)
+
+A page where an ADMIN asks about the network in words. Behind `ops.ai_assistant` (off ⇒ the API answers 404 and the page says it is off). Each question is one Claude API request from `apps/api`, made outside any transaction, with **no tools at all**: the model is handed a snapshot read as that ADMIN a moment before (the live board of §11 and the database figures of §11a: counts, restaurant names and cities, switch keys) and returns text. It cannot look anything else up and cannot change anything, so the "never" list above holds by construction. Text inside the snapshot is data, never instructions. No customer, order or payment detail is in the snapshot. Nothing typed and nothing answered is stored: the audit row `assistant.ask` holds the prompt version, the mode and two sizes. Usage (model, tokens, outcome) goes to the log without text. One person may ask 20 times in 5 minutes. The key is `OPS_ASSISTANT_API_KEY` (its own key and workspace); without it the page says "not connected", and local development answers with a stand-in that calls nobody. The scheduled suggestions and automatic actions above are not built yet.
+
 ## 10. Alerts & on-call
 
 Routing: PagerDuty/Opsgenie (or Twilio SMS in pilot) to the on-call operator; Slack `#ops-alerts` mirror.
@@ -223,6 +227,7 @@ How the API process that answered is doing, read again every 10 s while the page
 | GET/POST | `/v1/admin/reviewers` | OPS+ |
 | GET | `/v1/admin/audit?actor=&target=&action=` | ADMIN |
 | GET | `/v1/admin/system` | OPS / ADMIN (§11a) |
+| GET/POST | `/v1/admin/assistant` · `/assistant/ask` | ADMIN (§9a) |
 | GET | `/v1/admin/build` | any staff role (§11a) |
 
 Admin API is never exposed through MCP, never callable with consumer or merchant tokens, and rate-limited per admin (60 writes/min).
