@@ -1,7 +1,8 @@
 // Menu draft state for the editor: every write goes to the API and the server's draft replaces local state.
 // A REVISION_CONFLICT (someone else edited) reloads the latest draft and says so (specs/02 §12, 08 §6).
 "use client";
-import type { AvailabilityEntry, AvailabilityRequest, DraftOperation, DraftResponse, MenuCsvImportResponse, PublishResponse } from "@maple/contracts";
+import type { AvailabilityEntry, AvailabilityRequest, DraftOperation, DraftResponse, MenuCsvImportResponse, MenuImageUploadResponse, PublishResponse } from "@maple/contracts";
+import { menuImageHash } from "@maple/contracts";
 import { useCallback, useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
 import { useT } from "@maple/i18n";
@@ -48,6 +49,13 @@ export function useMenuDraft(storeId: string, initial: DraftResponse, initialSol
     return r;
   }), [base, run]);
 
+  /** Not through `run`: the photo field shows its own progress and problems, and the draft is untouched until Save (CAT-016). */
+  const uploadImage = useCallback(async (file: File) => (await apiCall<MenuImageUploadResponse>("POST", `${base}/menu/images`, file)).image_url, [base]);
+
+  /** Where the dashboard loads a photo from: the store's own copy, which is there before the menu is published. A
+   * picture from a till keeps its address. */
+  const photoSrc = useCallback((url: string) => { const hash = menuImageHash(url); return hash ? `${base}/menu/images/${hash}.jpg` : url; }, [base]);
+
   const publish = useCallback((confirmPriceJumps: string[], idempotencyKey: string) => run(async () => {
     const r = await apiCall<PublishResponse>("POST", `${base}/menu/publish`,
       { draft_version_id: draft.draft_version_id, confirm_price_jumps: confirmPriceJumps }, { "Idempotency-Key": idempotencyKey });
@@ -65,5 +73,5 @@ export function useMenuDraft(storeId: string, initial: DraftResponse, initialSol
     setSoldOut((list) => [...list.filter((e) => !(e.kind === kind && e.stable_key === stableKey)), ...(r.entry ? [r.entry] : [])]);
   }), [base, run]);
 
-  return { draft, soldOut, pending, edit, importCsv, publish, discard, markSoldOut };
+  return { draft, soldOut, pending, edit, importCsv, uploadImage, photoSrc, publish, discard, markSoldOut };
 }

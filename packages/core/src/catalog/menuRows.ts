@@ -1,9 +1,10 @@
 // Menu version rows ↔ domain MenuContent (01 §3 catalog tables, specs/02 §2). Runs inside the caller's transaction.
 // Category keys are their row ids (menu_categories has no stable key); writes keep them so editor references hold.
-import { AppError } from "@maple/contracts";
+import { AppError, isMenuImagePath, menuImageHash } from "@maple/contracts";
 import { uuidv7 } from "@maple/db";
 import type { Allergen, DietaryTag, ItemTaxCategory, MenuCategory, MenuContent, MenuItem, MenuModifierGroup, NameTranslations, ServiceWindow } from "@maple/domain";
 import type { ClientBase } from "pg";
+import { assertOwnPhotos } from "./imageStore.ts";
 import { cleanMenuText } from "./menuText.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -111,7 +112,7 @@ async function insertItems(tx: ClientBase, versionId: string, content: MenuConte
       id: newId(), category_id: need(catIds, i.categoryKey, "category"), stable_key: i.stableKey, name: i.name, description: i.description,
       price_cents: i.priceCents, tax_category: i.taxCategory, image_url: i.imageUrl, dietary_tags: i.dietaryTags, allergens: i.allergens,
       allergen_source: i.allergens === null ? "NONE" : "MERCHANT", spice_level: i.spiceLevel, max_qty_per_order: i.maxQtyPerOrder,
-      sort: i.sort, popular_rank: x?.popular_rank ?? null, calories: x?.calories ?? null, image_rights: i.imageUrl === null ? null : x?.image_rights ?? null,
+      sort: i.sort, popular_rank: x?.popular_rank ?? null, calories: x?.calories ?? null, image_rights: i.imageUrl === null ? null : isMenuImagePath(i.imageUrl) ? "MERCHANT_OWNED" : x?.image_rights ?? null, // CAT-016: uploaded here by the restaurant
       name_i18n: i.nameI18n ?? x?.name_i18n ?? {}, groups: [...new Set(i.groupKeys)].map((k) => need(groupIds, k, "modifier group")),
     };
   });
@@ -148,6 +149,7 @@ export interface WriteOptions {
 export async function writeMenuContent(tx: ClientBase, versionId: string, content: MenuContent, options: WriteOptions = {}): Promise<MenuContent> {
   const carryFrom = options.carryFrom === undefined ? versionId : options.carryFrom;
   const stored = cleanMenuText(content);
+  await assertOwnPhotos(tx, versionId, stored.items.flatMap((i) => (i.imageUrl === null ? [] : menuImageHash(i.imageUrl) ?? [])));
   const extras: Extras = new Map();
   if (carryFrom !== null) {
     const { rows } = await tx.query<{ stable_key: string; popular_rank: number | null; calories: number | null; image_rights: string | null; name_i18n: unknown }>(

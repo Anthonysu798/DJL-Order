@@ -12,4 +12,5 @@ export {
   ALLERGEN_DISCLAIMER_KEY, PublicAllergens, PublicCategory, PublicGroup, PublicItem, PublicMenuResponse, PublicOption, PublicStoreBasics,
   StoreOrdering, UnavailableReason,
 } from "./publicMenu.ts";
+export { MENU_IMAGE_MAX_BYTES, MENU_IMAGE_TYPES, MenuImagePath, MenuImageUploadResponse, isMenuImagePath, menuImageHash, menuImagePath } from "./menuImage.ts";
 export { MENU_CSV_COLUMN_VALUES, MENU_CSV_MAX_BYTES, MENU_CSV_PROBLEM_VALUES, MenuCsvImportResponse, MenuCsvRowError } from "./menuCsv.ts";

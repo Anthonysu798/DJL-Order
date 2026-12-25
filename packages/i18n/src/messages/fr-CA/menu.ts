@@ -63,6 +63,10 @@ export const menu = {
     NO_IMAGE: "Aucune photo", NO_DESCRIPTION: "Aucune description", ALLERGENS_MOSTLY_UNKNOWN: "La plupart des articles indiquent « Je ne sais pas » pour les allergènes",
     PRICE_JUMP: "Prix modifié de plus de 30 %", LONG_NAME: "Nom long, peut être tronqué sur mobile",
   },
+  photo: {
+    label: "Photo", add: "Ajoutez une photo de ce plat", drop: "Déposez-la pour l'envoyer", uploading: "Envoi en cours…", ready: "Photo prête. Enregistrez pour l'ajouter au brouillon.", choose: "Choisir une photo", replace: "Remplacer", remove: "Retirer la photo", alt: "Photo de {name}", hint: "Déposez une image ici, collez-la ou choisissez un fichier. JPEG, PNG ou WebP, 10 Mo au plus.", rights: "Téléversez seulement des photos qui vous appartiennent ou que vous pouvez utiliser.", none: "Pas encore de photo",
+    problem: { full: "Ce restaurant a atteint sa limite de photos enregistrées. Les photos qui ne sont pas au menu sont supprimées après 30 jours.", wrongType: "Ce fichier n'est pas une image JPEG, PNG ou WebP.", tooBig: "Cette image dépasse 10 Mo. Choisissez-en une plus petite.", notPhoto: "Nous n'avons pas pu lire ce fichier comme une image. Essayez-en une autre.", tooMany: "Trop de photos à la fois. Attendez quelques minutes et réessayez.", offline: "Vous êtes hors ligne. La photo n'a pas été envoyée.", failed: "La photo n'a pas été envoyée. Réessayez." },
+  },
   csv: {
     open: "Téléverser un tableur", title: "Téléverser votre menu", body: "Remplissez le modèle dans Excel, Numbers ou Google Sheets, enregistrez-le en CSV, puis téléversez-le ici. Il s'ajoute à votre brouillon. Les clients ne voient rien avant la publication.",
     template: "Télécharger le modèle", choose: "Choisir un fichier CSV", busy: "Lecture du fichier…", fileName: "maple-menu.csv",

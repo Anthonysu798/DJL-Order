@@ -65,6 +65,10 @@ export const menu = {
     NO_IMAGE: "No photo", NO_DESCRIPTION: "No description", ALLERGENS_MOSTLY_UNKNOWN: "Most items say “Not sure” for allergens",
     PRICE_JUMP: "Price changed by more than 30%", LONG_NAME: "Long name, may be cut off on phones",
   },
+  photo: {
+    label: "Photo", add: "Add a photo of this dish", drop: "Drop it to upload", uploading: "Uploading…", ready: "Photo ready. Save to add it to your draft.", choose: "Choose a photo", replace: "Replace", remove: "Remove photo", alt: "Photo of {name}", hint: "Drop a picture here, paste it, or choose a file. JPEG, PNG or WebP, up to 10 MB.", rights: "Upload only photos you own or may use.", none: "No photo yet",
+    problem: { full: "This restaurant has reached its limit of stored photos. Photos that aren't on your menu are cleared after 30 days.", wrongType: "That file isn't a JPEG, PNG or WebP picture.", tooBig: "That picture is over 10 MB. Choose a smaller one.", notPhoto: "We couldn't read that file as a picture. Try another one.", tooMany: "Too many photos at once. Wait a few minutes and try again.", offline: "You're offline. The photo wasn't uploaded.", failed: "The photo wasn't uploaded. Try again." },
+  },
   csv: {
     open: "Upload a spreadsheet", title: "Upload your menu", body: "Fill in the template in Excel, Numbers or Google Sheets, save it as CSV, then upload it here. It goes into your draft. Customers see nothing until you publish.",
     template: "Download the template", choose: "Choose a CSV file", busy: "Reading your file…", fileName: "maple-menu.csv",

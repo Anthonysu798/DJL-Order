@@ -64,6 +64,10 @@ export const menu = {
     NO_IMAGE: "沒有照片", NO_DESCRIPTION: "沒有描述", ALLERGENS_MOSTLY_UNKNOWN: "大部分品項的過敏原為「不確定」",
     PRICE_JUMP: "價格變動超過 30%", LONG_NAME: "名稱較長，手機上可能顯示不完整",
   },
+  photo: {
+    label: "照片", add: "為這道菜加入照片", drop: "放開即可上傳", uploading: "正在上傳…", ready: "照片已就緒。儲存後加入草稿。", choose: "選擇照片", replace: "更換", remove: "移除照片", alt: "{name}的照片", hint: "把圖片拖到這裡、貼上，或選擇檔案。支援 JPEG、PNG 或 WebP，最大 10 MB。", rights: "只上傳您擁有或有權使用的照片。", none: "還沒有照片",
+    problem: { full: "這家餐廳儲存的照片已達上限。不在菜單上的照片會在 30 天後清除。", wrongType: "這個檔案不是 JPEG、PNG 或 WebP 圖片。", tooBig: "這張圖片超過 10 MB，請選一張小一點的。", notPhoto: "無法把這個檔案讀取為圖片，請換一張。", tooMany: "一次上傳的照片太多。請過幾分鐘再試。", offline: "您目前離線，照片沒有上傳。", failed: "照片沒有上傳，請再試一次。" },
+  },
   csv: {
     open: "上傳試算表", title: "上傳菜單", body: "用 Excel、Numbers 或 Google 試算表填寫範本，另存為 CSV，然後在這裡上傳。內容會先進入草稿，發布之前顧客看不到。",
     template: "下載範本", choose: "選擇 CSV 檔案", busy: "正在讀取檔案…", fileName: "maple-menu.csv",

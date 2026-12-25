@@ -14,7 +14,7 @@ export {
 export * from "./stores/index.ts";
 export { inviteWaitlist, joinWaitlist, leaveWaitlist, listWaitlist, restaurantSignUpOpen, sweepWaitlist, type WaitlistDeps } from "./waitlist/index.ts";
 export {
-  discardMenuDraft, editMenuDraft, importMenuCsv, getMenuDraft, listAvailability, publishMenu, readPublicMenu, setItemAvailability, validateMenuDraft,
+  addMenuImage, readMenuImage, readOwnMenuImage, sweepMenuImages, dbImageStore, MAX_IMAGES_PER_STORE, type ImageCleaner, type ImageStore, type MenuImageDeps, type StoredImage, discardMenuDraft, editMenuDraft, importMenuCsv, getMenuDraft, listAvailability, publishMenu, readPublicMenu, setItemAvailability, validateMenuDraft,
   contentHash, mapDbError, newStableKey, readMenuContent, writeMenuContent,
   type CatalogDeps, type PublishMenuInput, type ReadPublicMenuInput, type StoreRow, type WriteOptions,
 } from "./catalog/index.ts";

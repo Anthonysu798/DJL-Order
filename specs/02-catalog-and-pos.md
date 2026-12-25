@@ -52,6 +52,17 @@ item_availability (store_id, kind, stable_key, unavailable_until)   ← live ove
 ### 5.1 Manual editor (DIRECT stores, P0)
 Spec'd in `08-merchant-dashboard.md` §6. Edits accumulate in a single `DRAFT` version per store; **Publish** runs validation (§7) and atomically: inserts `PUBLISHED`, sets previous `PUBLISHED → SUPERSEDED`, updates `stores.active_menu_version_id`, refreshes `stores.search_doc`, emits `menu.published`. All in one transaction with `SELECT … FOR UPDATE` on the store row.
 
+### 5.1a Dish photos (P0)
+A manager adds a photo to an item in the editor: drop it, paste it or choose a file (JPEG, PNG or WebP, ≤ 10 MB). The file is the raw request body. The server decides what it is by its first bytes, re-encodes it as a new JPEG (longest side ≤ 1600 px, no camera or location data; SEC-073) and keeps only that copy, named by its own SHA-256. The answer is the address the item carries in `image_url`: `/v1/menu-images/<sha256>.jpg`, a path on our own API, reachable through the website's origin. `image_url` therefore accepts an https URL (POS, CSV) or exactly that path, and a path is accepted only when this store uploaded that photo (`UNKNOWN_PHOTO` otherwise: no made-up name, no other restaurant's picture). Saving an item with such a path sets `image_rights = MERCHANT_OWNED`; the field says to upload only photos the restaurant owns or may use. The photo joins the DRAFT on Save and reaches customers on Publish, like any other field.
+
+Who sees a photo:
+- The store's team, at once, through `GET /v1/merchant/stores/{id}/menu/images/{sha256}.jpg` (any role; `private` cache). The dashboard always loads photos this way.
+- Everyone else, through `GET /v1/menu-images/{sha256}.jpg`, only while the store is LIVE or PAUSED and an item of its active menu carries that address. A draft, a store that never opened and a photo taken off the menu answer 404, so we host nothing that is not on a menu customers see. Served as `image/jpeg` with `nosniff`, `default-src 'none'; sandbox`, cached for a year as immutable.
+
+Limits: 20 uploads per store per minute and 60 a minute for all stores together (decoding shares two lanes with report photos); 500 photos per store (`TOO_MANY_PHOTOS`); the file is read, up to 10 MB, only after the session, the store and these limits are checked (`http/uploadBody.ts`), so a caller who is refused never has a body read. The menu spreadsheet (§5.2) and report photos (07 UX-009) are read the same way. A photo that neither the store's draft nor its active menu uses is deleted 30 days after it was last uploaded (`menuimages.sweep`, daily); uploading it again starts the month over.
+
+Storage sits behind one interface (`core/catalog/imageStore.ts`): today rows of `menu_images` (01 §3.3), later object storage and a CDN (13 OPS-D05; the owner has chosen Cloudinary/S3 + CDN), where the address becomes the CDN's https URL and nothing else changes. Customer pages do not show photos until the ordering redesign is approved; the public menu already carries `image_url`.
+
 ### 5.2 CSV import (P0)
 Template columns: `category, item_name, description, price, size_options, option_groups, tax_category, allergens, dietary_tags, image_url`. Parser produces a DRAFT; errors listed per row; nothing publishes without the owner clicking Publish. An upload adds and updates, it never removes; a blank cell keeps what is there; extra prices need a plus sign (`Regular | Large +3.00`); UTF-8, columns split by `,`, `;` or tab (DECISIONS-LOG 2026-12-22).
 
@@ -217,6 +228,9 @@ async function syncCatalog(connId: string, trigger: 'WEBHOOK'|'NIGHTLY'|'MANUAL'
 | PATCH | `/v1/merchant/stores/{id}/menu/draft` | MANAGER+ | `{expected_version, operations[]}` — ops: `upsert_category`, `upsert_item`, `archive_item`, `upsert_group`, `attach_group`, `reorder` |
 | POST | `/v1/merchant/stores/{id}/menu/draft/validate` | MANAGER+ | Returns errors/warnings without publishing |
 | POST | `/v1/merchant/stores/{id}/menu/publish` | MANAGER+ | `Idempotency-Key`; `{draft_version_id, confirm_price_jumps?: string[]}` |
+| POST | `/v1/merchant/stores/{id}/menu/images` | MANAGER+ | raw image body (JPEG, PNG, WebP), ≤ 10 MB; answers `{image_url}` (§5.1a); another restaurant's store is 404 |
+| GET | `/v1/merchant/stores/{id}/menu/images/{sha256}.jpg` | STAFF+ | the store's own photo for the dashboard, published or not (§5.1a) |
+| GET | `/v1/menu-images/{sha256}.jpg` | none | a photo on a published menu of an open store, immutable; otherwise 404 (§5.1a) |
 | POST | `/v1/merchant/stores/{id}/menu/import/csv` | MANAGER+ | raw `text/csv` body, ≤ 2 MB, ≤ 1,000 rows; answers `{added, updated, errors[]}` with line, column and reason |
 | POST | `/v1/merchant/stores/{id}/menu/import/photos` | MANAGER+ | P1; ≤ 10 files, ≤ 10 MB each, JPEG/PNG/PDF; virus scan before LLM |
 | PUT | `/v1/merchant/stores/{id}/availability` | STAFF+ | `{kind, stable_key, unavailable_until | null, available: boolean}` |
@@ -251,6 +265,7 @@ Public reads (menu, availability) are served by `get_restaurant_menu` / `GET /v1
 | CAT-013 | Price-jump confirmation | Given price $8 → $80 for same key, When publish, Then second confirmation required |
 | CAT-014 | Idempotent publish | Given DRAFT identical to PUBLISHED (same hash), When publish, Then no new version, 200 with existing version |
 | CAT-015 | CSV import | Given template CSV with 2 bad rows, When import, Then DRAFT created with valid rows and per-row error report; nothing published |
+| CAT-016 | Dish photo upload | Given a manager uploads a PNG, Then a re-encoded JPEG is stored once under its hash and the item saved with its path is `MERCHANT_OWNED`; Given a text file, Then `VALIDATION_FAILED` (`NOT_A_PHOTO`); Given another restaurant's store, Then 404 and no row; Given > 10 MB, Then 413; Given no session, Then 401 before the body is read; Given an item saved with a path this store did not upload, Then `UNKNOWN_PHOTO`; Given the photo is in the draft only, Then the public address is 404 and the team's is 200 |
 | POS-001 | Square connect | Given owner completes OAuth and picks location, Then `pos_connections` ACTIVE with scopes, catalog sync starts, DRAFT or auto-publish within 2 min for ≤ 500 items |
 | POS-002 | One location ↔ one store | Given location L bound to store A, When store B binds L, also at the same moment, Then one wins and the other gets 409 with reason `LOCATION_TAKEN` |
 | POS-003 | Exactly-once injection | Given 5 concurrent outbox executions for one order, Then Square receives one order (same idempotency key) and `pos_status = SUBMITTED` once |

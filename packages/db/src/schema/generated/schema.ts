@@ -784,6 +784,20 @@ export const menuCategories = pgTable("menu_categories", {
 }, (table) => [
 ]);
 
+export const menuImages = pgTable("menu_images", {
+	storeId: uuid("store_id").notNull(),
+	sha256: text().notNull(),
+	jpeg: bytea("jpeg").notNull(),
+	createdBy: uuid("created_by").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("menu_images_jpeg_check", sql`(octet_length(jpeg) >= 1) AND (octet_length(jpeg) <= 2097152)`),
+	check("menu_images_sha256_check", sql`sha256 ~ '^[0-9a-f]{64}$'::text`),
+	index("menu_images_age").using("btree", table.createdAt.asc().nullsLast().op("timestamptz_ops")),
+	index("menu_images_sha").using("btree", table.sha256.asc().nullsLast().op("text_ops")),
+	primaryKey({ columns: [table.storeId, table.sha256], name: "menu_images_pkey"}),
+]);
+
 export const menuItems = pgTable("menu_items", {
 	id: uuid().primaryKey().notNull(),
 	menuVersionId: uuid("menu_version_id").notNull(),
