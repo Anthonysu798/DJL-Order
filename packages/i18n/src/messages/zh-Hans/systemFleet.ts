@@ -1,0 +1,25 @@
+// The list of running instances on the console's System page (specs/09 §11a).
+export const systemFleet = {
+  lead: "所有运行中的实例、作出应答的 API 实例和数据库。更新于 {time}",
+  scope: "实例列表读取自数据库：每个进程每分钟写入一条采样，采样保留一天。顶部的数字和列表下方的面板来自作出应答的 API 实例。",
+  title: "运行中的实例",
+  hint: "最近一小时内上报过的所有进程。每分钟一条采样。",
+  service: { api: "API", mcp: "MCP 服务器", worker: "后台任务" },
+  reporting: "{quantity, plural, other {# 个在上报}}",
+  none: "最近一小时没有任何上报",
+  silent: "这些实例目前都没有上报",
+  status: { FRESH: "上报中", STALE: "已 {age} 没有上报" },
+  instance: "实例 {id}",
+  build: "提交",
+  up: "已运行 {span}",
+  answered: "应答了本页",
+  chart: { requests: "每分钟请求数", jobs: "每分钟任务数", cpu: "处理器", memory: "内存" },
+  trend: "{what}，最近一小时：最低 {low}，最高 {high}，当前 {now}",
+  errors: "{quantity, plural, other {最近一小时 # 个服务器错误}}",
+  failed: "{quantity, plural, other {最近一小时 # 次任务失败}}",
+  builds: {
+    one: "所有上报中的实例都在运行提交 {version}。",
+    mixed: "{quantity, plural, other {同时有 # 个提交在运行}}。部署可能只完成了一半：{list}。",
+    on: "{version}：{quantity, plural, other {# 个实例}}",
+  },
+} as const;

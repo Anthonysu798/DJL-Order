@@ -25,3 +25,4 @@ export { PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequestRow, Pr
 export {
   Area, AREA_CHECKS, AreaChange, AreaCheck, AreaCheckChange, AreaCheckKey, areaChecksFor, AreaCity, AreaCityChange, AreaImpact, AreaImpactQuery, AreaList, CityRule, PlaceStatus,
 } from "./areas.ts";
+export { FleetHealth, FleetInstance, FleetSample, FleetService, FleetStatus } from "./fleet.ts";

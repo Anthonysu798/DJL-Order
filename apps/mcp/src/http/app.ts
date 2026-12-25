@@ -27,6 +27,9 @@ export interface AppDeps {
   readonly ready: () => Promise<boolean>;
   readonly services: McpServices;
   readonly tools?: readonly ToolDefinition[];
+  /** Told about every answer but the health probes: its status and how long it took. For the console's list of running
+   * processes (09 §11a); nothing about the caller goes in. */
+  readonly onAnswer?: (status: number, ms: number) => void;
 }
 
 const metadataFor = (config: McpConfig, resource: URL) => ({
@@ -68,6 +71,8 @@ export function buildApp(deps: AppDeps): Hono {
   const endpoints = mcpEndpoints(config.publicUrl, deps.webOrigin);
   // Host/Origin validation (DNS rebinding) and a 64 KB JSON body cap, both from the SDK adapter.
   const app = createMcpHonoApp({ host: config.bindHost, allowedHosts: config.allowedHosts, maxRequestBodySize: MAX_BODY_BYTES });
+  const { onAnswer } = deps;
+  if (onAnswer) app.use("*", async (c, next) => { const from = performance.now(); try { await next(); } finally { onAnswer(c.error ? 500 : c.res.status, performance.now() - from); } });
   app.all("/.well-known/*", (c) => {
     // The path names the resource; the general endpoint also answers the path-less authorization server document.
     for (const e of [...endpoints].reverse()) {

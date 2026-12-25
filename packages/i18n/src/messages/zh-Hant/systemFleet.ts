@@ -1,0 +1,25 @@
+// The list of running instances on the console's System page (specs/09 §11a). Machine-drafted like the rest of zh-Hant.
+export const systemFleet = {
+  lead: "所有執行中的實例、作出回應的 API 實例和資料庫。更新於 {time}",
+  scope: "實例清單讀取自資料庫：每個程序每分鐘寫入一筆取樣，取樣保留一天。頂部的數字和清單下方的面板來自作出回應的 API 實例。",
+  title: "執行中的實例",
+  hint: "最近一小時內回報過的所有程序。每分鐘一筆取樣。",
+  service: { api: "API", mcp: "MCP 伺服器", worker: "背景工作" },
+  reporting: "{quantity, plural, other {# 個回報中}}",
+  none: "最近一小時沒有任何回報",
+  silent: "這些實例目前都沒有回報",
+  status: { FRESH: "回報中", STALE: "已 {age} 沒有回報" },
+  instance: "實例 {id}",
+  build: "提交",
+  up: "已執行 {span}",
+  answered: "回應了本頁",
+  chart: { requests: "每分鐘請求數", jobs: "每分鐘工作數", cpu: "處理器", memory: "記憶體" },
+  trend: "{what}，最近一小時：最低 {low}，最高 {high}，目前 {now}",
+  errors: "{quantity, plural, other {最近一小時 # 個伺服器錯誤}}",
+  failed: "{quantity, plural, other {最近一小時 # 次工作失敗}}",
+  builds: {
+    one: "所有回報中的實例都在執行提交 {version}。",
+    mixed: "{quantity, plural, other {同時有 # 個提交在執行}}。部署可能只完成了一半：{list}。",
+    on: "{version}：{quantity, plural, other {# 個實例}}",
+  },
+} as const;
