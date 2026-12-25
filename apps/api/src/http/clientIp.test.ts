@@ -1,7 +1,7 @@
 // Limits per visitor count a whole IPv6 home network as one (security review 2026-12-22).
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { visitorOf } from "./clientIp.ts";
+import { clientIp, visitorOf } from "./clientIp.ts";
 
 const seen = async (ip: string | null, header: string | null = "fly-client-ip") => {
   const app = new Hono().get("/", (c) => c.json(visitorOf(c, header)));
@@ -18,5 +18,17 @@ describe("visitorOf", () => {
     expect(await seen("203.0.113.7", null)).toBeNull();
     expect(await seen(null)).toBeNull();
     expect(await seen("203.0.113.7, 10.0.0.1")).toBeNull();
+  });
+});
+
+describe("clientIp", () => {
+  const read = async (ip: string) => {
+    const app = new Hono().get("/", (c) => c.json(clientIp(c, "fly-client-ip")));
+    return (await app.request("/", { headers: { "Fly-Client-IP": ip } })).json();
+  };
+  it("drops an IPv6 zone, which the audit log's inet column would refuse", async () => {
+    expect(await read("fe80::1%en0")).toBe("fe80::1");
+    expect(await read("203.0.113.7")).toBe("203.0.113.7");
+    expect(await read("%en0")).toBeNull();
   });
 });

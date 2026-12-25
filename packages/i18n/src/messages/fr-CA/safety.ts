@@ -31,6 +31,7 @@ export const safety = {
     errors: { past: "Ce document est déjà expiré.", waiting: "Nous vérifions encore le dernier que vous avez envoyé.", unsafe: "Utilisez des mots et des chiffres simples, sans liens.", invalid: "Vérifiez le numéro, l'émetteur et la date." },
   },
   staff: {
+    didStart: "Arrêt pour salubrité commencé", didClear: "Marqué comme sûr, en attente d'une deuxième personne", didClose: "Arrêt fermé", didOutcome: "Résultat enregistré pour {code}",
     title: "Arrêts pour salubrité", body: "Le restaurant vend de nouveau quand chaque arrêt est fermé. Chacun exige un résultat pour chaque commande, et deux personnes.", another: "Commencer un autre arrêt",
     startTitle: "Commencer un arrêt pour salubrité?", startEffect: "Les nouvelles commandes s'arrêtent, celles que personne n'a acceptées sont annulées sans frais, et le propriétaire reçoit un courriel urgent.",
     by: { RESTAURANT: "Commencé par le restaurant", STAFF: "Commencé par DJL Order" }, since: "Commandes depuis {time}", progress: "{reviewed} commandes vérifiées sur {affected}",
@@ -44,6 +45,7 @@ export const safety = {
     stillStopped: "Aucun arrêt ouvert. Corrigez ce qui manque, puis rétablissez le restaurant.",
   },
   review: {
+    didVerify: "Document accepté", didReject: "Document refusé",
     title: "Permis et assurance", none: "Rien n'a encore été envoyé.", issuer: "Émis par {issuer}", verify: "Il est valide", reject: "Refuser", verifyTitle: "Ce document est-il valide?", rejectTitle: "Refuser ce document?",
     ranOut: "Il est expiré, donc il ne peut pas être accepté.",
     verifyEffect: "Vérifiez d'abord le numéro auprès de l'émetteur. Il compte tout de suite et remplace l'ancien.", rejectEffect: "Le propriétaire reçoit votre note par courriel et peut en envoyer un autre.",

@@ -15,8 +15,8 @@ function Facts({ p, waiting }: { readonly p: StorePermit; readonly waiting: bool
   const date = formatDay(new Date(`${p.expires_on}T12:00:00Z`), useLocale(), "UTC", true);
   return (
     <div className="flex flex-col items-start gap-1">
-      <p className="m-tnum text-[15px] break-all text-ink">{p.number}</p>
-      <p className="text-sm break-words text-ink-muted">{t("safety.review.issuer", { issuer: p.issuer })}</p>
+      <p className="m-code text-[15px] break-all text-ink">{p.number}</p>
+      <p className="text-sm break-words text-ink-subtle">{t("safety.review.issuer", { issuer: p.issuer })}</p>
       <StatusChip tone={p.ended ? "danger" : waiting ? "warning" : "success"}>{t(p.ended ? "safety.permit.ended" : "safety.permit.until", { date })}</StatusChip>
     </div>
   );
@@ -56,7 +56,7 @@ export function PermitReview({ store, onStore, onStale }: { readonly store: Admi
       </ul>
       {open ? (
         <ConfirmSheet title={t(`safety.review.${open.answer}Title`)} effect={t(`safety.review.${open.answer}Effect`)} confirm={t(`safety.review.${open.answer}`)} danger={open.answer === "reject"}
-          ask={open.answer === "reject" ? "note" : "reason"} max={500} action={action} onClose={() => setOpen(null)}
+          ask={open.answer === "reject" ? "note" : "reason"} max={500} done={t(open.answer === "reject" ? "safety.review.didReject" : "safety.review.didVerify")} action={action} onClose={() => setOpen(null)}
           onConfirm={async (note) => onStore(await apiCall<AdminStoreDetail>("POST", `/v1/admin/permits/${open.id}/actions`, { action: open.answer, note } satisfies PermitReviewBody))} />
       ) : null}
     </Panel>

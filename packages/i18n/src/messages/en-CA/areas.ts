@@ -1,5 +1,7 @@
 // Opening and closing places (specs/09 §3.4), read by DJL Order staff; `signUp` is read by restaurants during setup.
 export const areas = {
+  provinces: "Provinces and territories", didOpen: "Place opened", didClose: "Place closed", didSave: "Place saved", didTick: "Check ticked", didUntick: "Check taken back",
+  figures: { open: "Provinces open", listed: "{quantity, plural, one {# only in chosen cities} other {# only in chosen cities}}", closed: "Provinces closed", stores: "Restaurants in open provinces" },
   title: "Places", lead: "Customers can order only where a place is open. Closing one hides its restaurants and stops new carts and payments. Orders already placed, refunds and help carry on.",
   closeOnly: "Your role can close places. An admin opens them.", open: "Open", closed: "Closed", listed: "Open in chosen cities",
   province: {

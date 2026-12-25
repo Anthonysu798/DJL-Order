@@ -1,7 +1,7 @@
 // Support inbox and conversations (specs/09 §5). The list has no customer words or details; the case page has their
 // words, a first name and masked contacts. Full contacts stay behind the audited reveal (09 §12).
 import { z } from "zod";
-import { IsoInstant, Uuid } from "../auth/index.ts";
+import { IsoInstant, StaffNote, Uuid } from "../auth/index.ts";
 
 export const SupportStatus = z.enum(["OPEN", "WAITING_CUSTOMER", "WAITING_MERCHANT", "RESOLVED", "CLOSED"]);
 export type SupportStatus = z.infer<typeof SupportStatus>;
@@ -43,8 +43,8 @@ export const SupportMessageBody = z.strictObject({ thread: SupportThread, body: 
 export type SupportMessageBody = z.infer<typeof SupportMessageBody>;
 export const SupportCaseAction = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("take"), expected_version: z.number().int().min(0) }),
-  z.strictObject({ action: z.literal("close"), expected_version: z.number().int().min(0), reason: z.string().trim().min(10).max(500) }),
-  z.strictObject({ action: z.literal("reopen"), expected_version: z.number().int().min(0), reason: z.string().trim().min(10).max(500) }),
+  z.strictObject({ action: z.literal("close"), expected_version: z.number().int().min(0), reason: StaffNote }),
+  z.strictObject({ action: z.literal("reopen"), expected_version: z.number().int().min(0), reason: StaffNote }),
 ]);
 export type SupportCaseAction = z.infer<typeof SupportCaseAction>;
 

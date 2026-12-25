@@ -45,7 +45,7 @@ test("a staff member sets up the authenticator", async ({ page }, info) => {
   await expect(page.getByText(t("admin.verify.wrong"))).toBeVisible();
   await page.getByLabel(t("admin.verify.code")).fill(totp(secret));
   await page.getByRole("button", { name: t("admin.verify.submit") }).click();
-  await expect(page).toHaveURL(/\/admin\/live/);
+  await expect(page).toHaveURL(/\/admin$/);
 });
 
 test("a staff member makes a passkey, uses it, and an admin resets a colleague", async ({ page }, info) => {
@@ -58,7 +58,7 @@ test("a staff member makes a passkey, uses it, and an admin resets a colleague",
   await expectAccessible(page);
   await page.screenshot({ path: join(SHOTS, `second-step-${info.project.name}.png`) });
   await page.getByRole("button", { name: t("passkeys.create") }).click();
-  await expect(page).toHaveURL(/\/admin\/live/);
+  await expect(page).toHaveURL(/\/admin$/);
   await page.goto("/admin/access");
   await expect(page.getByRole("heading", { name: t("access.staff") })).toBeVisible();
   await expectAccessible(page);
@@ -76,7 +76,7 @@ test("a staff member makes a passkey, uses it, and an admin resets a colleague",
   await signIn(page, "admin@test.maple");
   await page.goto("/admin/verify");
   await page.getByRole("button", { name: t("passkeys.use") }).click();
-  await expect(page).toHaveURL(/\/admin\/live/);
+  await expect(page).toHaveURL(/\/admin$/);
 });
 
 test("a reviewer ticks a check and sends the store back with a note", async ({ page, browser }, info) => {

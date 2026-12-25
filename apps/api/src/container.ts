@@ -1,6 +1,8 @@
 // Composition root: the only file in apps/api that wires infrastructure (docs/CODEBASE.md §3).
+import { createSystemSampler } from "./http/systemSampler.ts";
 import { randomUUID } from "node:crypto";
 import {
+  claudeAssistant, practiceAssistant,
   cleanPhoto, createPaymentsAdapter, createSquareOAuth, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPaymentsAdapter, mockAddressGeocoder, mockGeocoder, mockPhoneLine,
   DELIVERECT_CAPABILITIES, DeliverectAdapter, postmarkNotifier, readDeliverectHook, routingNotifier, SQUARE_SCOPES, SquareAdapter, twilioNotifier, twilioPhoneLine, uberDirectFactory, verifyDoorDashDriveWebhook, verifyUberDirectWebhook, type NotificationSender,
 } from "@maple/adapters";
@@ -99,5 +101,8 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     pos: tills(env, config, adminPool, pay.piiKey, logger),
     cleanPhoto, gstHstNumber: config.gstHstNumber, pushPublicKey: config.pushPublicKey,
   });
-  return { config, logger, ready, notWorking, services, close: async () => { await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
+  const system = createSystemSampler();
+  // 09 §9a: the model when there is a key; the stand-in only with dev shortcuts; otherwise not connected.
+  const assistant = config.assistantApiKey ? claudeAssistant({ apiKey: config.assistantApiKey }) : config.devShortcuts ? practiceAssistant() : null;
+  return { config, logger, ready, notWorking, services, system, assistant, close: async () => { system.stop(); await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
 }

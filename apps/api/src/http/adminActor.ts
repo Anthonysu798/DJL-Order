@@ -13,7 +13,10 @@ export function mfaCaller(c: AdminCtx, trustedIpHeader: string | null): MfaCalle
   const session = c.get("session");
   const sessionHash = c.get("sessionHash");
   if (!session || !sessionHash || session.kind === "DEVICE") throw new AppError("NOT_FOUND", "Not found");
-  return { userId: session.userId, requestId: c.get("requestId"), ip: clientIp(c, trustedIpHeader), recentAuthAt: session.recentAuthAt, sessionKind: session.kind, sessionHash };
+  return {
+    userId: session.userId, requestId: c.get("requestId"), ip: clientIp(c, trustedIpHeader), recentAuthAt: session.recentAuthAt, sessionKind: session.kind, sessionHash,
+    userAgent: c.req.header("user-agent") ?? null,
+  };
 }
 
 export function adminActorOf(deps: AdminDeps, trustedIpHeader: string | null): ActorOf {

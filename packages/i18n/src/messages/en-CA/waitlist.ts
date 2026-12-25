@@ -19,6 +19,8 @@ export const waitlist = {
 
 /** Staff console only: customers never download it. */
 export const waitlistConsole = {
+  search: "Search places", done: "Emails are on their way", gone: "Nobody is waiting there any more. Reload the page to see the list as it is now.",
+  figures: { customers: "Customers waiting", restaurants: "Restaurants waiting", places: "Places asked for", ready: "Places you can tell now" },
   title: "Waitlist", CUSTOMER: "Customers", RESTAURANT: "Restaurants", waiting: "{quantity} waiting", since: "Since {date}", live: "{quantity, plural, one {# restaurant live} other {# restaurants live}}",
   noStores: "No live restaurant there yet", signUpOff: "Restaurant sign-ups are off there", tell: "Tell them we're open", confirmTitle: "Tell people in {place}?",
   effect: "{quantity, plural, one {# person gets} other {# people get}} one email now. Then their address is erased and they leave the list. This can't be undone.",

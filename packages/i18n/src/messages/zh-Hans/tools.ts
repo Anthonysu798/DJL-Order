@@ -3,7 +3,7 @@ export const tools = {
   nav: { live: "实时", support: "客服", fees: "费用", audit: "审计日志", privacy: "隐私" },
   errors: {
     NOTICE_REQUIRED: "请先通知餐厅。生效前须提前 14 天通知。", NOTICE_TOO_LATE: "距生效不足 14 天。请拒绝并提议更晚的日期。", NO_NOTICE_NEEDED: "没有人多付钱，无需通知。", ALREADY_NOTIFIED: "已通知过餐厅。",
-    COSIGN_REQUIRED: "这是您提议的，需由另一个人批准。", FEE_PENDING: "这里已有一项改动等待决定。", FEE_SCHEDULED: "该时段已安排了其他改动。", FEE_OVER: "这项改动已过期。", DECIDED: "这项改动已有决定。", notFound: "没有找到，请核对后重试。",
+    COSIGN_REQUIRED: "这是您提议的，需由另一个人批准。", FEE_PENDING: "这里已有一项改动等待决定。", FEE_SCHEDULED: "该时段已安排了其他改动。", FEE_OVER: "这项改动已过期。", DECIDED: "这项改动已有决定。", notFound: "找不到这一项。它可能已不存在，或者您的登录已过期。请刷新页面后重试。",
   },
   live: {
     title: "实时", updated: "更新于 {time}", stale: "无法刷新，以下是 {time} 的数据。", now: "当前订单", stage: { PLACED: "等待接单", ACCEPTED: "已接单", PREPARING: "制作中", READY: "已做好", OUT_FOR_DELIVERY: "配送中" },
@@ -13,6 +13,8 @@ export const tools = {
     channels: "今日各渠道", channelsHint: "从购物车到订单，自多伦多时间零点起。", channel: "渠道", carts: "购物车", checkouts: "付款页", orders: "订单", noChannels: "今天还没有购物车。",
   },
   support: {
+    search: "搜索个案", standing: "这个个案", figures: { open: "未关闭的个案", reply: "等待我们回复", urgent: "紧急个案", urgentNote: "请先回复这些", noUrgent: "目前没有", running: "订单仍在进行", closed: "已关闭的个案", withOrder: "与订单有关" },
+    did: { take: "个案已由您处理", close: "个案已关闭", reopen: "个案已重新打开" }, sent: { CUSTOMER: "已发送给顾客", RESTAURANT: "已发送给餐厅", INTERNAL: "备注已保存" },
     title: "客服", views: { ACTIVE: "未处理", LIVE_ORDERS: "订单进行中", WAITING_MERCHANT: "等待餐厅", WAITING_CUSTOMER: "等待顾客", DONE: "已关闭" }, kind: "类型", allKinds: "全部类型",
     category: { MISSING_ITEM: "少了东西", WRONG_ITEM: "送错餐品", QUALITY: "餐品质量", LATE: "延误", NOT_DELIVERED: "未送达", PAYMENT: "付款", ACCOUNT: "账户", ALLERGY: "过敏反应", SAFETY: "司机安全", OTHER: "其他" },
     status: { OPEN: "未处理", WAITING_CUSTOMER: "等待顾客", WAITING_MERCHANT: "等待餐厅", RESOLVED: "已关闭", CLOSED: "已关闭" },
@@ -25,6 +27,8 @@ export const tools = {
     take: "由我处理", close: "关闭个案", reopen: "重新打开", closeTitle: "关闭这个个案？", closeEffect: "异常列表中对应的事项也会关闭。如果顾客再次留言，两者都会重新打开。", reopenTitle: "重新打开这个个案？", reopenEffect: "它会回到未处理列表和异常列表。",
   },
   fees: {
+    figures: { default: "每单默认费用", pending: "待决定的改动", untold: "{quantity, plural, other {# 项尚未通知餐厅}}", own: "单独定价的门店", decided: "已有结果的改动" },
+    did: { propose: "费用改动已提交审批", notify: "已通知餐厅", approve: "费用已批准", reject: "费用改动已放弃", takeBack: "费用改动已撤回" },
     title: "费用", lead: "DJL Order 每单收取的服务费。无论订单来自哪个应用，费用都一样。", current: "当前及已安排", everywhere: "默认", everywhereHint: "新门店从默认费用开始。已签协议的门店保留自己的条款，需单独更改。", same: "{count, plural, other {# 家门店与默认相同}}", payer: { CUSTOMER: "顾客支付", MERCHANT: "餐厅支付", NONE: "免服务费" }, from: "从 {from} 起", between: "{from} 至 {to}", noCurrent: "尚未设置费用。",
     propose: "提议改动", pending: "等待决定", nonePending: "没有待决定的改动。", decided: "已决定", status: { APPROVED: "已批准", REJECTED: "已拒绝" },
     notice: "{count, plural, other {须在生效前 14 天通知 # 家门店。}}", told: "已于 {time} 通知餐厅。", noNotice: "没有人多付钱，无需通知。", mine: "这是您提议的，需由另一个人批准。", notify: "通知餐厅", approve: "批准", reject: "拒绝", takeBack: "撤回",
@@ -34,10 +38,20 @@ export const tools = {
     starts: "首日", startsHint: "如果有人要多付钱，请选择至少 15 天后的日期。", startsWrong: "请选择今天或以后的日期。", ends: "最后一天（可选）", endsHint: "之后费用恢复原样。", endsWrong: "最后一天不能早于首日。", submit: "提交批准",
   },
   audit: {
+    changes: "改动", saved: "已开始下载", figures: { rows: "本页的改动", people: "做出改动的人数", system: "由 DJL Order 自动完成" },
     title: "审计日志", lead: "员工做过的所有改动，最新的在前。查看此页不会改变任何内容；下载会被记录。", action: "操作开头", actionHint: "例如 store 或 fee.approve", target: "对象开头", targetHint: "ID，或 order 等类型", actor: "人员开头", actorHint: "对方的邮箱",
     find: "搜索", export: "下载 CSV", empty: "没有匹配的记录", emptyBody: "请尝试更短的词。", older: "更早", newest: "回到最新", system: "DJL Order", show: "改动内容", before: "改动前", after: "改动后", request: "请求 {id}", nothing: "没有记录。",
+    from: "起始日", fromHint: "从这一天起的改动。日期按 UTC 计算。", to: "截止日", toHint: "到这一天结束为止。", toWrong: "最后一天不能早于首日。", fromIp: "来自 {ip}",
+    codeTitle: "下载前请确认是您本人", codeLead: "审计日志只有在刚完成第二步验证后才能带出控制台。",
+    exportErrors: { offline: "没有网络连接。请检查后重新下载。", failed: "下载没有成功。请稍等片刻后重试。", invalid: "这次搜索无法下载。请检查日期和关键词，然后重新搜索。", signedOut: "您的登录已过期。请刷新页面，重新登录后再下载。" },
+    actions: {
+      staff: { grant: "授予员工角色", role: "更改员工角色", revoke: "移除员工角色" }, session: { revoke: "结束会话", revoke_others: "结束其他所有会话" },
+      auth: { admin_session: "打开控制台会话", sign_out: "退出登录" }, mfa: { code_wrong: "第二步的验证码或通行密钥有误", locked: "第二步验证被锁定" }, assistant: { ask: "向助手提问" },
+    },
   },
   privacy: {
+    requests: "申请", search: "搜索申请", noAccount: "没有使用这个邮箱的账户。请检查拼写。如果没有错，请刷新页面：您的登录可能已过期。",
+    figures: { open: "未完成的申请", late: "已超过 30 天", lateNote: "请今天处理", inTime: "都在期限内", done: "已结束" }, did: { add: "申请已添加", export: "此人的数据已显示在本页", complete: "已标记为已发送", reject: "申请已拒绝" },
     title: "隐私", lead: "任何人都可以索取自己的数据副本或申请删除账户，均须在 30 天内完成。", kind: { ACCESS: "数据副本", PORTABILITY: "数据转移", CORRECTION: "更正", DELETION: "删除账户" },
     status: { RECEIVED: "已收到", VERIFIED: "已核实", IN_PROGRESS: "处理中", COMPLETED: "已完成", REJECTED: "已拒绝" }, due: "截止 {date}", overdue: "已逾期，截止日为 {date}", finished: "完成于 {date}", erased: "资料已删除",
     waiting: { HAS_ROLE: "等待中：此人仍在餐厅或 DJL Order 任职。", ACTIVE_ORDER: "等待中：仍有订单进行中。", RECENT_ORDER: "等待中：最后一笔订单结束不足一周。", UNSETTLED: "等待中：仍有退款或问题反馈未处理。" }, automatic: "DJL Order 很快会自动删除此账户。",
@@ -46,7 +60,7 @@ export const tools = {
     copyTitle: "此申请的数据", once: "只显示一次，离开页面前请保存。", download: "下载文件", print: "打印或存为 PDF", hide: "隐藏",
   },
   store: {
-    joined: { title: "加入方式", hint: "两家同样好的餐厅，直接加入的排在前面。任何餐厅都不能花钱改变这一点。", DIRECT: "直接加入", PARTNER: "通过合作伙伴加入", change: "更改", confirm: "更改 {store} 的加入方式？", effect: { DIRECT: "与其他餐厅同样好时，它会排在前面。", PARTNER: "它会排在同样好的直接加入的餐厅之后。" } },
+    joined: { done: "加入方式已保存", title: "加入方式", hint: "两家同样好的餐厅，直接加入的排在前面。任何餐厅都不能花钱改变这一点。", DIRECT: "直接加入", PARTNER: "通过合作伙伴加入", change: "更改", confirm: "更改 {store} 的加入方式？", effect: { DIRECT: "与其他餐厅同样好时，它会排在前面。", PARTNER: "它会排在同样好的直接加入的餐厅之后。" } },
     cause: "原因类别", causes: { FOOD_SAFETY: "食品安全", OTHER: "其他" }, foodSafety: "店主会收到紧急邮件，没人接的订单会取消且不收费。随后请查看最近 7 天的每个订单：名单会显示在此页。解除停业需要两个人。",
   },
 } as const;

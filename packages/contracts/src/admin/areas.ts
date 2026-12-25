@@ -1,7 +1,7 @@
 // Opening and closing places (specs/09 §3.4). A province sells only when it is OPEN; a city can be closed alone, or the
 // province can be set to "only the cities I choose".
 import { z } from "zod";
-import { IsoInstant } from "../auth/index.ts";
+import { IsoInstant, StaffNote } from "../auth/index.ts";
 import { ProvinceWire } from "../merchant/index.ts";
 
 export const PlaceStatus = z.enum(["OPEN", "CLOSED"]);
@@ -16,7 +16,7 @@ export type AreaCheckKey = z.infer<typeof AreaCheckKey>;
 /** What must be ticked before a province can open: the QC_ ones only in Quebec. */
 export const areaChecksFor = (province: string): readonly AreaCheckKey[] => AREA_CHECKS.filter((k) => province === "QC" || !k.startsWith("QC_"));
 
-const Reason = z.string().trim().min(10).max(500);
+const Reason = StaffNote;
 /** As a restaurant wrote it, so a city that was typed oddly ("Toronto, ON") can be closed too. One line, no control characters. */
 const CityName = z.string().trim().min(2).max(60).regex(/^[^\p{C}\p{Zl}\p{Zp}]*[\p{L}][^\p{C}\p{Zl}\p{Zp}]*$/u);
 const Version = z.number().int().min(0);

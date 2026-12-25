@@ -1,5 +1,7 @@
 // 开放与关闭地区（specs/09 §3.4）。
 export const areas = {
+  provinces: "省和地区", didOpen: "地区已开放", didClose: "地区已关闭", didSave: "地区已保存", didTick: "已勾选", didUntick: "已撤回勾选",
+  figures: { open: "已开放的省", listed: "{quantity, plural, other {其中 # 个仅开放所选城市}}", closed: "已关闭的省", stores: "已开放省份内的餐厅" },
   title: "地区", lead: "只有开放的地区可以下单。关闭后，当地餐厅会隐藏，也不能新建购物车或付款。已下的订单、退款和客服照常进行。",
   closeOnly: "您的角色可以关闭地区，开放需要管理员操作。", open: "开放", closed: "关闭", listed: "仅开放所选城市",
   province: {

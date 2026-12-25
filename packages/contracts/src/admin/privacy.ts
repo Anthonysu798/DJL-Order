@@ -1,6 +1,6 @@
 // Privacy requests (specs/10 PRIV-004/005, EC-200, EC-202): access and deletion, due within 30 days. ADMIN only.
 import { z } from "zod";
-import { IsoInstant, Uuid } from "../auth/index.ts";
+import { IsoInstant, StaffNote, Uuid } from "../auth/index.ts";
 
 export const PrivacyRequestRow = z.strictObject({
   id: Uuid, kind: z.enum(["ACCESS", "PORTABILITY", "CORRECTION", "DELETION"]), status: z.enum(["RECEIVED", "VERIFIED", "IN_PROGRESS", "COMPLETED", "REJECTED"]),
@@ -11,9 +11,9 @@ export const PrivacyRequestRow = z.strictObject({
 export type PrivacyRequestRow = z.infer<typeof PrivacyRequestRow>;
 export const PrivacyRequests = z.strictObject({ requests: z.array(PrivacyRequestRow).max(200) });
 export type PrivacyRequests = z.infer<typeof PrivacyRequests>;
-export const PrivacyRequestBody = z.strictObject({ email: z.email().max(254), reason: z.string().trim().min(10).max(500) });
+export const PrivacyRequestBody = z.strictObject({ email: z.email().max(254), reason: StaffNote });
 export type PrivacyRequestBody = z.infer<typeof PrivacyRequestBody>;
-export const PrivacyAction = z.strictObject({ action: z.enum(["export", "complete", "reject"]), reason: z.string().trim().min(10).max(500) });
+export const PrivacyAction = z.strictObject({ action: z.enum(["export", "complete", "reject"]), reason: StaffNote });
 export type PrivacyAction = z.infer<typeof PrivacyAction>;
 /** Everything held about the person; the same copy they can download themselves. Never stored, only shown once. */
 export const PrivacyExport = z.strictObject({ data: z.record(z.string(), z.unknown()) });

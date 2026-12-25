@@ -4,6 +4,7 @@ import { AppError, PasskeyAdd, PasskeyCheck, PasskeyList, PasskeyOptions } from 
 import { addPasskey, listPasskeys, passkeySignInOptions, removePasskey, signInWithPasskey, startPasskey } from "@maple/core";
 import type { ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
+import { sessionDevice } from "../http/sessionDevice.ts";
 import { setSessionCookies } from "../http/sessionCookies.ts";
 
 type App = OpenAPIHono<{ Variables: ApiVariables }>;
@@ -17,14 +18,14 @@ function owner(c: { get(key: "session"): ApiVariables["session"] }): { userId: s
   return s;
 }
 
-export function passkeyRoutes(app: App, services: ApiServices): void {
+export function passkeyRoutes(app: App, services: ApiServices, trustedIpHeader: string | null): void {
   const options = { 200: { description: "Options for the browser's passkey dialog", ...json(PasskeyOptions) } };
   app.openapi(createRoute({ method: "post", path: "/v1/auth/passkey/options", tags, responses: options }),
     async (c) => c.json({ options: await passkeySignInOptions(services) }, 200));
   app.openapi(createRoute({ method: "post", path: "/v1/auth/passkey/verify", tags, request: { body: json(PasskeyCheck) },
     responses: { 204: { description: "Signed in to the dashboard; session cookie set" } } }),
   async (c) => {
-    setSessionCookies(c, services, await signInWithPasskey(services, services.policy, c.req.valid("json").credential), "Lax");
+    setSessionCookies(c, services, await signInWithPasskey(services, services.policy, c.req.valid("json").credential, sessionDevice(c, trustedIpHeader)), "Lax");
     return c.body(null, 204);
   });
 

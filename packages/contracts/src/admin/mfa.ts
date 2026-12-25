@@ -1,5 +1,6 @@
 // Admin sign-in second factor (ADM-001). The secret is shown once, while the authenticator app is being set up.
 import { z } from "zod";
+import { StaffNote } from "../auth/index.ts";
 
 export const PlatformRoleWire = z.enum(["SUPPORT", "OPS", "FINANCE", "ADMIN"]);
 export const AdminMe = z.strictObject({
@@ -24,4 +25,4 @@ export const StaffRow = z.strictObject({
 export type StaffRow = z.infer<typeof StaffRow>;
 export const StaffList = z.strictObject({ staff: z.array(StaffRow) });
 export type StaffList = z.infer<typeof StaffList>;
-export const StaffResetBody = z.strictObject({ reason: z.string().trim().min(10).max(500) });
+export const StaffResetBody = z.strictObject({ reason: StaffNote });

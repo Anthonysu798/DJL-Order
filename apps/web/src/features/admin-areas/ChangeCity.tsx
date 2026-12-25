@@ -24,7 +24,7 @@ export function ChangeCity({ area, city, mayOpen, onClose, onChanged, onStale }:
   const closing = status === "CLOSED";
   return (
     <ConfirmSheet title={city ? city.city : t("areas.cityTitle", { place: t(`areas.province.${area.province}`) })} effect={t("areas.lead")} confirm={t(closing ? "areas.confirmClose" : "areas.confirmOpen")} danger={closing}
-      ask="reason" max={500} ready={known !== null} action={action} onClose={onClose}
+      ask="reason" max={500} ready={known !== null} done={t(closing ? "areas.didClose" : "areas.didOpen")} action={action} onClose={onClose}
       onConfirm={async (reason) => onChanged(await apiCall<AreaList>("PUT", `/v1/admin/areas/${area.province}/cities`, { city: typed, status, reason, expected_version: city?.version ?? known?.city_version ?? 0 }))}>
       {city ? null : <Field label={t("areas.city")} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} hint={ask ? undefined : t("areas.cityShort")} />}
       {mayOpen ? <RadioRows label={t("areas.newState")} value={status} onChange={setStatus} rows={(["OPEN", "CLOSED"] as const).map((s) => ({ value: s, label: t(`areas.cityChoice.${s}`) }))} /> : null}
