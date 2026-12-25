@@ -119,6 +119,31 @@ describe("scheduled suggestions (09 §9)", () => {
     expect(Array.isArray(order["events"])).toBe(true);
   });
 
+  it("a person's details written into the facts by mistake reach neither the model, the run log nor the logs", async () => {
+    const x = await raise(db, h, orderId, "DELIVERY_UNKNOWN", { attempt: 1, customer_name: "Wei Zhang", guest_email: "wei@example.com", why: "left at 88 Queen Street West", last_error: "no answer on (416) 555-0199", where: "M5V 2T6" });
+    const model = scripted("requery_delivery");
+    const deps = jobDeps(h, model.suggester);
+    await suggestForExceptions(deps);
+    const contact = "[withheld: contact detail]";
+    expect(data(model.read[0]?.["get_exception"]?.text)["facts"]).toEqual({ attempt: 1, why: contact, last_error: contact, where: contact });
+    const [run] = await runsFor(db, x);
+    for (const kept of [model.asked, model.read, run, deps.logger.lines]) expect(JSON.stringify(kept)).not.toMatch(/Wei|Zhang|example\.com|Queen Street|555-0199|M5V/);
+  });
+
+  it("no transaction is open while the model is being asked, and the run is already on record", async () => {
+    const x = await raise(db, h, orderId, "PAYMENT_UNKNOWN");
+    const model = scripted();
+    let seen: { open: number; pending: number } | undefined;
+    model.next = async () => {
+      seen = (await db.owner.query<{ open: number; pending: number }>(
+        `SELECT (SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND backend_type = 'client backend' AND pid <> pg_backend_pid() AND xact_start IS NOT NULL)::int AS open,
+           (SELECT count(*) FROM ai_ops_runs WHERE exception_id = $1 AND outcome = 'PENDING')::int AS pending`, [x])).rows[0];
+      return reply("Wait.\nStep: none");
+    };
+    await suggestForExceptions(jobDeps(h, model.suggester));
+    expect(seen).toEqual({ open: 0, pending: 1 });
+  });
+
   it("a read is bound to the item: other orders, unknown reads and bad input are refused, and nothing is written", async () => {
     const x = await raise(db, h, orderId, "PAYMENT_UNKNOWN");
     const scope: ReadScope = { exceptionId: x, orderId, storeId: seedIds.bobaLab, now: h.clock.now() };
@@ -180,6 +205,12 @@ describe("scheduled suggestions (09 §9)", () => {
     const text = String((await runsFor(db, x))[0]?.["suggestion"]);
     expect(text.startsWith("Line one. \n\nLine two. xxx")).toBe(true);
     expect(text.length).toBe(2000);
+    // Nothing hidden is stored: zero-width characters, a right-to-left override, tag characters.
+    await clearAssistant(db);
+    const hidden = await raise(db, h, orderId, "PAYMENT_UNKNOWN");
+    model.next = () => Promise.resolve(reply("Do\u200b not \u202erefund\u202c it\u{E0041}.\nStep: requery\u200d_payment"));
+    await suggestForExceptions(deps);
+    expect((await runsFor(db, hidden))[0]).toMatchObject({ suggestion: "Do not refund it.", action: "requery_payment" });
 
     for (const [answer, outcome] of [[reply("Nothing to add.\nStep: none"), "NOTHING"], [reply("   \nStep: none"), "NOTHING"], [reply("", { outcome: "DECLINED" }), "DECLINED"], [reply("", { outcome: "CUT_SHORT" }), "CUT_SHORT"], [reply("", { outcome: "TOO_MANY_READS" }), "CUT_SHORT"]] as const) {
       await clearAssistant(db);

@@ -2,6 +2,7 @@
 // the person's own exception action (same role rule, same second proof, same audit row) and nothing the model does.
 import { applySuggestion, dismissSuggestion, readCaseSuggestion, readSuggestion, suggestForExceptions, type AdminDeps } from "@maple/core";
 import { seedProfile } from "@maple/db/seed";
+import { memoryLogger } from "@maple/observability";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "../src/index.ts";
 import { actorAt, clearAssistant, jobDeps, placedOrder, raise, runsFor, scripted, setAssistantSwitch, STAFF } from "./assistantOps.fixture.ts";
@@ -135,6 +136,41 @@ describe("applying a suggestion (09 §9)", () => {
     expect(await audits("exception.requery_payment")).toHaveLength(1);
   });
 
+  it("refuses when the item changed or was closed since the suggestion was written, and nothing is carried out", async () => {
+    const before = (await audits("exception.requery_payment")).length;
+    // Closed by someone else, with the same facts: a re-query carries no version, so only this check stops it.
+    const closed = await suggested("PAYMENT_UNKNOWN", "requery_payment");
+    await db.owner.query("UPDATE order_exceptions SET status = 'RESOLVED', resolved_at = $2, version = version + 1 WHERE id = $1", [closed.x, h.clock.now()]);
+    await expect(applySuggestion(admin, actorAt(h, "OPS"), closed.id, { action: "requery_payment", reason: REASON })).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+    // New facts on an open item.
+    await clearAssistant(db);
+    const moved = await suggested("PAYMENT_UNKNOWN", "requery_payment");
+    await db.owner.query("UPDATE order_exceptions SET details = '{\"last_requery\":\"requires_capture\"}', version = version + 1 WHERE id = $1", [moved.x]);
+    await expect(applySuggestion(admin, actorAt(h, "OPS"), moved.id, { action: "requery_payment", reason: REASON })).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+    // The version the person saw is not the item's any more: the action's own check, through this door too.
+    await clearAssistant(db);
+    const taken = await suggested("POS_UNKNOWN", "mark_pos_confirmed");
+    await db.owner.query("UPDATE order_exceptions SET status = 'IN_PROGRESS', assigned_to = $2, version = version + 1 WHERE id = $1", [taken.x, STAFF.admin]);
+    await expect(applySuggestion(admin, actorAt(h, "OPS"), taken.id, { action: "mark_pos_confirmed", expected_version: 0, reason: REASON })).rejects.toMatchObject({ code: "REVISION_CONFLICT" });
+    expect((await runsFor(db, taken.x))[0]).toMatchObject({ action_status: "OFFERED", approved_by: null });
+    expect(await audits("exception.requery_payment")).toHaveLength(before);
+  });
+
+  it("an action that was carried out is never reported as failed because the run could not be marked", async () => {
+    const { x, id } = await suggested("PAYMENT_UNKNOWN", "requery_payment");
+    const logger = memoryLogger();
+    h.clock.advance(2 * 60_000);
+    // One write short of the limit a minute: the action's own audit row is the last that fits.
+    await db.owner.query(
+      `INSERT INTO audit_log (occurred_at, actor_kind, actor_id, channel, action, target_kind, target_id, request_id)
+       SELECT $1, 'ADMIN', $2, 'admin', 'test.write', 'test', 'test', 'req_test' FROM generate_series(1, 59)`, [h.clock.now(), STAFF.ops]);
+    const result = await applySuggestion({ ...admin, logger }, actorAt(h, "OPS"), id, { action: "requery_payment", reason: REASON });
+    expect(result.requery).toBeDefined();
+    expect((await runsFor(db, x))[0]).toMatchObject({ action_status: "OFFERED" });
+    expect(logger.lines.filter((l) => l["msg"] === "assistant.apply_not_recorded")).toMatchObject([{ level: "error", run_id: id, exception_id: x }]);
+    h.clock.advance(2 * 60_000);
+  });
+
   it("a dismissed suggestion, and one that offers no step, cannot be applied", async () => {
     const a = await suggested("PAYMENT_UNKNOWN", "requery_payment");
     await dismissSuggestion(admin, actorAt(h, "OPS"), a.id);
@@ -161,7 +197,8 @@ describe("the suggestion on a support case (09 §9)", () => {
     expect(Object.values(model.read[0] ?? {}).map((r) => r.text).join("\n")).not.toMatch(/drink was missing|416-555-0100/);
     const seen = await readCaseSuggestion(admin, actorAt(h, "SUPPORT"), CASE);
     expect(seen.suggestion).toMatchObject({ exception_id: x, apply: null, may_act: true });
-    await expect(readCaseSuggestion(admin, actorAt(h, "FINANCE"), CASE)).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
+    // FINANCE does not open cases: the same answer as for a case that does not exist.
+    await expect(readCaseSuggestion(admin, actorAt(h, "FINANCE"), CASE)).rejects.toMatchObject({ code: "NOT_FOUND", message: "Case not found" });
     await expect(readCaseSuggestion(admin, actorAt(h, "SUPPORT"), "00000000-0000-7000-8000-00000000dead")).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(await dismissSuggestion(admin, actorAt(h, "SUPPORT"), String(seen.suggestion?.id))).toEqual({ suggestion: null });
     expect(await readCaseSuggestion(admin, actorAt(h, "SUPPORT"), CASE)).toEqual({ suggestion: null });

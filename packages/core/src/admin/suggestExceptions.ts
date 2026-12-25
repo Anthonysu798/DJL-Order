@@ -67,16 +67,24 @@ const DUE = `SELECT x.id, x.order_id, x.store_id, x.type, ${FACTS_HASH} AS facts
     AND (SELECT count(*) FROM ai_ops_runs r WHERE r.exception_id = x.id AND r.created_at > $1::timestamptz - interval '24 hours') < $3::int
   ORDER BY x.severity, x.created_at, x.id LIMIT $4::int`;
 
-/** The model's words, made plain: one paragraph of text, no control characters, capped. Shown as text, never as markup. */
+/** Characters a reader cannot see, or that reorder the ones they can: format characters (zero-width, bidirectional
+ *  overrides and isolates, tags), everything Unicode calls default-ignorable, and halves of a surrogate pair. */
+const UNSEEN = /\p{Cf}|\p{Default_Ignorable_Code_Point}|\p{Cs}/gu;
+
+/** The model's words with nothing hidden in them. Done before the step is read, so what is parsed is what is shown. */
+const visible = (text: string): string => text.replace(/\r\n?|[\p{Zl}\p{Zp}]/gu, "\n").replace(/[^\P{Cc}\n]/gu, " ").replace(UNSEEN, "").trim();
+
+/** Tidied and capped (the cap may split a pair, so its half goes too). Shown as text, never as markup. */
 function plain(text: string): string {
-  return text.replace(/[^\P{Cc}\n]/gu, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000).trim();
+  return text.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000).replace(/\p{Cs}/gu, "").trim();
 }
 
 /** Splits the answer into the words for a person and the step it names. Only the step this kind of item already has on
  *  the console can become "Apply"; anything else the model names is dropped, and the log says why. */
 export function readSuggestion(text: string, type: string): { readonly suggestion: string | null; readonly step: SuggestedStep | null; readonly leftOut: "NO_STEP_NAMED" | "KIND_HAS_NO_STEP" | "NOT_THIS_KINDS_STEP" | null } {
-  const named = STEP_LINE.exec(text)?.[1]?.toLowerCase() ?? null;
-  const words = plain(text.replace(STEP_LINE, ""));
+  const seen = visible(text);
+  const named = STEP_LINE.exec(seen)?.[1]?.toLowerCase() ?? null;
+  const words = plain(seen.replace(STEP_LINE, ""));
   const suggestion = words.length === 0 || NOTHING.test(words) ? null : words;
   const own = CONSOLE_STEP[type] ?? null;
   if (!suggestion || !named || named === "none") return { suggestion, step: null, leftOut: suggestion ? "NO_STEP_NAMED" : null };

@@ -57,8 +57,8 @@ export async function readSuggestion(deps: AdminDeps, actor: AdminActor, excepti
 
 /** A report's page shows the suggestion written for the queue item behind it (an allergy report has its own item). */
 export async function readCaseSuggestion(deps: AdminDeps, actor: AdminActor, caseId: string): Promise<SuggestionRead> {
-  allowRoles(actor, CASE_ROLES);
-  if (!UUID.test(caseId)) throw new AppError("NOT_FOUND", "Case not found");
+  // Someone who may not open cases is told what they would be told about a case that does not exist.
+  if (!CASE_ROLES.some((r) => r === actor.role) || !UUID.test(caseId)) throw new AppError("NOT_FOUND", "Case not found");
   return inSystemTx(deps.pool, async (tx) => {
     const c = (await tx.query<{ order_id: string | null; category: string }>("SELECT order_id, category FROM support_cases WHERE id = $1", [caseId])).rows[0];
     if (!c) throw new AppError("NOT_FOUND", "Case not found");
@@ -95,16 +95,28 @@ export async function dismissSuggestion(deps: AdminDeps, actor: AdminActor, id: 
 export async function applySuggestion(deps: AdminDeps, actor: AdminActor, id: string, body: SuggestionApply): Promise<ExceptionActionResult> {
   const run = await inSystemTx(deps.pool, async (tx) => {
     const r = await lockRun(tx, id);
-    if (r.dismissed_at || r.action_status !== "OFFERED" || r.facts !== r.now_facts || r.action !== body.action) throw new AppError("VALIDATION_FAILED", "This suggestion no longer fits the item. Reload and decide from the item itself.");
+    mayAct(actor, r);
+    // Checked here as well as in the action: `requery_payment` carries no version, and a closed item is not looked up again.
+    if (r.dismissed_at || r.status === "RESOLVED" || r.action_status !== "OFFERED" || r.facts !== r.now_facts || r.action !== body.action) throw new AppError("VALIDATION_FAILED", "This suggestion no longer fits the item. Reload and decide from the item itself.");
     return r;
   });
   const result = await actOnException(deps, actor, run.exception_id, body); // role, version, second proof and audit: all in there
-  const now = deps.clock.now();
-  await inSystemTx(deps.pool, async (tx) => {
-    const { rowCount } = await tx.query("UPDATE ai_ops_runs SET action_status = 'APPLIED', approved_by = $2 WHERE id = $1 AND action_status = 'OFFERED'", [id, actor.userId]);
-    if (rowCount) await writeAudit(tx, actor, { action: "assistant.suggestion.apply", targetKind: "ai_ops_run", targetId: id, before: null, after: { exception_id: run.exception_id, step: body.action }, reason: null, now });
-  });
+  await recordApplied(deps, actor, run, body);
   return result;
+}
+
+/** Marks the run after the action. The action is done and has its own audit row by now, so a failure here (the limit on
+ *  writes a minute, a lost connection) must not tell the person that it failed: they would do it again. */
+async function recordApplied(deps: AdminDeps, actor: AdminActor, run: RunRow, body: SuggestionApply): Promise<void> {
+  const now = deps.clock.now();
+  try {
+    await inSystemTx(deps.pool, async (tx) => {
+      const { rowCount } = await tx.query("UPDATE ai_ops_runs SET action_status = 'APPLIED', approved_by = $2 WHERE id = $1 AND action_status = 'OFFERED'", [run.id, actor.userId]);
+      if (rowCount) await writeAudit(tx, actor, { action: "assistant.suggestion.apply", targetKind: "ai_ops_run", targetId: run.id, before: null, after: { exception_id: run.exception_id, step: body.action }, reason: null, now });
+    });
+  } catch (error) {
+    deps.logger.error("assistant.apply_not_recorded", { run_id: run.id, exception_id: run.exception_id, err: error });
+  }
 }
 
 /** The month's tokens against the allowance, for /admin/assistant. */
