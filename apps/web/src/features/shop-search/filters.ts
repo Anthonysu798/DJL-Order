@@ -4,7 +4,9 @@ import type { MessageKey } from "@maple/i18n";
 export const DIETS = ["VEGETARIAN", "VEGAN", "HALAL", "KOSHER", "GLUTEN_FREE_INGREDIENTS"] as const;
 export type Diet = (typeof DIETS)[number];
 export type SearchMode = "EITHER" | "PICKUP" | "DELIVERY";
-export interface Filters { readonly query: string; readonly mode: SearchMode; readonly maxPrice: number | null; readonly diets: readonly Diet[] }
+/** `sort` is there only for "nearest first"; without it the server ranks by best match. */
+export interface Filters { readonly query: string; readonly mode: SearchMode; readonly maxPrice: number | null; readonly diets: readonly Diet[]; readonly sort?: "NEAREST" }
+export const NO_FILTERS: Filters = { query: "", mode: "EITHER", maxPrice: null, diets: [] };
 
 export function parseFilters(params: URLSearchParams): Filters {
   const mode = params.get("mode");
@@ -15,6 +17,7 @@ export function parseFilters(params: URLSearchParams): Filters {
     mode: mode === "pickup" ? "PICKUP" : mode === "delivery" ? "DELIVERY" : "EITHER",
     maxPrice: /^[1-3]$/.test(level) ? Number(level) : null,
     diets: DIETS.filter((d) => diets.includes(d)),
+    ...(params.get("sort") === "nearest" ? { sort: "NEAREST" as const } : {}),
   };
 }
 
@@ -24,6 +27,7 @@ export function filterHref(f: Filters): string {
   if (f.mode !== "EITHER") p.set("mode", f.mode.toLowerCase());
   if (f.maxPrice) p.set("price", String(f.maxPrice));
   if (f.diets.length > 0) p.set("diet", f.diets.join(",").toLowerCase());
+  if (f.sort === "NEAREST") p.set("sort", "nearest");
   const s = p.toString();
   return s ? `/search?${s}` : "/search";
 }

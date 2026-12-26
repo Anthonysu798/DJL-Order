@@ -1,0 +1,137 @@
+/* The order (cart): the panel beside a restaurant's menu, and the /cart page. Ported from the approved board
+   "Restaurant" (its .panel, .line, .minbar, .nil, .px, .txt, .added) with the bill of the "Checkout" board. Names carry a
+   bag- prefix because every screen shares the .cx scope. Shared controls (.btn, .stp, .seg, .swr, .field, .bill-r,
+   .bill-t, .alert, .sk) come from the kit and are only placed here, never redrawn. */
+@keyframes bag-hop { 25% { transform: translateY(-3px) } 50% { transform: translateY(-5px) } 75% { transform: translateY(-2px) } }
+@keyframes bag-tick { 12%, 100% { opacity: 1 } }
+
+@layer components {
+  .cx {
+    /* ── the panel beside the menu ─────────────────────────────────────────────────────────────────────── */
+    .bag-panel { width: 352px; flex: none; align-self: flex-start; position: sticky; top: 84px; max-height: calc(100dvh - 104px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--line); padding: 20px; background: var(--m-surface) }
+    .bag-h { display: flex; align-items: center; gap: 10px }
+    .bag-h h2 { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; line-height: 1.2 }
+    .bag-sub { overflow-wrap: anywhere }
+    .bag-txt { font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 0 4px; transition: color .16s linear }
+    .bag-txt:hover { color: var(--m-ink) }
+    .bag-txt[aria-disabled="true"] { color: var(--cx-dim); pointer-events: none }
+
+    /* the pixel bag: hops when a dish lands in it, and shows a tick for a moment */
+    .bag-px { width: 20px; height: 20px; flex: none; fill: currentColor }
+    .bag-px .pc { opacity: 0 }
+    .bag-px.hop { animation: bag-hop .48s steps(4) 1 }
+    .bag-px.hop .pc { animation: bag-tick 2.2s steps(1) 1 }
+    .bag-added { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; font-weight: 500; color: var(--cx-ok-ink); overflow-wrap: anywhere; animation: cx-fade .2s linear }
+
+    /* ── lines ─────────────────────────────────────────────────────────────────────────────────────────── */
+    .bag-lines { margin: 12px 0 0; padding: 0; list-style: none }
+    .bag-line { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line) }
+    .bag-line-tx { flex: 1; min-width: 0 }
+    .bag-line-tx .n { font-weight: 500; line-height: 1.35; overflow-wrap: anywhere }
+    .bag-line-tx .m { line-height: 1.4; overflow-wrap: anywhere }
+    .bag-line-tx .q { color: var(--muted); font-variant-numeric: tabular-nums }
+    .bag-out { margin-top: 2px; font-size: 14px; line-height: 1.4; font-weight: 500; color: var(--danger) }
+    .bag-line-p { min-width: 56px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums }
+    .bag-line .stp { flex: none }
+    .bag-line .stp b { font-variant-numeric: tabular-nums }
+    .bag-line .stp button { position: relative }
+    .bag-line .stp button::before { content: ""; position: absolute; inset: -4px 0 } /* 36 px drawn, 44 px to touch */
+    .bag-line .stp button[aria-disabled="true"] { cursor: default }
+    .bag-line .stp button.end { color: var(--cx-dim) }
+    .bag-line .bag-txt { display: inline-flex; align-items: center; margin-left: -4px }
+    /* the /cart page gives a line room: the name leads, the details sit under it */
+    .bag-line.roomy { align-items: flex-start; gap: 16px; padding: 18px 0 10px }
+    .bag-line.roomy .n { font-size: 17px; font-weight: 600 }
+    .bag-line.roomy .bag-line-p { min-width: 64px; line-height: 36px; font-weight: 500 }
+    .bag-lines.roomy { margin-top: 0; border-bottom: 1px solid var(--line) }
+    .bag-who { margin-top: 20px }
+    .bag-who > p { font-size: 14px; font-weight: 600; overflow-wrap: anywhere }
+    .bag-who .bag-lines { margin-top: 8px }
+
+    /* ── pickup or delivery ────────────────────────────────────────────────────────────────────────────── */
+    .bag-mode { padding: 12px 0; border-top: 1px solid var(--line) }
+    .bag-mode .seg { width: 100% }
+    .bag-mode .seg-b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .bag-mode .seg-b[aria-disabled="true"] { cursor: default }
+
+    /* ── the bill ──────────────────────────────────────────────────────────────────────────────────────── */
+    .bag-bill { padding-top: 12px; border-top: 1px solid var(--line) }
+    .bag-bill .bill-r span:last-child, .bag-bill .bill-t span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums }
+    .bag-bill .bill-r.b { font-weight: 600 }
+    .bag-bill .bill-r small { display: block; font-size: 13px; line-height: 1.4; font-weight: 400; color: var(--muted) }
+    .bag-wait { min-height: 20px; line-height: 20px }
+    .bag-wait:empty { display: none }
+    /* the minimum order, when the restaurant's answer names one */
+    .bag-min { margin-top: 12px; font-size: 14px; line-height: 1.4 }
+    .bag-minbar { height: 6px; border-radius: 6px; background: var(--fill); overflow: hidden; margin-top: 8px }
+    .bag-minbar i { display: block; height: 100%; background: var(--m-ink); border-radius: 6px; transform-origin: left; transition: transform .5s var(--ease) }
+    .bag-note { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--sunk); font-size: 14px; line-height: 1.4 }
+    .bag-note .btn { margin-top: 10px }
+    .bag-still { margin-top: 12px }
+    .bag-still:empty { display: none }
+    .bag-alert { align-items: flex-start }
+    .bag-alert .bag-txt { display: block; min-height: 0; padding: 6px 0 0; color: inherit; font-weight: 600; text-align: left }
+    .bag-go { width: 100%; height: auto; min-height: 52px; margin-top: 16px; padding-top: 8px; padding-bottom: 8px; white-space: normal; text-align: center; font-variant-numeric: tabular-nums }
+    /* a price on its way, or the step to checkout: the button waits without going grey, so it does not flash on every change */
+    .bag-go.wait:disabled { background: var(--m-button); color: var(--m-on-accent) }
+
+    /* ── nothing in it, or it did not load ─────────────────────────────────────────────────────────────── */
+    .bag-nil { margin-top: 16px; padding: 28px 16px; border-radius: 14px; background: var(--sunk); text-align: center }
+    .bag-nil .bag-px { width: 48px; height: 48px; margin: 0 auto 12px; display: block }
+    .bag-nil > .i { width: 32px; height: 32px; margin: 0 auto 12px; display: block; color: var(--muted) }
+    .bag-nil .t { font-weight: 600 }
+    .bag-nil .btn { margin-top: 16px }
+    .bag-sk { display: flex; flex-direction: column; gap: 12px; margin-top: 16px }
+    .bag-sk-l { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line) }
+
+    /* ── the /cart page ────────────────────────────────────────────────────────────────────────────────── */
+    .bag-pg { max-width: 1040px }
+    .bag-pg .wb-pg-h { padding-top: 4px }
+    .bag-pg .wb-pg-h p { overflow-wrap: anywhere }
+    .bag-cols { display: flex; align-items: flex-start; gap: 48px }
+    .bag-main { flex: 1; min-width: 0 }
+    .bag-more { margin-top: 16px }
+    .bag-part { margin-top: 40px }
+    .bag-part > h2 { font-size: 24px; font-weight: 700; line-height: 1.2; margin-bottom: 16px }
+    .bag-part .seg { width: min(100%,360px) }
+    .bag-part .swr { margin-top: 16px }
+    .bag-part > .swr:first-child { margin-top: 0 }
+    .bag-sw-tx { flex: 1; min-width: 0 }
+    .bag-sw-tx b { display: block; font-size: 15px; font-weight: 500 }
+    .bag-sw-tx span { display: block; font-size: 14px; line-height: 1.4; color: var(--muted) }
+    .bag-knote { margin-top: 20px }
+    .bag-knote-f { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px }
+    .bag-knote-f .hint { margin-top: 0 }
+    .bag-group { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--line) }
+    /* the bill card, as the checkout draws it */
+    .bag-sum { width: 384px; flex: none; position: sticky; top: 84px; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--line); padding: 24px; background: var(--m-surface) }
+    .bag-sum-h h2 { font-size: 17px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere }
+    .bag-sum-h { padding-bottom: 16px }
+    .bag-pg .bag-nil { max-width: 520px; margin: 24px auto 0; padding: 48px 24px; border-radius: 20px }
+    .bag-pg .bag-nil h1 { font-size: 24px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em }
+    .bag-pg .bag-nil .m { margin-top: 6px; font-size: 15px }
+    .bag-pg .bag-nil .btn { margin-top: 24px }
+    .bag-pg .bag-nil + .bag-group { max-width: 520px; margin-left: auto; margin-right: auto }
+    .bag-off { margin: 4px 0 12px }
+
+    @container app (max-width:1100px) {
+      .bag-panel { display: none } /* the "View cart" bar and the /cart page take over */
+      .bag-cols { gap: 32px }
+      .bag-sum { width: 352px }
+    }
+    @container app (max-width:900px) {
+      .bag-cols { flex-direction: column; align-items: stretch; gap: 32px }
+      .bag-sum { width: auto; position: static }
+    }
+    @container app (max-width:760px) {
+      .bag-part { margin-top: 32px }
+      .bag-part > h2 { font-size: 20px }
+      .bag-part .seg { width: 100% }
+      .bag-sum { padding: 20px }
+      .bag-line.roomy { gap: 12px }
+      .bag-line.roomy .n { font-size: 16px }
+      .bag-group { margin-top: 32px; padding-top: 24px }
+      .bag-pg .bag-nil { padding: 36px 20px }
+    }
+  }
+}

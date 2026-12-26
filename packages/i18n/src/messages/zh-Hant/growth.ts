@@ -89,8 +89,6 @@ export const growth = {
     lead: "以餐廳原價向本地餐廳點餐。首單餐點滿 {min} 後，您和朋友各得 {amount} 折抵金。",
     accept: "接受邀請",
     sameLater: "折抵金用於之後的訂單，不適用於本單。",
-    newHere: "新用戶",
-    haveAccount: "已有帳戶",
     already: "您已使用過邀請，以第一次為準。",
     seeInvite: "查看您的邀請",
     cannotUse: "此邀請無法使用，您仍可正常下單。",

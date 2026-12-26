@@ -1,15 +1,17 @@
-// The menu to look through and choose from: search, sections, dishes, and the sheet of the one that is open. Where a chosen
-// dish goes is up to the page around it: this person's cart, or a friend's group order.
+// The menu to look through and choose from: search, a vegetarian filter, sections, dishes, and the sheet of the one that
+// is open. Where a chosen dish goes is up to the page around it: this person's cart, or a friend's group order.
 "use client";
 import type { PublicItem, PublicMenuResponse } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Blank, Button, cx, Icon, SearchIcon } from "@maple/ui";
-import { useId, useMemo, useState } from "react";
+import { cx, Icon, Leaf01Icon, Search01Icon } from "@maple/ui";
+import { useMemo, useState } from "react";
 import type { AddLine } from "../shop-cart/index.ts";
 import { CategoryNav } from "./CategoryNav.tsx";
 import { ItemSheet } from "./ItemSheet.tsx";
 import { MenuList } from "./MenuList.tsx";
-import { filterCategories, groupsOf } from "./menuModel.ts";
+import { addsAtOnce, filterCategories, groupsOf, hasVegetarian } from "./menuModel.ts";
+import { useQuickAdd, type AddAnswer } from "./useQuickAdd.ts";
+import "./styles/store.css";
 
 interface Props {
   readonly menu: PublicMenuResponse;
@@ -19,38 +21,68 @@ interface Props {
   /** The open dish. */
   readonly item: PublicItem | null;
   readonly onItem: (item: PublicItem | null) => void;
-  readonly onAdd: (line: AddLine) => void;
+  /** May answer whether the dish went in (a promise of true or false); the cards then show it. */
+  readonly onAdd: (line: AddLine) => AddAnswer;
+  /** The "+" of a dish with nothing to choose adds it at once. Without this every "+" opens the dish, as the card does. */
+  readonly quickAdd?: boolean;
 }
 
-export function MenuBrowser({ menu, orderable, busy, problem, item, onItem, onAdd }: Props) {
+interface ToolsProps { readonly query: string; readonly onQuery: (q: string) => void; readonly vegetarian: boolean | null; readonly onVegetarian: (on: boolean) => void }
+
+/** `vegetarian` is null when no dish on this menu is tagged vegetarian or vegan: a filter that finds nothing is not offered. */
+function MenuTools({ query, onQuery, vegetarian, onVegetarian }: ToolsProps) {
   const t = useT();
-  const searchId = useId();
+  return (
+    <div className="st-tools">
+      <label className="st-search">
+        <Icon icon={Search01Icon} className="i" />
+        <input type="search" value={query} maxLength={60} placeholder={t("shop.store.searchLabel")} aria-label={t("shop.store.searchLabel")} onChange={(e) => onQuery(e.target.value)} />
+      </label>
+      {vegetarian === null ? null : (
+        <button type="button" className={cx("chip press", vegetarian && "on")} aria-pressed={vegetarian} onClick={() => onVegetarian(!vegetarian)}>
+          <Icon icon={Leaf01Icon} className="i s" />{t("menu.dietary.VEGETARIAN")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function NoMatch({ query, vegetarian, onClear }: { readonly query: string; readonly vegetarian: boolean; readonly onClear: () => void }) {
+  const t = useT();
+  const words = !query ? t("store.menu.noMatchVegetarian") : vegetarian ? t("store.menu.noMatchBoth", { query }) : t("shop.store.noMatch", { query });
+  return (
+    <div className="st-empty" role="status">
+      <p className="t">{t("store.menu.noMatchTitle")}</p>
+      <p className="m">{words}</p>
+      <button type="button" className="btn k press" onClick={onClear}>{t("store.menu.showAll")}</button>
+    </div>
+  );
+}
+
+export function MenuBrowser({ menu, orderable, busy, problem, item, onItem, onAdd, quickAdd = false }: Props) {
+  const t = useT();
   const groups = useMemo(() => groupsOf(menu), [menu]);
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => filterCategories(menu.categories, query), [menu, query]);
-  const sections = menu.categories.length > 1;
+  const [vegOn, setVegOn] = useState(false);
+  const canFilter = useMemo(() => hasVegetarian(menu.categories), [menu]);
+  const vegetarian = canFilter && vegOn;
+  const shown = useMemo(() => filterCategories(menu.categories, query, vegetarian), [menu, query, vegetarian]);
+  const quick = useQuickAdd(onAdd);
+  const empty = menu.categories.every((c) => c.items.length === 0);
+  const open = (next: PublicItem | null) => { quick.forget(); onItem(next); };
+  const plus = (dish: PublicItem) => { if (quickAdd && addsAtOnce(dish)) void quick.add(dish); else open(dish); };
   return (
     <>
-      {menu.categories.every((c) => c.items.length === 0) ? <div className="border-t border-line"><Blank title={t("shop.store.emptyMenu")} /></div> : (
-        <div className={cx("border-t border-line pt-6 md:pt-8", sections && "md:grid md:grid-cols-[208px_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-12")}>
-          <div className={cx("relative max-w-[420px]", sections && "md:col-start-2")}>
-            <label htmlFor={searchId} className="sr-only">{t("shop.store.searchLabel")}</label>
-            <Icon icon={SearchIcon} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-subtle" />
-            <input id={searchId} type="search" value={query} maxLength={60} placeholder={t("shop.store.searchLabel")} onChange={(e) => setQuery(e.target.value)}
-              className="min-h-11 w-full rounded-sm border border-transparent bg-fill pr-3 pl-10.5 text-base text-ink placeholder:text-ink-subtle hover:bg-fill-hover" />
-          </div>
-          {sections ? (
-            <div className="sticky top-0 z-20 -mx-4 mt-2 border-b border-line bg-surface sm:-mx-6 md:top-8 md:col-start-1 md:row-span-2 md:row-start-1 md:mx-0 md:mt-0 md:max-h-[calc(100dvh-64px)] md:self-start md:overflow-y-auto md:border-b-0">
-              <CategoryNav categories={shown} />
-            </div>
-          ) : null}
-          <div className={cx("min-w-0 pt-8", sections && "md:col-start-2")}>
-            {shown.length > 0 ? <MenuList categories={shown} groups={groups} onOpen={onItem} /> : (
-              <Blank icon={SearchIcon} title={t("shop.store.noMatch", { query: query.trim() })} action={<Button shape="key" onClick={() => setQuery("")}>{t("shop.store.clearSearch")}</Button>} />
-            )}
-            <p className="mt-10 border-t border-line pt-5 text-sm text-ink-subtle">{t("shop.store.allergenNote")}</p>
-          </div>
-        </div>
+      {empty ? <div className="st-empty"><p className="t">{t("shop.store.emptyMenu")}</p></div> : (
+        <>
+          <MenuTools query={query} onQuery={setQuery} vegetarian={canFilter ? vegOn : null} onVegetarian={setVegOn} />
+          {menu.categories.length > 1 ? <CategoryNav categories={shown} /> : null}
+          {shown.length > 0 ? (
+            <MenuList categories={shown} groups={groups} orderable={orderable} busy={busy} addingOf={quick.stateOf}
+              problemOf={(key) => (!item && quick.failed === key ? problem : null)} onOpen={open} onAdd={plus} />
+          ) : <NoMatch query={query.trim()} vegetarian={vegetarian} onClear={() => { setQuery(""); setVegOn(false); }} />}
+          <p className="m st-fine">{t("shop.store.allergenNote")}</p>
+        </>
       )}
       {item ? <ItemSheet key={item.stable_key} item={item} groups={groups} orderable={orderable} busy={busy} problem={problem} onClose={() => onItem(null)} onAdd={onAdd} /> : null}
     </>

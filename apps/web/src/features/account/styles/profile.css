@@ -1,0 +1,48 @@
+/* The Profile page of the account settings (/account), inside the settings frame. The frame's stylesheet
+   (account-settings/styles/settings.css) has the shared pieces (.wb-sec .wb-sh .wb-sl .wb-ch .wb-ch2 .wb-cl .wb-foot);
+   only what this page adds is here. The design draws the name as two editable fields; the API cannot change a name
+   yet, so it is shown in the field's shape without the field's border. */
+@layer components {
+  .cx {
+    /* a value that is shown, not edited: the size and corners of the kit's field, sunk instead of outlined */
+    .pf-ro { display: flex; flex-direction: column; justify-content: center; min-height: 56px; margin: 0; padding: 8px 14px; border-radius: 12px; background: var(--sunk) }
+    .pf-ro dt { font-size: 12px; line-height: 1.35; color: var(--muted) }
+    .pf-ro dd { margin: 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere }
+    .pf-ro dd.pf-none { color: var(--muted) }
+    .pf-any { overflow-wrap: anywhere }
+
+    /* a row that is a link to another page of the account */
+    .pf-go { transition: background-color .16s linear }
+    .pf-go:first-child { border-radius: 16px 16px 0 0 }
+    .pf-go:last-child { border-radius: 0 0 16px 16px }
+    .pf-go:hover { background: rgb(0 0 0/.025) }
+    .pf-go:focus-visible { outline-offset: -2px }
+    .pf-go .wb-ic { transition: transform .2s var(--ease) }
+    .pf-go:active .wb-ic { transform: scale(.94) }
+    .pf-chev { color: var(--subtle); transition: transform .2s var(--ease),color .16s linear }
+    .pf-go:hover .pf-chev { color: var(--m-ink); transform: translateX(2px) }
+
+    /* the message over the data card; "Sign in again" sits at its end */
+    .alert.pf-alert { align-items: center; flex-wrap: wrap; margin: 0 0 12px }
+    .pf-alert > span { flex: 1; min-width: 14ch }
+    .pf-alert .btn { flex: none }
+
+    /* signing out stands apart from the cards above it */
+    .wb-card + .wb-card.pf-out, .wb-card + .wb-card.pf-sk-g { margin-top: 28px }
+
+    /* while the page loads: the same blocks, shimmering */
+    .sk.pf-sk-h { width: 96px; height: 24px; border-radius: 8px }
+    .pf-sk-l { width: min(460px, 90%); margin: 14px 0 22px }
+    .pf-sk-c { width: 64px; margin-bottom: 16px }
+    .pf-sk-f { height: 56px }
+    .pf-sk-i { flex: none; width: 40px; height: 40px }
+    .pf-sk .wb-tx > .sk { height: 14px }
+    .pf-sk .wb-tx > .sk:first-child { width: 88px; margin-bottom: 8px }
+    .pf-sk .wb-tx > .sk:last-child { width: min(220px, 80%) }
+
+    @container app (max-width:760px) {
+      /* a link row keeps its arrow beside the words; the kit wraps rows on a phone for the ones with buttons */
+      .wb-row.pf-go { flex-wrap: nowrap }
+    }
+  }
+}

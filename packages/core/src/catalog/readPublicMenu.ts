@@ -1,5 +1,5 @@
 // GET /v1/stores/{slug}/menu (specs/02 §12, anonymous): the active menu of a LIVE/PAUSED store with the 86 overlay.
-import { AppError, type PublicMenuResponse, type StoreOrdering } from "@maple/contracts";
+import { AppError, publicPhotoUrl, type PublicMenuResponse, type StoreOrdering } from "@maple/contracts";
 import { withActor } from "@maple/db";
 import { asapCutoff, isOpenAt, nextOpening, type HoursService, type StoreSchedule } from "@maple/domain";
 import type { ClientBase } from "pg";
@@ -12,11 +12,15 @@ export interface ReadPublicMenuInput {
   readonly now: Date;
   /** Platform reviewers (users.review_mode) see review_only stores and nothing else (specs/12 §2 maple-test-kitchen). */
   readonly reviewer: boolean;
+  /** The website's photo hosts (REST). Given: the store carries cover_image_url and logo_url, and they and every dish
+   * photo are null unless on one of them. Not given (MCP, reorder): no new fields, dish photos as stored. */
+  readonly photoHosts?: readonly string[];
 }
 
 interface CatalogRow {
   id: string; slug: string; name: string; city: string; province: string; timezone: string; status: "LIVE" | "PAUSED";
   accepts_pickup: boolean; accepts_delivery: boolean; prep_time_minutes: number; busy: number; active_menu_version_id: string | null; review_only: boolean; address: string | null; sells: boolean; service_fee: number;
+  hero_image_url: string | null; logo_url: string | null;
 }
 
 async function schedule(tx: ClientBase, storeId: string, timeZone: string): Promise<StoreSchedule> {
@@ -51,7 +55,7 @@ function opensAt(s: CatalogRow, schedule: StoreSchedule, now: Date): string | nu
 
 async function read(tx: ClientBase, input: ReadPublicMenuInput): Promise<PublicMenuResponse> {
   const { rows } = await tx.query<CatalogRow>(
-    `SELECT id, slug, name, city, province, timezone, status, accepts_pickup, accepts_delivery, prep_time_minutes, active_menu_version_id, review_only,
+    `SELECT id, slug, name, city, province, timezone, status, accepts_pickup, accepts_delivery, prep_time_minutes, active_menu_version_id, review_only, hero_image_url, logo_url,
        (SELECT CASE WHEN s.busy_until IS NULL OR s.busy_until > $2 THEN s.busy_extra_minutes ELSE 0 END FROM stores s WHERE s.id = public_catalog.id) AS busy,
        (SELECT concat_ws(', ', s.address_line1, s.city, s.province || ' ' || s.postal_code) FROM stores s WHERE s.id = public_catalog.id AND s.address_line1 IS NOT NULL) AS address,
        (review_only OR store_permit_valid(id, 'FOOD_PREMISES', $2)) AS sells,
@@ -76,6 +80,7 @@ async function read(tx: ClientBase, input: ReadPublicMenuInput): Promise<PublicM
       open_now: openNow, ordering: orderingNow(s, hours, input.now, openNow), opens_at: openNow ? null : opensAt(s, hours, input.now),
       accepts_pickup: s.accepts_pickup, accepts_delivery: s.accepts_delivery, prep_time_minutes: s.prep_time_minutes, service_fee_cents: s.service_fee,
       ...(s.address ? { address: s.address.slice(0, 200) } : {}),
+      ...(input.photoHosts ? { cover_image_url: publicPhotoUrl(s.hero_image_url, input.photoHosts), logo_url: publicPhotoUrl(s.logo_url, input.photoHosts) } : {}),
     },
     versionId: s.active_menu_version_id,
     content: await readMenuContent(tx, s.active_menu_version_id),
@@ -83,7 +88,7 @@ async function read(tx: ClientBase, input: ReadPublicMenuInput): Promise<PublicM
       items: new Set(overlay.rows.filter((r) => r.kind === "ITEM").map((r) => r.stable_key)),
       options: new Set(overlay.rows.filter((r) => r.kind === "OPTION").map((r) => r.stable_key)),
     },
-    now: input.now, popular: popular.rows.map((r) => r.stable_key),
+    now: input.now, popular: popular.rows.map((r) => r.stable_key), ...(input.photoHosts ? { photoHosts: input.photoHosts } : {}),
   });
   const nothing = menu.store.ordering === "OPEN" && menu.categories.length > 0 && !menu.categories.some((c) => c.items.some((i) => i.available));
   return nothing ? { ...menu, store: { ...menu.store, ordering: "NOTHING_AVAILABLE" } } : menu; // EC-010

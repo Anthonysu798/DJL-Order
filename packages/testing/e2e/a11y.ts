@@ -3,6 +3,19 @@ import AxeBuilder from "@axe-core/playwright";
 import { getTranslator, type Locale } from "@maple/i18n/server";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 
+type Violations = Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"];
+
+/** A link that lies half behind the bar at the foot of a phone counts as too small, though it is clear once the page is
+ *  scrolled. So whatever failed "target-size" at the top is measured again at the bottom: only what fails in both stays. */
+async function reallyTooSmall(page: Page, violations: Violations, within?: string): Promise<Violations> {
+  if (!violations.some((v) => v.id === "target-size")) return violations;
+  await page.evaluate(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }); });
+  const sizes = new AxeBuilder({ page }).withRules(["target-size"]);
+  const below = await (within ? sizes.include(within) : sizes).analyze();
+  const still = new Set(below.violations.flatMap((v) => v.nodes.map((n) => n.target.join(" "))));
+  return violations.map((v) => (v.id === "target-size" ? { ...v, nodes: v.nodes.filter((n) => still.has(n.target.join(" "))) } : v)).filter((v) => v.nodes.length > 0);
+}
+
 /** `within`: only that part, for an open menu. Radix hides the page behind it and holds focus inside, which axe reports as hidden focusable content. */
 export async function expectAccessible(page: Page, within?: string): Promise<void> {
   // From the top: a button half scrolled under the page header would count as too small.
@@ -15,7 +28,8 @@ export async function expectAccessible(page: Page, within?: string): Promise<voi
     && ![...document.querySelectorAll(".m-toast-time")].some((bar) => bar.getAnimations().some((a) => a.playState === "finished")), undefined, { timeout: 5_000 });
   const axe = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]);
   const result = await (within ? axe.include(within) : axe).analyze();
-  expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(", ")}`)).toEqual([]);
+  const violations = await reallyTooSmall(page, result.violations, within);
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(", ")}`)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "sideways scroll").toBeLessThanOrEqual(0);
 }
 

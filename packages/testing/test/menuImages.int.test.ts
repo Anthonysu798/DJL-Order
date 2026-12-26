@@ -129,6 +129,8 @@ describe("CAT-016 dish photos", () => {
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
     expect(Buffer.from(await res.arrayBuffer()).subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+    const { rows: [store] } = await db.owner.query<{ slug: string }>("SELECT slug FROM stores WHERE id = $1", [storeId]);
+    expect(await (await app.request(`/v1/stores/${store?.slug}/menu`)).text()).toContain(url); // customers' menu names it, with no PHOTO_HOSTS set
     expect((await app.request(`/v1/menu-images/${"0".repeat(64)}.jpg`)).status).toBe(404);
     expect((await app.request("/v1/menu-images/..%2Fsecrets.jpg")).status).toBeGreaterThanOrEqual(400);
     // A restaurant that is not open to customers serves no photo to the public, whatever its menu says.

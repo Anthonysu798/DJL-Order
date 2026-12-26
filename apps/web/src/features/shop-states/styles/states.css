@@ -1,0 +1,71 @@
+/* The screens a customer meets instead of a page: sign in to continue, page not found, too many requests, something
+   went wrong (the approved design's Web-Gate, Web-Not-Found and Web-Too-Many boards). One layout for all of them: the
+   words on the left, food on the right; on a phone the photo is a band at the top. Inside the customer frame the screen
+   hides the frame (<main data-bare>, shop-shell/shell.css); outside it the root is .cx.ss-alone.
+
+   .ss            the split: .ss-l (wordmark, the words, small print) + .ss-r (the photo)
+   .ss-top > .ss-wm   wordmark, the way home
+   .ss-m > .ss-in     the words, 400 px wide, centred beside the photo
+   .ss-ic         icon tile · .ss-h title · .ss-lead text under it
+   .ss-ctx        "the page you were opening" card: .ic + .tx (name + span)
+   .ss-go         the one button · .ss-2 the link under it · .ss-ref reference in small type
+   .ss-wait > p + .ss-bar(.done) > i   the wait: words, time left, a bar that fills
+   .ss-ft         small print: where we sell, terms, privacy
+   .ss-p > .ss-ph the photo panel and its picture */
+@layer components {
+  .cx {
+    &.ss-alone { display: flex; flex-direction: column; min-height: 100dvh }
+    .ss { flex: 1; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); min-height: 100dvh }
+    .ss-l { display: flex; flex-direction: column; min-width: 0 }
+    .ss-top { flex: none; display: flex; align-items: center; gap: 16px; height: 76px; padding: 0 40px }
+    .ss-wm { display: inline-flex; align-items: center; min-height: 44px; font-size: 21px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap }
+    .ss-m { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 40px 40px }
+    .ss-in { width: 100%; max-width: 400px }
+    /* the links are 44 px tall for a finger; the row sits where the design's 20 px line does */
+    .ss-ft { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-top: -12px; padding: 0 40px 16px; font-size: 13px; color: var(--subtle) }
+    .ss-ft a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; transition: color .16s linear }
+    .ss-ft a:hover { color: var(--m-ink) }
+    .ss-ft .sp { flex: 1 }
+
+    .ss-ic { width: 56px; height: 56px; border-radius: 16px; background: var(--sunk); display: grid; place-items: center; margin-bottom: 24px; animation: cx-pop .45s var(--ease) both }
+    .ss-ic .i { width: 26px; height: 26px }
+    .ss-h { font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -.02em }
+    .ss-lead { font-size: 16px; line-height: 1.5; color: var(--muted); margin-top: 10px }
+    .ss-ctx { display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 12px 14px; border-radius: 14px; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.08),0 1px 2px rgb(0 0 0/.05) }
+    .ss-ctx .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--sunk); display: grid; place-items: center; flex: none }
+    .ss-ctx .tx { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere }
+    .ss-ctx .tx span { display: block; font-size: 13px; font-weight: 400; color: var(--muted) }
+    .ss-go { margin-top: 28px }
+    .ss-2 { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; font-size: 15px }
+    .ss-2 .wb-lk { display: inline-flex; align-items: center; min-height: 44px }
+    .ss-ref { margin-top: 28px; font-size: 12px; color: var(--subtle); font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, Consolas, monospace); overflow-wrap: anywhere }
+
+    /* the wait before another try */
+    .ss-wait { margin-top: 24px }
+    .ss-wait p { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted) }
+    .ss-wait b { color: var(--m-ink); font-weight: 600; font-variant-numeric: tabular-nums }
+    .ss-bar { height: 6px; margin-top: 10px; border-radius: 6px; background: var(--fill); overflow: hidden }
+    .ss-bar i { display: block; height: 100%; border-radius: 6px; background: var(--m-ink); transform-origin: left; transition: transform 1s linear,background-color .2s linear }
+    .ss-bar.done i { background: var(--green) }
+
+    /* the food side */
+    .ss-r { position: relative; padding: 16px 16px 16px 0; min-width: 0 }
+    .ss-p { position: sticky; top: 16px; height: calc(100dvh - 32px); min-height: 420px; border-radius: 28px; overflow: hidden; background: var(--sunk); isolation: isolate }
+    .ss-p::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0/.08); pointer-events: none; z-index: 3 }
+    .ss-ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: cx-fade .5s linear both }
+
+    @container app (max-width:760px) {
+      .ss { grid-template-columns: minmax(0,1fr); align-content: start; min-height: 0 }
+      .ss-r { order: -1; padding: 12px 12px 0 }
+      .ss-p { position: relative; top: 0; height: 132px; min-height: 0; border-radius: 20px }
+      .ss-top { height: 60px; padding: 0 16px }
+      .ss-wm { font-size: 19px }
+      .ss-m { align-items: flex-start; padding: 8px 16px 28px }
+      .ss-in { max-width: none }
+      .ss-h { font-size: 28px }
+      .ss-ft { margin-top: 0; padding: 0 16px 24px; gap: 0 16px }
+      .ss-ft a { justify-content: center; min-width: 44px }
+      .ss-ft .sp { display: none }
+    }
+  }
+}

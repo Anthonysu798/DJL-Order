@@ -1,0 +1,68 @@
+/* Customer sign-in: the three steps drawn inside the split page (boards Web-SignIn, Web-Verify, Web-SignUp; auth.html).
+   The page itself, its title styles (.wb-h, .wb-lead, .wb-back) and the photo wall are features/auth-wall; the shared
+   controls (.btn, .fl, .ck, .wb-otp, .wb-st, .wb-tag, .wb-lk, .wb-spin, .fine, .rise) are the kit. Only what these
+   steps add is here, under .csi (the root of each step).
+
+   .csi-form    the email form (takes the place the design gives to the other sign-in buttons: 28 px under the lead)
+   .wb-okm      green tick at the end of a field whose value looks right
+   .wb-go       the step's main button (its arrow moves on hover) · .wb-skip "Browse without an account"
+   .wb-terms    small print with the legal links
+   .wb-code     the six boxes · .wb-re "No code yet?" row with the countdown (.t) · .wb-alt what to do when a code expired
+   .wb-eye      "Last step" pill · .wb-who the verified address · .wb-dform the name form
+   .wb-tk       the order label preview: .wb-tk-a initials, .wb-tk-t words, .wb-tk-r "Order label" (.wb-e = empty) */
+@layer components {
+  .cx {
+    .csi .wb-lead b { white-space: normal; overflow-wrap: anywhere } /* an email can be longer than the column */
+    .csi-form { margin-top: 28px }
+    .csi .wb-okm { position: absolute; right: 14px; top: 50%; display: grid; place-items: center; width: 22px; height: 22px; margin-top: -11px; border-radius: 99px; background: var(--green); color: #fff; animation: cx-pop .3s var(--ease) both; pointer-events: none }
+    .csi .wb-okm .i { width: 13px; height: 13px; stroke-width: 2.6 }
+    .csi .fl:has(.wb-okm) input { padding-right: 44px }
+    .csi .wb-go { margin-top: 16px }
+    .csi .wb-go .i { transition: transform .2s var(--ease) }
+    .csi .wb-go:not([disabled]):hover .i { transform: translateX(3px) }
+    .csi .wb-go[aria-busy="true"] { pointer-events: none }
+    .csi .wb-skip { margin-top: 8px; color: var(--muted) }
+    .csi .wb-skip:hover { color: var(--m-ink) }
+    .csi .wb-terms { text-align: left; margin-top: 16px }
+    .csi form > .wb-st:empty { display: none } /* under a form the line takes room only when it says something */
+
+    /* the code */
+    .csi .wb-code { margin-top: 28px }
+    .csi .wb-re { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 20px; font-size: 15px; color: var(--muted) }
+    .csi .wb-re .t { font-variant-numeric: tabular-nums }
+    .csi .wb-alt { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line) }
+    .csi .wb-alt h2 { font-size: 15px; font-weight: 600; margin-bottom: 10px }
+    .csi .wb-alt .btn { height: 48px; font-size: 15px }
+    .csi .wb-alt .wb-re { margin-top: 12px }
+    .csi .wb-dev { margin-top: 20px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--cx-dash); font-size: 13px; line-height: 1.45; color: var(--muted) }
+
+    /* the name */
+    .csi .wb-eye { display: inline-flex; align-items: center; gap: 8px; height: 28px; margin-bottom: 14px; padding: 0 12px 0 10px; border-radius: 99px; background: var(--sunk); font-size: 13px; font-weight: 600; line-height: 1 }
+    .csi .wb-eye i { width: 8px; height: 8px; border-radius: 99px; background: var(--green) }
+    .csi .wb-who { display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 12px 14px; border-radius: 14px; background: var(--sunk) }
+    .csi .wb-who .ic { width: 36px; height: 36px; border-radius: 99px; background: var(--m-surface); display: grid; place-items: center; flex: none; box-shadow: 0 0 0 1px rgb(0 0 0/.08) }
+    .csi .wb-who .tx { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .csi .wb-who .tx span { display: block; font-size: 13px; font-weight: 400; color: var(--muted) }
+    .csi .wb-dform { margin-top: 20px }
+    .csi .wb-dform .ck { margin-top: 12px }
+    .csi .wb-ck-t { display: block; font-weight: 500 }
+    .csi .wb-ck-m { display: block }
+    .csi .wb-tk { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 11px 14px; border-radius: 14px; background: var(--m-surface); border: 1px dashed var(--cx-dash) }
+    .csi .wb-tk-a { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 99px; background: var(--m-ink); color: #fff; font-size: 14px; font-weight: 600; letter-spacing: .02em; transition: background-color .2s linear,color .2s linear }
+    .csi .wb-tk-a.wb-e { background: var(--fill); color: var(--subtle) }
+    .csi .wb-tk-t { flex: 1; min-width: 0 }
+    .csi .wb-tk-t span { display: block; font-size: 12.5px; line-height: 1.3; color: var(--subtle) }
+    .csi .wb-tk-t b { display: block; margin-top: 2px; font-family: ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size: 15px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .csi .wb-tk-t b.wb-e { font-weight: 400; color: var(--subtle) }
+    .csi .wb-tk-r { flex: none; font-family: ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size: 11.5px; color: var(--subtle); white-space: nowrap }
+
+    @container app (max-width:760px) {
+      .csi .wb-code { margin-top: 24px }
+      .csi .wb-skip { height: 48px }
+      .csi .wb-terms { margin: 22px 0 14px }
+      .csi .wb-terms a { position: relative }
+      .csi .wb-terms a::after { content: ""; position: absolute; inset: -15px -5px }
+      .csi .wb-alt .btn { height: 52px }
+    }
+  }
+}

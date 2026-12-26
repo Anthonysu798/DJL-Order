@@ -3,10 +3,9 @@
 "use client";
 import type { NoCourierChoice } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, ConfirmDialog, Section } from "@maple/ui";
 import { useState } from "react";
 import { ApiFailure } from "../api/index.ts";
-import { PART } from "../plain-page/index.ts";
+import { KitDialog } from "../shop-kit/index.ts";
 import { trackingApi } from "./trackingApi.ts";
 
 export interface NoCourierPanelProps {
@@ -28,6 +27,7 @@ export function NoCourierPanel({ orderId, token, storeName, onDone, onGone }: No
 
   const ask = (next: NoCourierChoice) => { setChoice(next); setIdem(crypto.randomUUID()); setFailure(null); setOpen(true); };
   const send = async () => {
+    if (busy) return;
     setBusy(true);
     setFailure(null);
     try {
@@ -44,15 +44,23 @@ export function NoCourierPanel({ orderId, token, storeName, onDone, onGone }: No
   };
 
   return (
-    <Section className={PART} title={t("track.noCourier.choose")} description={t("track.noCourier.lead", { store: storeName })}>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" shape="key" onClick={() => ask("PICKUP")}>{t("track.noCourier.pickup")}</Button>
-        <Button shape="key" onClick={() => ask("CANCEL")}>{t("track.noCourier.cancel")}</Button>
+    <section aria-labelledby="track-no-courier" className="wb-card wb-pad trk-sec trk-nc">
+      <h2 id="track-no-courier">{t("track.noCourier.choose")}</h2>
+      <p className="m">{t("track.noCourier.lead", { store: storeName })}</p>
+      <div className="wb-act">
+        <button type="button" className="btn k d press" onClick={() => ask("PICKUP")}>{t("track.noCourier.pickup")}</button>
+        <button type="button" className="btn w d press" onClick={() => ask("CANCEL")}>{t("track.noCourier.cancel")}</button>
       </div>
-      <ConfirmDialog open={open} onOpenChange={setOpen} title={t(`track.noCourier.confirm.${choice}.title`)} body={t(`track.noCourier.confirm.${choice}.body`, { store: storeName })}
-        keepLabel={t("track.noCourier.back")} actionLabel={t(`track.noCourier.confirm.${choice}.yes`)} action={choice === "PICKUP" ? "primary" : "danger"} busy={busy} onAction={() => void send()}>
-        {failure ? <p role="alert" className="m-fault">{t(`track.noCourier.${failure}`)}</p> : null}
-      </ConfirmDialog>
-    </Section>
+      <KitDialog confirm open={open} onOpenChange={setOpen} title={t(`track.noCourier.confirm.${choice}.title`)} description={t(`track.noCourier.confirm.${choice}.body`, { store: storeName })}
+        closeLabel={t("common.actions.close")} busy={busy}
+        footer={<>
+          <button type="button" className="btn w press" disabled={busy} onClick={() => setOpen(false)}>{t("track.noCourier.back")}</button>
+          <button type="button" className={choice === "PICKUP" ? "btn k press" : "btn wb-danger press"} aria-disabled={busy || undefined} onClick={() => void send()}>
+            {busy ? <span className="wb-spin" aria-hidden /> : null}{t(`track.noCourier.confirm.${choice}.yes`)}
+          </button>
+        </>}>
+        {failure ? <p role="alert" className="err">{t(`track.noCourier.${failure}`)}</p> : null}
+      </KitDialog>
+    </section>
   );
 }

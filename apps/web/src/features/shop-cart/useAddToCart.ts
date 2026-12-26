@@ -12,7 +12,17 @@ import { cartProblem, isGone, type CartProblem } from "./cartErrors.ts";
 export type AddLine = Extract<CartOperation, { op: "add" }>;
 interface Pending { readonly body: string; readonly key: string; readonly cartId: string; readonly revision: number }
 
-export function useAddToCart(store: { readonly slug: string; readonly modes: readonly Mode[] }) {
+interface Store {
+  readonly slug: string;
+  readonly modes: readonly Mode[];
+  /** Pickup or delivery as chosen in the top bar. A restaurant that doesn't offer it gets the way it does offer. */
+  readonly prefer?: Mode;
+}
+
+/** How a new cart starts. */
+export const startMode = ({ prefer, modes }: Pick<Store, "prefer" | "modes">): Mode => (prefer && modes.includes(prefer) ? prefer : (modes[0] ?? "PICKUP"));
+
+export function useAddToCart(store: Store) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<CartProblem | null>(null);
   const pending = useRef<Pending | null>(null);
@@ -20,7 +30,7 @@ export function useAddToCart(store: { readonly slug: string; readonly modes: rea
   const open = async (): Promise<SavedCart> => {
     const held = readSavedCart();
     if (held && held.slug === store.slug) return held;
-    const created = await cartApi.create(store.slug, store.modes[0] ?? "PICKUP");
+    const created = await cartApi.create(store.slug, startMode(store));
     return remember(created.cart, created.cart_token ?? null, store.modes);
   };
 

@@ -1,0 +1,70 @@
+/* Account settings (the approved Web-Settings boards): the page header with the round badge, the menu of the six pages
+   (a white card on a wide screen, a row of pills that scrolls sideways under 900 px) and the content column. Loaded by
+   SettingsFrame, so every settings page has these.
+
+   For the page inside the frame (shared by all six, defined here once):
+   .wb-sec              the page's <section>          .wb-sh        its h2 (22 px) · .wb-sh-r a row with the h2 and a button
+   .wb-sl               the lead under the h2         .wb-ch        a heading inside a card (h3, 16 px)
+   .wb-ch2              a heading between cards       .wb-cl        the muted line under a .wb-ch2
+   .wb-foot             small print with an icon under a card (icon + span)
+   Cards that follow each other get 16 px between them. */
+@layer components {
+  .cx {
+    /* header */
+    .wb-pg-hs { display: flex; align-items: center; gap: 16px }
+    .wb-pg-hs > div { min-width: 0 }
+    .wb-pg-hs p { overflow-wrap: anywhere }
+    .wb-pg-av { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 99px; background: var(--m-ink); color: var(--m-surface); font-size: 19px; font-weight: 600; letter-spacing: .02em }
+    .wb-pg-av .i { width: 24px; height: 24px }
+    .wb-pg-avsk { flex: none; width: 56px; height: 56px }
+    .wb-pg-whosk { width: min(260px, 60cqw); margin-top: 10px }
+
+    /* menu + content */
+    /* the order they rise in on the first visit (the kit's .rise reads --i) */
+    .wb-tabs { --i: 1 } .wb-pane { --i: 2 }
+    .wb-set { display: grid; grid-template-columns: 244px minmax(0,1fr); gap: 36px; align-items: start }
+    .wb-tabs { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 20px; background: var(--m-surface); box-shadow: var(--cx-shadow-card) }
+    .wb-tab { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 500; color: var(--muted); white-space: nowrap; transition: background-color .16s linear,color .16s linear,transform .2s var(--ease) }
+    .wb-tab .i { color: var(--subtle); transition: color .16s linear }
+    .wb-tab:hover { background: var(--sunk); color: var(--m-ink) }
+    .wb-tab:active { transform: scale(.97) }
+    .wb-tab.on, .wb-tab.on:hover { background: var(--m-ink); color: var(--m-surface); font-weight: 600 }
+    .wb-tab:hover .i { color: var(--m-ink) }
+    .wb-tab.on .i, .wb-tab.on:hover .i { color: var(--m-surface) }
+    .wb-pane { min-width: 0; max-width: 720px }
+    /* a frame that follows another one in the same visit (SettingsFrame sets data-still): only the content moves */
+    .wb-pg[data-still] .wb-pg-h.rise, .wb-pg[data-still] .wb-tabs.rise { animation: none }
+    .wb-pg[data-still] .wb-pane.rise { animation: cx-rise .32s var(--ease) both; animation-delay: 0s }
+
+    /* the page inside */
+    .wb-sec.in { animation: cx-rise .32s var(--ease) both }
+    .wb-sh { font-size: 22px; font-weight: 700; line-height: 1.25 }
+    .wb-sh-r { display: flex; align-items: center; gap: 12px }
+    .wb-sh-r .wb-sh { flex: 1 }
+    .wb-sl { max-width: 62ch; margin: 6px 0 20px; color: var(--muted) }
+    .wb-ch { font-size: 16px; font-weight: 600; line-height: 1.3; margin-bottom: 14px }
+    .wb-ch2 { font-size: 16px; font-weight: 600; line-height: 1.3; margin: 28px 0 4px }
+    .wb-cl { font-size: 14px; color: var(--muted); margin-bottom: 12px }
+    .wb-ch2 + .wb-card { margin-top: 12px }
+    .wb-card + .wb-card { margin-top: 16px }
+    .wb-foot { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; font-size: 13px; line-height: 1.45; color: var(--muted) }
+    .wb-foot .i { margin-top: 1px }
+
+    @container app (max-width:900px) {
+      .wb-set { grid-template-columns: minmax(0,1fr); gap: 20px }
+      .wb-tabs { position: static; flex-direction: row; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 2px 20px; border-radius: 0; background: none; box-shadow: none }
+      .wb-tabs::-webkit-scrollbar { display: none }
+      .wb-tab { flex: none; height: 44px; padding: 0 16px; border-radius: 999px; background: var(--fill); font-size: 14px }
+      .wb-tab .i { display: none }
+      .wb-tab.on { background: var(--m-ink); color: var(--m-surface) }
+      .wb-tab:focus-visible { outline-offset: -2px }
+      .wb-pane { max-width: none }
+    }
+    @container app (max-width:760px) {
+      .wb-tabs { margin: 0 -16px; padding: 2px 16px }
+      .wb-sh { font-size: 20px }
+      .wb-pg-av, .wb-pg-avsk { width: 48px; height: 48px; font-size: 17px }
+      .wb-sh-r .wb-sm { padding: 0 14px }
+    }
+  }
+}

@@ -1,25 +1,17 @@
 // The customer's own pages after an order (07 UX-007/008): receipt, order again, a second address as the default, the
 // saved address at checkout, and a checkout link opened on a second device (EC-061).
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { expectAccessible, projectLocale } from "./a11y.ts";
+import { accountSignIn } from "./customerSignIn.ts";
 import { freshStack } from "./localStack.ts";
 import { checkoutLink, openCheckout, payAsGuest, TWO_TEAS } from "./placeOrder.ts";
-import { latestCode, webCall } from "./session.ts";
+import { webCall } from "./session.ts";
 
 test.beforeAll(freshStack);
 const SHOTS = join(import.meta.dirname, "../../../docs/screens/p0");
 test.beforeAll(async () => { await mkdir(SHOTS, { recursive: true }); });
-type T = ReturnType<typeof projectLocale>["t"];
-
-async function accountSignIn(page: Page, t: T, email: string): Promise<void> {
-  const since = Date.now();
-  await page.getByLabel(t("account.signIn.email"), { exact: true }).fill(email);
-  await page.getByRole("button", { name: t("auth.email.submit") }).click();
-  await page.getByLabel(t("auth.code.label"), { exact: true }).fill(await latestCode(email, since));
-  await page.getByRole("button", { name: t("auth.code.submit"), exact: true }).click();
-}
 
 test("receipt, order again, default address and the saved address at checkout", async ({ page }, info) => {
   const { t } = projectLocale(info);
@@ -34,33 +26,43 @@ test("receipt, order again, default address and the saved address at checkout", 
 
   await page.goto("/account");
   await accountSignIn(page, t, email);
-  await expect(page.getByRole("heading", { level: 1, name: t("account.title"), exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: t("profile.frame.title"), exact: true })).toBeVisible();
   for (const [label, line1] of [["Home", "100 Queen's Park"], ["Work", "100 Queen's Park"]] as const) {
     await webCall(page, "POST", "/v1/me/addresses", { label, line1, line2: null, city: "Toronto", province: "ON", postal_code: "M5S 1A1", notes: null });
   }
-  await page.reload();
+  await page.goto("/account/addresses");
   await page.getByRole("button", { name: t("account.addresses.makeDefaultOne", { address: "Work" }) }).click();
   await expect(page.getByText(t("account.addresses.madeDefault"))).toBeVisible();
   await expectAccessible(page);
   await shot("account-addresses");
   await page.getByRole("link", { name: t("account.addresses.editOne", { address: "Work" }) }).click();
-  await expect(page.getByLabel(t("checkout.address.line1"), { exact: true })).toHaveValue("100 Queen's Park");
-  await page.getByLabel(t("checkout.address.line2"), { exact: true }).fill("Suite 12");
+  await expect(page.getByLabel(t("places.form.street"), { exact: true })).toHaveValue("100 Queen's Park");
+  await page.getByLabel(t("places.form.unit"), { exact: true }).fill("Suite 12");
   await expectAccessible(page);
   await page.getByRole("button", { name: t("account.addresses.save") }).click();
-  await page.waitForURL("**/account");
-  await expect(page.getByText("100 Queen's Park, Suite 12")).toBeVisible();
+  await page.waitForURL("**/account/addresses");
+  await expect(page.getByText(t("places.updated"))).toBeVisible();
+  await expect(page.getByText("100 Queen's Park")).toHaveCount(0); // the list never shows the street (06 §7)
 
-  await page.getByRole("button", { name: t("account.orders.againFrom", { store: "Boba Lab King St" }) }).click();
+  await page.goto("/account/orders");
+  await expect(page.getByRole("link", { name: /Boba Lab King St/ }).first()).toBeVisible();
+  await expectAccessible(page);
+  await shot("account-orders");
+  await page.goto(`/o/${orderId}`);
+  await page.getByRole("button", { name: t("track.actions.cancel") }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: t("track.cancel.confirm") }).click();
+  await expect(page.getByText(t("track.cancel.result.CANCELED_NOT_CHARGED"))).toBeVisible();
+  await page.goto("/account/orders");
+  await page.getByRole("button", { name: /Boba Lab King St/ }).first().click(); // a finished order can be ordered again
   await page.waitForURL("**/cart");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   // A delivery checkout starts from the default address; the other one is a tap away.
   await openCheckout(page, await checkoutLink({ ...TWO_TEAS, fulfillment: "DELIVERY" }));
-  await expect(page.getByLabel(t("checkout.address.line2"), { exact: true })).toHaveValue("Suite 12");
+  await expect(page.getByLabel(t("places.form.unit"), { exact: true })).toHaveValue("Suite 12");
   await expect(page.getByRole("radio", { name: /^Work/ })).toBeChecked();
   await page.getByRole("radio", { name: /^Home/ }).click();
-  await expect(page.getByLabel(t("checkout.address.line2"), { exact: true })).toHaveValue("");
+  await expect(page.getByLabel(t("places.form.unit"), { exact: true })).toHaveValue("");
   await expectAccessible(page);
   await shot("checkout-saved-address");
 });

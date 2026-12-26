@@ -37,6 +37,34 @@ import { systemFleet } from "./systemFleet.ts";
 import { assistantOps } from "./assistantOps.ts";
 import { referralFunnel } from "./referralFunnel.ts";
 import { staffSession } from "./staffSession.ts";
+// The customer site in the new look: one namespace per screen.
+import { frame } from "./frame.ts";
+import { feed } from "./feed.ts";
+import { find } from "./find.ts";
+import { store } from "./store.ts";
+import { dish } from "./dish.ts";
+import { bag } from "./bag.ts";
+import { pay } from "./pay.ts";
+import { tracking } from "./tracking.ts";
+import { receipt } from "./receipt.ts";
+import { help } from "./help.ts";
+import { helpChat } from "./helpChat.ts";
+import { signin } from "./signin.ts";
+import { verify } from "./verify.ts";
+import { signup } from "./signup.ts";
+import { gate } from "./gate.ts";
+import { missing } from "./missing.ts";
+import { profile } from "./profile.ts";
+import { places } from "./places.ts";
+import { wallet } from "./wallet.ts";
+import { lang } from "./lang.ts";
+import { security } from "./security.ts";
+import { alerts } from "./alerts.ts";
+import { history } from "./history.ts";
+import { credit } from "./credit.ts";
+import { groupOrder } from "./groupOrder.ts";
+import { chatOrder } from "./chatOrder.ts";
+import { plainPages } from "./plainPages.ts";
 
 export const frCA = {
   common: {
@@ -131,4 +159,6 @@ export const frCA = {
   assistantOps,
   referralFunnel,
   staffSession,
+  frame, feed, find, store, dish, bag, pay, tracking, receipt, help, helpChat, signin, verify, signup,
+  gate, missing, profile, places, wallet, lang, security, alerts, history, credit, groupOrder, chatOrder, plainPages,
 } as const satisfies CatalogShape<Catalog>;

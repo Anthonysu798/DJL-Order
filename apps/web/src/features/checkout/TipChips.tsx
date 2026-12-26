@@ -1,9 +1,11 @@
-// Courier tip for delivery (03 §5.2 step 4): None / 10 / 15 / 18 / 20 %, default None; the server re-quotes.
+// Courier tip for delivery (03 §5.2 step 4): None / 10 / 15 / 18 / 20 %, default None; the server re-quotes. Five tiles in
+// a row, as on the approved board. They carry no amounts: only the server works out money, and it says what a tip comes
+// to in the bill once one is chosen.
 "use client";
 import { useT } from "@maple/i18n";
-import { ChoiceSegments, Section } from "@maple/ui";
+import { RadioGroup } from "radix-ui";
 import { useEffect, useRef } from "react";
-import { PART } from "../plain-page/index.ts";
+import { Block } from "./CheckoutControls.tsx";
 import type { TipPercent } from "./usePayFlow.ts";
 
 const OPTIONS: readonly TipPercent[] = [0, 10, 15, 18, 20];
@@ -25,11 +27,15 @@ export function TipChips({ selected, disabled, onChoose }: { readonly selected: 
     onChoose(percent);
   };
   return (
-    <Section className={PART} title={t("checkout.tip.title")} description={t("checkout.tip.note")}>
+    <Block title={t("checkout.tip.title")}>
       <div ref={strip}>
-        <ChoiceSegments label={t("checkout.tip.title")} value={selected === null ? null : String(selected)} disabled={disabled} onChange={choose}
-          rows={OPTIONS.map((p) => ({ value: String(p), label: p === 0 ? t("checkout.tip.none") : t("checkout.tip.percent", { percent: p }) }))} />
+        <RadioGroup.Root className="tips" aria-label={t("checkout.tip.title")} orientation="horizontal" value={selected === null ? "" : String(selected)} disabled={disabled} onValueChange={choose}>
+          {OPTIONS.map((p) => (
+            <RadioGroup.Item key={p} value={String(p)} className="tip"><b>{p === 0 ? t("checkout.tip.none") : t("checkout.tip.percent", { percent: p })}</b></RadioGroup.Item>
+          ))}
+        </RadioGroup.Root>
       </div>
-    </Section>
+      <p className="hint">{t("checkout.tip.note")}</p>
+    </Block>
   );
 }

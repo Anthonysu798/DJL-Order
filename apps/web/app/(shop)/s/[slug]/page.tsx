@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { readPreferences } from "@/features/preferences/index.ts";
 import { serverGet } from "@/features/server-api/index.ts";
-import { CartBar } from "@/features/shop-shell/index.ts";
 import { StoreView } from "@/features/shop-store/index.ts";
 
 const SLUG = /^[a-z0-9-]{1,80}$/;
@@ -26,6 +25,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Props) {
-  const menu = await loadMenu((await params).slug);
-  return <><StoreView menu={menu} /><CartBar /></>;
+  // The order is the panel inside StoreView, or its own bar on a narrow screen, so the frame's "View cart" bar is not used here.
+  return <StoreView menu={await loadMenu((await params).slug)} />;
 }

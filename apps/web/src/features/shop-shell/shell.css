@@ -1,0 +1,183 @@
+/* The frame around every customer page, as the approved design draws it: a side rail (wide screens), a top bar, and four
+   tabs at the bottom of a phone. Scoped under .cx like the kit (shop-kit/kit.css); loaded once by app/globals.css.
+   Widths are container queries on the root: the rail goes away at 1100 px, the bar folds at 760 px.
+
+   .cx-app      the page root CustomerShell renders (with .cx)
+   .shell       rail + column · .col the column: bar, the page's own <main class="main">, page foot
+   .main        the page's content box (padding 16 32 72; 8 16 96 on a phone). Add .wb-pg for the 1040 px account column.
+                <main data-fill> hides the page foot, for a screen that fills the window (chat).
+                <main data-bare> hides the whole frame (rail, bar, foot, tabs), for a screen the design draws alone
+                (sign-in, the gate before an account page).
+   .bar         top bar: .wm wordmark · .seg Pickup/Delivery · .addr area · .search · .cartb cart · .acct-b account (phone)
+   .bar.slim    on a phone only the wordmark, cart and account stay (account pages)
+   .rail(.mini) side rail: .sb > .sb-head + .sb-nav (.tkt order ticket, .rl group label, .nav(.on) link + .bdg, .lang,
+                .chk receipt) + .sb-foot > .acct(.wb-on)
+   .tabs > .tab(.on)   phone tabs
+   .ft          page foot: site links, language on small screens */
+@layer components {
+  .cx {
+    &.cx-app { display: flex; flex-direction: column; min-height: 100dvh }
+    .skip { position: absolute; left: 8px; top: 8px; z-index: 60; padding: 12px 16px; border-radius: 999px; background: var(--m-ink); color: var(--m-on-accent); font-weight: 500; transform: translateY(-200%) }
+    .skip:focus { transform: none }
+
+    /* top bar */
+    .bar { position: sticky; top: 0; z-index: 20; background: var(--m-surface); box-shadow: 0 1px 0 var(--line) }
+    .bar-in { display: flex; align-items: center; gap: 12px; height: 68px; padding: 0 24px; max-width: 1600px; margin: 0 auto }
+    .wm { font-size: 21px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; margin-right: 8px }
+    .addr { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; white-space: nowrap; min-width: 0 }
+    .addr b { font-weight: 600 }
+    .addr span { overflow: hidden; text-overflow: ellipsis }
+    .addr:hover { background: var(--fill) }
+    .search { flex: 1; min-width: 160px; display: flex; height: 44px; border-radius: 999px; background: var(--fill); color: var(--subtle); transition: background-color .16s linear,box-shadow .16s linear }
+    .search label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; cursor: text }
+    .search:focus-within { background: var(--m-surface); box-shadow: 0 0 0 2px var(--m-ink) }
+    .search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--m-ink); outline: 0 }
+    .search input::placeholder { color: var(--subtle) }
+    .search input::-webkit-search-cancel-button { cursor: pointer }
+
+    /* shell */
+    .shell { display: flex; flex: 1 }
+    .col { flex: 1; min-width: 0; display: flex; flex-direction: column }
+    .col > main { flex: 1 }
+    .main { flex: 1; min-width: 0; padding: 16px 32px 72px }
+    .rail { flex: none; width: 260px; background: #fafafa; box-shadow: inset -1px 0 0 var(--line); transition: width .24s var(--cx-ease-out) }
+    .rail.mini { width: 68px }
+    .sb { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden }
+    .sb-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 68px; padding: 0 16px 0 24px }
+    .sb-head .wm { margin: 0 }
+    .sb-tog { position: relative; width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--subtle); transition: transform .12s var(--cx-ease-out),background-color .15s linear,color .15s linear }
+    .sb-tog::after { content: ""; position: absolute; inset: -4px }
+    .sb-tog:hover { background: rgb(0 0 0/.06); color: var(--m-ink) }
+    .sb-tog:active { transform: scale(.96) }
+    .sb-nav { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 0 12px 12px }
+    .rl { flex: none; height: 32px; display: flex; align-items: flex-end; padding: 0 12px 6px; font-size: 12px; font-weight: 500; color: var(--subtle); white-space: nowrap; transition: opacity .12s linear }
+    .nav { position: relative; flex: none; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; transition: color .15s linear }
+    .nav::before { content: ""; position: absolute; inset: 2px 0; border-radius: 10px; transition: background-color .15s linear,box-shadow .15s linear,transform .12s var(--cx-ease-out) }
+    .nav > * { position: relative }
+    .nav .i { color: var(--subtle); transition: color .15s linear }
+    .nav .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; transition: opacity .12s linear }
+    .nav:hover { color: var(--m-ink) } .nav:hover .i { color: var(--m-ink) }
+    .nav:hover::before { background: rgb(0 0 0/.05) }
+    .nav:active::before { transform: scale(.98) }
+    .nav.on { color: var(--m-ink); font-weight: 600 } .nav.on .i { color: var(--m-ink); stroke-width: 1.75 }
+    .nav.on::before { background: var(--m-surface); box-shadow: var(--ring) }
+    .nav:focus-visible { outline-offset: -2px }
+    .ld { flex: 1; min-width: 10px; height: 0; border-bottom: 1.5px dotted var(--cx-dash); transform: translateY(4px) }
+
+    /* the order that is on its way */
+    .tkt { position: relative; flex: none; display: block; margin: 4px 0; padding: 12px; border-radius: 12px; background: var(--m-surface); box-shadow: var(--ring); color: var(--m-ink); white-space: nowrap; overflow: hidden; transition: box-shadow .2s linear,transform .2s var(--ease) }
+    .tkt:hover { box-shadow: 0 0 0 1px rgb(0 0 0/.1),0 6px 16px -6px rgb(0 0 0/.16) }
+    .tkt:active { transform: scale(.98) }
+    .tkt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+    .tkt-live { display: inline-flex; align-items: center; min-width: 0; font-size: 13px; font-weight: 600; color: var(--green) }
+    .tkt-time { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums }
+    .tkt-sub { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis }
+    .tkt-segs { display: grid; grid-template-columns: repeat(5,1fr); gap: 4px; margin-top: 12px }
+    .tkt-segs i { height: 4px; border-radius: 4px; background: #dcdcdc }
+    .tkt-segs .d { background: var(--green) }
+    .tkt-segs .n { background: linear-gradient(90deg,var(--green) 55%,#dcdcdc 55%) }
+    .tkt-mini { display: none; position: relative }
+    .tkt-mini .dot { position: absolute; top: -3px; right: -5px; margin: 0 }
+
+    /* language */
+    .lang { flex: none; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 0 0 12px; font-size: 14px; font-weight: 500; color: var(--muted); white-space: nowrap }
+    .lang .i { color: var(--subtle) }
+    .lang .t { flex: 1; min-width: 0; margin-right: -6px; overflow: hidden; text-overflow: ellipsis }
+    .lang-seg { display: flex; flex: none; padding: 2px; border-radius: 8px; background: rgb(0 0 0/.06) }
+    .lang-b { position: relative; height: 28px; min-width: 26px; padding: 0 4px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--muted); text-align: center; transition: background-color .15s linear,color .15s linear,box-shadow .15s linear }
+    .lang-b::after { content: ""; position: absolute; inset: -8px 0 }
+    .lang-b:hover { color: var(--m-ink) }
+    .lang-b.on { background: var(--m-surface); color: var(--m-ink); font-weight: 600; box-shadow: var(--ring) }
+    .lang-seg[aria-busy="true"] { opacity: .6; pointer-events: none }
+
+    /* what an order costs, as a receipt */
+    .sb-fill { flex: 1; min-height: 12px }
+    .chk-w { flex: none; filter: drop-shadow(0 0 1px rgb(0 0 0/.2)) drop-shadow(0 2px 3px rgb(0 0 0/.08)) }
+    .chk { padding: 14px 14px 18px; border-radius: 4px 4px 0 0; background: #fff; font-family: var(--font-mono); font-size: 12px; white-space: nowrap; -webkit-mask: conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100%; mask: conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/12px 100% }
+    .chk-h { font-weight: 600; text-align: center; padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px dashed var(--cx-dash); white-space: normal }
+    .chk-r { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; color: var(--muted) }
+    .chk-r > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+    .chk-r span:last-child { color: var(--m-ink); font-weight: 500 }
+    .chk-t { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-top: 8px; padding: 8px 0 0; border-top: 1px dashed #000; font-weight: 600 }
+    .chk-t span:last-child { font-size: 16px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums }
+    .chk-f { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--cx-dash); text-align: center; font-size: 11px; line-height: 1.4; color: var(--muted); white-space: normal }
+
+    /* account */
+    .sb-foot { flex: none; padding: 8px 12px; box-shadow: inset 0 1px 0 var(--line) }
+    .acct { display: flex; align-items: center; gap: 10px; width: 100%; height: 52px; padding: 0 6px; border-radius: 12px; text-align: left; white-space: nowrap; overflow: hidden; color: var(--subtle); transition: background-color .15s linear,transform .12s var(--cx-ease-out) }
+    .acct:hover { background: rgb(0 0 0/.05) }
+    .acct:active { transform: scale(.98) }
+    .acct:focus-visible { outline-offset: -2px }
+    .acct.wb-on { background: var(--m-surface); box-shadow: var(--ring) }
+    .av { flex: none; width: 32px; height: 32px; border-radius: 99px; background: var(--m-ink); color: var(--m-on-accent); font-size: 12px; font-weight: 600; display: grid; place-items: center }
+    .av.out { background: var(--fill); color: var(--m-ink) }
+    .acct .t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; transition: opacity .12s linear }
+    .acct .t b { font-size: 14px; font-weight: 600; color: var(--m-ink); overflow: hidden; text-overflow: ellipsis }
+    .acct .t span { font-size: 12px; color: var(--subtle); overflow: hidden; text-overflow: ellipsis }
+
+    /* the rail, folded to its icons */
+    .rail.mini .sb-head { padding: 0; justify-content: center }
+    .rail.mini .sb-head .wm, .rail.mini .lang, .rail.mini .chk-w, .rail.mini .acct > .i { display: none }
+    .rail.mini .rl, .rail.mini .nav .t, .rail.mini .bdg, .rail.mini .acct .t { opacity: 0 }
+    .rail.mini .tkt { display: grid; place-items: center; height: 40px; margin: 6px 0; padding: 0 }
+    .rail.mini .tkt > * { display: none }
+    .rail.mini .tkt > .tkt-mini { display: block }
+
+    /* phone tabs and the page foot */
+    .tabs { display: none }
+    .ft { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; padding: 12px 32px 20px; font-size: 13px; color: var(--subtle); box-shadow: inset 0 1px 0 var(--line) }
+    .ft-links { flex: 1; display: flex; flex-wrap: wrap; gap: 0 20px }
+    .ft a { display: inline-flex; align-items: center; min-height: 44px; transition: color .15s linear }
+    .ft a:hover { color: var(--m-ink); text-decoration: underline; text-underline-offset: 3px }
+    .ft-lang { display: none }
+    .ft-note { flex-basis: 100% }
+    .col:has(> main[data-fill]) > .ft { display: none }
+    &.cx-app:has(main[data-bare]) :is(.rail, .bar, .ft, .tabs) { display: none }
+
+    /* the "View cart" bar some pages keep above the fold line */
+    .cartbar { position: sticky; bottom: 16px; z-index: 15; height: 0; display: flex; justify-content: center; pointer-events: none }
+    .cartbar a { position: absolute; bottom: 0; pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; width: min(560px,calc(100% - 32px)); min-height: 56px; padding: 8px 20px; border-radius: 999px; background: var(--m-button); color: var(--m-on-accent); box-shadow: 0 12px 28px -8px rgb(0 0 0/.5) }
+    .cartbar a:hover { background: var(--m-button-hover) }
+    .cartbar-t { min-width: 0 }
+    .cartbar b { display: block; font-size: 16px; font-weight: 500 }
+    .cartbar small { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .cartbar .amt { flex: none; font-size: 17px; font-weight: 500 }
+
+    @container app (min-width:1101px) {
+      .col .bar-in { max-width: none; padding: 0 32px }
+      .col .bar .wm, .col .bar .acct-b { display: none }
+      .rail.mini + .col .bar .wm { display: block }
+    }
+    @container app (max-width:1100px) {
+      .rail { display: none }
+      .main { padding: 12px 20px 96px }
+      .ft { padding: 12px 20px 20px }
+      .ft-lang { display: block }
+    }
+    /* the top bar runs out of room between the phone and desktop layouts: drop the area there */
+    @container app (min-width:761px) and (max-width:900px) { .bar .addr { display: none } .bar .search { min-width: 0 } }
+    @container app (max-width:760px) {
+      .bar { position: static }
+      .bar-in { flex-wrap: wrap; height: auto; padding: 10px 16px 12px; gap: 10px }
+      .wm { flex: 1; font-size: 19px }
+      .bar .wm { display: inline-flex; align-items: center; min-height: 44px }
+      .search { order: 9; flex-basis: 100% }
+      .addr { order: 7; flex: 1 1 160px; padding: 0 12px; background: var(--fill) }
+      .addr .i.s { display: none }
+      .seg { order: 8 }
+      .seg-b { padding: 0 12px }
+      .cartb { height: 44px; padding: 0 14px }
+      .cartb .lbl { display: none }
+      .acct-b { width: 44px; height: 44px }
+      .bar.slim .seg, .bar.slim .addr, .bar.slim .search { display: none }
+      .bar.slim .bar-in { flex-wrap: nowrap }
+      .main { padding: 8px 16px 96px }
+      .ft { padding: 8px 16px 16px; gap: 0 16px }
+      .tabs { display: grid; grid-template-columns: repeat(4,1fr); position: sticky; bottom: 0; z-index: 20; background: var(--m-surface); box-shadow: 0 -1px 0 var(--line); padding: 6px 8px max(10px,env(safe-area-inset-bottom)) }
+      .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; font-size: 12px; font-weight: 500; color: var(--subtle); border-radius: 10px }
+      .tab.on { color: var(--m-ink); font-weight: 600 }
+      .cartbar { bottom: 84px }
+      &.cx-app:not(:has(> .tabs)) .cartbar { bottom: 16px }
+    }
+  }
+}

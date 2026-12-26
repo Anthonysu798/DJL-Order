@@ -1,0 +1,69 @@
+/* "Order together" on the cart page: the organizer's card, the link with its QR code, who joined, and the three dialogs
+   (settings, a new link, taking somebody out). Shared controls come from the kit (shop-kit/kit.css); the dialogs are
+   KitDialog, drawn in a portal that carries .cx itself, so these rules reach them too.
+
+   .gh          the card (with .wb-card) · .gh-row the one row before a group order exists
+   .gh-h        icon, title and what it is for · .gh-body what follows, 20 px apart
+   .gh-st       "friends can choose until …" with its dot · .gh-gone the link is not on this browser any more
+   .gh-share    the link: .gh-qr + .gh-share-b (.gh-lbl, .gh-link, buttons)
+   .gh-ppl > .gh-p   one friend: .gh-av initial · .gh-p-tx (b + .gh-p-s) · remove
+   .gh-acts     the buttons under the list · .gh-wait the line beside the way to checkout
+   .gh-form     the fields in the settings dialog · .gh-who who stays when the link changes */
+@layer components {
+  .cx {
+    .gh-row h2 { font-size: 15px; font-weight: 600; line-height: 1.4 }
+    .gh-h { display: flex; align-items: center; gap: 14px }
+    .gh-h h2 { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; line-height: 1.25 }
+    .gh-body { display: flex; flex-direction: column; gap: 20px; margin-top: 16px }
+    .gh-body .alert { margin-top: 0 }
+    .gh-st { display: flex; align-items: baseline; font-size: 15px; font-weight: 500; line-height: 1.45 }
+    .gh-st .dot { transform: translateY(-1px) }
+    .gh-lim { margin-top: 2px; padding-left: 14px }
+    .gh-gone { padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--cx-dash); font-size: 14px; line-height: 1.45; color: var(--muted) }
+
+    /* the link */
+    .gh-share { display: flex; gap: 16px; align-items: flex-start; padding: 16px; border-radius: 14px; background: var(--sunk) }
+    .gh-qr { display: block; width: 136px; height: 136px; flex: none; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0/.08) }
+    .gh-share-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px }
+    .gh-lbl { font-size: 14px; font-weight: 600 }
+    .gh-link { display: block; width: 100%; height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-field); font: inherit; font-size: 15px; color: var(--m-ink); text-overflow: ellipsis; transition: box-shadow .16s linear }
+    .gh-link:hover { box-shadow: inset 0 0 0 1px var(--m-ink) }
+    .gh-link:focus, .gh-link:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--m-ink) }
+    .gh-share .wb-act { margin-top: 2px }
+
+    /* who joined */
+    .gh-ppl-h { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; line-height: 1.3 }
+    .gh-none { margin-top: 4px; font-size: 14px; color: var(--muted) }
+    .gh-ppl { list-style: none; margin: 4px 0 0; padding: 0 }
+    .gh-p { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 0 }
+    .gh-p + .gh-p { box-shadow: inset 0 1px 0 var(--line) }
+    .gh-av { width: 40px; height: 40px; border-radius: 99px; background: var(--sunk); display: grid; place-items: center; flex: none; font-size: 15px; font-weight: 600 }
+    .gh-av::before { content: attr(data-i) }
+    .gh-p-tx { flex: 1; min-width: 0 }
+    .gh-p-tx b { display: block; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere }
+    .gh-p-s { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 14px; line-height: 1.45; color: var(--muted) }
+    .gh-p-s > span { display: inline-flex; align-items: center }
+    .gh-p .wb-tag { margin-top: 4px }
+    .gh-acts { display: flex; flex-wrap: wrap; gap: 8px }
+    .gh-wait { display: flex; gap: 8px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--sunk); font-size: 14px; font-weight: 500; line-height: 1.45 }
+    .gh-wait .i { margin-top: 2px }
+
+    /* dialogs */
+    .gh-form { display: flex; flex-direction: column; gap: 16px }
+    .gh-form .alert { margin-top: 0 }
+    .gh-who { border: 0; margin: 0; padding: 0; min-width: 0 }
+    .gh-who legend { padding: 0; font-size: 14px; font-weight: 600 }
+    .gh-who .ck { margin-top: 0; text-align: left }
+    .gh-who .ck b { display: block; font-weight: 500; overflow-wrap: anywhere }
+    .gh-who .ck .m { display: block }
+    /* two buttons side by side in a dialog: a long label wraps instead of pushing the other out */
+    .wb-dlg-f .gh-fb { height: auto; min-height: 44px; padding: 8px 16px; white-space: normal; text-align: center }
+
+    @container app (max-width:760px) {
+      .gh-share { flex-direction: column; align-items: stretch }
+      .gh-qr { align-self: center }
+      .gh-share .wb-act .btn, .gh-acts .btn { flex: 1 1 auto }
+      .gh-h h2 { font-size: 18px }
+    }
+  }
+}

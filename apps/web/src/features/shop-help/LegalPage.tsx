@@ -1,8 +1,8 @@
-// /legal/* (07 UX-010): readable on one column, clearly marked as a draft until a lawyer has reviewed it.
+// /legal/* (07 UX-010): readable on one column, clearly marked as a draft until a lawyer has reviewed it. On a wide
+// window the list of its sections stays beside the text.
 import type { MessageKey } from "@maple/i18n";
 import type { ShownTerms } from "@maple/i18n/server";
-import { Notice } from "@maple/ui";
-import { TitlePage } from "../plain-page/index.ts";
+import { PlainNote, TitlePage } from "../plain-page/index.ts";
 
 export const LEGAL_PAGES = {
   terms: ["seller", "platform", "price", "charge", "cancel", "delivery", "allergens", "assistants", "fairUse", "law"],
@@ -24,14 +24,27 @@ export function LegalPage({ t: today, page, email, terms }: Props) {
   const versioned = VERSIONED.has(page);
   const t: T = versioned ? terms.t : today;
   const older = !versioned || terms.state === "CURRENT" ? null : today(terms.state === "OLDER" ? "legal.older" : "legal.olderGone", { version: terms.version });
+  const titleOf = (s: string) => t(`legal.${page}.${s}.title` as MessageKey);
+  const note = (
+    <>
+      {versioned && !older ? <p className="pp-tags"><span className="wb-tag g">{today("legal.version", { version: terms.version })}</span></p> : null}
+      {older ? <PlainNote>{older}</PlainNote> : null}
+      <PlainNote tone="warning">{t("legal.draft")}</PlainNote>
+    </>
+  );
+  const sections = (
+    <nav className="pp-toc" aria-labelledby="legal-sections">
+      <h2 id="legal-sections">{today("plainPages.onThisPage")}</h2>
+      <ul>{LEGAL_PAGES[page].map((s) => <li key={s}><a href={`#legal-${s}`}>{titleOf(s)}</a></li>)}</ul>
+    </nav>
+  );
   return (
-    <TitlePage title={t(`legal.${page}.title`)} lead={t(`legal.${page}.lead`)} note={<div className="flex flex-col gap-3">{older ? <Notice tone="info">{older}</Notice> : null}<Notice tone="warning">{t("legal.draft")}</Notice></div>}
-      aside={versioned && !older ? <p className="text-sm text-ink-subtle">{today("legal.version", { version: terms.version })}</p> : undefined}>
-      <div className="flex flex-col gap-8">
+    <TitlePage title={t(`legal.${page}.title`)} lead={t(`legal.${page}.lead`)} note={note} side={sections}>
+      <div className="pp-doc">
         {LEGAL_PAGES[page].map((s) => (
-          <section key={s} aria-labelledby={`legal-${s}`}>
-            <h2 id={`legal-${s}`} className="text-xl font-bold text-ink">{t(`legal.${page}.${s}.title` as MessageKey)}</h2>
-            <p className="mt-1.5 max-w-[68ch] text-base break-words text-pretty text-ink-muted">{t(`legal.${page}.${s}.body` as MessageKey, { email })}</p>
+          <section key={s} id={`legal-${s}`} aria-labelledby={`legal-${s}-title`}>
+            <h2 id={`legal-${s}-title`}>{titleOf(s)}</h2>
+            <p>{t(`legal.${page}.${s}.body` as MessageKey, { email })}</p>
           </section>
         ))}
       </div>

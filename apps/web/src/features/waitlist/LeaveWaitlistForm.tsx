@@ -2,9 +2,10 @@
 // on it, so this can't be used to find out.
 "use client";
 import { useT } from "@maple/i18n";
-import { Blank, Button, CheckCircleIcon, Field, Notice } from "@maple/ui";
 import { useState } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
+import { KitField } from "../shop-kit/index.ts";
+import { Failed, looksLikeEmail, SendButton, Sent } from "./WaitlistParts.tsx";
 
 export function LeaveWaitlistForm() {
   const t = useT();
@@ -14,7 +15,7 @@ export function LeaveWaitlistForm() {
   const [done, setDone] = useState(false);
 
   const send = async () => {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setProblem("email");
+    if (!looksLikeEmail(email)) return setProblem("email");
     setBusy(true);
     setProblem(null);
     try {
@@ -27,13 +28,13 @@ export function LeaveWaitlistForm() {
     setBusy(false);
   };
 
-  if (done) return <div role="status"><Blank icon={CheckCircleIcon} title={t("waitlist.leave.doneTitle")} body={t("waitlist.leave.done")} /></div>;
+  if (done) return <Sent title={t("waitlist.leave.doneTitle")} body={t("waitlist.leave.done")} />;
   return (
-    <form noValidate method="post" className="flex max-w-[600px] flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      {problem === "busy" ? <Notice tone="danger">{t("waitlist.leave.busy")}</Notice> : problem === "failed" ? <Notice tone="danger">{t("waitlist.problem.failed")}</Notice> : null}
-      <Field label={t("waitlist.email")} type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}
+    <form noValidate method="post" className="wl-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+      {problem === "busy" ? <Failed>{t("waitlist.leave.busy")}</Failed> : problem === "failed" ? <Failed>{t("waitlist.problem.failed")}</Failed> : null}
+      <KitField label={t("waitlist.email")} type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}
         error={problem === "email" ? t("waitlist.problem.email") : undefined} />
-      <Button type="submit" variant="primary" size="lg" shape="key" busy={busy} className="w-fit">{t("waitlist.leave.submit")}</Button>
+      <SendButton busy={busy}>{t("waitlist.leave.submit")}</SendButton>
     </form>
   );
 }

@@ -1,34 +1,26 @@
 // After the order (specs/07 UX-008/009): report a problem from the order page, find the same order in the account by
 // signing in with the receipt's email, save and remove an address, choose offers, ask for deletion; then a staff member
 // reads the report and looks up the phone or email with a reason (09 §4, §12).
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { expectAccessible, projectLocale } from "./a11y.ts";
 import { payAsGuest } from "./placeOrder.ts";
-import { latestCode, signIn, webCall } from "./session.ts";
+import { signIn, webCall } from "./session.ts";
+import { accountSignIn } from "./customerSignIn.ts";
 import { freshStack } from "./localStack.ts";
 
 test.beforeAll(freshStack);
 
 const SHOTS = join(import.meta.dirname, "../../../docs/screens/m9");
 test.beforeAll(async () => { await mkdir(SHOTS, { recursive: true }); });
-type T = ReturnType<typeof projectLocale>["t"];
-
-async function accountSignIn(page: Page, t: T, email: string): Promise<void> {
-  const since = Date.now();
-  await page.getByLabel(t("account.signIn.email"), { exact: true }).fill(email);
-  await page.getByRole("button", { name: t("auth.email.submit") }).click();
-  await page.getByLabel(t("auth.code.label"), { exact: true }).fill(await latestCode(email, since));
-  await page.getByRole("button", { name: t("auth.code.submit"), exact: true }).click();
-}
 
 test("a guest reports an allergic reaction, and staff see it and can reach them", async ({ page, browser }, info) => {
   const { t } = projectLocale(info);
   const project = info.project.name;
   const email = `help.${project}.${Date.now()}@example.test`;
   const orderId = await payAsGuest(page, t, email);
-  await page.getByRole("link", { name: t("track.actions.help") }).click();
+  await page.getByRole("link", { name: t("tracking.links.problem") }).click();
   await page.waitForURL(`**/help/orders/${orderId}`);
   await expect(page.getByRole("heading", { level: 1, name: t("track.issue.title") })).toBeVisible();
   await page.getByRole("button", { name: t("track.issue.send"), exact: true }).click();
@@ -81,59 +73,77 @@ test("the account shows the guest's order and keeps addresses, offers and privac
   // Another browser, no tracking link: the order opens only after signing in.
   await page.goto(`/o/${orderId}`);
   await expect(page.getByText(t("track.invalid.title"))).toBeVisible();
-  await page.getByRole("link", { name: t("account.signIn.title") }).click();
-  await expect(page.getByRole("heading", { level: 1, name: t("account.signIn.title") })).toBeVisible();
+  await page.getByRole("link", { name: t("account.signIn.title"), exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: t("gate.title") })).toBeVisible();
   await expectAccessible(page);
   await page.screenshot({ path: join(SHOTS, `account-sign-in-${project}.png`), fullPage: true });
   await accountSignIn(page, t, email);
-  await expect(page.getByRole("heading", { level: 1, name: t("account.title") })).toBeVisible();
-  await expect(page.getByRole("link", { name: t("account.orders.viewFrom", { store: "Boba Lab King St" }) })).toBeVisible();
-
-  await page.getByRole("link", { name: t("account.addresses.add") }).click();
-  await page.getByRole("button", { name: t("account.addresses.save") }).click();
-  await expect(page.getByText(t("checkout.address.errors.line1"))).toBeVisible();
-  await expect(page.getByLabel(t("checkout.address.line1"), { exact: true })).toBeFocused();
-  await expectAccessible(page);
-  await page.getByLabel(t("account.addresses.label"), { exact: true }).fill("Home");
-  await page.getByLabel(t("checkout.address.line1"), { exact: true }).fill("100 Queen's Park");
-  await page.getByLabel(t("checkout.address.city"), { exact: true }).fill("Toronto");
-  await page.getByLabel(t("checkout.address.postal"), { exact: true }).fill("m5s1a1");
-  await page.getByRole("button", { name: t("account.addresses.save") }).click();
-  await page.waitForURL("**/account");
-  await expect(page.getByText("100 Queen's Park")).toBeVisible();
-  await page.getByLabel(t("account.offers.label")).check();
-  await expect(page.getByText(t("account.offers.saved"))).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: t("profile.frame.title") })).toBeVisible();
   await expectAccessible(page);
   await page.screenshot({ path: join(SHOTS, `account-${project}.png`), fullPage: true });
 
+  const sections = page.getByRole("navigation", { name: t("profile.frame.nav") });
+  await sections.getByRole("link", { name: t("profile.frame.tab.addresses"), exact: true }).click();
+  await page.getByRole("link", { name: t("places.add") }).first().click();
+  await page.waitForURL("**/account/addresses/new");
+  await page.getByRole("button", { name: t("account.addresses.save") }).click();
+  await expect(page.getByText(t("checkout.address.errors.line1"))).toBeVisible();
+  await expect(page.getByLabel(t("places.form.street"), { exact: true })).toBeFocused();
+  await expectAccessible(page);
+  await expect(page.getByRole("radio", { name: t("places.label.home") })).toBeChecked(); // the first one is Home until told otherwise
+  await page.getByLabel(t("places.form.street"), { exact: true }).fill("100 Queen's Park");
+  await page.getByLabel(t("places.form.city"), { exact: true }).fill("Toronto");
+  await page.getByLabel(t("places.form.postal"), { exact: true }).fill("m5s1a1");
+  await page.getByRole("button", { name: t("account.addresses.save") }).click();
+  await page.waitForURL("**/account/addresses");
+  const home = t("places.label.home");
+  await expect(page.getByRole("link", { name: t("account.addresses.editOne", { address: home }) })).toBeVisible();
+  await expectAccessible(page);
+  await page.screenshot({ path: join(SHOTS, `account-addresses-${project}.png`), fullPage: true });
+  await page.getByRole("button", { name: t("account.addresses.removeOne", { address: home }) }).click();
+  await expectAccessible(page);
+  await page.getByRole("alertdialog").getByRole("button", { name: t("account.addresses.remove"), exact: true }).click();
+  await expect(page.getByText(t("account.addresses.removed"))).toBeVisible();
+
+  await sections.getByRole("link", { name: t("profile.frame.tab.notifications"), exact: true }).click();
+  const offers = page.getByRole("switch", { name: t("alerts.offers.email") });
+  await expect(offers).not.toBeChecked(); // CASL: nobody is signed up for offers without asking
+  await offers.click();
+  await expect(page.getByText(t("alerts.offers.saved"), { exact: true })).toBeVisible();
+  await expect(offers).toBeChecked();
+  await expectAccessible(page);
+
+  await page.goto("/account");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: t("account.privacy.copy") }).click();
   expect((await download).suggestedFilename()).toBe("maple-account.json");
-  await page.getByRole("button", { name: t("account.addresses.removeOne", { address: "Home" }) }).click();
-  await expect(page.getByText(t("account.addresses.removed"))).toBeVisible();
 
   await page.getByRole("button", { name: t("account.privacy.delete") }).click();
   await expectAccessible(page);
   await page.getByRole("button", { name: t("account.privacy.deleteConfirm") }).click();
   await expect(page.getByRole("button", { name: t("account.privacy.delete") })).toHaveCount(0); // a running order no longer blocks the request (EC-200)
 
-  await page.getByRole("link", { name: t("account.orders.viewFrom", { store: "Boba Lab King St" }) }).click();
+  await page.goto("/account/orders");
+  await page.getByRole("link", { name: /Boba Lab King St/ }).first().click();
   await page.waitForURL(`**/o/${orderId}`);
   await page.getByRole("button", { name: t("track.actions.cancel") }).click(); // the session alone is enough
   await page.getByRole("alertdialog").getByRole("button", { name: t("track.cancel.confirm") }).click();
   await expect(page.getByText(t("track.cancel.result.CANCELED_NOT_CHARGED"))).toBeVisible();
   await page.goto("/account");
+  const signedOut = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/sign-out"));
   await page.getByRole("button", { name: t("account.signOut") }).click();
-  await expect(page.getByRole("heading", { level: 1, name: t("account.signIn.title") })).toBeVisible();
+  expect((await signedOut).ok()).toBe(true);
+  await page.goto("/account");
+  await expect(page.getByRole("heading", { level: 1, name: t("gate.title") })).toBeVisible();
 });
 
 test("an assistant's add-address link ends back at the chat", async ({ page }, info) => {
   const { t } = projectLocale(info);
   await page.goto("/account/addresses/new?return=chat");
   await accountSignIn(page, t, "bob@test.maple");
-  await page.getByLabel(t("checkout.address.line1"), { exact: true }).fill("100 Queen's Park");
-  await page.getByLabel(t("checkout.address.city"), { exact: true }).fill("Toronto");
-  await page.getByLabel(t("checkout.address.postal"), { exact: true }).fill("M5S 1A1");
+  await page.getByLabel(t("places.form.street"), { exact: true }).fill("100 Queen's Park");
+  await page.getByLabel(t("places.form.city"), { exact: true }).fill("Toronto");
+  await page.getByLabel(t("places.form.postal"), { exact: true }).fill("M5S 1A1");
   await page.getByRole("button", { name: t("account.addresses.save") }).click();
   await expect(page.getByText(t("account.addresses.savedChat"))).toBeVisible();
 });

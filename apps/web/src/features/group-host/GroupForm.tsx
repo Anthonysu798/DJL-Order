@@ -2,9 +2,10 @@
 "use client";
 import type { HostedGroup, StartGroupBody } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
-import { Button, Field, Notice, Sheet } from "@maple/ui";
+import { AlertCircleIcon, ArrowDown01Icon, Icon } from "@maple/ui";
 import { useId, useState, type FormEvent } from "react";
 import { centsToInput, parsePriceToCents } from "../price-input/index.ts";
+import { KitDialog, KitField } from "../shop-kit/index.ts";
 import { isNameProblem } from "./groupProblem.ts";
 import type { HostedGroupFlow } from "./useHostedGroup.ts";
 
@@ -41,20 +42,23 @@ export function GroupForm({ flow, group, onClose }: Props) {
   };
   const problem = flow.problem;
   return (
-    <Sheet open plain side="center" onOpenChange={(open) => { if (!open) onClose(); }} title={t(group ? "group.host.settingsTitle" : "group.host.formTitle")} description={t("group.host.formLead")} closeLabel={t("group.host.close")}
-      footer={<Button type="submit" form={formId} variant="primary" size="lg" shape="key" className="w-full" busy={flow.busy}>{t(group ? "group.host.save" : "group.host.create")}</Button>}>
-      <form id={formId} onSubmit={(e) => void send(e)} className="flex flex-col gap-5">
-        {problem && !isNameProblem(problem) ? <Notice tone="danger" role="alert">{t(problem)}</Notice> : null}
-        <Field label={t("group.host.name")} hint={t("group.host.nameHint")} value={name} required maxLength={40} autoComplete="given-name" error={isNameProblem(problem) && problem ? t(problem) : undefined} onChange={(e) => setName(e.target.value)} />
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={timeId} className="text-sm font-medium text-ink">{t("group.host.time")}</label>
-          <select id={timeId} value={minutes} onChange={(e) => setMinutes(Number.parseInt(e.target.value, 10))} className="min-h-12 rounded-sm border border-field bg-surface px-3.5 text-[15px] text-ink hover:border-ink-subtle">
-            {group ? <option value={0}>{t("group.host.keepTime")}</option> : null}
-            {MINUTES.map((m) => <option key={m} value={m}>{m < 60 ? t("group.host.minutes", { count: m }) : t("group.host.hours", { count: m / 60 })}</option>)}
-          </select>
+    <KitDialog open onOpenChange={(open) => { if (!open) onClose(); }} title={t(group ? "group.host.settingsTitle" : "group.host.formTitle")} description={t("group.host.formLead")} closeLabel={t("group.host.close")} busy={flow.busy}
+      footer={<button type="submit" form={formId} className="btn k d lg press" disabled={flow.busy} aria-busy={flow.busy}>{flow.busy ? <span className="wb-spin" aria-hidden="true" /> : null}{t(group ? "group.host.save" : "group.host.create")}</button>}>
+      <form id={formId} method="post" onSubmit={(e) => void send(e)} className="gh-form">
+        {problem && !isNameProblem(problem) ? <p className="alert" role="alert"><Icon icon={AlertCircleIcon} className="i" /><span>{t(problem)}</span></p> : null}
+        <KitField label={t("group.host.name")} hint={t("group.host.nameHint")} value={name} required maxLength={40} autoComplete="given-name" error={isNameProblem(problem) && problem ? t(problem) : undefined} onChange={(e) => setName(e.target.value)} />
+        <div className="fw">
+          <label className="fl wb-sel">
+            <select value={minutes} aria-labelledby={timeId} onChange={(e) => setMinutes(Number.parseInt(e.target.value, 10))}>
+              {group ? <option value={0}>{t("group.host.keepTime")}</option> : null}
+              {MINUTES.map((m) => <option key={m} value={m}>{m < 60 ? t("group.host.minutes", { count: m }) : t("group.host.hours", { count: m / 60 })}</option>)}
+            </select>
+            <span className="fl-l" id={timeId}>{t("group.host.time")}</span>
+            <Icon icon={ArrowDown01Icon} className="i" />
+          </label>
         </div>
-        <Field label={t("group.host.limit")} hint={t("group.host.limitHint")} value={limit} inputMode="decimal" placeholder="$" maxLength={8} error={badLimit ? t("group.host.limitInvalid") : undefined} onChange={(e) => setLimit(e.target.value)} />
+        <KitField label={t("group.host.limit")} hint={t("group.host.limitHint")} value={limit} inputMode="decimal" placeholder="$" maxLength={8} error={badLimit ? t("group.host.limitInvalid") : undefined} onChange={(e) => setLimit(e.target.value)} />
       </form>
-    </Sheet>
+    </KitDialog>
   );
 }

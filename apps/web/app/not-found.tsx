@@ -1,23 +1,13 @@
 // 404 in the reader's language. Unknown ids and links someone cannot open land here too, so it never says whether
-// the thing exists (AGENTS §5: 404, not 403).
-import { getTranslator } from "@maple/i18n/server";
-import { Blank, buttonVariants } from "@maple/ui";
-import Link from "next/link";
-import { PlainHeader } from "@/features/plain-page/index.ts";
-import { localizedTitle, readPreferences } from "@/features/preferences/index.ts";
+// the thing exists (AGENTS §5: 404, not 403). Every area of the site shows this file, outside any frame; only on the
+// customer site does it also point to the person's orders.
+import { headers } from "next/headers";
+import { AREA_HEADER, localizedTitle } from "@/features/preferences/index.ts";
+import { NotFoundView } from "@/features/shop-states/index.ts";
 
 export const generateMetadata = localizedTitle("common.notFound.title");
 
 export default async function NotFound() {
-  const { locale } = await readPreferences();
-  const t = getTranslator(locale);
-  return (
-    <div className="m-plain flex min-h-dvh flex-col">
-      <PlainHeader />
-      <main id="main" className="flex-1 px-4">
-        <Blank page title={<h1>{t("common.notFound.title")}</h1>} body={t("common.notFound.body")}
-          action={<Link href="/" className={buttonVariants({ variant: "secondary", size: "lg", shape: "key" })}>{t("common.notFound.home")}</Link>} />
-      </main>
-    </div>
-  );
+  const onCustomerSite = (await headers()).get(AREA_HEADER) === "customer";
+  return <NotFoundView standalone orders={onCustomerSite} />;
 }

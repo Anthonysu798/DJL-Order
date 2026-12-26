@@ -1,20 +1,25 @@
-// Section links that stay in reach while the menu scrolls: a row on phones, a list at the left from 1024px. The one being read is marked. Real links, so they work with
-// the keyboard and before the script has loaded.
+// Section links that stay in reach while the menu scrolls: one row under the top bar, with a rule that slides under the
+// section being read. Real links, so they work with the keyboard and before the script has loaded.
 "use client";
 import type { PublicCategory } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
-import { cx } from "@maple/ui";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { shownName } from "./menuModel.ts";
-import { useEffect, useRef, useState } from "react";
 
 export const sectionId = (categoryId: string) => `section-${categoryId}`;
+
+/** After a tap the page is still travelling: what scrolls past on the way does not take the mark. */
+const TRAVEL_MS = 900;
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function CategoryNav({ categories }: { readonly categories: readonly PublicCategory[] }) {
   const t = useT();
   const locale = useLocale();
-  const [current, setCurrent] = useState<string | null>(categories[0]?.category_id ?? null);
-  const list = useRef<HTMLUListElement>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const row = useRef<HTMLElement>(null);
+  const travelling = useRef(0);
   const ids = categories.map((c) => c.category_id).join(",");
+  const current = categories.some((c) => c.category_id === chosen) ? chosen : categories[0]?.category_id ?? null;
 
   useEffect(() => {
     const visible = new Set<string>();
@@ -22,32 +27,33 @@ export function CategoryNav({ categories }: { readonly categories: readonly Publ
     const watcher = new IntersectionObserver((entries) => {
       for (const e of entries) { const id = e.target.id.slice("section-".length); if (e.isIntersecting) visible.add(id); else visible.delete(id); }
       const first = order.find((id) => visible.has(id));
-      if (first) setCurrent(first);
-    }, { rootMargin: "-96px 0px -55% 0px" });
+      if (first && Date.now() > travelling.current) setChosen(first);
+    }, { rootMargin: "-128px 0px -55% 0px" });
     for (const id of order) { const el = document.getElementById(sectionId(id)); if (el) watcher.observe(el); }
     return () => watcher.disconnect();
   }, [ids]);
   useEffect(() => {
-    const row = list.current;
-    const chip = row?.querySelector<HTMLElement>("[aria-current]");
-    if (row && chip) row.scrollTo({ left: chip.offsetLeft - 16 }); // scrolls the row only, never the page
+    const tab = row.current?.querySelector<HTMLElement>("[aria-current]");
+    if (row.current && tab) row.current.scrollTo({ left: tab.offsetLeft - 16, behavior: calm() ? "auto" : "smooth" }); // scrolls the row only, never the page
   }, [current]);
 
-  if (categories.length < 2) return null;
+  const go = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+    const section = document.getElementById(sectionId(id));
+    if (!section || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    travelling.current = Date.now() + TRAVEL_MS;
+    setChosen(id);
+    section.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+    section.focus({ preventScroll: true }); // the keyboard carries on from the section, as it would after a plain link
+  };
+
+  if (categories.length === 0) return null;
   return (
-    <nav aria-label={t("shop.store.categories")}>
-      <ul ref={list} className="relative flex gap-6 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 md:flex-col md:gap-0 md:px-0">
-        {categories.map((c) => {
-          const here = c.category_id === current;
-          return (
-            <li key={c.category_id} className="shrink-0">
-              <a href={`#${sectionId(c.category_id)}`} aria-current={here ? "location" : undefined}
-                className={cx("inline-flex min-h-12 items-center border-b-2 text-[15px] whitespace-nowrap transition-colors duration-150 focus-visible:-outline-offset-2 md:min-h-11 md:w-full md:border-b-0 md:border-l-2 md:py-2 md:pl-4 md:whitespace-normal",
-                  here ? "border-ink font-medium text-ink" : "border-transparent text-ink-muted hover:text-ink md:border-line")}>{shownName(c, locale).name}</a>
-            </li>
-          );
-        })}
-      </ul>
+    <nav ref={row} className="st-tabs" aria-label={t("shop.store.categories")}>
+      {categories.map((c) => (
+        <a key={c.category_id} className="st-tab" href={`#${sectionId(c.category_id)}`} aria-current={c.category_id === current ? "location" : undefined}
+          onClick={(e) => go(e, c.category_id)}>{shownName(c, locale).name}</a>
+      ))}
     </nav>
   );
 }

@@ -1,0 +1,360 @@
+/* The customer site's controls, as the approved design draws them (the redesign of the customer pages). Everything lives
+   under one root class, .cx, so nothing reaches the restaurant dashboard or the staff console, and a screen can use the
+   design's own class names as they are. Put `cx` on the page root (CustomerShell does) or on anything rendered outside it
+   (a dialog in a portal). It is all in the components layer: Tailwind utilities on the same element still win.
+
+   RULES FOR A SCREEN'S OWN STYLESHEET
+   - Wrap it the same way: @layer components { .cx { .my-thing { … } } } and import it from the screen's component.
+   - Width rules are container queries on the root: @container app (max-width:760px) is the phone, (max-width:1100px) is
+     where the side rail goes away. Never @media for width.
+   - No position:fixed inside .cx (the root is a container; some browsers pin fixed boxes to it). Use sticky, or a portal.
+   - Keyframes are global, so they carry a prefix: cx-rise, cx-pop, cx-sheet, cx-up, cx-fade, cx-pulse, cx-ping, cx-bump,
+     cx-spin, cx-draw, cx-blink, cx-shake, cx-dlg, cx-shimmer. Name your own <screen>-<name>.
+   - Colours: var(--m-*) tokens. The design's short names work too inside .cx: --ink --muted --subtle --line --fill --fill-h
+     --sunk --green --danger --ease --ring. Extra values: --cx-ease-out --cx-dim --cx-dash --cx-ok-wash --cx-ok-ink
+     --cx-bad-wash --cx-bad-ink --cx-danger-hover --cx-shadow-card.
+   - Icons: <Icon icon={Home01Icon} className="i" /> from @maple/ui (20 px, 1.5 stroke); "i s" is 16 px.
+
+   CLASS VOCABULARY (one line each)
+   .i / .i.s            icon, 20 px / 16 px
+   .press               gives under the finger (scale .96) with the shared transitions
+   .plate               grey plate background with hover (pair with .btn or .rnd)
+   .btn                 pill button, 44 px. Looks: .k black · .w white with a hairline · .plate grey · .wb-ghost bare ·
+                        .wb-danger red. Sizes: .lg 52 px · .wb-sm 40 px (44 on a phone). .d adds depth (gradient + lift).
+                        aria-disabled="true" greys it out. .wb-wide = full width.
+   .rnd                 round 40 px icon button (pair with .plate)
+   .add                 round 36 px white "+" button that floats on a photo
+   .back-l              "← Back" text link, 44 px tall
+   .wb-lk               inline underlined link; aria-disabled="true" for a link that waits
+   .m                   muted 14 px text · .hint 13 px help under a field · .fine 12 px centred small print
+   .wb-red              danger-coloured text
+   .dot                 8 px green dot · .off grey · .live pulses
+   .rise                enters by rising; stagger with style="--i:n"
+   .wb-tag              small pill tag, green · .g grey · .r red
+   .bdg                 square-ish count badge (rail) · .live green
+   .count               number in a black button (cart) · .bump pops when it changes
+   .oc-st + .oc-dot     status pill with a dot · .live pulses green · .ok done
+   .chip                40 px filter chip · .on selected · .ck inside it is the tick that slides in
+   .seg > .seg-thumb + .seg-b(.on)   two-choice switch with a sliding thumb (thumb: style transform translateX(0|100%))
+   .stp                 quantity stepper: button, b, button · .l light
+   .sw                  switch: <button role="switch" aria-checked> (KitSwitch) · .swr a bordered row that holds one
+   .ck > .bx            checkbox row: <button role="checkbox" aria-checked> with a drawn tick
+   .opt(.on) > .mk(.sq) radio / checkbox option row with .pr price at the end
+   .fw > label.fl > input + .fl-l    field with a floating label (KitField). .fl.pre + .fl-p prefix · .fl.bad invalid ·
+                        .fl.wb-sel with a <select> · .err message under it · .two = two fields side by side
+   .field               plain labelled input / textarea (label above)
+   .alert               red message block · .wb-st (.ok/.no) one-line status under a form · .wb-spin spinner
+   .wb-otp …            six-box code field: .wb-otp-in (the real input) over .wb-otp-b > .wb-box(.cur/.new) + .wb-dash;
+                        states .busy .ok .bad .fx (shake) .lock
+   .or                  "or" divider with lines
+   .wb-pg / .wb-pg-h    account-style page column (max 1040 px) and its title block (h1 + p)
+   .sec / .sec-h        page section and its heading row (h2 + controls)
+   .wb-card             white card with hairline and soft shadow · .wb-pad its padding
+   .wb-row              list row inside a card: .wb-ic (icon tile) + .wb-tx (b + span) + .wb-acts (buttons)
+   .wb-act              row of buttons under content · .wb-empty empty state inside a card · .blank empty state on a page
+   .ln                  order line: .ln-ph (photo + .ln-q quantity) + b + .p price
+   .bill-r / .bill-t    bill row / total with the double rule
+   .rc …                restaurant card: .rc-ph > .rc-img + .rc-eta + .rc-tag, then .rc-b > .rc-logo + h3 + .st; .closed
+   .wb-veil > .wb-veil-in > .wb-dlg   dialog (KitDialog): .wb-dlg-h (h2 + close) · .wb-dlg-p · .wb-dlg-f (buttons)
+   .wb-toast-w > .wb-toast(.in)       inline toast pinned to the bottom of the page (for app-wide messages use toast() from @maple/ui)
+   .sk                  skeleton shimmer block · .sk.t a line of text · .sk.c a circle
+   .cx-sr               visually hidden
+*/
+@keyframes cx-rise { from { opacity: 0; transform: translateY(10px) } }
+@keyframes cx-pop { from { opacity: 0; transform: scale(.25); filter: blur(4px) } }
+@keyframes cx-sheet { from { transform: translateX(40px); opacity: 0 } }
+@keyframes cx-up { from { transform: translateY(24px); opacity: 0 } }
+@keyframes cx-fade { from { opacity: 0 } }
+@keyframes cx-pulse { 0% { box-shadow: 0 0 0 0 rgb(11 122 62/.45) } 100% { box-shadow: 0 0 0 10px rgb(11 122 62/0) } }
+@keyframes cx-ping { 0% { box-shadow: 0 0 0 0 rgb(11 122 62/.45) } 70%, 100% { box-shadow: 0 0 0 7px rgb(11 122 62/0) } }
+@keyframes cx-bump { 40% { transform: scale(1.18) } }
+@keyframes cx-spin { to { transform: rotate(360deg) } }
+@keyframes cx-draw { to { stroke-dashoffset: 0 } }
+@keyframes cx-blink { 0% { opacity: 1 } 50% { opacity: 0 } }
+@keyframes cx-shake { 20% { transform: translateX(-6px) } 40% { transform: translateX(5px) } 60% { transform: translateX(-3px) } 80% { transform: translateX(2px) } }
+@keyframes cx-dlg { from { opacity: 0; transform: translateY(12px) scale(.97) } }
+@keyframes cx-shimmer { from { background-position: 100% 0 } to { background-position: -50% 0 } }
+
+@layer components {
+  .cx {
+    /* the design's own names, on the app's tokens */
+    --ink: var(--m-ink); --muted: var(--m-ink-muted); --subtle: var(--m-ink-subtle); --line: var(--m-line); --fill: var(--m-fill);
+    --fill-h: var(--m-fill-hover); --sunk: var(--m-sunken); --green: var(--m-success); --danger: var(--m-danger);
+    --cx-ease: cubic-bezier(.2,0,0,1); --cx-ease-out: cubic-bezier(.23,1,.32,1); --ease: var(--cx-ease);
+    --cx-ring: 0 0 0 1px rgb(0 0 0/.07),0 1px 2px rgb(0 0 0/.05); --ring: var(--cx-ring);
+    --cx-shadow-card: 0 0 0 1px rgb(0 0 0/.08),0 1px 2px rgb(0 0 0/.05),0 12px 24px -20px rgb(0 0 0/.2);
+    --cx-dim: #767676; --cx-dash: #b4b4b4; --cx-ok-wash: #e1f2e8; --cx-ok-ink: #07602f; --cx-bad-wash: #fdecef; --cx-bad-ink: #a11029; --cx-danger-hover: #9a0f28;
+    container: app / inline-size; position: relative;
+    font-family: var(--font-sans); font-size: 15px; line-height: 1.5; color: var(--m-ink); background: var(--m-surface);
+    -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums;
+
+    & :where(button) { cursor: pointer; text-align: inherit }
+    & :where(h1, h2) { text-wrap: balance; letter-spacing: -.01em }
+    & :where(p) { text-wrap: pretty }
+    & :where(a, button, summary, [role="switch"], [role="checkbox"]):focus-visible { outline: 2px solid var(--m-focus); outline-offset: 2px }
+    .cx-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0 }
+
+    /* icons: the size and the line weight come from here, whatever the component was given */
+    .i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none }
+    .i > * { stroke-width: inherit }
+    .i.s { width: 16px; height: 16px }
+
+    /* buttons */
+    .press { transition: transform .2s var(--ease),background-color .16s linear,color .16s linear,box-shadow .2s linear,opacity .16s linear }
+    .press:active { transform: scale(.96) }
+    .plate { background: var(--fill) } .plate:hover { background: var(--fill-h) }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 500; font-size: 15px; white-space: nowrap }
+    .btn.k { background: var(--m-button); color: var(--m-on-accent) } .btn.k:hover { background: var(--m-button-hover); color: var(--m-on-accent) }
+    .btn.w { background: var(--m-surface); box-shadow: 0 0 0 1px var(--line) } .btn.w:hover { background: var(--sunk) }
+    .btn.lg { height: 52px; font-size: 16px; padding: 0 24px }
+    .btn.wb-sm, .wb-sm { height: 40px; padding: 0 16px; font-size: 14px }
+    .wb-wide { width: 100% }
+    .btn.wb-danger { background: var(--danger); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255/.2),0 1px 2px rgb(0 0 0/.3) }
+    .btn.wb-danger:hover { background: var(--cx-danger-hover) }
+    .btn.wb-ghost { color: var(--m-ink) } .btn.wb-ghost:hover { background: var(--sunk) }
+    .btn.d { position: relative; transition: transform .2s var(--ease),box-shadow .2s linear,background-color .16s linear }
+    .btn.k.d { background: linear-gradient(#333,#000); box-shadow: inset 0 1px 0 rgb(255 255 255/.24),inset 0 -1px 0 rgb(0 0 0/.6),0 1px 2px rgb(0 0 0/.35),0 10px 18px -10px rgb(0 0 0/.55) }
+    .btn.k.d:hover { background: linear-gradient(#444,#111); transform: translateY(-1px); box-shadow: inset 0 1px 0 rgb(255 255 255/.28),inset 0 -1px 0 rgb(0 0 0/.6),0 2px 4px rgb(0 0 0/.3),0 14px 22px -10px rgb(0 0 0/.55) }
+    .btn.w.d { background: linear-gradient(#fff,#f3f3f3); box-shadow: inset 0 1px 0 #fff,0 0 0 1px rgb(0 0 0/.1),0 1px 2px rgb(0 0 0/.08),0 8px 14px -10px rgb(0 0 0/.3) }
+    .btn.w.d:hover { background: linear-gradient(#fff,#ececec); transform: translateY(-1px); box-shadow: inset 0 1px 0 #fff,0 0 0 1px rgb(0 0 0/.14),0 2px 4px rgb(0 0 0/.08),0 12px 18px -10px rgb(0 0 0/.3) }
+    .btn.d:active { transform: translateY(1px) scale(.97); box-shadow: inset 0 2px 4px rgb(0 0 0/.25),0 0 0 1px rgb(0 0 0/.1) }
+    .btn[aria-disabled="true"], .btn:disabled { background: var(--fill); color: var(--cx-dim); box-shadow: none; pointer-events: none; transform: none }
+    .rnd { width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: none }
+    .add { width: 36px; height: 36px; border-radius: 99px; background: var(--m-surface); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgb(0 0 0/.14),0 4px 12px -4px rgb(0 0 0/.3) }
+    .add:hover { background: var(--sunk) }
+    .back-l { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 500; color: var(--muted); transition: color .16s linear }
+    .back-l:hover { color: var(--m-ink) }
+    .wb-lk { display: inline; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; transition: color .16s linear }
+    .wb-lk:hover { color: var(--muted) }
+    .wb-lk[aria-disabled="true"] { color: var(--cx-dim); text-decoration: none; pointer-events: none; font-weight: 500 }
+
+    /* small text, dots, entrances */
+    .m { color: var(--muted); font-size: 14px }
+    .hint { font-size: 13px; line-height: 1.45; color: var(--muted); margin-top: 8px }
+    .fine { font-size: 12px; line-height: 1.5; color: var(--muted); margin-top: 12px; text-align: center }
+    .fine a { text-decoration: underline; text-underline-offset: 2px }
+    .wb-red { color: var(--danger) }
+    .dot { width: 8px; height: 8px; border-radius: 99px; background: var(--green); display: inline-block; margin-right: 6px; flex: none }
+    .dot.off { background: var(--m-field) }
+    .dot.live { animation: cx-pulse 1.8s var(--ease) infinite }
+    .rise { animation: cx-rise .5s var(--ease) both; animation-delay: calc(var(--i,0)*70ms) }
+
+    /* tags, badges, counts */
+    .wb-tag { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 99px; background: var(--cx-ok-wash); color: var(--cx-ok-ink); font-size: 12px; font-weight: 600; white-space: nowrap; flex: none }
+    .wb-tag .i { width: 13px; height: 13px; stroke-width: 2.2 }
+    .wb-tag.g { background: rgb(0 0 0/.06); color: var(--muted) }
+    .wb-tag.r { background: var(--cx-bad-wash); color: var(--cx-bad-ink) }
+    .bdg { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 6px; background: rgb(0 0 0/.06); font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; transition: opacity .12s linear }
+    .bdg.live { background: var(--cx-ok-wash); color: var(--cx-ok-ink) }
+    .count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #fff; color: #000; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center }
+    .count.bump { animation: cx-bump .36s var(--ease) }
+    .oc-st { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 10px; border-radius: 99px; background: var(--sunk); font-size: 13px; font-weight: 600 }
+    .oc-dot { width: 8px; height: 8px; border-radius: 99px; background: var(--m-field); flex: none }
+    .oc-st.live .oc-dot { background: var(--green); animation: cx-ping 1.8s var(--ease) infinite }
+    .oc-st.ok { background: #e7f4ec; color: #075c2e }
+    .oc-st.ok .oc-dot { background: var(--green) }
+
+    /* chips, two-choice switch, stepper */
+    .chip { height: 40px; padding: 0 16px; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 500; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; flex: none }
+    .chip:hover { background: var(--fill-h) }
+    .chip.on { background: var(--m-ink); color: var(--m-on-accent) }
+    .chip .ck { width: 0; opacity: 0; transform: scale(.25); transition: width .2s var(--ease),opacity .2s linear,transform .2s var(--ease) }
+    .chip.on .ck { width: 16px; opacity: 1; transform: none }
+    .seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--fill); border-radius: 999px; padding: 4px; flex: none }
+    .seg-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); background: var(--m-surface); border-radius: 999px; box-shadow: 0 1px 2px rgb(0 0 0/.12),0 2px 8px -2px rgb(0 0 0/.16); transition: transform .32s var(--ease) }
+    .seg-b { position: relative; height: 36px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--muted); text-align: center; transition: color .2s linear }
+    .seg-b.on { color: var(--m-ink) }
+    .stp { display: inline-flex; align-items: center; height: 36px; border-radius: 99px; background: var(--m-ink); color: var(--m-on-accent); animation: cx-pop .3s var(--ease) }
+    .stp button { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 99px }
+    .stp button:hover { background: var(--m-accent-hover) }
+    .stp b { min-width: 20px; text-align: center; font-weight: 600; font-size: 15px }
+    .stp.l { background: var(--fill); color: var(--m-ink); animation: none } .stp.l button:hover { background: var(--fill-h) }
+
+    /* switch, checkbox, options */
+    .swr { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); margin-top: 12px }
+    .sw { width: 48px; height: 28px; border-radius: 99px; background: var(--m-field); position: relative; flex: none; transition: background-color .2s linear }
+    .sw::before { content: ""; position: absolute; inset: -8px }
+    .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0/.3); transition: transform .28s var(--ease) }
+    .sw[aria-checked="true"] { background: var(--m-ink) } .sw[aria-checked="true"]::after { transform: translateX(20px) }
+    .sw:disabled, .sw[aria-disabled="true"] { opacity: .5; pointer-events: none }
+    .ck { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 44px; padding: 10px 0; margin-top: 8px }
+    .ck .bx { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--m-field); flex: none; display: grid; place-items: center; color: #fff; margin-top: 1px; transition: box-shadow .16s linear,background-color .16s linear }
+    .ck .bx svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.75; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; stroke-dashoffset: 22; transition: stroke-dashoffset .24s var(--ease) }
+    .ck[aria-checked="true"] .bx { background: var(--m-ink); box-shadow: none }
+    .ck[aria-checked="true"] .bx svg { stroke-dashoffset: 0 }
+    .opt { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--line); width: 100%; font-size: 15px }
+    .opt:first-of-type { border-top: 0 }
+    .opt .mk { width: 22px; height: 22px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--m-field); display: inline-flex; align-items: center; justify-content: center; flex: none; transition: box-shadow .2s var(--ease),background-color .2s linear }
+    .opt .mk.sq { border-radius: 6px }
+    .opt.on .mk { box-shadow: inset 0 0 0 7px var(--m-ink) }
+    .opt.on .mk.sq { box-shadow: none; background: var(--m-ink); color: #fff }
+    .opt .mk svg { opacity: 0; transform: scale(.25); transition: opacity .2s linear,transform .2s var(--ease) }
+    .opt.on .mk svg { opacity: 1; transform: none }
+    .opt .pr { margin-left: auto; color: var(--muted); font-size: 14px }
+
+    /* fields */
+    .two { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+    .fw { min-width: 0 }
+    .fl { position: relative; display: flex; align-items: stretch; height: 56px; border-radius: 12px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-field); transition: box-shadow .16s linear; cursor: text }
+    .fl:hover { box-shadow: inset 0 0 0 1px var(--m-ink) }
+    .fl:focus-within { box-shadow: inset 0 0 0 2px var(--m-ink) }
+    .fl input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; font-size: 16px; color: var(--m-ink); padding: 22px 14px 6px; border-radius: 12px }
+    .fl input::placeholder { color: transparent; transition: color .16s linear }
+    .fl input:focus::placeholder { color: var(--cx-dim) }
+    .fl input[readonly] { color: var(--muted) }
+    .fl-l { position: absolute; left: 14px; top: 0; height: 56px; display: flex; align-items: center; font-size: 16px; color: var(--subtle); pointer-events: none; transform-origin: left center; white-space: nowrap; transition: transform .18s var(--ease),color .16s linear }
+    .fl input:focus + .fl-l, .fl input:not(:placeholder-shown) + .fl-l { transform: translateY(-11px) scale(.75); color: var(--muted) }
+    .fl-p { display: flex; align-items: center; padding: 22px 0 6px 14px; font-size: 16px; color: var(--muted); opacity: 0; transition: opacity .16s linear }
+    .fl:focus-within .fl-p, .fl:has(input:not(:placeholder-shown)) .fl-p { opacity: 1 }
+    .fl.pre input { padding-left: 6px }
+    .fl select { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; font-size: 16px; color: var(--m-ink); padding: 22px 14px 6px; border-radius: 12px; appearance: none; -webkit-appearance: none; cursor: pointer }
+    .fl.wb-sel .fl-l { transform: translateY(-11px) scale(.75); color: var(--muted) }
+    .fl.wb-sel > .i { position: absolute; right: 14px; top: 20px; pointer-events: none; color: var(--subtle) }
+    .fl.bad, .fl.bad:hover { box-shadow: inset 0 0 0 1.5px var(--danger) }
+    .fl.bad:focus-within { box-shadow: inset 0 0 0 2px var(--danger) }
+    .fl.bad .fl-l { color: var(--danger) }
+    /* the field draws its own 2px ring on focus, so what is inside it does not draw a second one */
+    .fl input:focus-visible, .fl select:focus-visible { outline: 0 }
+    .err { display: flex; gap: 6px; align-items: flex-start; color: var(--danger); font-size: 13px; font-weight: 500; line-height: 1.4; margin-top: 6px; animation: cx-fade .2s linear }
+    .err .i { width: 16px; height: 16px; margin-top: 1px; flex: none }
+    .alert { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--cx-bad-wash); color: #8f0e25; font-size: 14px; font-weight: 500; line-height: 1.4; text-align: left; animation: cx-fade .2s linear }
+    .alert .i { flex: none }
+    .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500 }
+    .field input, .field textarea { height: 48px; border-radius: 10px; border: 1px solid var(--m-field); padding: 0 14px; font: inherit; font-size: 16px; font-weight: 400; background: var(--m-surface); color: var(--m-ink); transition: box-shadow .16s linear,border-color .16s linear }
+    .field textarea { height: 88px; padding: 12px 14px; resize: vertical }
+    .field input:focus, .field textarea:focus { outline: 0; border-color: var(--m-ink); box-shadow: 0 0 0 1px var(--m-ink) }
+    .or { display: flex; align-items: center; gap: 12px; margin: 16px 0; font-size: 13px; color: var(--muted) }
+    .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line) }
+    .wb-spin { width: 18px; height: 18px; border-radius: 99px; border: 2.5px solid rgb(127 127 127/.4); border-top-color: currentColor; animation: cx-spin .8s linear infinite; flex: none }
+    .wb-st { min-height: 24px; margin-top: 12px; font-size: 14px; font-weight: 500 }
+    .wb-st p { display: flex; align-items: flex-start; gap: 8px; animation: cx-fade .16s linear }
+    .wb-st .ok { color: var(--cx-ok-ink) }
+    .wb-st .no { color: var(--danger) }
+    .wb-st .i { margin-top: 1px }
+
+    /* six-box code field: one real input on top of six drawn boxes */
+    .wb-otp { position: relative; width: max-content; max-width: 100% }
+    .wb-otp-in { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: text }
+    .wb-otp-in:disabled { cursor: default }
+    .wb-otp-b { display: flex; align-items: center; gap: 8px }
+    .wb-box { position: relative; width: 52px; height: 64px; border-radius: 12px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-field); display: grid; place-items: center; font-size: 28px; font-weight: 600; transition: box-shadow .16s linear,background-color .16s linear,color .16s linear }
+    .wb-box i { position: absolute; left: 50%; top: 50%; width: 2px; height: 28px; margin: -14px 0 0 -1px; border-radius: 2px; background: var(--m-ink); opacity: 0 }
+    .wb-otp:focus-within .wb-box.cur { box-shadow: inset 0 0 0 2px var(--m-ink),0 0 0 3px rgb(0 0 0/.1) }
+    .wb-otp:focus-within .wb-box.cur i { animation: cx-blink 1.1s steps(1) infinite }
+    .wb-box.new b { animation: cx-pop .22s var(--ease) }
+    .wb-dash { width: 10px; height: 2px; border-radius: 2px; background: var(--cx-dash); flex: none }
+    .wb-otp.busy .wb-box { color: var(--subtle) }
+    .wb-otp.ok .wb-box { background: var(--m-success-wash); box-shadow: inset 0 0 0 2px var(--green); color: var(--cx-ok-ink) }
+    .wb-otp.bad .wb-box { background: #fdf0f2; box-shadow: inset 0 0 0 2px var(--danger) }
+    .wb-otp.bad .wb-box i { background: var(--danger) }
+    .wb-otp.fx .wb-otp-b { animation: cx-shake .34s linear }
+    .wb-otp.lock .wb-box { background: var(--sunk); box-shadow: inset 0 0 0 1px var(--m-line-strong); color: var(--m-field) }
+
+    /* page pieces */
+    .wb-pg { max-width: 1040px }
+    .wb-pg-h { padding: 16px 0 28px }
+    .wb-pg-h h1 { font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em }
+    .wb-pg-h p { margin-top: 4px; font-size: 15px; color: var(--muted) }
+    .sec { margin-top: 40px }
+    .sec-h { display: flex; align-items: center; gap: 12px; margin-bottom: 16px }
+    .sec-h h2 { font-size: 24px; font-weight: 700; line-height: 1.2; flex: 1 }
+    .wb-card { border-radius: 16px; background: var(--m-surface); box-shadow: var(--cx-shadow-card) }
+    .wb-pad { padding: 20px }
+    .wb-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 14px 20px }
+    .wb-row + .wb-row, .wb-row + .wb-edit, .wb-edit + .wb-row { box-shadow: inset 0 1px 0 var(--line) }
+    .wb-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--sunk); display: grid; place-items: center; flex: none }
+    .wb-tx { flex: 1; min-width: 0 }
+    .wb-tx b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 600; line-height: 1.4 }
+    .wb-tx > span { display: block; font-size: 14px; line-height: 1.45; color: var(--muted); overflow: hidden; text-overflow: ellipsis }
+    .wb-acts { display: flex; align-items: center; gap: 6px; flex: none }
+    .wb-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px }
+    .wb-empty { display: flex; flex-direction: column; align-items: flex-start; padding: 32px 24px }
+    .wb-empty .wb-ic { width: 48px; height: 48px; border-radius: 14px; margin-bottom: 16px }
+    .wb-empty h3 { font-size: 18px; font-weight: 700 }
+    .wb-empty p { margin: 6px 0 20px; color: var(--muted); max-width: 44ch }
+    .blank { padding: 56px 0; max-width: 420px }
+    .blank h3 { font-size: 20px; font-weight: 700 }
+    .ln { display: flex; align-items: center; gap: 14px; padding: 8px 0 }
+    .ln-ph { position: relative; flex: none }
+    .ln-ph img { display: block; width: 52px; height: 52px; border-radius: 12px; object-fit: cover; outline: 1px solid rgb(0 0 0/.1); outline-offset: -1px }
+    .ln-q { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--m-ink); color: #fff; font-size: 12px; font-weight: 600; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff }
+    .ln b { display: block; font-weight: 500; line-height: 1.3 }
+    .ln .p { margin-left: auto; font-weight: 500; white-space: nowrap }
+    .bill-r { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; padding: 4px 0 }
+    .bill-t { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 12px; padding: 12px 0 10px; border-top: 1px solid var(--m-ink); border-bottom: 3px double var(--m-ink); font-weight: 700 }
+    .bill-t span:last-child { font-size: 28px; line-height: 1.1; letter-spacing: -.01em }
+
+    /* restaurant card */
+    .rc { display: block; border-radius: 12px }
+    .rc-ph { position: relative; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; background: var(--sunk); transition: transform .2s var(--ease) }
+    .rc-ph::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0/.1); pointer-events: none }
+    .rc-img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease),filter .3s linear }
+    .rc:hover .rc-img { transform: scale(1.04) }
+    .rc:active .rc-ph { transform: scale(.985) }
+    .rc-eta { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 99px; background: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0/.12),0 4px 12px -4px rgb(0 0 0/.25) }
+    .rc-tag { position: absolute; left: 8px; top: 8px; height: 28px; padding: 0 10px; border-radius: 99px; background: #000; color: #fff; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center }
+    .rc.closed .rc-img { filter: grayscale(1) brightness(.92) }
+    .rc.closed .rc-eta { display: none }
+    .rc-b { display: flex; gap: 12px; padding: 12px 2px 0 }
+    .rc-logo { width: 40px; height: 40px; border-radius: 99px; flex: none; box-shadow: 0 0 0 1px rgb(0 0 0/.1) }
+    .rc-b h3 { font-size: 17px; font-weight: 600; line-height: 1.3 }
+    .rc-b .st { font-size: 14px; display: flex; align-items: center; flex-wrap: wrap }
+    .rc-b .st .sep { margin: 0 6px; color: var(--subtle) }
+
+    /* dialog. In the design the veil is absolute inside the board; on a real page it covers the screen (KitDialog puts
+       `cx wb-veil` on the overlay it renders in a portal). */
+    &.wb-veil, .wb-veil { position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: rgb(0 0 0/.45) }
+    &.wb-veil.in, .wb-veil.in { animation: cx-fade .16s linear }
+    .wb-veil-in { min-height: 100%; display: grid; place-items: center; padding: 24px }
+    .wb-dlg { width: min(440px,100%); max-height: 100%; overflow-y: auto; background: var(--m-surface); border-radius: 24px; padding: 28px; box-shadow: 0 0 0 1px rgb(0 0 0/.07),0 32px 64px -24px rgb(0 0 0/.5); outline: 0 }
+    .wb-dlg.wide { width: min(560px,100%) }
+    &.wb-veil.in .wb-dlg, .wb-veil.in .wb-dlg { animation: cx-dlg .28s var(--ease) }
+    .wb-dlg-h { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 6px }
+    .wb-dlg-h h2 { flex: 1; min-width: 0; font-size: 22px; font-weight: 700; line-height: 1.25; padding-top: 4px }
+    .wb-dlg-h .rnd { margin: -4px -8px 0 0 }
+    .wb-dlg-p { font-size: 15px; color: var(--muted) }
+    .wb-dlg-p b { color: var(--m-ink); font-weight: 600 }
+    .wb-dlg-b { margin-top: 16px }
+    .wb-dlg-f { display: flex; gap: 10px; margin-top: 24px }
+    .wb-dlg-f .btn { flex: 1 }
+
+    /* inline toast */
+    .wb-toast-w { position: sticky; bottom: 24px; height: 0; z-index: 30; display: flex; justify-content: center; pointer-events: none }
+    .wb-toast { position: absolute; bottom: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 18px; border-radius: 999px; background: #111; color: #fff; font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: 0 12px 28px -8px rgb(0 0 0/.5); pointer-events: auto }
+    .wb-toast.in { animation: cx-rise .3s var(--ease) both }
+    .wb-toast .i { color: #7fd6a4 }
+    .wb-toast button { height: 36px; margin-right: -8px; padding: 0 12px; border-radius: 99px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px }
+    .wb-toast button:hover { background: rgb(255 255 255/.14) }
+    .wb-toast button:focus-visible { outline-color: #fff }
+
+    /* skeleton (not in the design files: the same greys, moving slowly) */
+    .sk { display: block; border-radius: 12px; background: linear-gradient(100deg,var(--sunk) 40%,var(--fill) 50%,var(--sunk) 60%) 0 0/300% 100%; animation: cx-shimmer 1.6s linear infinite }
+    .sk.t { height: 14px; border-radius: 6px }
+    .sk.c { border-radius: 999px }
+
+    /* phone */
+    @container app (max-width:760px) {
+      .sec { margin-top: 32px } .sec-h h2 { font-size: 20px }
+      .wb-pg-h { padding: 12px 0 16px }
+      .wb-pg-h h1 { font-size: 28px }
+      .wb-row { flex-wrap: wrap; padding: 14px 16px; gap: 10px 12px }
+      .wb-acts { flex-basis: 100%; flex-wrap: wrap; padding-left: 52px }
+      .wb-pad { padding: 16px }
+      .btn.wb-sm, .wb-sm { height: 44px }
+      .wb-lk { display: inline-flex; align-items: center; min-height: 44px }
+      .wb-veil-in { place-items: end center; padding: 0 }
+      .wb-dlg, .wb-dlg.wide { width: 100%; border-radius: 20px 20px 0 0; padding: 24px 16px max(20px,env(safe-area-inset-bottom)) }
+      &.wb-veil.in .wb-dlg, .wb-veil.in .wb-dlg { animation-name: cx-up }
+      .wb-dlg-h .rnd { width: 44px; height: 44px }
+      .wb-box { width: 46px; height: 58px; font-size: 26px }
+      .wb-otp-b { gap: 6px }
+      .wb-toast-w { bottom: 84px }
+      .wb-toast { max-width: calc(100% - 32px); white-space: normal; border-radius: 16px }
+      .wb-toast button { height: 44px }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      & *, & *::before, & *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
+    }
+  }
+}

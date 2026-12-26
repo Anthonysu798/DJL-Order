@@ -1,0 +1,74 @@
+/* The language, sign-in and security, and notifications pages of the account settings (the approved Web-Settings boards).
+   The frame's stylesheet already has the page headings (.wb-sh .wb-sl .wb-ch2 .wb-cl .wb-foot) and the kit has the card,
+   the rows, the tags and the switch: only what these three pages add is here. */
+@keyframes prefs-in { from { opacity: 0 } }
+
+@layer components {
+  .cx {
+    /* language: the list, and the preview beside it */
+    .wb-lang { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 20px; align-items: start }
+    .wb-row.wb-lrow { text-align: left; min-height: 64px; padding: 10px 16px; flex-wrap: nowrap; transition: background-color .16s linear }
+    .wb-lrow:first-child { border-radius: 16px 16px 0 0 }
+    .wb-lrow:last-child { border-radius: 0 0 16px 16px }
+    .wb-lrow:hover { background: color-mix(in srgb, var(--sunk) 45%, var(--m-surface)) }
+    .wb-lrow.on, .wb-lrow.on:hover { background: var(--sunk) }
+    .wb-lrow:focus-visible { outline-offset: -2px }
+    .wb-lrow:active .wb-rd { transform: scale(.9) }
+    .wb-lt { font-size: 15px; font-weight: 600; transition: background-color .2s linear,color .2s linear }
+    .wb-lrow.on .wb-lt { background: var(--m-ink); color: var(--m-surface) }
+    .wb-rd { width: 22px; height: 22px; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--m-field); flex: none; transition: box-shadow .2s var(--ease),transform .2s var(--ease) }
+    .wb-lrow.on .wb-rd { box-shadow: inset 0 0 0 7px var(--m-ink) }
+    .wb-lang .wb-st { margin-top: 10px }
+
+    .wb-pv { position: sticky; top: 92px; padding: 16px }
+    .wb-pv-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 12px }
+    .wb-pv-app { border-radius: 14px; background: color-mix(in srgb, var(--sunk) 45%, var(--m-surface)); box-shadow: inset 0 0 0 1px var(--line); padding: 12px; font-size: 13px; animation: prefs-in .24s linear }
+    .wb-pv-bar { display: flex; align-items: center; gap: 8px }
+    .wb-pv-bar b { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .wb-pv-cart { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 99px; background: var(--m-ink); color: var(--m-surface); font-size: 12px; font-weight: 500; white-space: nowrap }
+    .wb-pv-cart .i { width: 14px; height: 14px }
+    .wb-pv-seg { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; padding: 3px; border-radius: 99px; background: var(--fill); text-align: center; font-size: 12px; font-weight: 500; color: var(--muted) }
+    .wb-pv-seg span { padding: 5px 8px; border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .wb-pv-seg .on { background: var(--m-surface); color: var(--m-ink); box-shadow: 0 1px 2px rgb(0 0 0/.12) }
+    .wb-pv-btn { display: flex; align-items: center; justify-content: center; height: 34px; margin-top: 12px; padding: 0 12px; border-radius: 99px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-line-strong); font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .wb-pv-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 12px -12px -12px; padding: 8px 4px; border-top: 1px solid var(--line); background: var(--m-surface); border-radius: 0 0 14px 14px }
+    .wb-pv-nav span { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; font-size: 10.5px; font-weight: 500; color: var(--subtle); white-space: nowrap }
+    .wb-pv-nav span:first-child { color: var(--m-ink); font-weight: 600 }
+    .wb-pv-nav .i { width: 17px; height: 17px }
+    .wb-pv-n { margin-top: 10px; line-height: 1.45 }
+
+    /* sign-in and security: the black summary, and the row for this browser */
+    .wb-shero { padding: 24px; border-radius: 24px; background: var(--m-ink); color: var(--m-surface); box-shadow: 0 24px 40px -28px rgb(0 0 0/.6) }
+    .wb-shero-t { display: flex; align-items: flex-start; gap: 16px }
+    .wb-shero-t > div { min-width: 0 }
+    .wb-shi { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: color-mix(in srgb, var(--m-surface) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-surface) 14%, transparent) }
+    .wb-shi .i { width: 26px; height: 26px }
+    .wb-shero .wb-sh { color: var(--m-surface) }
+    .wb-shero p { max-width: 52ch; margin-top: 6px; font-size: 15px; line-height: 1.5; color: color-mix(in srgb, var(--m-surface) 81%, var(--m-ink)) }
+    .wb-row.wb-here .wb-ic { background: var(--m-ink); color: var(--m-surface) }
+    .wb-live { width: 7px; height: 7px; margin: 0 2px; border-radius: 99px; background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 18%, transparent) }
+
+    /* while a page loads: the same boxes in grey */
+    .ap-sk-h { width: 180px; height: 24px; border-radius: 8px }
+    .ap-sk-l { width: min(420px, 90%); margin: 12px 0 22px }
+    .ap-sk-h3 { width: 150px; height: 18px; border-radius: 6px; margin: 28px 0 14px }
+    .ap-sk-ic { width: 40px; height: 40px; flex: none }
+    .ap-sk-a { width: min(180px, 60%); margin: 4px 0 10px }
+    .ap-sk-b { width: min(260px, 85%) }
+    .ap-sk-pv { height: 252px; border-radius: 16px }
+    .ap-sk-hero { height: 124px; border-radius: 24px }
+    .ap-sk .wb-lang > .wb-card .wb-row { min-height: 64px; padding: 10px 16px }
+
+    @container app (max-width:1100px) {
+      .wb-lang { grid-template-columns: minmax(0,1fr) 260px }
+    }
+    @container app (max-width:760px) {
+      .wb-lang { grid-template-columns: minmax(0,1fr) }
+      .wb-pv { position: static }
+      .wb-row.wb-lrow { gap: 14px }
+      .wb-shero { padding: 20px; border-radius: 20px }
+      .wb-shi { width: 44px; height: 44px; border-radius: 14px }
+      .ap-sk-hero { height: 148px; border-radius: 20px }
+    }
+  }
+}

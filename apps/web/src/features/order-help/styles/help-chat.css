@@ -1,0 +1,281 @@
+/* Help for one order, drawn as a conversation (the approved Help-Chat board). Loaded by OrderHelpPage. The board's own
+   classes are .hp-*; the help centre (/help) uses that prefix too, so this screen's are .hc-* and cannot meet them.
+
+   .main.hc      the screen: it fills the window (the thread scrolls, the message box stays). On a phone the frame's top
+                 bar and tabs go away, as the board draws it: the header's back button is the way out.
+   .hc-chat      the conversation column: .hc-hd header · .hc-ctx order strip (when the side panel is away) · .hc-off
+                 offline line · .hc-th thread > .hc-in · .hc-cw message box
+   .hc-m(.me)    one turn: .hc-av (left turns) + .hc-b > .hc-t text, .hc-meta who and when, .hc-fs photos
+   .hc-day       the heading of one report · .hc-fold a centred pill (state, or "we've got it" + reference)
+   .hc-hero + .hc-tg > .hc-tp   the question and its seven cards (radio buttons)
+   .hc-urg       the 911 notice · .hc-ho the "going to the support team" card (.hc-sr rows)
+   .hc-cmp       the message box: .hc-tray photos · .hc-ta · .hc-row (.hc-ib add photos, .hc-cnt, .hc-send) · .hc-err
+   .hc-side      the panel on the right: .hc-oc order card · .hc-rq reports · .hc-tip
+   .hc-sk-*      loading shapes */
+@keyframes hc-rise { from { opacity: 0; transform: translateY(10px) } }
+
+@layer components {
+  .cx {
+    /* the frame around this screen */
+    .col:has(> main.hc) { height: 100dvh; min-height: 480px }
+    .main.hc { flex: 1; min-height: 0; padding: 0; display: flex }
+    .main.hc-plain .hc-off { margin-bottom: 12px; border-radius: 12px; padding: 10px 14px }
+
+    .hc-chat { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--m-surface) }
+    .hc-hd { position: relative; z-index: 1; flex: none; display: flex; align-items: center; gap: 12px; padding: 14px 32px; box-shadow: 0 1px 0 var(--line) }
+    .rnd.hc-back { display: none }
+    .hc-mark { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: linear-gradient(#3a3a3a,#000); box-shadow: inset 0 1px 0 rgb(255 255 255/.26),0 1px 2px rgb(0 0 0/.3),0 8px 14px -8px rgb(0 0 0/.5) }
+    .hc-ti { flex: 1; min-width: 0 }
+    .hc-ti h1 { font-size: 18px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere }
+    .hc-ti p { font-size: 13px; color: var(--subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+    .btn.hc-new { height: 40px; padding: 0 14px 0 12px; font-size: 14px; gap: 6px; flex: none }
+    .hc-sm { display: none }
+    .hc-ctx { display: none }
+    .hc-off { flex: none; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 32px; background: var(--sunk); font-size: 13.5px; font-weight: 500; color: var(--muted) }
+
+    /* thread */
+    .hc-th { flex: 1; min-height: 0; overflow: hidden auto; padding: 24px 32px 12px; background: radial-gradient(rgb(0 0 0/.05) 1px,transparent 1px) 0 0/20px 20px,#fcfcfc }
+    .hc-th:focus-visible { outline: 2px solid var(--m-focus); outline-offset: -2px }
+    .hc-in, .hc-case, .hc-step, .hc-sks { display: flex; flex-direction: column; gap: 18px }
+    .hc-in { max-width: 720px; margin: 0 auto }
+    .hc-case + .hc-case, .hc-case + .hc-step { margin-top: 10px }
+    .hc-day { align-self: center; max-width: 100%; font-size: 12px; font-weight: 500; line-height: 1.5; letter-spacing: 0; text-align: center; color: var(--subtle); padding: 4px 12px; border-radius: 14px; background: var(--m-surface); box-shadow: 0 0 0 1px var(--line) }
+    .hc-day b { font-weight: 600; color: var(--m-ink) }
+    .hc-m { display: flex; gap: 12px; align-items: flex-start; animation: hc-rise .32s var(--ease) both }
+    .hc-av { flex: none; width: 28px; height: 28px; margin-top: 1px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: linear-gradient(#3a3a3a,#000); box-shadow: inset 0 1px 0 rgb(255 255 255/.26),0 1px 2px rgb(0 0 0/.3) }
+    .hc-av svg { width: 15px; height: 15px }
+    .hc-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start }
+    .hc-t { font-size: 15px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere }
+    .hc-meta { font-size: 12px; line-height: 1.4; color: var(--subtle); margin-top: -4px }
+    .hc-m.me { justify-content: flex-end }
+    .hc-m.me .hc-b { flex: 0 1 auto; max-width: min(78%,520px); align-items: flex-end; gap: 6px }
+    .hc-m.me .hc-t { padding: 10px 16px; border-radius: 20px 20px 6px 20px; color: #fff; background: linear-gradient(#2e2e2e,#000); box-shadow: inset 0 1px 0 rgb(255 255 255/.18),0 1px 2px rgb(0 0 0/.3),0 10px 18px -12px rgb(0 0 0/.5); line-height: 1.5 }
+    .hc-m.me .hc-meta { margin-top: 0 }
+    .hc-fs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end }
+    .hc-ph { display: block; width: 132px; height: 100px; border-radius: 14px; object-fit: cover; outline: 1px solid rgb(0 0 0/.1); outline-offset: -1px; background: var(--sunk) }
+    .hc-left { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; max-width: min(92%,560px) }
+    .hc-fail { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.4; color: var(--danger); font-weight: 500 }
+    .hc-fail button { flex: none; display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 4px; font-weight: 600; color: var(--m-ink); text-decoration: underline; text-underline-offset: 3px }
+    .hc-fail button:disabled { pointer-events: none; text-decoration: none }
+    .hc-fold { align-self: center; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; min-height: 36px; padding: 6px 14px 6px 10px; border-radius: 18px; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.08),0 6px 14px -10px rgb(0 0 0/.3); font-size: 13px; color: var(--muted); animation: hc-rise .32s var(--ease) both; outline: 0 }
+    .hc-fold b, .hc-fold h2 { font-size: 13px; line-height: 1.5; letter-spacing: 0; color: var(--m-ink); font-weight: 600 }
+    .hc-fold code { font-family: var(--font-mono); font-size: 12px; color: var(--m-ink); background: var(--sunk); padding: 2px 6px; border-radius: 6px }
+    .hc-ok { flex: none; width: 20px; height: 20px; border-radius: 99px; background: var(--cx-ok-wash); color: var(--cx-ok-ink); display: grid; place-items: center }
+    .hc-ok svg { width: 12px; height: 12px }
+    .hc-ok svg > * { stroke-width: 2.4 }
+    .hc-card { width: 100%; max-width: 520px; border-radius: 16px; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.07),0 1px 2px rgb(0 0 0/.05),0 14px 28px -18px rgb(0 0 0/.28) }
+
+    /* the question and its seven cards */
+    .hc-m.wide .hc-b { align-items: stretch }
+    .hc-hero { width: 100%; padding: 28px 0 6px; text-align: center }
+    .hc-hero h2 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em }
+    .hc-hero p { margin: 8px auto 0; max-width: 420px; color: var(--muted); font-size: 15px }
+    .hc-tg { width: 100%; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px }
+    .hc-tp { position: relative; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 12px 14px; border-radius: 14px; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.08),0 1px 2px rgb(0 0 0/.04); text-align: left; cursor: pointer; transition: transform .2s var(--ease),box-shadow .2s linear }
+    .hc-tp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; border-radius: inherit }
+    .hc-tp:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgb(0 0 0/.16),0 10px 18px -12px rgb(0 0 0/.35) }
+    .hc-tp:active { transform: scale(.97) }
+    .hc-tp .ic { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--sunk); display: grid; place-items: center; transition: background-color .16s linear,color .16s linear }
+    .hc-tp .ic svg { width: 18px; height: 18px }
+    .hc-tp .ic svg > * { stroke-width: 1.5 }
+    .hc-tp:hover .ic { background: var(--m-ink); color: var(--m-on-accent) }
+    .hc-tp .tx { min-width: 0 }
+    .hc-tp b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3 }
+    .hc-tp .tx span { display: block; font-size: 12.5px; color: var(--subtle); line-height: 1.3; margin-top: 2px }
+    .hc-tp.hot .ic { background: var(--cx-bad-wash); color: var(--danger) }
+    .hc-tp.hot:hover .ic { background: var(--danger); color: #fff }
+    /* the chosen one (the board's cards act at once; here one stays chosen until the report is sent) */
+    .hc-tp:has(input:checked) { box-shadow: 0 0 0 2px var(--m-ink),0 10px 18px -12px rgb(0 0 0/.35) }
+    .hc-tp:has(input:checked) .ic { background: var(--m-ink); color: var(--m-on-accent) }
+    .hc-tp.hot:has(input:checked) { box-shadow: 0 0 0 2px var(--danger),0 10px 18px -12px rgb(0 0 0/.35) }
+    .hc-tp.hot:has(input:checked) .ic { background: var(--danger); color: #fff }
+    .hc-tp:has(input:focus-visible) { outline: 2px solid var(--m-focus); outline-offset: 2px }
+    .hc-tp:has(input:disabled) { opacity: .6; pointer-events: none }
+
+    /* quick choice */
+    .hc-cs { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 40px }
+    .hc-chip { position: relative; height: 40px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 500; background: linear-gradient(#fff,#f5f5f5); box-shadow: inset 0 1px 0 #fff,0 0 0 1px rgb(0 0 0/.12),0 1px 2px rgb(0 0 0/.06); transition: transform .2s var(--ease),box-shadow .2s linear,background-color .16s linear,color .16s linear }
+    .hc-chip::after { content: ""; position: absolute; inset: -2px 0 }
+    .hc-chip:hover { background: var(--m-ink); color: var(--m-on-accent); box-shadow: 0 0 0 1px #000,0 8px 14px -10px rgb(0 0 0/.5) }
+    .hc-chip:active { transform: scale(.96) }
+
+    /* the 911 notice. Its live region is always there, so the notice is read out the moment it appears. */
+    .hc-live { padding-left: 40px }
+    .hc-live:empty { margin-top: -18px }
+    .hc-urg { display: flex; gap: 12px; width: 100%; max-width: 520px; padding: 14px; border-radius: 16px; background: #fdf0f2; box-shadow: inset 0 0 0 1px #f0bcc6; color: #7d0c20; animation: hc-rise .24s var(--ease) both }
+    .hc-urg p { font-size: 14px; line-height: 1.45; font-weight: 600 }
+    .hc-case > .hc-urg { align-self: center }
+
+    /* what the support team will receive */
+    .hc-ho { width: 100%; max-width: 520px; padding: 4px; border-radius: 22px; background: rgb(0 0 0/.045) }
+    .hc-ho-top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 34px; padding: 6px 12px; font-size: 12.5px; line-height: 1.4; color: var(--subtle) }
+    .hc-ho-top span:first-of-type { color: var(--m-ink); font-weight: 500 }
+    .hc-ho-top span:last-child { margin-left: auto; text-align: right }
+    .hc-ho-in { border-radius: 18px; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.06),0 1px 2px rgb(0 0 0/.05); padding: 12px 14px 6px }
+    .hc-ho-in h3 { font-size: 12.5px; font-weight: 500; color: var(--subtle); margin: 0 0 8px }
+    .hc-sr { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; font-size: 13.5px; line-height: 1.45 }
+    .hc-sr dt { flex: none; display: flex; align-items: flex-start; gap: 10px; width: 134px; color: var(--subtle) }
+    .hc-sr dd { flex: 1; min-width: 0; margin: 0; font-weight: 500; overflow-wrap: anywhere }
+    .hc-sr .hc-ok { margin-top: 1px; transition: background-color .16s linear,box-shadow .16s linear }
+    .hc-sr .hc-ok svg { animation: cx-pop .3s var(--ease) both; animation-delay: calc(var(--i,0)*60ms) }
+    .hc-sr.todo .hc-ok { background: none; box-shadow: inset 0 0 0 1.5px var(--cx-dash) }
+    .hc-sr.todo dd { font-weight: 400; color: var(--subtle) }
+    .hc-ho-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--subtle); line-height: 1.45 }
+    .hc-ho-note .i { margin-top: 1px }
+    .hc-ho-ft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 6px 6px }
+    .hc-ghost { height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--muted); transition: background-color .16s linear,color .16s linear }
+    .hc-ghost:hover { background: rgb(0 0 0/.06); color: var(--m-ink) }
+    .hc-ghost:disabled { opacity: .5; pointer-events: none }
+
+    /* message box */
+    .hc-cw { flex: none; padding: 10px 32px 14px; background: #fcfcfc }
+    .hc-cw-in { max-width: 720px; margin: 0 auto }
+    .hc-about { margin: 0 4px 8px; font-size: 13px; font-weight: 500; color: var(--muted) }
+    .hc-cmp { position: relative; border-radius: 22px; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.11),0 1px 2px rgb(0 0 0/.06),0 16px 32px -20px rgb(0 0 0/.35); transition: box-shadow .16s linear,background-color .16s linear }
+    .hc-cmp:focus-within { box-shadow: 0 0 0 2px var(--m-ink),0 16px 32px -20px rgb(0 0 0/.35) }
+    .hc-cmp.bad { box-shadow: 0 0 0 1.5px var(--danger),0 16px 32px -20px rgb(0 0 0/.35) }
+    .hc-cmp.bad:focus-within { box-shadow: 0 0 0 2px var(--danger),0 16px 32px -20px rgb(0 0 0/.35) }
+    .hc-cmp.drag { background: var(--sunk); box-shadow: 0 0 0 2px var(--m-ink) }
+    .hc-cmp :focus-visible { outline-offset: 0 }
+    .hc-drop { display: none; position: absolute; inset: 0; z-index: 2; border-radius: 22px; align-items: center; justify-content: center; gap: 8px; font-weight: 600; background: rgb(243 243 243/.94); pointer-events: none }
+    .hc-cmp.drag .hc-drop { display: flex }
+    .hc-tray { display: flex; gap: 8px; padding: 10px 10px 0; overflow-x: auto; scrollbar-width: none }
+    .hc-at { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 4px 0 6px; border-radius: 13px; background: var(--sunk); max-width: 230px; animation: cx-pop .24s var(--ease) both }
+    .hc-at img, .hc-fi { flex: none; display: block; width: 36px; height: 36px; border-radius: 8px; object-fit: cover; outline: 1px solid rgb(0 0 0/.1); outline-offset: -1px }
+    .hc-at .n { min-width: 0; display: flex; flex-direction: column; line-height: 1.25 }
+    .hc-at .n b { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .hc-at .n span { font-size: 12px; color: var(--subtle) }
+    .hc-x { position: relative; flex: none; width: 32px; height: 32px; border-radius: 99px; display: grid; place-items: center; color: var(--subtle); transition: background-color .16s linear,color .16s linear }
+    .hc-x::after { content: ""; position: absolute; inset: -6px }
+    .hc-x:hover { background: var(--m-ink); color: var(--m-on-accent) }
+    .hc-x:disabled { opacity: .5; pointer-events: none }
+    .hc-ta { display: block; width: 100%; border: 0; outline: 0; resize: none; background: none; font: inherit; font-size: 16px; line-height: 1.5; color: var(--m-ink); padding: 14px 18px 2px; min-height: 52px; max-height: 128px; field-sizing: content }
+    .hc-ta:focus-visible { outline: 0 }
+    .hc-ta::placeholder { color: var(--subtle) }
+    .hc-ta:read-only { color: var(--muted) }
+    .hc-row { display: flex; align-items: center; gap: 2px; padding: 4px 8px 8px }
+    .hc-ib { position: relative; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--muted); cursor: pointer; transition: background-color .16s linear,color .16s linear,transform .2s var(--ease) }
+    .hc-ib::after { content: ""; position: absolute; inset: -2px }
+    .hc-ib:hover { background: var(--fill); color: var(--m-ink) }
+    .hc-ib:active { transform: scale(.94) }
+    .hc-ib:has(input:focus-visible) { outline: 2px solid var(--m-focus); outline-offset: 0 }
+    .hc-ib:has(input:disabled) { opacity: .5; pointer-events: none }
+    .hc-ib input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none }
+    .hc-cnt { margin-left: 10px; font-size: 13px; color: var(--subtle); white-space: nowrap }
+    .hc-send { position: relative; margin-left: auto; flex: none; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; color: #fff; background: linear-gradient(#3a3a3a,#000); box-shadow: inset 0 1px 0 rgb(255 255 255/.26),0 1px 2px rgb(0 0 0/.35),0 10px 16px -8px rgb(0 0 0/.55); transition: transform .2s var(--ease),box-shadow .2s linear,background-color .16s linear,color .16s linear }
+    .hc-send::after { content: ""; position: absolute; inset: -2px }
+    .hc-send:hover { transform: translateY(-1px) }
+    .hc-send:active { transform: scale(.94) }
+    /* nothing written yet: quiet, but it still answers a tap by saying what is missing */
+    .hc-send.idle { background: var(--fill); color: var(--muted); box-shadow: none }
+    .hc-send:disabled { background: var(--fill); color: var(--muted); box-shadow: none; pointer-events: none; transform: none }
+    .hc-ft { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 12.5px; line-height: 1.4; color: var(--subtle) }
+    .hc-keys { flex: none; white-space: nowrap }
+    .hc-ft kbd { font: inherit; font-size: 11.5px; padding: 1px 5px; border-radius: 5px; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.14),0 1px 0 rgb(0 0 0/.14) }
+    .hc-err { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 13.5px; line-height: 1.4; font-weight: 500; color: var(--danger); animation: hc-rise .24s var(--ease) both }
+    .hc-err .i { margin-top: 1px }
+    .hc-err.soft { color: var(--muted) }
+    .hc-said { font-size: 13.5px; line-height: 1.4; font-weight: 500; color: var(--cx-ok-ink) }
+    .hc-said:not(:empty) { margin-top: 8px }
+    .hc-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 2px; font-size: 14px; color: var(--muted) }
+    .hc-end p { flex: 1 1 240px }
+
+    /* side panel */
+    .hc-side { flex: none; width: 340px; overflow-y: auto; scrollbar-width: none; padding: 20px; display: flex; flex-direction: column; gap: 22px; background: #f7f7f7; box-shadow: inset 1px 0 0 var(--line) }
+    .hc-side h2 { font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--subtle); letter-spacing: 0; margin-bottom: 8px }
+    .hc-side .hc-card { max-width: none }
+    .hc-oc { padding: 14px }
+    .hc-oc-top { display: flex; align-items: center; gap: 12px }
+    .hc-oc-lg { flex: none; width: 40px; height: 40px; border-radius: 99px; display: grid; place-items: center; background: var(--sunk); box-shadow: 0 0 0 1px rgb(0 0 0/.1) }
+    .hc-oc-top .tx { min-width: 0 }
+    .hc-oc-top b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere }
+    .hc-oc-top .tx span { display: block; font-size: 13px; color: var(--subtle) }
+    .hc-segs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 14px }
+    .hc-segs i { height: 4px; border-radius: 4px; background: #dcdcdc }
+    .hc-segs .d { background: var(--green) }
+    .hc-segs .n { background: linear-gradient(90deg,var(--green) 55%,#dcdcdc 55%) }
+    .hc-oc-ft { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--muted) }
+    .hc-pill { flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 99px; background: var(--cx-ok-wash); color: var(--cx-ok-ink); font-size: 12.5px; font-weight: 600; white-space: nowrap }
+    .hc-pill.g { background: rgb(0 0 0/.06); color: var(--muted) }
+    .hc-pill.r { background: var(--cx-bad-wash); color: var(--cx-bad-ink) }
+    .hc-lk { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px }
+    .hc-lk:hover { color: var(--muted) }
+    .hc-un { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap }
+    .hc-un:hover { color: var(--m-ink) }
+    .hc-none { padding: 14px; font-size: 14px; color: var(--muted) }
+    .hc-rq { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 14px }
+    .hc-rq + .hc-rq { border-top: 1px solid var(--line) }
+    .hc-rq div { flex: 1; min-width: 0 }
+    .hc-rq b { display: block; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .hc-rq div span { display: block; font-size: 12.5px; color: var(--subtle) }
+    .hc-st { flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 99px; font-size: 12px; font-weight: 600; background: rgb(0 0 0/.06); color: var(--muted) }
+    .hc-st.new { background: var(--cx-ok-wash); color: var(--cx-ok-ink) }
+    .hc-tip { display: flex; gap: 10px; font-size: 13px; line-height: 1.45; color: var(--muted) }
+    .hc-tip .i { margin-top: 1px; color: var(--m-ink) }
+    .hc-tip + .hc-tip { margin-top: 10px }
+
+    /* loading shapes (the kit's .sk gives the shimmer; these give each its place and size) */
+    .sk.hc-sk-mark { flex: none; width: 40px; height: 40px }
+    .sk.hc-sk-h { width: 200px; max-width: 70%; height: 18px; border-radius: 6px }
+    .sk.hc-sk-p { width: 300px; max-width: 90%; margin-top: 8px }
+    .sk.hc-sk-day { align-self: center; width: 200px; height: 26px; border-radius: 99px }
+    .sk.hc-sk-me { align-self: flex-end; width: min(62%,380px); height: 64px; border-radius: 20px 20px 6px 20px }
+    .sk.hc-sk-me.short { width: min(40%,240px); height: 44px }
+    .sk.hc-sk-fold { align-self: center; width: 220px; height: 36px; border-radius: 99px }
+    .hc-sk-them { display: flex; gap: 12px }
+    .sk.hc-sk-av { flex: none; width: 28px; height: 28px; border-radius: 9px }
+    .sk.hc-sk-tx { width: min(70%,420px); height: 48px }
+    .sk.hc-sk-cmp { width: 100%; height: 104px; border-radius: 22px }
+    .sk.hc-sk-h2 { width: 110px; margin-bottom: 10px }
+    .sk.hc-sk-card { height: 132px; border-radius: 16px }
+    .sk.hc-sk-card.low { height: 60px }
+    .sk.hc-sk-line { width: 100%; margin-top: 8px }
+    .hc-none .sk.hc-sk-line { margin-top: 0 }
+
+    /* a keyboard that is on the glass has no Enter-to-send, so the hint about it stays away */
+    @media (hover: none), (pointer: coarse) { .hc-keys { display: none } }
+
+    @container app (max-width:1100px) {
+      .hc-side { display: none }
+      .hc-hd, .hc-th, .hc-cw, .hc-off { padding-left: 20px; padding-right: 20px }
+      /* the panel is away, so one line says which order this is (the board draws it on the phone only) */
+      .hc-ctx { display: flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 0 14px 0 20px; background: var(--m-surface); box-shadow: 0 1px 0 var(--line); font-size: 13px; color: var(--muted) }
+      .hc-ctx-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+      .hc-ctx b { color: var(--m-ink); font-weight: 600 }
+      .hc-ctx .hc-pill { height: 24px; font-size: 12px }
+      .hc-ctx .hc-un { margin-left: auto; padding: 0 8px }
+    }
+    @container app (max-width:760px) {
+      &.cx-app:has(main.hc) .bar, &.cx-app:has(main.hc) .tabs { display: none }
+      .hc-hd { padding: 10px 12px 10px 8px; gap: 8px }
+      .rnd.hc-back { display: inline-flex; width: 44px; height: 44px }
+      .hc-mark { width: 36px; height: 36px; border-radius: 11px }
+      .hc-ti h1 { font-size: 16px }
+      .hc-lg { display: none }
+      .hc-sm { display: inline }
+      .btn.hc-new { width: 44px; height: 44px; padding: 0; border-radius: 99px }
+      .btn.hc-new span { display: none }
+      .hc-ctx { padding: 0 6px 0 14px }
+      .hc-off { padding: 8px 14px }
+      .hc-th { padding: 16px 14px 8px }
+      .hc-in, .hc-case, .hc-step, .hc-sks { gap: 14px }
+      .hc-live { padding-left: 36px }
+      .hc-live:empty { margin-top: -14px }
+      .hc-m { gap: 8px }
+      .hc-m.me .hc-b { max-width: 86% }
+      .hc-cs { padding-left: 36px }
+      .hc-tg { grid-template-columns: repeat(2,minmax(0,1fr)) }
+      .hc-tp { min-height: 56px; padding: 8px 10px; gap: 10px }
+      .hc-tp .ic { width: 36px; height: 36px; border-radius: 10px }
+      .hc-hero { padding: 12px 0 2px }
+      .hc-hero h2 { font-size: 24px }
+      .hc-tp .tx span { display: none }
+      .hc-tp.last { grid-column: 1/-1 }
+      .hc-sr dt { width: 122px }
+      .hc-cw { padding: 8px 12px max(12px,env(safe-area-inset-bottom)) }
+      .hc-keys { display: none }
+      .hc-ib, .hc-send { width: 44px; height: 44px }
+      .hc-chip { height: 44px }
+    }
+  }
+}
