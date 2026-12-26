@@ -1,0 +1,81 @@
+// Japanese: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "安全のため、契約に署名するにはもう一度ログインしてください(ログイン後、この画面に戻ります)。", locked: "この店舗はすでに提出済みです。変更は「設定」で行ってください。" },
+  field: { required: "必須", invalid: "入力内容が正しくないようです。ご確認ください。" },
+  language: { label: "言語", search: "言語を検索", none: "一致する言語がありません", draft: "この言語は最初の下書きです。ページの一部は英語のままです。" },
+  strip: "短い9つのステップです。いつでも中断でき、続きから再開できます。",
+  stepOf: "ステップ {n} / {total}", optional: "任意", fix: "赤で示された項目をご確認ください",
+  check: {
+    legalName: "事業の正式名称を入力してください", email: "name@example.com のようなメールアドレスを入力してください", phone: "市外局番を含む10桁の電話番号を入力してください",
+    gst: "123456789RT0001 のように、9桁の数字、RT、4桁の数字の順に入力してください", bn: "事業者番号(Business Number)の9桁を入力してください",
+    storeName: "お客様に知られている名前を入力してください", street: "店舗の番地・通り名を入力してください", city: "市区町村を入力してください", postal: "M5V 2T6 のような郵便番号を入力してください",
+    slug: "3文字以上の英字または数字を使ってください", accept: "続ける前に、チェックボックスにチェックを入れて同意してください", signature: "署名するには氏名をフルネームで入力してください",
+  },
+  title: "店舗を設定する", progress: "{percent}% 完了", resume: "続きから再開できます。入力した内容はすべて保存されています。",
+  continue: "保存して次へ", back: "戻る", saved: "保存しました", skipForNow: "あとで行う",
+  step: {
+    account: "アカウント作成",
+    business: "事業について", store: "店舗について", hours: "営業時間", menu: "メニュー", payments: "売上の受け取り", fulfillment: "店頭受け取りと配達",
+    agreement: "契約", submit: "テストと提出",
+  },
+  stepState: { done: "完了", current: "進行中", todo: "未着手", pending: "あとで行う" },
+  business: {
+    legalName: "事業の正式名称", operatingName: "屋号(正式名称と異なる場合)", type: "事業形態",
+    typeOption: { CORPORATION: "法人", SOLE_PROPRIETORSHIP: "個人事業", PARTNERSHIP: "パートナーシップ(共同事業)" },
+    bn: "CRA 事業者番号(Business Number)", bnHint: "今は任意ですが、公開前に必要です。", gst: "GST/HST 番号", gstHint: "123456789RT0001 のような形式です。",
+    qst: "QST 番号", qstHint: "ケベック州の事業者のみ。", contactEmail: "事業用メールアドレス", contactPhone: "事業用電話番号",
+    noGst: "GST/HST に登録していないレストランは、まだ公開できません。担当チームからご連絡します。",
+  },
+  store: {
+    name: "店舗名", street: "番地・通り名", unit: "部屋番号(任意)", city: "市区町村", province: "州", postal: "郵便番号", phone: "店舗の電話番号",
+    description: "短い説明", slug: "ウェブアドレス", slugHint: "/s/{slug}", quebec: "ケベック州の店舗は、当面 Square を通じて注文を受け付けます(売上記録に関する規則のため)。「メニュー」のステップで接続します。",
+  },
+  menu: { hint: "商品を1つ以上公開してください。公開後も編集を続けられます。", build: "ここで作成する", buildHint: "メニュー編集画面でカテゴリーと商品を追加します。",
+    csv: "スプレッドシートをアップロード", csvHint: "Excel や Google スプレッドシートから多くの商品をまとめて追加します。", square: "Square を接続", squareHint: "Square のメニューを取り込みます。近日対応予定です。", published: "メニューを公開しました · {count, plural, other {#品}}",
+    open: "メニュー編集画面を開く" },
+  payments: { header: "お客様は Stripe を通じてあなたに直接支払います。料理代金のカード決済は、あなた自身の Stripe アカウントに入金されます。Stripe は支払い全額に対してカード決済手数料(約 2.9% + 30¢)を請求します。",
+    pending: "「売上の受け取り」で Stripe を接続してください。今すぐ審査に提出し、公開前に接続することもできます。" },
+  fulfillment: {
+    pickup: "店頭受け取りを提供する", pickupInstructions: "受け取り方法の案内", prep: "通常の調理時間(分)", accept: "注文を受け付けるまでの時間(秒)",
+    delivery: "配達", deliveryOption: { OFF: "配達なし", OWN_DRIVERS: "自店の配達員", MAPLE_COURIERS: "配達会社(Uber Direct / DoorDash)", BOTH: "両方" },
+    radius: "配達範囲(半径)", radiusValue: "{km} km", fee: "配達料", eta: "配達時間(分)", minOrder: "最低注文金額",
+    feesNote: "配達会社を利用する場合、お客様は配達会社の料金を支払い、チップは配達員に渡ります。自店の配達員の場合、配達料はあなたの収入となり、チップはすべて配達員に渡さなければなりません。",
+  },
+  agreement: {
+    summary: "わかりやすく言うと", points: {
+      commission: "コミッションは 0% です。料理の売上から当社が取り分をいただくことはありません。",
+      fee: "1件の注文につき $1.00 の DJL Order 手数料と、その税金がかかります。あなたが負担することを選ばない限り、お客様が支払います。",
+      prices: "DJL Order での価格は、店頭価格より高くしてはなりません。",
+      refunds: "あなたが販売者であるため、返金はあなたの Stripe アカウントから支払われます。カードの支払い異議(チャージバック)への回答はあなたが行います。当社は注文記録をお送りします。",
+      data: "お客様の情報は、注文の履行とサポートのためにのみ使用します。販売することは決してありません。",
+    },
+    feePayer: "$1.00 の手数料と税金を自分で支払い、お客様には表示しない", read: "加盟店規約の全文を読む", accept: "DJL Order の加盟店規約に同意します",
+    signature: "署名するには氏名をフルネームで入力してください", signedAs: "署名者: {name}", official: "あなたが署名するのは英語版の加盟店規約です。この翻訳は、内容を読む助けとしてのみ提供しています。",
+  },
+  submit: {
+    testTitle: "テスト注文を試す", testBody: "架空の注文で練習します。「受け付ける」を押し、「準備完了」にしてから、受け取りコード 1234 を入力してください。誰にも請求されません。", testAction: "テスト注文を送ってもらう",
+    testDone: "テスト注文が完了しました",
+    checklist: "公開する前に", ready: "提出できます", blocked: "先にこちらを完了してください",
+    action: "審査に提出する", submitted: "{store} を審査しています。審査が終わると、結果がここに表示されます。",
+  },
+  phone: { title: "店舗の電話番号を確認する", body: "注文が待機中でタブレットに誰も応答しないとき、この番号に電話またはSMSでお知らせします。", send: "SMSでコードを受け取る", sent: "末尾が {last4} の番号に送信しました。届くまで1分ほどかかる場合があります。", check: "電話番号を確認する", done: "店舗の電話番号を確認しました", unavailable: "現在SMSを送信できません。先に提出して、電話番号はあとで確認することもできます。" },
+  review: { changes: "店舗を審査した結果、いくつか変更が必要です", rejected: "店舗を承認できませんでした", wait: "{date} 以降に再度提出できます。" },
+  blocker: {
+    AGREEMENT: "加盟店規約に同意する", STRIPE_CARD_PAYMENTS: "カード決済を受け付けるために Stripe を接続する", GST_HST_NUMBER: "GST/HST 番号を追加する",
+    PHONE: "店舗の電話番号を確認する", ADDRESS_GEOCODE: "店舗の住所を確認する", MENU: "メニューを公開する", HOURS: "営業時間を追加する",
+    FULFILLMENT_MODE: "店頭受け取りまたは配達を有効にする", PICKUP_INSTRUCTIONS: "受け取り方法の案内を追加する", REVIEWER_CHECKS: "DJL Order による審査",
+    TEST_ORDER: "テスト注文を試す", QUEBEC_POS: "Square を接続する(ケベック州)", QUEBEC_FRENCH: "メニューにフランス語の名前を追加する(ケベック州)",
+    RESTRICTED_ITEMS: "アルコール、大麻、たばこの商品を削除する",
+    FOOD_PERMIT: "食品営業許可の情報(DJL Order が審査します)", AREA_CLOSED: "DJL Order はまだあなたの地域でサービスを開始していません",
+  },
+  notice: {
+    GST_HST_MISSING: "GST/HST に登録していないレストランは、まだ公開できません。担当チームからご連絡します。",
+    QST_MISSING: "ケベック州のレストランは、公開前に QST 番号も必要です。",
+    QUEBEC_POS_REQUIRED: "ケベック州の店舗は、当面 Square を通じて注文を受け付けます(売上記録に関する規則のため)。「メニュー」のステップで接続します。",
+    STRIPE_PENDING_M3: "「売上の受け取り」で Stripe を接続してください。今すぐ審査に提出し、公開前に接続することもできます。",
+    MAPLE_COURIERS_OFF: "「設定」の「配達会社」で、ご自身の Uber Direct または DoorDash アカウントを接続してください。それまでは、自店の配達員のみが配達します。",
+    PHONE_VERIFICATION_PENDING: "公開する前に、最後のステップで店舗の電話番号を確認してください。",
+  },
+};

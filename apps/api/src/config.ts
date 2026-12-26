@@ -3,12 +3,14 @@ import { credentialsRing } from "@maple/core";
 import { z } from "zod";
 import { parseIpRanges, type IpRange } from "./ipRanges.ts";
 
+const DEV_DATABASE_URL = "postgres://maple:maple@localhost:54320/maple"; // docker compose; a superuser, so never outside a developer's machine
+
 const Env = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
   API_BIND_HOST: z.string().default("127.0.0.1"),
   /** Browser origins allowed to call the API with credentials (comma separated). */
   WEB_ORIGINS: z.string().default("http://localhost:3000"),
-  DATABASE_URL: z.string().startsWith("postgres").default("postgres://maple:maple@localhost:54320/maple"),
+  DATABASE_URL: z.string().startsWith("postgres").optional(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
   GIT_SHA: z.string().regex(/^[0-9a-f]{7,40}$/).default("0000000"),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -92,6 +94,7 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
   }
   const mapleEnv = e.MAPLE_ENV ?? (e.NODE_ENV === "production" ? "production" : "local");
   const devShortcuts = (mapleEnv === "local" || mapleEnv === "ci") && e.NODE_ENV !== "production" && LOOPBACK.has(e.API_BIND_HOST);
+  const databaseUrl = e.DATABASE_URL ?? DEV_DATABASE_URL;
   if (!devShortcuts && !e.AUTH_PEPPER_HEX) throw new Error("AUTH_PEPPER_HEX is required outside local development");
   if (!devShortcuts && !e.GOOGLE_MAPS_API_KEY) throw new Error("GOOGLE_MAPS_API_KEY is required outside local development");
   // Without it no limit per visitor works, and address lookups cost money (security review 2026-12-22).
@@ -99,15 +102,16 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
   // Calls through the website all come from its server: without the secret, its visitors would share one limit.
   if (!devShortcuts && !e.EDGE_PROXY_SECRET) throw new Error("EDGE_PROXY_SECRET is required outside local development");
   if (e.ADMIN_ORIGIN && !webOrigins.includes(e.ADMIN_ORIGIN)) throw new Error("ADMIN_ORIGIN must be one of WEB_ORIGINS");
+  if (!devShortcuts && !e.DATABASE_URL) throw new Error("DATABASE_URL (an app_rw login) is required outside local development"); // RT-021
   if (e.ADMIN_DATABASE_URL && !e.ADMIN_ORIGIN && !devShortcuts) throw new Error("ADMIN_ORIGIN is required with ADMIN_DATABASE_URL");
   // Public, so only for a machine that says it is local or ci, never one that forgot to say anything.
   const credentialsHex = e.CREDENTIALS_KEY_HEX ?? (devShortcuts && e.MAPLE_ENV ? DEV_CREDENTIALS_KEY_HEX : null);
   return {
     credentialsKey: credentialsHex ? credentialsRing(credentialsHex, e.CREDENTIALS_KEY_PREVIOUS_HEX) : null,
     authPepper: Buffer.from(e.AUTH_PEPPER_HEX ?? DEV_PEPPER_HEX, "hex"), mailpitUrl: e.MAILPIT_URL,
-    port: e.API_PORT, bindHost: e.API_BIND_HOST, webOrigins, databaseUrl: e.DATABASE_URL,
+    port: e.API_PORT, bindHost: e.API_BIND_HOST, webOrigins, databaseUrl,
     logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), production: e.NODE_ENV === "production", mapleEnv, devShortcuts,
-    adminDatabaseUrl: e.ADMIN_DATABASE_URL ?? (devShortcuts ? e.DATABASE_URL : null), adminOrigin: e.ADMIN_ORIGIN ?? null, adminIpAllowlist: parseIpRanges(e.ADMIN_IP_ALLOWLIST),
+    adminDatabaseUrl: e.ADMIN_DATABASE_URL ?? (devShortcuts ? databaseUrl : null), adminOrigin: e.ADMIN_ORIGIN ?? null, adminIpAllowlist: parseIpRanges(e.ADMIN_IP_ALLOWLIST),
     trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, edgeProxySecret: e.EDGE_PROXY_SECRET ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, assistantApiKey: e.OPS_ASSISTANT_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
   };
 }

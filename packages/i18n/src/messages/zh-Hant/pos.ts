@@ -51,7 +51,7 @@ export const pos = {
     leave: "之後也請在 Deliverect 關閉 DJL Order 通路。",
   },
   leave: { action: "只用平板", title: "不再使用 {pos}？", body: "新訂單只傳到平板。已傳到 {pos} 的訂單會留在那裡。菜單保持現在的樣子，以後在這裡修改。", confirm: "只用平板", keep: "繼續使用 {pos}", done: "訂單現在只傳到平板。" },
-  again: { body: "為了安全，更改訂單去向前請重新登入。", action: "重新登入" },
+  again: { action: "重新登入" },
   errors: {
     otherAccount: "這是另一個 Square 帳戶。請登入之前使用的帳戶。", 
     taken: "DJL Order 上的另一家餐廳已在使用這個門市。請選擇其他門市；如果這是您的門市，請聯絡我們。",

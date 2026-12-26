@@ -5,6 +5,7 @@ import { useT } from "@maple/i18n";
 import { Button, cx, Field } from "@maple/ui";
 import { useState, type FormEvent } from "react";
 import { ApiFailure, apiCall } from "../api/index.ts";
+import { needsSignIn } from "../sign-in-again/index.ts";
 
 type Role = "OWNER" | "MANAGER" | "STAFF";
 const ROLES: readonly Role[] = ["STAFF", "MANAGER", "OWNER"];
@@ -13,10 +14,12 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 interface Props {
   readonly storeId: string;
   readonly myRole: MeResponse["stores"][number]["role"];
+  /** Bringing in an owner or manager needs a sign-in of the last ten minutes. */
+  readonly onSignIn: () => void;
   readonly onInvited: (r: InviteResponse, email: string) => void;
 }
 
-export function InviteForm({ storeId, myRole, onInvited }: Props) {
+export function InviteForm({ storeId, myRole, onSignIn, onInvited }: Props) {
   const t = useT();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("STAFF");
@@ -30,10 +33,11 @@ export function InviteForm({ storeId, myRole, onInvited }: Props) {
     setError(null);
     setBusy(true);
     try {
-      const r = await apiCall<InviteResponse>("POST", `/v1/merchant/stores/${storeId}/members`, { email: email.trim(), role, store_ids: [storeId] });
+      const r = await apiCall<InviteResponse>("POST", `/v1/merchant/stores/${storeId}/members`, { email: email.trim(), role, store_ids: role === "OWNER" ? null : [storeId] });
       onInvited(r, r.invite.email_masked);
       setEmail("");
     } catch (err) {
+      if (needsSignIn(err)) return onSignIn();
       const code = err instanceof ApiFailure ? err.code : "INTERNAL";
       setError(code === "ROLE_NOT_ALLOWED" ? t("team.errors.roleNotAllowed") : code === "CONFLICT" ? t("team.errors.alreadyMember") : t("shell.errors.actionFailed"));
     } finally {

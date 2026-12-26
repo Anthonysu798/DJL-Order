@@ -82,7 +82,7 @@ export const zhHant = {
   shell: {
     skipToContent: "跳到主要內容",
     nav: {
-      label: "主選單", today: "今日", orders: "訂單", menu: "菜單", hours: "營業時間", finance: "財務", team: "團隊", settings: "設定",
+      label: "主選單", search: "搜尋", groupDaily: "日常", groupManage: "管理", today: "今日", orders: "訂單", menu: "菜單", hours: "營業時間", finance: "財務", team: "團隊", settings: "設定",
       adminLive: "即時", adminStores: "門市", adminExceptions: "異常", adminCapabilities: "功能開關", adminSupport: "客服", adminFees: "費用", adminFinance: "財務",
     },
     collapse: "收合側邊欄", expand: "展開側邊欄",

@@ -3,7 +3,8 @@
 import { useT } from "@maple/i18n";
 import { toast } from "@maple/ui";
 import { useState } from "react";
-import { needsSignIn, posErrorKey } from "./posApi.ts";
+import { needsSignIn } from "../sign-in-again/index.ts";
+import { posErrorKey } from "./posApi.ts";
 
 export function usePosAction(onSignIn: () => void): { readonly busy: boolean; readonly run: (work: () => Promise<void>) => Promise<void> } {
   const t = useT();

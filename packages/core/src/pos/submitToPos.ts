@@ -88,7 +88,7 @@ export async function submitToPos(deps: PosDeps, row: OutboxRow): Promise<Outcom
        -- The dishes' part of the tax. Removing dishes changes only that part, so the quote's tax on our fee and the courier still tells it.
        o.tax_cents - q.tax_cents + (SELECT COALESCE(sum(i.line_tax_cents), 0) FROM order_items i WHERE i.order_id = o.id) AS food_tax_cents,
        (COALESCE(trim(o.kitchen_notes), '') <> '' OR EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = o.id AND COALESCE(trim(i.special_instructions), '') <> '')) AS has_notes
-     FROM orders o JOIN stores s ON s.id = o.store_id JOIN quotes q ON q.id = o.quote_id JOIN pos_connections c ON c.id = o.pos_connection_id WHERE o.id = $1`, [orderId]);
+     FROM orders o JOIN stores s ON s.id = o.store_id JOIN quotes q ON q.id = o.quote_id JOIN pos_connections c ON c.id = o.pos_connection_id AND c.store_id = o.store_id WHERE o.id = $1`, [orderId]);
   const o = rows[0];
   if (!o) return { kind: "DEAD", error: "order has no POS connection" };
   if (!LIVE.has(o.fulfillment_status) || isOff(o) || (o.pos_status !== "UNKNOWN" && !maySubmitToPos(o.pos_status))) return { kind: "DONE" };

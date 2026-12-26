@@ -1,5 +1,5 @@
 // A photo address is data from a restaurant (AGENTS §5): only plain https on our photo hosts is drawn, through /_next/image.
-import { photoHostsFrom } from "@maple/contracts";
+import { menuImagePath, photoHostsFrom } from "@maple/contracts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { shopPhotoSrc } from "./index.ts";
@@ -50,6 +50,12 @@ describe("ShopPhoto", () => {
     expect(html).toContain('alt="Pho Linh"');
     expect(html).toContain('class="cover"');
     expect(html).toContain('loading="lazy"');
+  });
+
+  it("CAT-016: draws a dish photo uploaded to us, also when no photo host is set", async () => {
+    const own = menuImagePath("a".repeat(64));
+    const { ShopPhoto } = await builtWith("");
+    expect(renderToStaticMarkup(<ShopPhoto src={own} alt="" width={112} height={112} />)).toContain(`/_next/image?url=${encodeURIComponent(own)}`);
   });
 
   it("priority loads the photo at once", async () => {

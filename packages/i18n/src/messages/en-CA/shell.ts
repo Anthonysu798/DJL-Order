@@ -2,7 +2,7 @@
 export const shell = {
   skipToContent: "Skip to content",
   nav: {
-    label: "Main",
+    label: "Main", search: "Search", groupDaily: "Daily", groupManage: "Manage",
     today: "Today", orders: "Orders", menu: "Menu", hours: "Hours", finance: "Finance", team: "Team", settings: "Settings",
     adminLive: "Live", adminStores: "Stores", adminExceptions: "Exceptions", adminCapabilities: "Switches",
     adminSupport: "Support", adminFees: "Fees", adminFinance: "Finance",

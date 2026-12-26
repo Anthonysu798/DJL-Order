@@ -4,7 +4,7 @@
 import type { MenuModifierGroup, MenuOption } from "@maple/domain";
 import type { ExternalMapping } from "../types.ts";
 import type { DvEntry, DvMenu } from "./deliverectSchemas.ts";
-import { keyPart, optionId } from "./deliverectText.ts";
+import { entryAt, keyPart, optionId } from "./deliverectText.ts";
 
 const MAX_QTY = 10; // modifier_groups.max_qty_per_option CHECK (01 §3)
 const MAX_OPTION_CENTS = 10_000;
@@ -14,10 +14,10 @@ export type DishGroups =
   | { readonly ok: true; readonly groups: readonly MenuModifierGroup[]; readonly mappings: readonly ExternalMapping[] }
   | { readonly ok: false; readonly why: string };
 
-const entryOf = (menu: DvMenu, id: string): DvEntry | undefined => menu.modifiers[id] ?? menu.products[id];
+const entryOf = (menu: DvMenu, id: string): DvEntry | undefined => entryAt(menu.modifiers, id) ?? entryAt(menu.products, id);
 
 /** A choice that opens another choice: fine to leave the inner one out only when it is optional. */
-const needsMore = (menu: DvMenu, o: DvEntry): boolean => o.subProducts.some((id) => (menu.modifierGroups[id]?.min ?? 0) > 0);
+const needsMore = (menu: DvMenu, o: DvEntry): boolean => o.subProducts.some((id) => (entryAt(menu.modifierGroups, id)?.min ?? 0) > 0);
 
 function optionsOf(menu: DvMenu, group: DvEntry): { readonly options: MenuOption[]; readonly mappings: ExternalMapping[]; readonly dropped: boolean } {
   const options: MenuOption[] = [];
@@ -48,7 +48,7 @@ export function mapDishGroups(menu: DvMenu, dish: DvEntry): DishGroups {
   const groups: MenuModifierGroup[] = [];
   const mappings: ExternalMapping[] = [];
   for (const id of dish.subProducts) {
-    const g = menu.modifierGroups[id];
+    const g = entryAt(menu.modifierGroups, id);
     if (!g || g.visible === false) continue;
     const { options, mappings: optionMappings, dropped } = optionsOf(menu, g);
     if (g.maxFree > 0 && options.some((o) => o.priceDeltaCents !== 0)) return { ok: false, why: "some choices are free up to a number" };

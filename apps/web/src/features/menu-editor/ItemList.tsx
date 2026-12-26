@@ -1,8 +1,8 @@
 // Items of the selected category: name, price, sold-out state and whether publishing is blocked by this item.
 "use client";
-import type { AvailabilityEntry, MenuItemWire, MenuWire } from "@maple/contracts";
+import { isMenuImagePath, type AvailabilityEntry, type MenuItemWire, type MenuWire } from "@maple/contracts";
 import { formatCents, useLocale, useT } from "@maple/i18n";
-import { AddIcon, AlertIcon, Button, cx, EmptyState, Icon, MenuIcon, SearchIcon } from "@maple/ui";
+import { AddIcon, AlertIcon, Button, cx, EmptyState, Icon, MenuIcon, PhotoIcon, SearchIcon } from "@maple/ui";
 import { useMemo, useState } from "react";
 import { SoldOutControl } from "./SoldOutControl.tsx";
 import type { SoldOutUntil } from "./useMenuDraft.ts";
@@ -18,6 +18,8 @@ interface Props {
   readonly timeZone: string;
   readonly canEdit: boolean;
   readonly pending: boolean;
+  /** Where the dashboard loads one of the store's own photos from. */
+  readonly photoSrc: (url: string) => string;
   readonly onSelect: (key: string) => void;
   readonly onAdd: () => void;
   readonly onSoldOut: (key: string, until: SoldOutUntil) => void;
@@ -63,6 +65,10 @@ function Row({ item, p, needsFix, price }: { readonly item: MenuItemWire; readon
   const entry = p.soldOut.find((e) => e.kind === "ITEM" && e.stable_key === item.stable_key);
   return (
     <li className={cx("relative flex min-h-16 items-center gap-4 rounded-[18px] px-4 py-2 transition-[background-color,transform] duration-200 ease-[var(--ease-out)] has-[button:active]:scale-[0.99]", active ? "bg-accent-wash" : "hover:bg-sunken")}>
+      {/* Our own uploads only: a till's picture lives on a host this page may not load from (10 SEC-072). */}
+      <span title={item.image_url ? undefined : t("menu.photo.none")} className={cx("grid size-11 shrink-0 place-items-center overflow-hidden rounded-[12px] bg-sunken text-ink-subtle", item.image_url ? "" : "m-hatch")}>
+        {item.image_url && isMenuImagePath(item.image_url) ? <img src={p.photoSrc(item.image_url)} alt="" loading="lazy" decoding="async" className="size-full object-cover" /> : <Icon icon={PhotoIcon} size={18} />}
+      </span>
       <button type="button" onClick={() => p.onSelect(item.stable_key)} aria-current={active ? "true" : undefined}
         className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-sm text-left after:absolute after:inset-0 after:rounded-[18px]">
         <span className="flex w-full items-baseline gap-2">

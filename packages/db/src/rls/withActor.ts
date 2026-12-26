@@ -2,13 +2,18 @@
 // Values are passed as bind parameters to set_config(..., true): transaction-local and never string-built SQL.
 import type { ClientBase, Pool, PoolClient } from "pg";
 
+export interface StoreLimits { readonly merchantIds: readonly string[]; readonly storeIds: readonly string[] }
+
 export interface DbActorContext {
   readonly kind: "customer" | "guest" | "merchant_user" | "anonymous";
   readonly userId?: string;
   readonly merchantIds?: readonly string[];
+  /** Merchants of which the actor has only `storeIds` (0068). A merchant not named here is reached with all its stores. */
+  readonly storeLimits?: StoreLimits;
   readonly guestCartIds?: readonly string[];
   /** Stable key for idempotency rows, e.g. "user:<id>" or "guest:<cart id>". */
   readonly actorKey?: string;
+  /** "STAFF" caps the rights of the user's own membership, for a store tablet (0068). */
   readonly role?: string;
   /** Hex HMAC of the presented session cookie (0013): lets the request read exactly its own session row. */
   readonly sessionHash?: string;
@@ -33,6 +38,8 @@ export async function applyActorContext(client: ClientBase, ctx: DbActorContext)
     ["app.actor_kind", ctx.kind],
     ["app.user_id", ctx.userId ?? ""],
     ["app.merchant_ids", uuidList(ctx.merchantIds, "merchantIds")],
+    ["app.limited_merchant_ids", uuidList(ctx.storeLimits?.merchantIds, "storeLimits.merchantIds")],
+    ["app.store_ids", uuidList(ctx.storeLimits?.storeIds, "storeLimits.storeIds")],
     ["app.guest_cart_ids", uuidList(ctx.guestCartIds, "guestCartIds")],
     ["app.actor_key", ctx.actorKey ?? ""],
     ["app.role", ctx.role ?? ""],

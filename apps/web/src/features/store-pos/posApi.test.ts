@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiFailure } from "../api/index.ts";
-import { needsSignIn, posErrorKey } from "./posApi.ts";
+import { needsSignIn } from "../sign-in-again/index.ts";
+import { posErrorKey } from "./posApi.ts";
 
 describe("what the owner reads when Square says no", () => {
   it("names the reason, else the kind, else a plain sentence", () => {

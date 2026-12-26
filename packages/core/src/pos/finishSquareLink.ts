@@ -45,6 +45,7 @@ export async function finishSquareLink(deps: PosLinkDeps, actor: MerchantActor, 
   const now = deps.clock.now();
   const { storeId, verifier } = await takeState(deps, actor, i.state, now);
   requireRole(actor, storeId, "OWNER");
+  await inSystemTx(deps.pool, (tx) => ownStore(tx, actor, storeId, { needs: "SQUARE" })); // before Square is asked anything (RT-021)
   let tokens;
   try { tokens = await deps.oauth.exchangeCode(i.code, verifier); } catch (thrown) {
     if (!posError(thrown)) throw thrown;

@@ -1,6 +1,6 @@
 // AGENTS §5 untrusted input: a photo address is data. Only https on our own photo hosts gets through.
 import { describe, expect, it } from "vitest";
-import { PublicMenuResponse, photoHostsFrom, publicPhotoUrl } from "./index.ts";
+import { PublicMenuResponse, menuImagePath, photoHostsFrom, publicPhotoUrl } from "./index.ts";
 import { SearchResult } from "../search/index.ts";
 
 const HOSTS = ["img.example.ca"];
@@ -31,6 +31,16 @@ describe("publicPhotoUrl", () => {
   it("is null for nothing, and for every address when no host is allowed", () => {
     for (const none of [null, undefined, "", "   "]) expect(publicPhotoUrl(none, HOSTS)).toBeNull();
     expect(publicPhotoUrl("https://img.example.ca/a.jpg", [])).toBeNull();
+  });
+
+  it("CAT-016: passes a dish photo uploaded to us, with or without photo hosts, and nothing that only looks like one", () => {
+    const own = menuImagePath("a".repeat(64));
+    expect(publicPhotoUrl(own, [])).toBe(own);
+    expect(publicPhotoUrl(own, HOSTS)).toBe(own);
+    for (const bad of [
+      `${own}?w=1`, `${own}#x`, `${own}/..`, `/${own}`, `//evil.example${own}`, `https://evil.example${own}`, own.toUpperCase(), ` ${own}`, `${own}\n`,
+      "/v1/menu-images/../me.jpg", menuImagePath("a".repeat(63)), `/v1/merchant/stores/x/menu/images/${"a".repeat(64)}.jpg`,
+    ]) expect(publicPhotoUrl(bad, HOSTS), bad).toBeNull();
   });
 
   it("is null for another host, however it is dressed up", () => {

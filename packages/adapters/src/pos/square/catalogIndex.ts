@@ -42,6 +42,7 @@ export function indexCatalog(objects: readonly unknown[]): CatalogIndex {
   const taxes = new Map<string, SqCatalogObject>();
   const modifierLists = new Map<string, SqCatalogObject>();
   const variationsByItem = new Map<string, SqCatalogObject[]>();
+  const seenItems = new Set<string>();
   const seenVariations = new Set<string>();
   const knownIds = new Set<string>();
   const looseVariations: SqCatalogObject[] = [];
@@ -53,6 +54,8 @@ export function indexCatalog(objects: readonly unknown[]): CatalogIndex {
     if (!isLive(obj)) continue;
     switch (obj.type) {
       case "ITEM":
+        if (seenItems.has(obj.id)) break; // a page read twice: one dish, the first copy (RT-210)
+        seenItems.add(obj.id);
         items.push(obj);
         for (const v of obj.item_data?.variations ?? []) addVariation(variationsByItem, seenVariations, v, obj.id);
         break;

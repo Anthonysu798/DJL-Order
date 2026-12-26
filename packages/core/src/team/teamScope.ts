@@ -52,15 +52,16 @@ export function checkStoreGrant(scope: TeamScope, role: MemberRole, storeIds: re
     if (storeIds !== null) throw new AppError("VALIDATION_FAILED", "Owners have access to every store", { fields: [{ path: "store_ids", code: "must_be_null" }] });
     return null;
   }
+  // Asked first, so that a limited manager hears the same about a sibling store as about one that doesn't exist (RT-020).
+  const mine = scope.actorStoreIds;
+  if (mine !== null && (storeIds === null || storeIds.some((id) => !mine.includes(id)))) {
+    throw new AppError("ROLE_NOT_ALLOWED", "You can only give access to stores you manage");
+  }
   if (storeIds !== null) {
     if (storeIds.length === 0) throw new AppError("VALIDATION_FAILED", "Pick at least one store", { fields: [{ path: "store_ids", code: "too_small" }] });
     for (const [i, id] of storeIds.entries()) {
       if (!scope.merchantStoreIds.includes(id)) throw new AppError("VALIDATION_FAILED", "Unknown store", { fields: [{ path: `store_ids.${i}`, code: "unknown" }] });
     }
-  }
-  const mine = scope.actorStoreIds;
-  if (mine !== null && (storeIds === null || storeIds.some((id) => !mine.includes(id)))) {
-    throw new AppError("ROLE_NOT_ALLOWED", "You can only give access to stores you manage");
   }
   return storeIds === null ? null : [...new Set(storeIds)];
 }

@@ -16,6 +16,8 @@ import { auditCourier, ON_THE_ROAD, ON_THE_ROAD_MS, storeCouriers, type StorePla
 export const COURIER_RECENT_AUTH_MS = 10 * 60_000;
 /** Each try asks a courier company about keys: not a way to test stolen ones. */
 const CONNECT_LIMIT: SharedLimit = { name: "courier.connect", max: 10, windowMs: 3_600_000 };
+/** "Check again" asks the company too. */
+const CHECK_LIMIT: SharedLimit = { name: "courier.check", max: 20, windowMs: 3_600_000 };
 
 export interface CourierSettingsDeps {
   /** app_system pool. */
@@ -29,14 +31,15 @@ export interface CourierSettingsDeps {
 }
 export interface OwnerStep { readonly actor: MerchantActor; readonly storeId: string; readonly recentAuthAt: Date | null }
 
-export async function placeOf(tx: PoolClient, storeId: string): Promise<StorePlace> {
-  const r = (await tx.query<{ province: string; city: string }>("SELECT province, city FROM stores WHERE id = $1", [storeId])).rows[0];
+/** app_system sees every row, so the actor's own merchants are named here, as in pos/ownStore.ts; anybody else's store is a 404 (RT-021). */
+export async function placeOf(tx: PoolClient, actor: Pick<MerchantActor, "merchantIds">, storeId: string): Promise<StorePlace> {
+  const r = (await tx.query<{ province: string; city: string }>("SELECT province, city FROM stores WHERE id = $1 AND merchant_id = ANY($2::uuid[])", [storeId, [...actor.merchantIds]])).rows[0];
   if (!r) throw new AppError("NOT_FOUND", "Store not found");
   return { storeId, ...r };
 }
 
-export const readView = async (tx: PoolClient, deps: Pick<CourierSettingsDeps, "access" | "webOrigin" | "clock">, storeId: string): Promise<StoreCouriers> =>
-  storeCouriers(tx, await placeOf(tx, storeId), { access: deps.access, webOrigin: deps.webOrigin, now: deps.clock.now() });
+export const readView = async (tx: PoolClient, deps: Pick<CourierSettingsDeps, "access" | "webOrigin" | "clock">, actor: Pick<MerchantActor, "merchantIds">, storeId: string): Promise<StoreCouriers> =>
+  storeCouriers(tx, await placeOf(tx, actor, storeId), { access: deps.access, webOrigin: deps.webOrigin, now: deps.clock.now() });
 
 export function assertOwner(deps: Pick<CourierSettingsDeps, "clock">, s: OwnerStep, role: MemberRole = "OWNER"): Date {
   requireRole(s.actor, s.storeId, role);
@@ -49,7 +52,7 @@ export function assertOwner(deps: Pick<CourierSettingsDeps, "clock">, s: OwnerSt
 
 export async function getStoreCouriers(deps: CourierSettingsDeps, actor: MerchantActor, storeId: string): Promise<StoreCouriers> {
   requireRole(actor, storeId, "MANAGER");
-  return inSystemTx(deps.pool, (tx) => readView(tx, deps, storeId));
+  return inSystemTx(deps.pool, (tx) => readView(tx, deps, actor, storeId));
 }
 
 /** The keys as they are sealed, and the account number they belong to. DoorDash has no customer number: its developer id is it. */
@@ -107,7 +110,7 @@ async function openKept(tx: PoolClient, key: Uint8Array, id: string): Promise<st
 
 export async function connectCourier(deps: CourierSettingsDeps, s: OwnerStep, body: ConnectCourierBody): Promise<StoreCouriers> {
   const now = assertOwner(deps, s);
-  const view = await inSystemTx(deps.pool, (tx) => readView(tx, deps, s.storeId));
+  const view = await inSystemTx(deps.pool, (tx) => readView(tx, deps, s.actor, s.storeId));
   const mine = view.accounts.some((a) => a.provider === body.provider);
   if (!mine && !view.can_connect.includes(body.provider)) throw new AppError("FULFILLMENT_UNAVAILABLE", "This courier company can't be connected here yet", { reason: "NOT_SWITCHED_ON" });
   const retry = await hitSharedLimit({ pool: deps.pool }, CONNECT_LIMIT, s.storeId);
@@ -116,14 +119,17 @@ export async function connectCourier(deps: CourierSettingsDeps, s: OwnerStep, bo
   await assertKeysWork(deps, body.provider, g);
   return inSystemTx(deps.pool, async (tx) => {
     await save(tx, deps, s, body.provider, g, now);
-    return readView(tx, deps, s.storeId);
+    return readView(tx, deps, s.actor, s.storeId);
   });
 }
 
 /** "Check again" after the owner fixed the account at the courier company (EC-260). */
 export async function recheckCourier(deps: CourierSettingsDeps, s: OwnerStep, accountId: string): Promise<StoreCouriers> {
   const now = assertOwner(deps, s);
+  const retry = await hitSharedLimit({ pool: deps.pool }, CHECK_LIMIT, s.storeId);
+  if (retry !== null) throw new AppError("RATE_LIMITED", "Too many tries. Wait a while and try again.", { retry_after_s: retry });
   const adapter = await inSystemTx(deps.pool, async (tx) => {
+    await placeOf(tx, s.actor, s.storeId);
     const live = await tx.query("SELECT 1 FROM courier_accounts WHERE id = $1 AND store_id = $2 AND status <> 'DISCONNECTED'", [accountId, s.storeId]);
     if (!live.rowCount) throw new AppError("NOT_FOUND", "Courier account not found");
     return openCourier(tx, deps.access, { accountId, storeId: s.storeId, use: "TRACK" });
@@ -134,7 +140,7 @@ export async function recheckCourier(deps: CourierSettingsDeps, s: OwnerStep, ac
     const done = await tx.query("UPDATE courier_accounts SET status = $3, checked_at = $4, version = version + 1 WHERE id = $1 AND store_id = $2 AND status <> 'DISCONNECTED'",
       [accountId, s.storeId, answer === "GOOD" ? "ACTIVE" : "SUSPENDED", now]);
     if (done.rowCount) await auditCourier(tx, { storeId: s.storeId, userId: s.actor.userId, action: "courier.checked", accountId, after: { answer }, now });
-    return readView(tx, deps, s.storeId);
+    return readView(tx, deps, s.actor, s.storeId);
   });
 }
 
@@ -143,6 +149,7 @@ export async function recheckCourier(deps: CourierSettingsDeps, s: OwnerStep, ac
 export async function disconnectCourier(deps: CourierSettingsDeps, s: OwnerStep, accountId: string): Promise<StoreCouriers> {
   const now = assertOwner(deps, s);
   return inSystemTx(deps.pool, async (tx) => {
+    await placeOf(tx, s.actor, s.storeId);
     const a = (await tx.query<{ status: string; credentials_id: string | null }>(
       "SELECT status, credentials_id FROM courier_accounts WHERE id = $1 AND store_id = $2 FOR UPDATE", [accountId, s.storeId])).rows[0];
     if (!a) throw new AppError("NOT_FOUND", "Courier account not found");
@@ -152,7 +159,7 @@ export async function disconnectCourier(deps: CourierSettingsDeps, s: OwnerStep,
       if (!busy.rowCount && a.credentials_id) await revokeCredentials(tx, a.credentials_id, now);
       await auditCourier(tx, { storeId: s.storeId, userId: s.actor.userId, action: "courier.disconnected", accountId, after: { keys: busy.rowCount ? "kept until deliveries end" : "erased" }, now });
     }
-    return readView(tx, deps, s.storeId);
+    return readView(tx, deps, s.actor, s.storeId);
   });
 }
 

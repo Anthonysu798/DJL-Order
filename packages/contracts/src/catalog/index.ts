@@ -13,4 +13,5 @@ export {
   StoreOrdering, UnavailableReason,
 } from "./publicMenu.ts";
 export { photoHostsFrom, publicPhotoUrl } from "./photoUrl.ts";
+export { MENU_IMAGE_MAX_BYTES, MENU_IMAGE_TYPES, MenuImagePath, MenuImageUploadResponse, isMenuImagePath, menuImageHash, menuImagePath } from "./menuImage.ts";
 export { MENU_CSV_COLUMN_VALUES, MENU_CSV_MAX_BYTES, MENU_CSV_PROBLEM_VALUES, MenuCsvImportResponse, MenuCsvRowError } from "./menuCsv.ts";

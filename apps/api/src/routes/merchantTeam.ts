@@ -17,6 +17,7 @@ const tags = ["merchant-team"];
 
 export function merchantTeamRoutes(app: App, services: ApiServices): void {
   const actor = (c: { get(k: "merchant"): ApiVariables["merchant"] }) => c.get("merchant").actor;
+  const recent = (c: { get(k: "session"): ApiVariables["session"] }) => c.get("session")?.recentAuthAt ?? null;
 
   app.openapi(createRoute({ method: "get", path: `${base}/members`, tags, request: { params: StoreParam },
     responses: { 200: { description: "Members and open invites (MANAGER+)", ...json(TeamResponse) } } }),
@@ -24,20 +25,20 @@ export function merchantTeamRoutes(app: App, services: ApiServices): void {
 
   app.openapi(createRoute({ method: "post", path: `${base}/members`, tags, request: { params: StoreParam, body: json(InviteRequest) },
     responses: { 201: { description: "Invite created (same answer whether or not the address has an account)", ...json(InviteResponse) } } }),
-  async (c) => c.json(await inviteMember(services, actor(c), c.req.valid("param").id, c.req.valid("json")), 201));
+  async (c) => c.json(await inviteMember(services, actor(c), c.req.valid("param").id, c.req.valid("json"), recent(c)), 201));
 
   app.openapi(createRoute({ method: "patch", path: `${base}/members/{user_id}`, tags, request: { params: MemberParam, body: json(ChangeRoleRequest) },
     responses: { 200: { description: "Role changed (OWNER)", ...json(TeamMember) } } }),
   async (c) => {
     const p = c.req.valid("param");
-    return c.json(await changeMemberRole(services, actor(c), p.id, p.user_id, c.req.valid("json")), 200);
+    return c.json(await changeMemberRole(services, actor(c), p.id, p.user_id, c.req.valid("json"), recent(c)), 200);
   });
 
   app.openapi(createRoute({ method: "delete", path: `${base}/members/{user_id}`, tags, request: { params: MemberParam },
     responses: { 200: { description: "Member removed (OWNER; never the last owner)", ...json(z.object({ removed: z.literal(true) })) } } }),
   async (c) => {
     const p = c.req.valid("param");
-    return c.json(await removeMember(services, actor(c), p.id, p.user_id), 200);
+    return c.json(await removeMember(services, actor(c), p.id, p.user_id, recent(c)), 200);
   });
 
   app.openapi(createRoute({ method: "delete", path: `${base}/invites/{invite_id}`, tags, request: { params: InviteParam },

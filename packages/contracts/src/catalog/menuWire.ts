@@ -2,6 +2,7 @@
 // Mirrors domain MenuContent; contracts may not import domain, so the vocabularies are repeated here (02 §6).
 import { z } from "zod";
 import { LocaleCode } from "../locale/index.ts";
+import { MenuImagePath } from "./menuImage.ts";
 
 export const ALLERGEN_VALUES = ["PEANUTS", "TREE_NUTS", "MILK", "EGGS", "FISH", "CRUSTACEANS", "SHELLFISH", "SESAME", "SOY", "WHEAT_GLUTEN", "MUSTARD", "SULPHITES"] as const;
 export const DIETARY_TAG_VALUES = ["VEGAN", "VEGETARIAN", "HALAL", "KOSHER", "GLUTEN_FREE_INGREDIENTS", "DAIRY_FREE", "NUT_FREE_KITCHEN_CLAIM"] as const;
@@ -22,6 +23,8 @@ const Description = z.string().max(600);
 // Wider than the publish rule (02 §7: $0–$1,000, options −$50…+$100) so validation can report field-level errors.
 const PriceCents = z.number().int().min(-1_000_000).max(10_000_000);
 const HttpsUrl = z.url({ protocol: /^https$/ }).max(2_048);
+/** A photo from a POS or a spreadsheet is an https address; one uploaded here is a path of ours (CAT-016). */
+const ImageUrl = z.union([MenuImagePath, HttpsUrl]);
 const allergens = z.array(AllergenWire).max(ALLERGEN_VALUES.length).nullable(); // null = UNKNOWN, [] = none (02 §6)
 
 export const ServiceWindowWire = z.strictObject({
@@ -48,7 +51,7 @@ export const MenuGroupWire = z.strictObject({
 
 export const MenuItemWire = z.strictObject({
   stable_key: StableKey, category_key: StableKey, name: Name, name_i18n: NameI18nWire.optional(), description: Description.nullable(),
-  price_cents: PriceCents.nullable(), tax_category: ItemTaxCategoryWire.nullable(), image_url: HttpsUrl.nullable(),
+  price_cents: PriceCents.nullable(), tax_category: ItemTaxCategoryWire.nullable(), image_url: ImageUrl.nullable(),
   dietary_tags: z.array(DietaryTagWire).max(DIETARY_TAG_VALUES.length), allergens,
   spice_level: z.number().int().min(0).max(3).nullable(), max_qty_per_order: z.number().int().min(1).max(99),
   group_keys: z.array(StableKey).max(20), sort: Sort,

@@ -40,10 +40,17 @@ export function assertCartLive(cart: CartRecord, now: Date): void {
   if (cart.status === "OPEN" && cart.expiresAt <= now) throw new AppError("NOT_FOUND", "Cart not found"); // expired, job not run yet
 }
 
+/** 06 §4: a guest's token ends with the cart. Notes on dishes can be about somebody's health, so a cart whose time is up, or
+ *  that became an order, no longer opens with it (RT-022). The order's own status keeps working for its 24 hours. */
+function assertGuestMayRead(cart: CartRecord, now: Date): void {
+  if (cart.status === "CONVERTED" || cart.status === "EXPIRED" || (cart.status === "OPEN" && cart.expiresAt <= now)) throw new AppError("NOT_FOUND", "Cart not found");
+}
+
 export async function getCart(deps: CommerceDeps, actor: CustomerActor, cartId: string): Promise<CartView> {
   const now = deps.clock.now();
   return withActor(deps.pool, customerDbContext(actor), async (tx) => {
     const cart = await loadCart(tx, cartId);
+    if (actor.kind === "guest_cart") assertGuestMayRead(cart, now);
     const store = await loadStore(tx, { id: cart.storeId }, now, "ANY");
     const { menu } = await loadCartMenu(tx, store, now);
     return cartView(cart, store, menu);

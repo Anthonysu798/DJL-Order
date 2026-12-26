@@ -35,8 +35,9 @@ function signatureMatches(secrets: SquareWebhookSecrets, rawBody: Uint8Array, he
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-function checkFreshness(createdAt: string | null, headers: Headers, now: Date): void {
-  if (createdAt === null) return;
+/** Square stamps every event. One without a time has no age we could trust, so it is refused like an old one (RT-040). */
+function checkFreshness(createdAt: string | null, now: Date): void {
+  if (createdAt === null) throw badSignature("Square webhook has no created_at");
   const at = Date.parse(createdAt);
   if (Number.isNaN(at)) throw badSignature("Square webhook created_at is not a timestamp");
   const age = now.getTime() - at;
@@ -63,7 +64,7 @@ export function verifySquareWebhook(rawBody: Uint8Array, headers: Headers, secre
   const type = optionalString(parsed.type);
   if (!eventId || !type) throw new PosAdapterError("REJECTED", "Square webhook lacks event_id or type");
   const createdAt = optionalString(parsed.created_at) ?? null;
-  checkFreshness(createdAt, headers, now);
+  checkFreshness(createdAt, now);
   const merchantId = optionalString(parsed.merchant_id);
   const locationId = optionalString(parsed.location_id);
   return {

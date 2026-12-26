@@ -21,8 +21,9 @@ export const nextConfig: NextConfig = {
   // A photo in a report may be 10 MB; the api decides (proxy.ts sees the calls first and would cut the body at 10).
   experimental: { optimizePackageImports: ["@maple/ui", "@hugeicons/core-free-icons", "radix-ui"], proxyClientMaxBodySize: "12mb" },
   images: {
-    // Of our own files only the drawings and the pictures the build made: never a path under /v1, which the api answers.
-    localPatterns: [{ pathname: "/shop/**", search: "" }, { pathname: "/_next/static/media/**", search: "" }],
+    // Of our own files only the drawings, the pictures the build made and the dish photos on published menus (02 §5.1a):
+    // the one path under /v1 that is public pictures and nothing else.
+    localPatterns: [{ pathname: "/shop/**", search: "" }, { pathname: "/_next/static/media/**", search: "" }, { pathname: "/v1/menu-images/*.jpg", search: "" }],
     // https only, no port, no query string (photo files have fixed names), so nobody can make the optimizer fetch or keep anything else.
     remotePatterns: photoHosts.map((hostname) => ({ protocol: "https" as const, hostname, port: "", pathname: "/**", search: "" })),
     // A redirect would not be checked against remotePatterns, so none is followed.

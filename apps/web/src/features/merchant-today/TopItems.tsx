@@ -7,7 +7,7 @@ export function TopItems({ items }: { readonly items: ReadonlyArray<{ readonly n
       {items.map((it, i) => (
         <li key={it.name} className="m-hatch relative isolate flex min-h-12 items-center justify-between gap-3 overflow-hidden rounded-md bg-sunken px-4 text-[15px]">
           <span aria-hidden className={`m-grow-x absolute inset-y-0 left-0 -z-10 rounded-md ${i === 0 ? "m-heat-x" : "bg-accent-wash"}`} style={{ width: `${(it.quantity / max) * 100}%`, animationDelay: `${i * 60}ms` }} />
-          <span className={`truncate font-medium ${i === 0 ? "text-on-ember" : "text-ink"}`}>{it.name}</span>
+          <span className={`truncate font-medium ${i === 0 ? "text-surface" : "text-ink"}`}>{it.name}</span>
           <span className="m-figure shrink-0 rounded-full bg-surface px-2.5 py-1 text-[20px] text-ink">{it.quantity}</span>
         </li>
       ))}

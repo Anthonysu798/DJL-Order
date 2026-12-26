@@ -43,6 +43,12 @@ describe("DraftPatchRequest", () => {
     expect(ok({ description: "x".repeat(601) })).toBe(false);
     expect(ok({ price_cents: 5.5 })).toBe(false);
     expect(ok({ image_url: "http://insecure.example/x.jpg" })).toBe(false);
+    // CAT-016: an uploaded photo is a path of ours, by its exact shape; nothing that only looks like one.
+    expect(ok({ image_url: `/v1/menu-images/${"a".repeat(64)}.jpg` })).toBe(true);
+    expect(ok({ image_url: `/v1/menu-images/${"a".repeat(63)}.jpg` })).toBe(false);
+    expect(ok({ image_url: `/v1/menu-images/${"A".repeat(64)}.jpg` })).toBe(false);
+    expect(ok({ image_url: `/v1/menu-images/../${"a".repeat(64)}.jpg` })).toBe(false);
+    expect(ok({ image_url: `//evil.example/v1/menu-images/${"a".repeat(64)}.jpg` })).toBe(false);
     expect(ok({ price_cents: 100_001 })).toBe(true); // out of the publish range: reported by validation, field-level
   });
 });

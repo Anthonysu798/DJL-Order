@@ -784,6 +784,20 @@ export const menuCategories = pgTable("menu_categories", {
 }, (table) => [
 ]);
 
+export const menuImages = pgTable("menu_images", {
+	storeId: uuid("store_id").notNull(),
+	sha256: text().notNull(),
+	jpeg: bytea("jpeg").notNull(),
+	createdBy: uuid("created_by").notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	check("menu_images_jpeg_check", sql`(octet_length(jpeg) >= 1) AND (octet_length(jpeg) <= 2097152)`),
+	check("menu_images_sha256_check", sql`sha256 ~ '^[0-9a-f]{64}$'::text`),
+	index("menu_images_age").using("btree", table.createdAt.asc().nullsLast()),
+	index("menu_images_sha").using("btree", table.sha256.asc().nullsLast()),
+	primaryKey({ columns: [table.storeId, table.sha256], name: "menu_images_pkey"}),
+]);
+
 export const menuItems = pgTable("menu_items", {
 	id: uuid().primaryKey().notNull(),
 	menuVersionId: uuid("menu_version_id").notNull(),
@@ -1290,6 +1304,7 @@ export const payments = pgTable("payments", {
 	check("payments_check", sql`amount_refunded_cents <= amount_captured_cents`),
 	check("payments_check1", sql`amount_captured_cents <= amount_authorized_cents`),
 	check("payments_status_check", sql`status = ANY (ARRAY['AUTHORIZED'::text, 'CAPTURE_PENDING'::text, 'CAPTURED'::text, 'CAPTURE_FAILED'::text, 'VOID_PENDING'::text, 'VOIDED'::text, 'UNKNOWN'::text])`),
+	unique("payments_id_order_uq").on(table.id, table.orderId),
 	unique("payments_order_id_key").on(table.orderId),
 	unique("payments_stripe_account_id_payment_intent_id_key").on(table.stripeAccountId, table.paymentIntentId),
 ]);

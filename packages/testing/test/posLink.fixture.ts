@@ -36,6 +36,6 @@ export async function linkTill(t: Till, actor: MerchantActor, storeId: string, o
   await authorize(t, actor, storeId, o.merchant);
   await bindSquareLocation(t.link, actor, storeId, { locationId: o.location ?? "SYNTH_LOC_MAIN", recentAuthAt: t.link.clock.now() });
   if (o.taxes !== false) {
-    await setPosTaxes(t.work, actor, storeId, { taxes: [{ tax_id: "SYNTH_TAX_HST_DRINK", category: "BEVERAGE" }, { tax_id: "SYNTH_TAX_HST_FOOD", category: "PREPARED_FOOD" }], untaxed: null });
+    await setPosTaxes(t.work, actor, storeId, { taxes: [{ tax_id: "SYNTH_TAX_HST_DRINK", category: "BEVERAGE" }, { tax_id: "SYNTH_TAX_HST_FOOD", category: "PREPARED_FOOD" }], untaxed: null }, t.work.clock.now());
   }
 }

@@ -12,11 +12,11 @@ const objectId = (data: unknown): string | null => {
   return typeof id === "string" ? id.slice(0, 200) : null;
 };
 
-export function posWebhookRoutes(app: OpenAPIHono<{ Variables: ApiVariables }>, services: ApiServices): void {
+export function posWebhookRoutes(app: OpenAPIHono<{ Variables: ApiVariables }>, services: ApiServices, trustedIpHeader: string | null): void {
   const { pos } = services;
   if (!pos) return;
   const { square, deliverect, livemode } = pos;
-  if (deliverect) deliverectWebhookRoutes(app, deliverect, { pool: services.pool, clock: services.clock, livemode });
+  if (deliverect) deliverectWebhookRoutes(app, deliverect, { clock: services.clock, livemode, trustedIpHeader });
   if (!square) return;
   app.post("/v1/webhooks/square", async (c) => {
     const raw = new Uint8Array(await c.req.arrayBuffer());

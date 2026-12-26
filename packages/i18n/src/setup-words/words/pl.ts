@@ -1,0 +1,81 @@
+// Polish: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Dla bezpieczeństwa prosimy zalogować się ponownie, aby podpisać umowę (potem wrócą Państwo w to miejsce).", locked: "Ten lokal został już zgłoszony. Zmiany można wprowadzić w Ustawieniach." },
+  field: { required: "Wymagane", invalid: "To nie wygląda poprawnie. Proszę sprawdzić." },
+  language: { label: "Język", search: "Szukaj języka", none: "Brak pasującego języka", draft: "Ten język to pierwsza wersja robocza. Niektóre części strony pozostają po angielsku." },
+  strip: "Dziewięć krótkich kroków. Można przerwać w każdej chwili i wrócić do miejsca, w którym się skończyło.",
+  stepOf: "Krok {n} z {total}", optional: "Opcjonalne", fix: "Proszę sprawdzić pola zaznaczone na czerwono",
+  check: {
+    legalName: "Proszę wpisać oficjalną nazwę firmy", email: "Proszę wpisać adres e-mail, na przykład name@example.com", phone: "Proszę wpisać 10-cyfrowy numer telefonu z numerem kierunkowym",
+    gst: "Proszę wpisać 9 cyfr, RT, a potem 4 cyfry, na przykład 123456789RT0001", bn: "Proszę wpisać 9 cyfr numeru firmy (Business Number)",
+    storeName: "Proszę wpisać nazwę, którą znają klienci", street: "Proszę wpisać ulicę i numer budynku lokalu", city: "Proszę wpisać miasto", postal: "Proszę wpisać kod pocztowy, na przykład M5V 2T6",
+    slug: "Proszę użyć co najmniej 3 liter lub cyfr", accept: "Proszę zaznaczyć pole, aby wyrazić zgodę przed przejściem dalej", signature: "Proszę wpisać imię i nazwisko, aby podpisać",
+  },
+  title: "Konfiguracja lokalu", progress: "Ukończono {percent}%", resume: "Proszę kontynuować od miejsca, w którym się skończyło. Wszystko, co zostało wpisane, jest zapisane.",
+  continue: "Zapisz i przejdź dalej", back: "Wstecz", saved: "Zapisano", skipForNow: "Zrobię to później",
+  step: {
+    account: "Utwórz konto",
+    business: "Państwa firma", store: "Państwa lokal", hours: "Godziny", menu: "Menu", payments: "Otrzymywanie płatności", fulfillment: "Odbiór i dostawa",
+    agreement: "Umowa", submit: "Test i zgłoszenie",
+  },
+  stepState: { done: "Gotowe", current: "W toku", todo: "Do zrobienia", pending: "Na później" },
+  business: {
+    legalName: "Oficjalna nazwa firmy", operatingName: "Nazwa handlowa (jeśli inna)", type: "Forma działalności",
+    typeOption: { CORPORATION: "Spółka kapitałowa", SOLE_PROPRIETORSHIP: "Jednoosobowa działalność gospodarcza", PARTNERSHIP: "Spółka osobowa" },
+    bn: "Numer firmy CRA (Business Number)", bnHint: "Teraz opcjonalny, potrzebny przed uruchomieniem lokalu.", gst: "Numer GST/HST", gstHint: "Wygląda tak: 123456789RT0001.",
+    qst: "Numer QST", qstHint: "Tylko firmy z Quebecu.", contactEmail: "Firmowy adres e-mail", contactPhone: "Telefon firmowy",
+    noGst: "Restauracje niezarejestrowane do GST/HST nie mogą jeszcze zostać uruchomione. Nasz zespół skontaktuje się z Państwem.",
+  },
+  store: {
+    name: "Nazwa lokalu", street: "Ulica i numer budynku", unit: "Numer lokalu w budynku (opcjonalnie)", city: "Miasto", province: "Prowincja", postal: "Kod pocztowy", phone: "Telefon lokalu",
+    description: "Krótki opis", slug: "Adres internetowy", slugHint: "/s/{slug}", quebec: "Lokale w Quebecu przyjmują na razie zamówienia przez Square (przepisy o ewidencji sprzedaży). Połączą je Państwo w kroku Menu.",
+  },
+  menu: { hint: "Proszę opublikować co najmniej jedną pozycję. Edycja jest możliwa także po uruchomieniu lokalu.", build: "Utwórz tutaj", buildHint: "Proszę dodać kategorie i pozycje w edytorze menu.",
+    csv: "Prześlij arkusz kalkulacyjny", csvHint: "Proszę dodać wiele pozycji naraz z Excela lub Google Sheets.", square: "Połącz Square", squareHint: "Proszę zaimportować menu ze Square. Dostępne wkrótce.", published: "Menu opublikowane · {count, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}",
+    open: "Otwórz edytor menu" },
+  payments: { header: "Klienci płacą Państwu bezpośrednio przez Stripe. Płatności kartą za Państwa jedzenie trafiają na Państwa własne konto Stripe. Stripe pobiera opłatę za obsługę kart (około 2.9% + 30¢) od całej płatności.",
+    pending: "Proszę połączyć Stripe w sekcji Otrzymywanie płatności. Można już teraz zgłosić lokal do sprawdzenia, a Stripe połączyć przed uruchomieniem." },
+  fulfillment: {
+    pickup: "Oferuj odbiór osobisty", pickupInstructions: "Instrukcje odbioru", prep: "Zwykły czas przygotowania (min)", accept: "Czas na przyjęcie zamówienia (s)",
+    delivery: "Dostawa", deliveryOption: { OFF: "Bez dostawy", OWN_DRIVERS: "Moi własni kierowcy", MAPLE_COURIERS: "Firma kurierska (Uber Direct / DoorDash)", BOTH: "Jedno i drugie" },
+    radius: "Promień dostawy", radiusValue: "{km} km", fee: "Opłata za dostawę", eta: "Czas dostawy (min)", minOrder: "Minimalne zamówienie",
+    feesNote: "Przy firmie kurierskiej klient płaci cenę kuriera, a napiwek trafia do kuriera. Przy własnych kierowcach opłata za dostawę zostaje u Państwa, a każdy napiwek muszą Państwo przekazać kierowcy.",
+  },
+  agreement: {
+    summary: "Prostymi słowami", points: {
+      commission: "0% prowizji. Nie bierzemy żadnej części Państwa sprzedaży jedzenia.",
+      fee: "Opłata DJL Order w wysokości $1.00 za zamówienie, plus podatek. Płaci ją klient, chyba że zdecydują się Państwo płacić ją sami.",
+      prices: "Państwa ceny w DJL Order nie mogą być wyższe niż ceny w lokalu.",
+      refunds: "Zwroty są pobierane z Państwa konta Stripe, ponieważ to Państwo są sprzedawcą. Na spory dotyczące płatności kartą odpowiadają Państwo. Wysyłamy Państwu zapis zamówienia.",
+      data: "Dane klientów są używane tylko do realizacji i obsługi zamówień. Nigdy ich nie sprzedajemy.",
+    },
+    feePayer: "Będę płacić opłatę $1.00 plus podatek, żeby moi klienci jej nie widzieli", read: "Przeczytaj pełne warunki dla sprzedawców", accept: "Akceptuję warunki dla sprzedawców DJL Order",
+    signature: "Proszę wpisać imię i nazwisko, aby podpisać", signedAs: "Podpisano przez: {name}", official: "Podpisują Państwo angielskie warunki dla sprzedawców. To tłumaczenie ma tylko pomóc je przeczytać.",
+  },
+  submit: {
+    testTitle: "Wypróbowanie zamówienia testowego", testBody: "Proszę poćwiczyć na zmyślonym zamówieniu: przyjąć je, oznaczyć jako Gotowe, a potem wpisać kod odbioru 1234. Nikt nie zostanie obciążony.", testAction: "Wyślij mi zamówienie testowe",
+    testDone: "Zamówienie testowe zakończone",
+    checklist: "Przed uruchomieniem", ready: "Gotowe do zgłoszenia", blocked: "Najpierw proszę dokończyć",
+    action: "Zgłoś do sprawdzenia", submitted: "Sprawdzamy {store}. Wynik pojawi się tutaj po zakończeniu sprawdzania.",
+  },
+  phone: { title: "Weryfikacja telefonu lokalu", body: "Dzwonimy lub wysyłamy SMS na ten numer, gdy zamówienie czeka, a nikt nie reaguje na tablecie.", send: "Wyślij mi kod SMS-em", sent: "Wysłano na numer kończący się na {last4}. Może to potrwać minutę.", check: "Zweryfikuj telefon", done: "Telefon lokalu zweryfikowany", unavailable: "W tej chwili nie możemy wysyłać SMS-ów. Można zgłosić lokal i zweryfikować telefon później." },
+  review: { changes: "Sprawdziliśmy Państwa lokal i potrzebujemy kilku zmian", rejected: "Nie mogliśmy zatwierdzić Państwa lokalu", wait: "Ponowne zgłoszenie będzie możliwe od {date}." },
+  blocker: {
+    AGREEMENT: "Akceptacja warunków dla sprzedawców", STRIPE_CARD_PAYMENTS: "Połączenie ze Stripe, aby przyjmować płatności kartą", GST_HST_NUMBER: "Dodanie numeru GST/HST",
+    PHONE: "Weryfikacja telefonu lokalu", ADDRESS_GEOCODE: "Sprawdzenie adresu lokalu", MENU: "Publikacja menu", HOURS: "Dodanie godzin otwarcia",
+    FULFILLMENT_MODE: "Włączenie odbioru lub dostawy", PICKUP_INSTRUCTIONS: "Dodanie instrukcji odbioru", REVIEWER_CHECKS: "Sprawdzenie przez DJL Order",
+    TEST_ORDER: "Wypróbowanie zamówienia testowego", QUEBEC_POS: "Połączenie ze Square (Quebec)", QUEBEC_FRENCH: "Dodanie francuskich nazw w menu (Quebec)",
+    RESTRICTED_ITEMS: "Usunięcie pozycji z alkoholem, konopiami lub tytoniem",
+    FOOD_PERMIT: "Dane Państwa zezwolenia na sprzedaż żywności, sprawdzone przez DJL Order", AREA_CLOSED: "DJL Order nie działa jeszcze w Państwa okolicy",
+  },
+  notice: {
+    GST_HST_MISSING: "Restauracje niezarejestrowane do GST/HST nie mogą jeszcze zostać uruchomione. Nasz zespół skontaktuje się z Państwem.",
+    QST_MISSING: "Restauracje w Quebecu potrzebują także numeru QST przed uruchomieniem.",
+    QUEBEC_POS_REQUIRED: "Lokale w Quebecu przyjmują na razie zamówienia przez Square (przepisy o ewidencji sprzedaży). Połączą je Państwo w kroku Menu.",
+    STRIPE_PENDING_M3: "Proszę połączyć Stripe w sekcji Otrzymywanie płatności. Można już teraz zgłosić lokal do sprawdzenia, a Stripe połączyć przed uruchomieniem.",
+    MAPLE_COURIERS_OFF: "Proszę połączyć własne konto Uber Direct lub DoorDash w Ustawieniach, w sekcji Kurierzy. Do tego czasu dostarczają tylko Państwa kierowcy.",
+    PHONE_VERIFICATION_PENDING: "Proszę zweryfikować telefon lokalu w ostatnim kroku przed uruchomieniem.",
+  },
+};
