@@ -153,6 +153,12 @@ describe("onboarding over HTTP", () => {
     ]);
   });
 
+  it("09 §17: submitting told the reviewers' bell once, about this store; the owner's connection can't read the bell", async () => {
+    const { rows } = await db.owner.query("SELECT kind, roles, user_id, target_id, target_key, actor_id FROM staff_notices");
+    expect(rows).toEqual([{ kind: "STORE_SUBMITTED", roles: ["OPS", "ADMIN"], user_id: null, target_id: status.store_id, target_key: null, actor_id: null }]);
+    await expect(db.poolAs("app_rw").query("SELECT 1 FROM staff_notices")).rejects.toThrow(/permission denied/);
+  });
+
   it("team: the new owner lists and invites on their store; another merchant's store is 404", async () => {
     const storeId = status.store_id ?? "";
     const team = await app.request(`/v1/merchant/stores/${storeId}/members`, { headers: { cookie: owner.cookie } });

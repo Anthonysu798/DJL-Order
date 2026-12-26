@@ -157,5 +157,7 @@ INSERT INTO support_cases (id, order_id, user_id, store_id, category, channel) V
 INSERT INTO support_messages (id, case_id, order_id, thread, author, author_id, body) VALUES (${n(21)}, ${n(12)}, '${x.order}', 'INTERNAL', 'STAFF', '${x.merchantUser}', 'note ${t}');
 INSERT INTO fee_policy_proposals (id, store_id, payer, amount_cents, effective_from, reason, proposed_by)
   VALUES (${n(22)}, '${x.store}', 'CUSTOMER', 150, now() + interval '30 days', 'pilot terms ${t}', '${x.merchantUser}');
+INSERT INTO staff_notices (id, kind, roles, target_id, event_key, created_at) VALUES (${n(47)}, 'STORE_SUBMITTED', '{OPS,ADMIN}', '${x.store}', 'store-submitted-${t}', date_trunc('milliseconds', now()));
+INSERT INTO staff_notice_reads (notice_id, user_id, read_at) VALUES (${n(47)}, '${x.merchantUser}', now());
 ${peopleSql(t)}`;
 }

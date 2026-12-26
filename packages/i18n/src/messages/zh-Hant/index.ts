@@ -33,6 +33,11 @@ import { growth, growthConsole } from "./growth.ts";
 import { landing } from "./landing.ts";
 import { legal } from "./legal.ts";
 import { staffConsole } from "./staffConsole.ts";
+import { inbox } from "./inbox.ts";
+import { systemFleet } from "./systemFleet.ts";
+import { assistantOps } from "./assistantOps.ts";
+import { referralFunnel } from "./referralFunnel.ts";
+import { staffSession } from "./staffSession.ts";
 // The customer site in the new look: one namespace per screen.
 import { frame } from "./frame.ts";
 import { feed } from "./feed.ts";
@@ -150,6 +155,11 @@ export const zhHant = {
   group, growth, growthConsole,
   landing, legal,
   account, cards, staffConsole,
+  inbox,
+  systemFleet,
+  assistantOps,
+  referralFunnel,
+  staffSession,
   frame, feed, find, store, dish, bag, pay, tracking, receipt, help, helpChat, signin, verify, signup,
   gate, missing, profile, places, wallet, lang, security, alerts, history, credit, groupOrder, chatOrder, plainPages,
 } as const satisfies CatalogShape<Catalog>;

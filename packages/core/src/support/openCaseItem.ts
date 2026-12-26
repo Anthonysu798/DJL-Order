@@ -3,6 +3,7 @@
 // count instead of adding rows. No customer words here, only facts; staff read the words on the order page.
 import { inSystemTx, openException, type SystemPaymentsDeps } from "../payments/index.ts";
 import { enqueueEffect, type Outcome, type OutboxRow } from "../outbox/index.ts";
+import { addStaffNotice } from "../staffNotices/index.ts";
 
 const PLAN = {
   URGENT: { type: "ALLERGY_REPORT", severity: "P0", slaMinutes: 5 },
@@ -26,7 +27,13 @@ export async function openCaseItem(deps: Pick<SystemPaymentsDeps, "pool" | "cloc
         WHERE c.id = $1 AND c.status = 'OPEN'`, [String(row.payload["case_id"])])).rows[0];
     if (!c) return; // already closed by staff
     const plan = c.category === "SAFETY" ? SAFETY : PLAN[c.priority];
-    await openException(tx, { orderId: c.order_id, storeId: c.store_id, type: plan.type, severity: plan.severity, slaMinutes: plan.slaMinutes, details: { category: c.category, channel: c.channel }, now });
+    await openException(tx, { orderId: c.order_id, storeId: c.store_id, type: plan.type, severity: plan.severity, slaMinutes: plan.slaMinutes, details: { category: c.category, channel: c.channel }, now, notice: false });
+    // 09 §17: one notice for the bell, leading to the case: a new case once, and each answer from the customer.
+    const caseId = String(row.payload["case_id"]);
+    const answer = row.payload["message_id"];
+    await addStaffNotice(tx, answer
+      ? { kind: "CASE_REPLIED", targetId: caseId, eventKey: `case-reply:${String(answer)}`, now }
+      : { kind: "CASE_OPENED", targetId: caseId, eventKey: `case:${caseId}`, now });
     await tx.query(
       `UPDATE order_exceptions SET severity = LEAST(severity, $3), sla_due_at = LEAST(sla_due_at, $4), version = version + 1,
          details = details || jsonb_build_object('reports', (SELECT count(*) FROM support_cases WHERE order_id = $1 AND status = 'OPEN'

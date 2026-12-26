@@ -25,3 +25,8 @@ export { PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequestRow, Pr
 export {
   Area, AREA_CHECKS, AreaChange, AreaCheck, AreaCheckChange, AreaCheckKey, areaChecksFor, AreaCity, AreaCityChange, AreaImpact, AreaImpactQuery, AreaList, CityRule, PlaceStatus,
 } from "./areas.ts";
+export { STAFF_NOTICE_KINDS, StaffNotice, StaffNoticeKind, StaffNoticePage, StaffNoticeQuery, StaffNoticeRead, StaffNoticesMarked } from "./notices.ts";
+export { FleetHealth, FleetInstance, FleetSample, FleetService, FleetStatus } from "./fleet.ts";
+export { AssistantBudget, AssistantSuggestion, SuggestedStep, SuggestionApplied, SuggestionApply, SuggestionRead } from "./assistantOps.ts";
+export { FUNNEL_DAYS, FUNNEL_INVITERS_MIN, FUNNEL_REASONS, FUNNEL_STEPS, FunnelInviter, FunnelReason, FunnelStep, FunnelStepKey, ReferralFunnel, ReferralFunnelQuery } from "./referralFunnel.ts";
+export { StaffSessionEnds } from "./sessions.ts";

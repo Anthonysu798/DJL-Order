@@ -1,7 +1,7 @@
 // Merchant sign-in. Left: the form. Right (≥768px): two order tickets, as they arrive in the kitchen.
 import type { Metadata, Viewport } from "next";
 import { getTranslator } from "@maple/i18n/server";
-import { Brand } from "@maple/ui";
+import { Banner, Brand } from "@maple/ui";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PasskeySignIn } from "@/features/passkeys/index.ts";
@@ -32,6 +32,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const next = safeNext(params["next"]);
   const signUp = params["mode"] === "signup";
+  const ended = !signUp && params["ended"] === "1"; // sent here by the staff console when its session ran out (09 §1)
   const partner = signUp ? partnerIn(params["via"]) : null; // a partner's link: kept until the store is created (06 §5.1)
   if (signUp) {
     // Closed sign-ups go to the waitlist (09 §3). If the check itself fails, the form still opens: the API decides again.
@@ -47,6 +48,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <h1 className="text-[32px] leading-[1.15] font-bold tracking-[-0.02em] text-balance">{signUp ? t("auth.signUp.title") : t("auth.title")}</h1>
           <p className="mt-3 mb-8 text-[15px] text-pretty text-ink-muted">{signUp ? t("auth.signUp.lead") : t("auth.lead")}</p>
           {partner ? <RememberPartner partner={partner} /> : null}
+          {ended ? <Banner tone="info" className="mb-6"><span className="font-medium text-ink">{t("staffSession.ended.title")}</span> {t("staffSession.ended.body")}</Banner> : null}
           {signUp ? <SignUpForm showDevMailbox={false} /> : <><SignInForm next={next} showDevMailbox={false} /><PasskeySignIn next={next} /></>}
           <p className="mt-8 text-sm text-ink-muted">
             {signUp ? t("auth.signUp.haveAccount") : t("auth.signUp.newHere")}{" "}

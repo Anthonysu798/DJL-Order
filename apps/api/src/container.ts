@@ -7,7 +7,7 @@ import {
   DELIVERECT_CAPABILITIES, DeliverectAdapter, postmarkNotifier, readDeliverectHook, routingNotifier, SQUARE_SCOPES, SquareAdapter, twilioNotifier, twilioPhoneLine, uberDirectFactory, verifyDoorDashDriveWebhook, verifyUberDirectWebhook, type NotificationSender,
 } from "@maple/adapters";
 import { createPool, databaseReady, safeLogins } from "@maple/db";
-import { countedPayments, mapsLookupAllowed, ownCourierFor, posTokenReader, systemClock, type CourierAccess, type FulfillmentDeps, type Geocoder } from "@maple/core";
+import { countedPayments, createHealthReporter, createProcessMeter, mapsLookupAllowed, ownCourierFor, posTokenReader, systemClock, type CourierAccess, type FulfillmentDeps, type Geocoder, type HealthReporter } from "@maple/core";
 import { createLogger, type Logger } from "@maple/observability";
 import type { Pool } from "pg";
 import { loadConfig, type ApiConfig } from "./config.ts";
@@ -66,7 +66,7 @@ function fulfillmentDeps(access: CourierAccess, systemPool: Pool | null, maps: M
   };
 }
 
-export function createContainer(env: Record<string, string | undefined>): AppDeps & { config: ApiConfig; close: () => Promise<void> } {
+export function createContainer(env: Record<string, string | undefined>): AppDeps & { config: ApiConfig; fleet: HealthReporter; close: () => Promise<void> } {
   const config = loadConfig(env);
   const logger = createLogger({ service: "api", level: config.logLevel, bindings: { version: config.version } });
   const note = loadApiNotifyEnv(env, config.devShortcuts); // refuses to start without an email provider outside local/ci
@@ -104,8 +104,13 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     pos: tills(env, config, adminPool, pay.piiKey, logger),
     cleanPhoto, gstHstNumber: config.gstHstNumber, pushPublicKey: config.pushPublicKey,
   });
-  const system = createSystemSampler();
+  // 09 §11a: this instance writes a sample a minute, so the console lists it beside the others. A write that fails is
+  // said once in the log and changes nothing else. main.ts starts it: building a container writes nothing.
+  const meter = createProcessMeter();
+  const fleet = createHealthReporter({ pool, service: "api", version: config.version, meter, onFailure: (err) => logger.error("fleet.sample_failed", { err }) });
+  const sampler = createSystemSampler(Date.now, meter);
+  const system = { ...sampler, instanceId: fleet.instanceId, record: (status: number, ms: number) => { sampler.record(status, ms); fleet.record(status >= 500, ms); } };
   // 09 §9a: the model when there is a key; the stand-in only with dev shortcuts; otherwise not connected.
   const assistant = config.assistantApiKey ? claudeAssistant({ apiKey: config.assistantApiKey }) : config.devShortcuts ? practiceAssistant() : null;
-  return { config, logger, ready, notWorking, services, system, assistant, close: async () => { system.stop(); await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
+  return { config, logger, ready, notWorking, services, system, fleet, assistant, close: async () => { fleet.stop(); system.stop(); await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
 }

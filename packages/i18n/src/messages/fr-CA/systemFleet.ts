@@ -1,0 +1,25 @@
+// The list of running instances on the console's System page (specs/09 §11a). Machine-drafted like the rest of fr-CA.
+export const systemFleet = {
+  lead: "Toutes les instances en marche, l’instance d’API qui a répondu et la base de données. Mis à jour à {time}",
+  scope: "La liste des instances est lue dans la base de données : chaque processus y écrit un relevé par minute, et les relevés sont gardés un jour. Les chiffres du haut et les panneaux sous la liste sont mesurés dans l’instance d’API qui a répondu.",
+  title: "Instances en marche",
+  hint: "Chaque processus qui s’est signalé dans la dernière heure. Un relevé par minute.",
+  service: { api: "API", mcp: "Serveur MCP", worker: "Tâches de fond" },
+  reporting: "{quantity, plural, one {# se signale} other {# se signalent}}",
+  none: "Rien ne s’est signalé dans la dernière heure",
+  silent: "Aucune de ces instances ne se signale en ce moment",
+  status: { FRESH: "Se signale", STALE: "Silencieuse depuis {age}" },
+  instance: "Instance {id}",
+  build: "Commit",
+  up: "En marche depuis {span}",
+  answered: "A répondu à cette page",
+  chart: { requests: "Requêtes par minute", jobs: "Tâches par minute", cpu: "Processeur", memory: "Mémoire" },
+  trend: "{what}, dernière heure : minimum {low}, maximum {high}, dernier relevé {now}",
+  errors: "{quantity, plural, one {# erreur serveur dans la dernière heure} other {# erreurs serveur dans la dernière heure}}",
+  failed: "{quantity, plural, one {# tâche a échoué dans la dernière heure} other {# tâches ont échoué dans la dernière heure}}",
+  builds: {
+    one: "Toutes les instances qui se signalent exécutent le commit {version}.",
+    mixed: "{quantity, plural, one {# commit est en marche} other {# commits sont en marche en même temps}}. Un déploiement est peut-être à moitié fait : {list}.",
+    on: "{version} sur {quantity, plural, one {# instance} other {# instances}}",
+  },
+} as const;

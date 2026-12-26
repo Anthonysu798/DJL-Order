@@ -23,3 +23,8 @@ export const StaffSessionList = z.strictObject({ sessions: z.array(StaffSession)
 export type StaffSessionList = z.infer<typeof StaffSessionList>;
 export const StaffSessionsRevoked = z.strictObject({ revoked: z.number().int().min(0) });
 export type StaffSessionsRevoked = z.infer<typeof StaffSessionsRevoked>;
+/** When the session this request came with ends (09 §1). `now` is the server's clock, so a browser whose clock is off
+ *  still counts down right. `idle_ends_at` moves with every request that is not marked as background; null for a
+ *  session that has no idle limit. `ends_at` never moves for a console session: 8 hours after sign-in. */
+export const StaffSessionEnds = z.strictObject({ now: IsoInstant, idle_ends_at: IsoInstant.nullable(), ends_at: IsoInstant });
+export type StaffSessionEnds = z.infer<typeof StaffSessionEnds>;

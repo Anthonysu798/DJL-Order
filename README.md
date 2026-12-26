@@ -4,7 +4,7 @@
 
 ## Development
 
-DJL Order lets people in Canada order restaurant food from ChatGPT, Claude or the web. Private repository; not open source.
+DJL Order lets people in Canada order restaurant food from ChatGPT, Claude or the web. Public repository. There is no licence file yet, so the code can be read but not reused.
 
 **You need:** Node 24, pnpm (version in `package.json`), Docker, and [gitleaks](https://github.com/gitleaks/gitleaks) for the commit check.
 

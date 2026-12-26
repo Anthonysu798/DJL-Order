@@ -1,11 +1,13 @@
-// /admin/system (09 §11a): how the API process, its machine and the database are doing right now, and which commit runs.
-// OPS and ADMIN. Figures are for the instance that answered; each instance keeps its own.
+// /admin/system (09 §11a): every running instance and the commit each one runs, then how the API process that answered,
+// its machine and the database are doing right now. OPS and ADMIN. The list comes from the database; the figures at the
+// top and the panels under the list are for the instance that answered.
 "use client";
 import type { SystemHealth } from "@maple/contracts";
 import { formatClock, formatCount, formatDay, formatPercent, useLocale, useT } from "@maple/i18n";
 import { Banner, Meter, PageBody, Panel, type MeterTone } from "@maple/ui";
 import { ADMIN_TIME_ZONE, AdminHeader, FigureStrip } from "../admin-shell/index.ts";
 import { formatBytes, formatSpan, share } from "./amounts.ts";
+import { Fleet } from "./Fleet.tsx";
 import { Traffic } from "./Traffic.tsx";
 import { useSystemHealth } from "./useSystemHealth.ts";
 
@@ -70,7 +72,7 @@ export function SystemBoard({ initial }: { readonly initial: SystemHealth }) {
   const heap = share(h.memory.heap_used_bytes, h.memory.heap_limit_bytes);
   return (
     <>
-      <AdminHeader title={t("staffConsole.nav.system")} subtitle={t("staffConsole.system.lead", { time })} />
+      <AdminHeader title={t("staffConsole.nav.system")} subtitle={t("systemFleet.lead", { time })} />
       <PageBody>
         {stale ? <Banner tone="warning">{t("tools.live.stale", { time })}</Banner> : null}
         <FigureStrip figures={[
@@ -80,11 +82,12 @@ export function SystemBoard({ initial }: { readonly initial: SystemHealth }) {
           { label: t("staffConsole.system.figures.loop"), value: t("staffConsole.system.figures.ms", { quantity: formatCount(Math.round(h.event_loop.p99_ms), locale) }),
             note: h.event_loop.p99_ms >= SLOW_LOOP_MS ? t("staffConsole.system.figures.loopSlow") : t("staffConsole.system.figures.loopFine"), bad: h.event_loop.p99_ms >= SLOW_LOOP_MS },
         ]} />
+        <Fleet health={h} />
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
           <div className="flex min-w-0 flex-col gap-6"><Traffic health={h} /><Capacity h={h} /></div>
           <Running h={h} />
         </div>
-        <p className="text-sm text-ink-subtle">{t("staffConsole.system.scope")}</p>
+        <p className="text-sm text-ink-subtle">{t("systemFleet.scope")}</p>
       </PageBody>
     </>
   );

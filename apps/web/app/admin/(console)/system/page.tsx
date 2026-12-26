@@ -1,4 +1,5 @@
-// /admin/system — this API process, its machine and the database, right now (specs/09 §11a). OPS and ADMIN.
+// /admin/system — every running instance, then the API process that answered, its machine and the database, right now
+// (specs/09 §11a). OPS and ADMIN.
 import type { SystemHealth } from "@maple/contracts";
 import { SystemBoard } from "@/features/admin-system/index.ts";
 import { localizedTitle } from "@/features/preferences/index.ts";

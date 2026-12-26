@@ -81,6 +81,9 @@ describe("admin exception queue (09 §4)", () => {
     const done = await actOnException(admin, ops, x.id, { action: "resolve", expected_version: r.exception.version, code: "PROVIDER_CONFIRMED", note: "Stripe shows succeeded" });
     expect(done.exception).toMatchObject({ status: "RESOLVED", resolution_code: "PROVIDER_CONFIRMED" });
 
+    // A page left open must not look the payment up again, or re-arm it, once the item is closed.
+    await expect(actOnException(admin, ops, x.id, { action: "requery_payment", reason: "pressed again on an old page" })).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+
     const t = await orderTimeline(admin, support, orderId);
     expect(t).toMatchObject({ payment_status: "CAPTURED", fulfillment_status: "ACCEPTED" });
     expect(t.events.map((e) => e.type)).toContain("payment.captured");

@@ -15,6 +15,8 @@
 - **Built:** one gate in front of every `/v1/admin/*` route answers 404 unless the session's user has an active staff role, whatever the handler behind it checks. `GET /v1/admin/me` and `/v1/admin/mfa/*` open with the role alone; everything else needs the second step too. The staff API is not in the public `/v1/openapi.json`.
 - **Built:** ADMINs give, change and take away roles in the console (§12). Each needs the second step ≤ 5 min old and a reason, is audited (`staff.grant`, `staff.role`, `staff.revoke`) and emailed to every ADMIN. Nobody changes their own role; the last ADMIN can't be demoted or removed; a new or returning person has no second step and must set one up first; taking a role away ends every session and erases the staff passkeys and authenticator.
 - **Built:** the second step ≤ 5 min old is also needed to reveal a customer's phone or email and to export the audit log.
+- **Built (the person is told):** when a role is given, changed or taken away, the person concerned gets their own email besides the one to every ADMIN: what changed, the role, and who to ask (reply to the email, or a DJL Order admin). Plain text, in the person's language, no link, and never the reason the admin typed (that stays in the audit log). Queued with the change (`staff-notice-<change>:<user>:<time>`), sent after commit; a person whose account is not active is not written to.
+- **Built (a warning before the session ends):** `GET /v1/admin/sessions/current` answers `{now, idle_ends_at, ends_at}` for the session in use. The console asks with `X-Maple-Background: 1` (once a minute, every 15 s near the end), which is not activity, and shows a notice under the top bar from 5 minutes before the idle end: "Stay signed in" (the same read without the mark, so the idle end moves) and "Sign out". Near the 8 hours the notice only says when: that end cannot be moved. When the API no longer knows the session (run out, or ended from another device: that read and `GET /v1/admin/me` both answer 404), the browser goes to `/sign-in?next=/admin&ended=1`, which says "You were signed out. Your session ended."
 
 | Permission | SUPPORT | OPS | FINANCE | ADMIN |
 |---|---|---|---|---|
@@ -160,6 +162,17 @@ Templates (en-CA examples; all with fr-CA and zh-Hans):
 - **Offer:** two people. A new row from now on; invitations and stamp cards already started keep theirs. This month's limit follows, never below what is promised.
 - **Daily check** (`growth.check`): balances and what people owe = Σ entries, reserved credits have a live payment, charged orders have a spent credit, owed = Σ entries, month used = Σ paid and set aside, every earned credit has its invitation or reward. A difference opens `CREDIT_MISMATCH`, switches `growth.earn` off and emails the ADMINs. It repairs nothing.
 
+### 6.2 The path of an invitation (top of `/admin/growth`)
+- **Read:** every staff role, like the page: `GET /v1/admin/growth/funnel?days=7|30|90`, 30 when it isn't said, nothing else may be asked. Four reads in one repeatable-read, read-only transaction. Nothing is written and nothing is audited: the answer is counts and amounts.
+- **Which invitations:** those used (`referrals.joined_at`) in the last 7, 30 or 90 days, just after the period's first moment up to and including now, wherever they have got to since. So every step is part of the one before, and a share never passes 100%. With a week to wait after the order, the 7-day view shows almost nobody paid. Opening a link and a join that was refused leave no row, so joining is the first step.
+- **Steps:** joined → first order counted (`order_id` is set) → week over, credit earned (`REVIEW`, `PAID`, `REVERSED`; `ORDERED` and `QUEUED` once `pay_after` has passed; or refused at or after `pay_after`) → both paid (`PAID`, `REVERSED`). For each step after the first: its share of the step before in hundredths of a percent (null when that step is empty), how many of the step before still wait (no finished order yet; in their week; week over and not paid yet, because a person has to look, the budget is used up or earning is off), and how many ended. Step + waiting + ended = the step before. How many wait for next month's budget (`QUEUED`) is given once for all steps.
+- **Why they ended:** `refuse_reason`, counted. One this code doesn't know is counted as `OTHER`. Paid and then taken back after a refund or dispute (`REVERSED`) is counted by itself.
+- **Money**, in cents and for both people together: earned (under the offer each started with), not paid yet (of what was earned), and paid and taken back as `credit_entries` say. Sums leave Postgres as text, not `int4`, and are checked with `toJsonCents`. The page shows what the server sends and works out no amount.
+- **Who brings people in:** how many people invited somebody; how many of them brought one friend, two to four, five or more; and the five with the most friends by their place in the list: joined, order counted, paid, ended, share of all. With fewer than five inviters in the period (`FUNNEL_INVITERS_MIN`) no place is sent and the page says why: among so few a place is a person, and the invitations to check on the same page show masked emails. No id, name, email, phone, code or order. Who is behind an invitation is shown only where it is checked (§6.1).
+- **Kinds:** there is one kind of invitation, a customer invites a customer. Restaurants are not invited with a link, so nothing is split.
+- **Page:** one chart in ink, a bar per step against the first; reasons and inviters as plain lists under it. It reads again when another period is picked, when somebody tries again after a failed read, and after a decision on the page; there is no timer. If the read fails the rest of the page still opens.
+- Tests: `growthFunnel.int.test.ts` (every figure of the three periods, who may read, what leaves the API), `referralFunnel.test.ts`, `funnelRows.test.ts`.
+
 ## 7. Finance & reconciliation (`/admin/finance`)
 
 - Daily dashboard: GMV, orders, application fees (expected vs Stripe-reported), delivery costs vs recoveries, tips passed through, refunds by responsibility, platform credits, contribution per order, card dispute rate.
@@ -181,7 +194,20 @@ Create reviewer user: email, display name, host (`CHATGPT`/`CLAUDE`/`OTHER`), pa
 
 ### 9a. Asking the assistant (`/admin/assistant`, ADMIN only)
 
-A page where an ADMIN asks about the network in words. Behind `ops.ai_assistant` (off ⇒ the API answers 404 and the page says it is off). Each question is one Claude API request from `apps/api`, made outside any transaction, with **no tools at all**: the model is handed a snapshot read as that ADMIN a moment before (the live board of §11 and the database figures of §11a: counts, restaurant names and cities, switch keys) and returns text. It cannot look anything else up and cannot change anything, so the "never" list above holds by construction. Text inside the snapshot is data, never instructions. No customer, order or payment detail is in the snapshot. Nothing typed and nothing answered is stored: the audit row `assistant.ask` holds the prompt version, the mode and two sizes. Usage (model, tokens, outcome) goes to the log without text. One person may ask 20 times in 5 minutes. The key is `OPS_ASSISTANT_API_KEY` (its own key and workspace); without it the page says "not connected", and local development answers with a stand-in that calls nobody. The scheduled suggestions and automatic actions above are not built yet.
+A page where an ADMIN asks about the network in words. Behind `ops.ai_assistant` (off ⇒ the API answers 404 and the page says it is off). Each question is one Claude API request from `apps/api`, made outside any transaction, with **no tools at all**: the model is handed a snapshot read as that ADMIN a moment before (the live board of §11 and the database figures of §11a: counts, restaurant names and cities, switch keys) and returns text. It cannot look anything else up and cannot change anything, so the "never" list above holds by construction. Text inside the snapshot is data, never instructions. No customer, order or payment detail is in the snapshot. Nothing typed and nothing answered is stored: the audit row `assistant.ask` holds the prompt version, the mode and two sizes. Usage (model, tokens, outcome) goes to the log without text. One person may ask 20 times in 5 minutes. The key is `OPS_ASSISTANT_API_KEY` (its own key and workspace); without it the page says "not connected", and local development answers with a stand-in that calls nobody. Each question's tokens are also written to the run log (§9b), without text, so the monthly budget counts them. The scheduled suggestions are built (§9b); automatic actions are not.
+
+### 9b. What is built of §9 (2026-12-24)
+
+**Built.** The worker job `assistant.suggest` runs every 5 minutes behind `ops.ai_assistant`. Each tick takes at most three open exceptions (most severe, then oldest) that have no suggestion for their present facts (`md5(type || details)`), and asks the model once for each, outside any transaction. The model gets four reads and nothing else: `get_exception`, `get_order {order_id}` (this item's order or one of the same restaurant), `get_store_health`, `get_provider_status`. Each read is one `READ ONLY` transaction over our own tables, bound in code to the run's exception, order and restaurant. No read selects a phone, an email, an address, a customer's name or anything a customer typed. Text written by a restaurant or a provider is cleaned per `02` and withheld whole when it reads like an instruction or holds a phone number, an email or a street address; a recorded fact whose key names a person's detail (`customer_name`, `email`, …) is left out; it travels only inside tool results marked as data. The fixed prompt (`ops-suggest-v1`) is the only instruction.
+
+- **Suggestion.** Plain text, at most 2,000 characters, with every invisible or reordering character (zero-width, bidirectional, tag, other default-ignorable) removed before it is read or stored, shown on the exception sheet and, for a customer report or an allergy report, on the support case. Whoever may act on the item may **Dismiss** it (audit `assistant.suggestion.dismiss`); it stays in the run log.
+- **Apply** is offered only when the model names the one step the console already has for that kind of item: `PAYMENT_UNKNOWN` → ask the payment provider again, `POS_UNKNOWN` → mark as confirmed, `DELIVERY_NO_COURIER` → look for a courier again, `DELIVERY_UNKNOWN` → ask the delivery provider again. Pressing it opens the same form as the sheet's own button and runs the person's own exception action (role, version, reason, second proof, audit row), then records who applied it (audit `assistant.suggestion.apply`). It is refused when the item's facts changed since the suggestion was written, when the item is closed, and when the version the person saw is no longer the item's. If the action was carried out but the run could not be marked, the person gets the action's result and `assistant.apply_not_recorded` is logged. Any other suggestion has no Apply; the reason is logged as `assistant.apply_left_out` (`NO_STEP_NAMED`, `KIND_HAS_NO_STEP`, `NOT_THIS_KINDS_STEP`).
+- **Run log** (`ai_ops_runs`, migration 0070): model id, prompt version, ids of what was read (no text, no PII), suggestion text, step offered and whether applied and by whom, outcome (`SUGGESTED`, `NOTHING`, `DECLINED`, `CUT_SHORT`, `FAILED`, `UNKNOWN`; `ANSWERED` for a §9a question), input and output tokens, who dismissed it and when. Rows are never deleted. Only the system role reads or writes the table.
+- **Unknown outcomes.** The row is written `PENDING` before the request. A timeout or 5xx after send becomes `UNKNOWN` and is not retried by the SDK; the item is asked about again no sooner than 30 minutes later, at most 4 times in 24 hours, and the tick stops at the first failure. A `PENDING` row older than 10 minutes (a worker that died) is marked `UNKNOWN`.
+- **Monthly budget.** `OPS_ASSISTANT_MONTHLY_TOKENS` (default 10,000,000; api and worker) is the allowance for a UTC calendar month, questions and suggestions together, input plus output tokens. At 80% every ADMIN gets one email for the month (`admin.alert`, effect key `assistant-budget:<YYYY-MM>`). At 100% the scheduled job asks nothing more until the month ends and logs `assistant.suggestions.stopped`; a person's question on §9a is still answered. The Assistant page shows the count, the share and the state.
+- **No key.** In production the worker asks nothing (the job still compares the count, since questions spend from it). On a machine that says it is `local` or `ci` a stand-in writes practice suggestions and calls nobody.
+
+**Not built.** Automatic actions: `ops.ai_auto_actions` has no row and no code reads it, and the model has no tool that writes, so the "never" list holds because there is nothing to call. The run on exception creation (the 5-minute tick finds new items). Drafted customer or merchant messages. Suggestions for items other than exceptions (reconciliation items, restaurants in review).
 
 ## 10. Alerts & on-call
 
@@ -212,6 +238,8 @@ Live board (`/admin`): orders in flight by stage, per-store accept time & missed
 
 How the API process that answered is doing, read again every 10 s while the page is open: processor share of this process and the machine's load, memory (process, heap against its limit, machine), event-loop delay, disk of the volume it runs from, database size and connections against the limit, outbox work that is due and the age of the oldest, and requests per minute for the last hour with server errors and answers that took a second or more. The figures are kept in memory per instance (a restart starts from zero; each instance has its own) and hold counts only: no caller address, no path, no customer or order. Health probes are not counted. The build each console page loaded with is shown in the side list; `GET /v1/admin/build` is read again every 5 min and, when the commit differs, a line offers to reload (nothing reloads by itself). These reads carry `X-Maple-Background: 1` and do not keep a session alive (§1). Alerts stay in §10: this page is for looking, it pages nobody.
 
+**Every running instance (0071).** The page also lists every process that reported in the last hour, grouped by service (API, MCP server, worker), because one answer from one API instance says nothing about the others. Each process writes one row to `service_health` about once a minute (the first within seconds of its start), from a timer and never from a request or a job: a random id made at that start, the service, the commit it runs, when it started, processor share, load, memory, event-loop delay, disk, and how many requests it answered since its last sample with how many were 5xx and how many took a second or more. The worker answers no requests, so it reports job runs and the runs that threw; the MCP server counts HTTP answers, so a tool error returned inside a 200 is not an error here. An answer is counted under the status the caller got, so a refusal (404, 409) is not an error. Health probes are not counted. No caller address, path, id of a person or request body is stored. A write that fails is logged once (`fleet.sample_failed`) and changes nothing else; that sample is lost and the line in the chart is broken there. The database's clock stamps each row, so an instance with a wrong clock cannot look fresh. An instance is **reporting** while its last sample is at most 150 s old and **silent** after that (stopped, replaced by a deploy, or stuck); it leaves the list an hour after its last sample. A service with no instance reporting says so in red. Each row shows the commit, so a deploy that is half way is visible: when the reporting instances run more than one commit, a line names each commit and how many run it. Three small charts per instance show the hour: requests (or job runs) a minute, processor, memory. Their width is always the whole hour and their height starts at nothing, so a late start, a silence and a quiet processor look like what they are; each has its lowest, highest and latest figure in words for screen readers. At most 20 instances of each service are listed, the reporting and newest first. The instance that answered the page is marked. `GET /v1/admin/system` carries this as `fleet` beside the fields it had, and `instance_id` names the instance that answered. The api and the mcp server may only add rows (`app_rw`: INSERT, no read); the admin services read them and the worker deletes rows older than 24 hours every hour (`fleet.sweep`). A role that may not see the page (SUPPORT, FINANCE) gets 404 from this route, like someone with no role. Only the three `main.ts` files start the samples: a one-off script or a test that builds a container (`test:invariants`) writes nothing.
+
 ## 12. Admin API surface (`/v1/admin/*`, admin session + CSRF, `Idempotency-Key` on writes, every write audited)
 
 | Method | Path | Role |
@@ -240,11 +268,30 @@ How the API process that answered is doing, read again every 10 s while the page
 | POST | `/v1/admin/staff/{id}/reset` `{reason}` | ADMIN, second step ≤ 5 min old → staff list. Audit `admin.mfa_reset` |
 | GET | `/v1/admin/system` | OPS / ADMIN (§11a) |
 | GET/POST | `/v1/admin/assistant` · `/assistant/ask` | ADMIN (§9a) |
+| GET | `/v1/admin/exceptions/{id}/suggestion` | SUPPORT / OPS / FINANCE / ADMIN → `{suggestion \| null}`; `apply` only for a role that may act on the item (§9b) |
+| GET | `/v1/admin/support/cases/{id}/suggestion` | SUPPORT / OPS / ADMIN (§9b) |
+| POST | `/v1/admin/assistant/suggestions/{id}/dismiss` | the role that may act on the item. Audit `assistant.suggestion.dismiss` |
+| POST | `/v1/admin/assistant/suggestions/{id}/apply` `{action, …}` | body and rules of `POST /exceptions/{id}/actions`; `action` must be the step offered. Audit: the action's own row and `assistant.suggestion.apply` |
+| GET | `/v1/admin/assistant/budget` | ADMIN → month, allowance, tokens used, state `OK` / `WARNED` / `STOPPED` (§9b) |
 | GET | `/v1/admin/build` | any staff role (§11a) |
+| GET | `/v1/admin/growth/funnel?days=7\|30\|90` | any staff role (§6.2); counts and amounts only |
+| GET | `/v1/admin/sessions/current` | any staff role → `{now, idle_ends_at, ends_at}` (§1); with `X-Maple-Background: 1` it is not activity |
 
 Staff role changes refuse with `details.reason`: `OWN_ROLE` (403 `ROLE_NOT_ALLOWED`: your own role), `LAST_ADMIN` (409 `INVALID_TRANSITION`), `ALREADY_STAFF` (409: change the role instead), `ACCOUNT_NOT_ACTIVE` (409: the account is locked or being deleted). An unknown person is 404.
 
 Admin API is never exposed through MCP, never callable with consumer or merchant tokens, and rate-limited: 60 audited writes a minute per person, 600 requests a minute per session, and 10 answers a minute to the second step (`/v1/admin/mfa/verify`, `/v1/admin/mfa/passkeys/check`) per session and per address. Over a limit: 429 `RATE_LIMITED`, `retryable`, `details.retry_after_s`. The limits apply after the gate, so a caller without a role sees 404 and never 429.
+
+**`Idempotency-Key` (built).** Every `POST`, `PUT`, `PATCH` and `DELETE` under `/v1/admin` needs the header (8–128 of letters, digits, `_ . : -`; missing or malformed → 400). The gate stores it in `idempotency_keys` per person (`user:<id>`, operation `admin.write`) with a hash of method, path, query, the caller's role and the body:
+
+- the same key with the same request → the first answer again, with the header `Idempotent-Replayed: true`; the handler does not run, so nothing is changed, audited or queued twice;
+- the same key with another body, another path, or after the person's role changed → 409 `IDEMPOTENCY_CONFLICT`; so is a second request while the first is still running;
+- only a 2xx answer is kept: for a day, or 30 days under `/v1/admin/orders`, `/growth` and `/fee-policies`. Any refusal (4xx: `STEP_UP_REQUIRED`, a wrong field, a rule) gives the key back, so the console answers the second step and sends the same change again under the same key;
+- a server error (5xx, also `RETRYABLE` when the database went away) keeps the key: the change may have been committed. The same key answers 409 `IDEMPOTENCY_CONFLICT` with `details.reason: IN_PROGRESS` until the claim lapses, 2 minutes after the request arrived, and the console says to reload and look first;
+- one person's key is nobody else's, and a caller without a role still sees 404 before any of this.
+
+Answers that are never kept, so these run again each time they are sent: `/v1/admin/mfa/*` and `/v1/admin/sessions*` (secrets and cookies), `reveal-pii` and `privacy-requests/{id}/actions` (a customer's data, shown once; every showing is its own audit row), `/v1/admin/support/*` (the customer's words; messages keep their own key in core), `/v1/admin/assistant/*` (nothing asked or answered is stored, §9a) and `refunds/preview` (changes nothing). The key and the work are not one transaction (admin services open their own): if the process dies between the change and storing the answer, or the outcome is unknown, the claim lapses after 2 minutes and a repeat runs again. For money that is safe because core refuses the repeat, under any key: a refund or a cancellation names the order version it was made for, a refund decision and a credit or fee decision find it already decided, a new fee or offer and an e-Transfer find the first one waiting (one per store, one Interac number once), an invitation names its version. Once a fee or offer has been decided, a repeat could at most ask again, and a second person decides.
+
+Answers that name people are not stored either, only their status: `/v1/admin/staff*`, `/passkeys/{id}`, `/areas/*` (staff names and emails), `/growth/*` and `POST /privacy-requests` (customers' masked emails, notes about them). A repeat does nothing again and gets the same list as it is now, still with `Idempotent-Replayed: true`.
 
 ## 13. Launch-day runbook (pilot city)
 
@@ -318,4 +365,57 @@ CREATE TABLE ai_ops_runs (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE users ADD COLUMN review_mode_expires_at timestamptz;
+```
+
+## 17. The bell: a stored inbox (migration 0069)
+
+The bell in the console's top bar reads a stored inbox, not the waiting queues. The side list's counts still come from the queues (§11) and are not touched by this section: a count says how much work waits now, a notice says that something happened.
+
+**What a notice is.** A row of `staff_notices`: a kind, who it is for (a set of staff roles, or one person), what it points at (an id, or a short key such as a switch's key or a role), who caused it (staff only) and when. It holds no name, no email, no phone and no words written by a customer, a restaurant or staff. The list adds what the page needs to say it in the reader's language: the order's short code, the store's name, the exception's type, the case's category and whether it is urgent, read from the rows the notice points at at the moment of reading.
+
+| Kind | Written when (same transaction as the event) | For | Leads to |
+|---|---|---|---|
+| `STORE_SUBMITTED` | An owner submits a store for review (08 §3) | OPS, ADMIN | `/admin/stores/{id}` |
+| `EXCEPTION_OPENED` | An item joins the exceptions queue (§5), unless it stands behind a support case | SUPPORT, OPS, FINANCE, ADMIN | the order, or `/admin/exceptions` |
+| `CASE_OPENED` | A customer's report becomes a case (§6) | SUPPORT, OPS, ADMIN | `/admin/support/{id}` |
+| `CASE_REPLIED` | A customer answers on a case | SUPPORT, OPS, ADMIN | `/admin/support/{id}` |
+| `SWITCH_ON` · `SWITCH_OFF` | A capability switch is changed (§3) | OPS, ADMIN | `/admin/switches` |
+| `STAFF_GRANTED` · `STAFF_ROLE_CHANGED` · `STAFF_REVOKED` | A staff role is given, changed or taken away (§1) | ADMIN | `/admin/access` |
+| `ROLE_YOURS` | A role is given to a person or changed | that person | `/admin/access` |
+| `FEE_PROPOSED` | A fee change is proposed (§4) | FINANCE, ADMIN | `/admin/fees` |
+
+- A writer gives each notice an event key; the same event announced twice (a retried effect, a second call) leaves one notice.
+- The person who caused an event sees it in the list, already read. It never counts as unread for them.
+- Not written yet: store review outcomes, fee decisions, places and area changes, growth proposals, refunds. They are on the audit log (§10) and in their own queues.
+
+**Who reads what.** A person sees the notices addressed to their current role and the ones addressed to themselves. The database enforces it, not only the query: on these two tables even the admin services' login (`app_system`) sees only what is addressed to the person the transaction speaks for (`app.user_id`), by the role `platform_roles` holds for that person at that moment (`app_staff_role()`). A transaction that speaks for nobody, or for a person whose role was taken away, sees no rows. Read marks (`staff_notice_reads`) are each person's own. Nobody updates or deletes a notice; a restaurant's login (`app_rw`) may insert `STORE_SUBMITTED` for a store its owner owns and nothing else, and reads nothing.
+
+**API** (behind the console gate of §1, like every `/v1/admin/*` route; all four roles):
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/v1/admin/notices?view=ALL\|UNREAD&before={cursor}` | 30 a page, newest first; `unread` is the caller's count, which stops at 100 (shown as "99+"); `next` is the cursor of the following page or null |
+| POST | `/v1/admin/notices/read` `{ids}` or `{all: true, until}` | Marks the caller's own. An id that is not the caller's to see, or does not exist, answers 404 and marks nothing, not even the other ids. `until` is the time of the newest notice the person had on screen, so "mark all read" never swallows one that arrived since |
+
+Marking read is not on the audit log (it changes nothing but the caller's own view) and needs no `Idempotency-Key` (marking twice is marking once).
+
+**Page.** The bell shows the unread count, two tabs (All, Unread), "Mark all read", a dot on each unread row that marks that one, and "Show older". Each row is a link to its page. It reads the first page when the console opens, when the bell is opened, and every 60 seconds while the tab is visible; the timed read is marked `X-Maple-Background: 1`, so a tab left open does not keep an ADMIN session alive past its idle limit (§1).
+
+**Retention.** The worker's `notices.sweep` (every 6 hours) deletes notices older than 30 days, read or not, with their read marks. Notices addressed to a person go with the person's account (`ON DELETE CASCADE`).
+
+```sql
+CREATE TABLE staff_notices (
+  id uuid PRIMARY KEY, kind text NOT NULL,                     -- CHECK: the eleven kinds above
+  roles text[] NOT NULL DEFAULT '{}',                          -- ⊆ {SUPPORT,OPS,FINANCE,ADMIN}; empty when addressed to one person
+  user_id uuid REFERENCES users(id) ON DELETE CASCADE,         -- the one person, or NULL (exactly one of roles / user_id)
+  target_id uuid, target_key text,                             -- at least one; key ~ '^[A-Za-z0-9_.]{1,60}$'
+  actor_id uuid REFERENCES users(id) ON DELETE SET NULL,       -- staff who caused it; never a customer or an owner
+  event_key text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL                              -- whole milliseconds (the page cursor)
+);
+CREATE TABLE staff_notice_reads (
+  notice_id uuid NOT NULL REFERENCES staff_notices(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  read_at timestamptz NOT NULL, PRIMARY KEY (notice_id, user_id)
+);
 ```

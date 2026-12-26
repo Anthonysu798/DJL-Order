@@ -1,7 +1,7 @@
 // specs/00 §5 step 4 against real Postgres + RLS (role app_rw).
 import { asActor, createTestDb, type TestDb } from "./fixtures/testDb.ts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { withIdempotency, type IdempotencyRequest } from "../src/idempotency/index.ts";
+import { claimIdempotencyKey, completeIdempotencyKey, releaseIdempotencyKey, withIdempotency, type IdempotencyRequest } from "../src/idempotency/index.ts";
 
 let db: TestDb;
 beforeAll(async () => { db = await createTestDb(); });
@@ -63,6 +63,56 @@ describe("withIdempotency", () => {
     await asActor(db, ctx("guest:a"), async (tx) => {
       await expect(withIdempotency(tx, req({ key: "short" }), async () => ({ status: 201, body: {} }))).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
       await expect(withIdempotency(tx, req({ key: "bad key with spaces" }), async () => ({ status: 201, body: {} }))).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+    });
+  });
+});
+
+// The staff console's writes (admin/writeOnce.ts): the key is taken and committed, the work runs in its own
+// transactions, and afterwards the answer is stored or the key is given back.
+describe("claim, complete and release as separate steps", () => {
+  const at = (ms: number) => new Date(NOW.getTime() + ms);
+
+  it("a claim stands for its hold: the same request meanwhile is 'in progress', other words conflict, and afterwards the key is free", async () => {
+    await asActor(db, ctx("guest:a"), async (tx) => {
+      const r = req({ key: "steps-0001", ttlMs: 3_600_000 });
+      expect(await claimIdempotencyKey(tx, r, 120_000)).toBeNull();
+      await expect(claimIdempotencyKey(tx, { ...r, now: at(60_000) }, 120_000)).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT", message: expect.stringContaining("still in progress") });
+      await expect(claimIdempotencyKey(tx, { ...r, now: at(60_000), request: { other: true } }, 120_000)).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT", message: expect.stringContaining("different request") });
+      expect(await claimIdempotencyKey(tx, { ...r, now: at(120_000), request: { other: true } }, 120_000)).toBeNull(); // the first one died without an answer
+    });
+  });
+
+  it("a claim that lapsed and was taken by other words is not answered by the first request", async () => {
+    await asActor(db, ctx("guest:a"), async (tx) => {
+      const first = req({ key: "steps-0004" });
+      const second = { ...first, now: at(120_000), request: { other: true } };
+      await claimIdempotencyKey(tx, first, 120_000);
+      await claimIdempotencyKey(tx, second, 120_000);
+      await completeIdempotencyKey(tx, first, { status: 200, body: { late: true } });
+      await expect(claimIdempotencyKey(tx, second, 120_000)).rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT", details: { reason: "IN_PROGRESS" } });
+    });
+  });
+
+  it("a stored answer is replayed for the whole TTL, counted from the request, and a release does not take it away", async () => {
+    await asActor(db, ctx("guest:a"), async (tx) => {
+      const r = req({ key: "steps-0002", ttlMs: 3_600_000 });
+      await claimIdempotencyKey(tx, r, 120_000);
+      await completeIdempotencyKey(tx, r, { status: 200, body: { staff: 3 } });
+      await releaseIdempotencyKey(tx, r);
+      expect(await claimIdempotencyKey(tx, { ...r, now: at(3_599_000) }, 120_000)).toEqual({ status: 200, body: { staff: 3 } });
+      expect(await claimIdempotencyKey(tx, { ...r, now: at(3_600_000) }, 120_000)).toBeNull();
+    });
+  });
+
+  it("a released claim leaves no row, so the same key may carry the same or other words; another request's claim is not released", async () => {
+    await asActor(db, ctx("guest:a"), async (tx) => {
+      const r = req({ key: "steps-0003" });
+      await claimIdempotencyKey(tx, r, 120_000);
+      await releaseIdempotencyKey(tx, { ...r, request: { other: true } }); // not this request's claim: stays
+      expect((await tx.query("SELECT status FROM idempotency_keys WHERE key = 'steps-0003'")).rows).toEqual([{ status: "IN_PROGRESS" }]);
+      await releaseIdempotencyKey(tx, r);
+      expect((await tx.query("SELECT 1 FROM idempotency_keys WHERE key = 'steps-0003'")).rowCount).toBe(0);
+      expect(await claimIdempotencyKey(tx, { ...r, request: { other: true } }, 120_000)).toBeNull();
     });
   });
 });

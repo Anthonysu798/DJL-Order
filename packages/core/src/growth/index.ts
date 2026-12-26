@@ -11,3 +11,4 @@ export { checkCredits, CREDIT_CHECKS, findCreditProblems, type CreditProblem } f
 export { getAdminGrowth } from "./growthPage.ts";
 export { decideProposal, proposePaidOut, proposeTerms, type PaidOutInput } from "./moneyProposals.ts";
 export { allowEarningAgain, decideReferral, prepareReferral } from "./reviewReferral.ts";
+export { getReferralFunnel } from "./referralFunnel.ts";

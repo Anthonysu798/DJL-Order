@@ -168,7 +168,7 @@ test("EC-202: a copy of someone's data is shown once, and the audit log has it",
 
   await page.goto("/admin/audit");
   await page.getByLabel(t("tools.audit.action")).fill("privacy");
-  await page.getByRole("button", { name: t("tools.audit.find"), exact: true }).click();
+  await page.getByRole("main").getByRole("button", { name: t("tools.audit.find"), exact: true }).click(); // the top bar has a Search too on a phone
   await page.waitForURL(/action=privacy/);
   await expect(page.getByText(REASON).first()).toBeVisible();
   const [log] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: t("tools.audit.export") }).click()]);

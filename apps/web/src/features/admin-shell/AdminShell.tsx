@@ -13,6 +13,7 @@ import { ConsoleSidebar } from "./ConsoleSidebar.tsx";
 import { ConsoleTopBar } from "./ConsoleTopBar.tsx";
 import { groupsFor, placeOf, type Role } from "./navigation.ts";
 import { NoticeBell } from "./NoticeBell.tsx";
+import { SessionNotice } from "./SessionNotice.tsx";
 import type { Waiting } from "./notices.ts";
 import { useSignOut } from "./useSignOut.ts";
 import { useWaiting } from "./useWaiting.ts";
@@ -29,7 +30,7 @@ export function AdminShell({ role, waiting, build, children }: AdminShellProps) 
   const path = usePathname();
   const router = useRouter();
   const { signOut } = useSignOut();
-  const { badges, notices } = useWaiting(waiting, role);
+  const { badges } = useWaiting(waiting, role);
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
   useEffect(() => { setMenu(false); }, [path]);
@@ -48,10 +49,11 @@ export function AdminShell({ role, waiting, build, children }: AdminShellProps) 
         <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-line bg-surface md:block">{side}</aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <ConsoleTopBar group={place ? t(`staffConsole.group.${place.group.id}`) : null} page={place ? t(place.entry.key) : null} onMenu={() => setMenu(true)} onSearch={() => setSearch(true)}>
-            <NoticeBell notices={notices} />
+            <NoticeBell />
             <AccountMenu role={role} />
           </ConsoleTopBar>
           {online ? null : <div className="px-4 pt-3 sm:px-6"><Banner tone="offline">{t("common.states.offline")}</Banner></div>}
+          <SessionNotice />
           <BuildNotice build={build} />
           <main id="main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col outline-none sm:pl-3">{children}</main>
         </div>
