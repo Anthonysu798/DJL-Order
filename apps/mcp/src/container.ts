@@ -2,7 +2,7 @@
 import { createPaymentsAdapter, googleGeocoder, MockDeliveryAdapter, mockGeocoder } from "@maple/adapters";
 import { destinationHash, normalizeEmail, remoteKeys } from "@maple/auth";
 import { countedPayments, createHealthReporter, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type HealthReporter, type SharedLimit } from "@maple/core";
-import { createPool, databaseReady } from "@maple/db";
+import { createPool, databaseReady, safeLogins } from "@maple/db";
 import { TERMS_VERSION } from "@maple/i18n/server";
 import { optionalBearer } from "./auth/index.ts";
 import { loadConfig, type McpConfig } from "./config.ts";
@@ -50,7 +50,10 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     friendsCanJoin: friendsCanJoin(config.apiOrigin),
     widgets: loadWidgets(),
   };
-  const ready = databaseReady(pool);
+  const migrated = databaseReady(pool);
+  // RT-021: outside a developer's machine, ready only on a login that row rules bind.
+  const login = config.devShortcuts ? async () => true : safeLogins([{ pool, group: "app_rw" }], (why) => console.error(`database.login_refused: ${why}`));
+  const ready = async () => (await migrated()) && login();
   // 09 §11a: this instance writes a sample a minute, so the console lists it beside the api and the worker. Fixed line
   // only when a write fails (driver errors can echo connection details), once, and nothing else changes. main.ts
   // starts it: building a container writes nothing.

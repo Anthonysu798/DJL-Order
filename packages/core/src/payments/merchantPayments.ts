@@ -92,8 +92,10 @@ export async function connectPayments(deps: Deps, actor: MerchantActor, storeId:
   return view(deps, row);
 }
 
-/** Components that can change where money goes (bank account, payout schedule): AGENTS §5 step-up ≤ 10 min (review L3). */
-const MONEY_COMPONENTS: ReadonlySet<EmbeddedComponentName> = new Set(["payouts", "account_management"]);
+/** Components that can change where money goes (bank account, payout schedule): AGENTS §5 step-up ≤ 10 min (review L3). The
+ *  onboarding form takes a bank account too (08 §10). Whether the
+ *  notification banner should too is the owner's call (docs/security/redteam-2026-12-integrations.md §6). */
+const MONEY_COMPONENTS: ReadonlySet<EmbeddedComponentName> = new Set(["payouts", "account_management", "account_onboarding"]);
 
 /** A short-lived client secret for Connect embedded components (onboarding, payouts, disputes…). */
 export async function createPaymentsSession(

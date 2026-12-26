@@ -1,4 +1,4 @@
-// The one writer of the console's inbox (09 §17, 0067). The use case that makes an event calls this inside its own
+// The one writer of the console's inbox (09 §17, 0069). The use case that makes an event calls this inside its own
 // transaction, so a notice exists exactly when the thing it points to does. A notice is ids and kinds: never a name,
 // an address or words somebody typed. This module imports no other module of core, so any of them can call it.
 import { uuidv7 } from "@maple/db";
@@ -10,7 +10,7 @@ type SwitchKind = "SWITCH_ON" | "SWITCH_OFF";
 type StaffKind = "STAFF_GRANTED" | "STAFF_ROLE_CHANGED" | "STAFF_REVOKED";
 
 /** Who hears about what: the roles that can open the page the notice leads to (09 §1). The database checks the
- *  reader's role against this list (0067), so a role that is not named here never sees the notice. */
+ *  reader's role against this list (0069), so a role that is not named here never sees the notice. */
 export const NOTICE_ROLES: Readonly<Record<ThingKind | SwitchKind | StaffKind, readonly StaffNoticeRole[]>> = {
   STORE_SUBMITTED: ["OPS", "ADMIN"], // the owner's own transaction may write exactly this list (policy own_store_submitted)
   EXCEPTION_OPENED: ["SUPPORT", "OPS", "FINANCE", "ADMIN"],

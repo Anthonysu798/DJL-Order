@@ -2,6 +2,15 @@
 export const onboarding = {
   errors: { stepUp: "For your security, please sign in again to sign the agreement (we'll bring you back here).", locked: "This store is already submitted. Make changes in Settings." },
   field: { required: "Required", invalid: "This doesn't look right. Please check it." },
+  language: { label: "Language", search: "Search languages", none: "No language matches", draft: "This language is a first draft. Some parts of the page stay in English." },
+  strip: "Nine short steps. Stop any time and pick up where you left off.",
+  stepOf: "Step {n} of {total}", optional: "Optional", fix: "Check the fields marked in red",
+  check: {
+    legalName: "Enter the legal name of your business", email: "Enter an email address like name@example.com", phone: "Enter a 10-digit phone number with its area code",
+    gst: "Enter 9 digits, RT, then 4 digits, like 123456789RT0001", bn: "Enter the 9 digits of your Business Number",
+    storeName: "Enter the name customers know", street: "Enter the street address of the store", city: "Enter the city", postal: "Enter a postal code like M5V 2T6",
+    slug: "Use at least 3 letters or numbers", accept: "Tick the box to agree before you continue", signature: "Type your full name to sign",
+  },
   title: "Set up your store", progress: "{percent}% done", resume: "Pick up where you left off. Everything you entered is saved.",
   continue: "Save and continue", back: "Back", saved: "Saved", skipForNow: "Do this later",
   step: {
@@ -24,24 +33,24 @@ export const onboarding = {
   menu: { hint: "Publish at least one item. You can keep editing after you go live.", build: "Build it here", buildHint: "Add categories and items in the menu editor.",
     csv: "Upload a spreadsheet", csvHint: "Add many items at once from Excel or Google Sheets.", square: "Connect Square", squareHint: "Import your Square menu. Coming soon.", published: "Menu published · {count, plural, one {# item} other {# items}}",
     open: "Open menu editor" },
-  payments: { header: "Customers pay you directly through Stripe. DJL Order never holds your money. Card processing (about 2.9% + 30¢) is charged by Stripe.",
+  payments: { header: "Customers pay you directly through Stripe. Card payments for your food go to your own Stripe account. Stripe charges card processing (about 2.9% + 30¢) on the whole payment.",
     pending: "Connect Stripe under Get paid. You can submit for review now and connect it before going live." },
   fulfillment: {
     pickup: "Offer pickup", pickupInstructions: "Pickup instructions", prep: "Usual prep time (min)", accept: "Time to accept an order (sec)",
     delivery: "Delivery", deliveryOption: { OFF: "No delivery", OWN_DRIVERS: "My own drivers", MAPLE_COURIERS: "A courier company (Uber Direct / DoorDash)", BOTH: "Both" },
     radius: "Delivery radius", radiusValue: "{km} km", fee: "Delivery fee", eta: "Delivery time (min)", minOrder: "Minimum order",
-    feesNote: "Customers pay the courier cost; tips go 100% to the courier.",
+    feesNote: "With a courier company, the customer pays the courier's price and the tip goes to the courier. With your own drivers, you keep the delivery fee and must give every tip to the driver.",
   },
   agreement: {
     summary: "In plain words", points: {
-      commission: "0% commission. You keep your menu prices.",
-      fee: "A $1.00 DJL Order fee per order, paid by the customer, unless you choose to pay it.",
-      prices: "Your DJL Order prices must match your in-store prices.",
-      refunds: "You handle refunds for problems with the food; DJL Order helps with disputes.",
+      commission: "0% commission. We take no share of your food sales.",
+      fee: "A $1.00 DJL Order fee per order, plus tax. The customer pays it, unless you choose to pay it.",
+      prices: "Your DJL Order prices must not be higher than your in-store prices.",
+      refunds: "Refunds come out of your Stripe account, because you are the seller. Card disputes are yours to answer. We send you the order record.",
       data: "Customer details are used only to fulfil and support orders. We never sell them.",
     },
-    feePayer: "I'll pay the $1 fee so my customers don't see it", read: "Read the full merchant terms", accept: "I agree to the DJL Order merchant terms",
-    signature: "Type your full name to sign", signedAs: "Signed by {name}",
+    feePayer: "I'll pay the $1.00 fee plus tax, so my customers don't see it", read: "Read the full merchant terms", accept: "I agree to the DJL Order merchant terms",
+    signature: "Type your full name to sign", signedAs: "Signed by {name}", official: "The English merchant terms are the ones you sign. This translation is only there to help you read them.",
   },
   submit: {
     testTitle: "Try a test order", testBody: "Practice on a made-up order: Accept, mark it Ready, then type the pickup code 1234. Nobody is charged.", testAction: "Send me a test order",
@@ -57,7 +66,7 @@ export const onboarding = {
     FULFILLMENT_MODE: "Turn on pickup or delivery", PICKUP_INSTRUCTIONS: "Add pickup instructions", REVIEWER_CHECKS: "DJL Order review",
     TEST_ORDER: "Try a test order", QUEBEC_POS: "Connect Square (Quebec)", QUEBEC_FRENCH: "Add French names for your menu (Quebec)",
     RESTRICTED_ITEMS: "Remove alcohol, cannabis or tobacco items",
-    FOOD_PERMIT: "Your food licence, checked by DJL Order", AREA_CLOSED: "DJL Order isn't open in your area yet",
+    FOOD_PERMIT: "Your food licence details, reviewed by DJL Order", AREA_CLOSED: "DJL Order isn't open in your area yet",
   },
   notice: {
     GST_HST_MISSING: "Restaurants not registered for GST/HST can't go live yet. Our team will contact you.",

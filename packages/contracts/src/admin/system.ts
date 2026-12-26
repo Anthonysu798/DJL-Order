@@ -27,7 +27,7 @@ export const SystemHealth = z.strictObject({
   traffic: z.array(TrafficMinute).max(60),
   /** The instance that answered, as it appears in `fleet`; null when this process writes no samples. */
   instance_id: z.uuid().nullable(),
-  /** Every process that reported in the last hour, read from the database (0069). The fields above are this instance's own. */
+  /** Every process that reported in the last hour, read from the database (0071). The fields above are this instance's own. */
   fleet: FleetHealth,
 });
 export type SystemHealth = z.infer<typeof SystemHealth>;

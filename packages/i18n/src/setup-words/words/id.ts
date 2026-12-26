@@ -1,0 +1,81 @@
+// Indonesian: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Demi keamanan Anda, silakan masuk lagi untuk menandatangani perjanjian (kami akan membawa Anda kembali ke sini).", locked: "Toko ini sudah dikirim. Lakukan perubahan di Pengaturan." },
+  field: { required: "Wajib diisi", invalid: "Sepertinya ini kurang tepat. Silakan periksa kembali." },
+  language: { label: "Bahasa", search: "Cari bahasa", none: "Tidak ada bahasa yang cocok", draft: "Bahasa ini masih draf pertama. Beberapa bagian halaman tetap dalam bahasa Inggris." },
+  strip: "Sembilan langkah singkat. Berhenti kapan saja dan lanjutkan dari tempat terakhir Anda.",
+  stepOf: "Langkah {n} dari {total}", optional: "Opsional", fix: "Periksa kolom yang ditandai merah",
+  check: {
+    legalName: "Masukkan nama resmi usaha Anda", email: "Masukkan alamat email seperti name@example.com", phone: "Masukkan nomor telepon 10 digit beserta kode areanya",
+    gst: "Masukkan 9 digit, RT, lalu 4 digit, seperti 123456789RT0001", bn: "Masukkan 9 digit Nomor Usaha (Business Number) Anda",
+    storeName: "Masukkan nama yang dikenal pelanggan", street: "Masukkan alamat jalan toko", city: "Masukkan kota", postal: "Masukkan kode pos seperti M5V 2T6",
+    slug: "Gunakan minimal 3 huruf atau angka", accept: "Centang kotak untuk menyetujui sebelum Anda melanjutkan", signature: "Ketik nama lengkap Anda untuk menandatangani",
+  },
+  title: "Siapkan toko Anda", progress: "{percent}% selesai", resume: "Lanjutkan dari tempat terakhir Anda. Semua yang Anda isi sudah tersimpan.",
+  continue: "Simpan dan lanjutkan", back: "Kembali", saved: "Tersimpan", skipForNow: "Kerjakan nanti",
+  step: {
+    account: "Buat akun",
+    business: "Usaha Anda", store: "Toko Anda", hours: "Jam buka", menu: "Menu", payments: "Terima pembayaran", fulfillment: "Ambil sendiri & pengantaran",
+    agreement: "Perjanjian", submit: "Uji & kirim",
+  },
+  stepState: { done: "Selesai", current: "Sedang dikerjakan", todo: "Belum dikerjakan", pending: "Kerjakan nanti" },
+  business: {
+    legalName: "Nama resmi usaha", operatingName: "Nama dagang (jika berbeda)", type: "Jenis usaha",
+    typeOption: { CORPORATION: "Perseroan", SOLE_PROPRIETORSHIP: "Usaha perseorangan", PARTNERSHIP: "Persekutuan" },
+    bn: "Nomor Usaha CRA (Business Number)", bnHint: "Opsional sekarang, diperlukan sebelum Anda mulai beroperasi.", gst: "Nomor GST/HST", gstHint: "Bentuknya seperti 123456789RT0001.",
+    qst: "Nomor QST", qstHint: "Hanya untuk usaha di Quebec.", contactEmail: "Email usaha", contactPhone: "Telepon usaha",
+    noGst: "Restoran yang tidak terdaftar GST/HST belum bisa mulai beroperasi. Tim kami akan menghubungi Anda.",
+  },
+  store: {
+    name: "Nama toko", street: "Alamat jalan", unit: "Unit (opsional)", city: "Kota", province: "Provinsi", postal: "Kode pos", phone: "Telepon toko",
+    description: "Deskripsi singkat", slug: "Alamat web", slugHint: "/s/{slug}", quebec: "Untuk saat ini, toko di Quebec menerima pesanan melalui Square (aturan pencatatan penjualan). Anda akan menghubungkannya di langkah Menu.",
+  },
+  menu: { hint: "Terbitkan setidaknya satu item. Anda tetap bisa mengedit setelah mulai beroperasi.", build: "Buat di sini", buildHint: "Tambahkan kategori dan item di editor menu.",
+    csv: "Unggah spreadsheet", csvHint: "Tambahkan banyak item sekaligus dari Excel atau Google Spreadsheet.", square: "Hubungkan Square", squareHint: "Impor menu Square Anda. Segera hadir.", published: "Menu diterbitkan · {count, plural, other {# item}}",
+    open: "Buka editor menu" },
+  payments: { header: "Pelanggan membayar Anda langsung melalui Stripe. Pembayaran kartu untuk makanan Anda masuk ke akun Stripe Anda sendiri. Stripe mengenakan biaya pemrosesan kartu (sekitar 2.9% + 30¢) atas seluruh pembayaran.",
+    pending: "Hubungkan Stripe di bagian Terima pembayaran. Anda bisa mengirim untuk ditinjau sekarang dan menghubungkannya sebelum mulai beroperasi." },
+  fulfillment: {
+    pickup: "Tawarkan ambil sendiri", pickupInstructions: "Petunjuk pengambilan", prep: "Waktu penyiapan biasanya (mnt)", accept: "Waktu untuk menerima pesanan (dtk)",
+    delivery: "Pengantaran", deliveryOption: { OFF: "Tanpa pengantaran", OWN_DRIVERS: "Pengemudi saya sendiri", MAPLE_COURIERS: "Perusahaan kurir (Uber Direct / DoorDash)", BOTH: "Keduanya" },
+    radius: "Radius pengantaran", radiusValue: "{km} km", fee: "Biaya pengantaran", eta: "Waktu pengantaran (mnt)", minOrder: "Pesanan minimum",
+    feesNote: "Dengan perusahaan kurir, pelanggan membayar harga dari kurir dan tip diberikan kepada kurir. Dengan pengemudi Anda sendiri, biaya pengantaran menjadi milik Anda dan Anda wajib memberikan setiap tip kepada pengemudi.",
+  },
+  agreement: {
+    summary: "Dengan kata-kata sederhana", points: {
+      commission: "Komisi 0%. Kami tidak mengambil bagian apa pun dari penjualan makanan Anda.",
+      fee: "Biaya DJL Order sebesar $1.00 per pesanan, ditambah pajak. Pelanggan yang membayarnya, kecuali Anda memilih untuk membayarnya.",
+      prices: "Harga Anda di DJL Order tidak boleh lebih tinggi daripada harga di toko Anda.",
+      refunds: "Pengembalian dana diambil dari akun Stripe Anda, karena Anda adalah penjualnya. Sengketa kartu menjadi tanggung jawab Anda untuk dijawab. Kami mengirimkan catatan pesanannya kepada Anda.",
+      data: "Data pelanggan hanya digunakan untuk memenuhi pesanan dan memberikan bantuan terkait pesanan. Kami tidak pernah menjualnya.",
+    },
+    feePayer: "Saya yang akan membayar biaya $1.00 ditambah pajak, agar pelanggan saya tidak melihatnya", read: "Baca ketentuan merchant selengkapnya", accept: "Saya menyetujui ketentuan merchant DJL Order",
+    signature: "Ketik nama lengkap Anda untuk menandatangani", signedAs: "Ditandatangani oleh {name}", official: "Ketentuan merchant berbahasa Inggris adalah yang Anda tanda tangani. Terjemahan ini hanya untuk membantu Anda membacanya.",
+  },
+  submit: {
+    testTitle: "Coba pesanan uji", testBody: "Berlatihlah dengan pesanan rekaan: Terima, tandai sebagai Siap, lalu ketik kode pengambilan 1234. Tidak ada yang ditagih.", testAction: "Kirimi saya pesanan uji",
+    testDone: "Pesanan uji selesai",
+    checklist: "Sebelum Anda mulai beroperasi", ready: "Siap dikirim", blocked: "Selesaikan ini dulu",
+    action: "Kirim untuk ditinjau", submitted: "Kami sedang meninjau {store}. Hasilnya akan muncul di sini setelah selesai ditinjau.",
+  },
+  phone: { title: "Verifikasi telepon toko Anda", body: "Kami menelepon atau mengirim SMS ke nomor ini saat ada pesanan yang menunggu dan tidak ada yang merespons di tablet.", send: "Kirimi saya kode lewat SMS", sent: "Dikirim ke nomor yang berakhiran {last4}. Mungkin perlu waktu sekitar satu menit.", check: "Verifikasi telepon", done: "Telepon toko terverifikasi", unavailable: "Kami tidak dapat mengirim SMS saat ini. Anda bisa mengirim sekarang dan memverifikasi telepon nanti." },
+  review: { changes: "Kami sudah meninjau toko Anda dan memerlukan beberapa perubahan", rejected: "Kami tidak dapat menyetujui toko Anda", wait: "Anda dapat mengirim lagi mulai {date}." },
+  blocker: {
+    AGREEMENT: "Setujui ketentuan merchant", STRIPE_CARD_PAYMENTS: "Hubungkan Stripe untuk menerima pembayaran kartu", GST_HST_NUMBER: "Tambahkan nomor GST/HST Anda",
+    PHONE: "Verifikasi telepon toko Anda", ADDRESS_GEOCODE: "Periksa alamat toko Anda", MENU: "Terbitkan menu Anda", HOURS: "Tambahkan jam buka",
+    FULFILLMENT_MODE: "Aktifkan ambil sendiri atau pengantaran", PICKUP_INSTRUCTIONS: "Tambahkan petunjuk pengambilan", REVIEWER_CHECKS: "Peninjauan oleh DJL Order",
+    TEST_ORDER: "Coba pesanan uji", QUEBEC_POS: "Hubungkan Square (Quebec)", QUEBEC_FRENCH: "Tambahkan nama berbahasa Prancis untuk menu Anda (Quebec)",
+    RESTRICTED_ITEMS: "Hapus item alkohol, ganja, atau tembakau",
+    FOOD_PERMIT: "Data izin usaha makanan Anda, ditinjau oleh DJL Order", AREA_CLOSED: "DJL Order belum tersedia di wilayah Anda",
+  },
+  notice: {
+    GST_HST_MISSING: "Restoran yang tidak terdaftar GST/HST belum bisa mulai beroperasi. Tim kami akan menghubungi Anda.",
+    QST_MISSING: "Restoran di Quebec juga memerlukan nomor QST sebelum mulai beroperasi.",
+    QUEBEC_POS_REQUIRED: "Untuk saat ini, toko di Quebec menerima pesanan melalui Square (aturan pencatatan penjualan). Anda akan menghubungkannya di langkah Menu.",
+    STRIPE_PENDING_M3: "Hubungkan Stripe di bagian Terima pembayaran. Anda bisa mengirim untuk ditinjau sekarang dan menghubungkannya sebelum mulai beroperasi.",
+    MAPLE_COURIERS_OFF: "Hubungkan akun Uber Direct atau DoorDash Anda sendiri di Pengaturan, di bagian Kurir. Sampai saat itu, hanya pengemudi Anda sendiri yang mengantar.",
+    PHONE_VERIFICATION_PENDING: "Verifikasi telepon toko Anda di langkah terakhir sebelum Anda mulai beroperasi.",
+  },
+};

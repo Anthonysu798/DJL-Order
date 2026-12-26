@@ -136,7 +136,7 @@ describe("the menu", () => {
     const before = [...(await live()).keys()];
     expect(await view()).toMatchObject({ link: { menu: "NONE", left_out: 1 } });
     expect((await getPosTaxes(p.work, boba, BOBA)).taxes).toEqual([{ tax_id: "rate_5000", name: "Tax", percentage: "5", category: null }, { tax_id: "rate_13000", name: "Tax", percentage: "13", category: null }]);
-    await setPosTaxes(p.work, boba, BOBA, { taxes: [{ tax_id: "rate_13000", category: "PREPARED_FOOD" }, { tax_id: "rate_5000", category: "BEVERAGE" }], untaxed: "ZERO_RATED_GROCERY" });
+    await setPosTaxes(p.work, boba, BOBA, { taxes: [{ tax_id: "rate_13000", category: "PREPARED_FOOD" }, { tax_id: "rate_5000", category: "BEVERAGE" }], untaxed: "ZERO_RATED_GROCERY" }, p.work.clock.now());
     await sync(); // the menu that already came, read again with the answers
     expect(await view()).toMatchObject({ link: { menu: "REVIEW", no_tax: 0, no_price: 1 } });
     expect([...(await live()).keys()]).toEqual(before);

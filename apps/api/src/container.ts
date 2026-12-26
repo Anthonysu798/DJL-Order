@@ -6,7 +6,7 @@ import {
   cleanPhoto, createPaymentsAdapter, createSquareOAuth, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPaymentsAdapter, mockAddressGeocoder, mockGeocoder, mockPhoneLine,
   DELIVERECT_CAPABILITIES, DeliverectAdapter, postmarkNotifier, readDeliverectHook, routingNotifier, SQUARE_SCOPES, SquareAdapter, twilioNotifier, twilioPhoneLine, uberDirectFactory, verifyDoorDashDriveWebhook, verifyUberDirectWebhook, type NotificationSender,
 } from "@maple/adapters";
-import { createPool, databaseReady } from "@maple/db";
+import { createPool, databaseReady, safeLogins } from "@maple/db";
 import { countedPayments, createHealthReporter, createProcessMeter, mapsLookupAllowed, ownCourierFor, posTokenReader, systemClock, type CourierAccess, type FulfillmentDeps, type Geocoder, type HealthReporter } from "@maple/core";
 import { createLogger, type Logger } from "@maple/observability";
 import type { Pool } from "pg";
@@ -43,7 +43,7 @@ function tills(env: Record<string, string | undefined>, config: ApiConfig, pool:
   return {
     till: { pool, clock, logger, posToken: posTokenReader(pool, config.credentialsKey), posAdapter: (p) => (p === "SQUARE" ? square : p === "DELIVERECT" ? deliverect : null) },
     square: s && square && config.credentialsKey ? { pool, clock, credentialsKey: config.credentialsKey, piiKey, adapter: square, oauth: createSquareOAuth(s), scopes: SQUARE_SCOPES } : null,
-    deliverect: d ? { link: { pool, clock, logger, capabilities: DELIVERECT_CAPABILITIES, testStoresOnly: d.testStoresOnly }, read: (kind, raw, headers) => readDeliverectHook(kind, raw, headers, { secret: d.webhookSecret, clock }), webhookBase: d.webhookBase } : null,
+    deliverect: d ? { link: { pool, clock, logger, capabilities: DELIVERECT_CAPABILITIES, testStoresOnly: d.testStoresOnly || (!d.webhookSecret && !config.devShortcuts) }, read: (kind, raw, headers) => readDeliverectHook(kind, raw, headers, { secret: d.webhookSecret, clock }), webhookBase: d.webhookBase } : null,
     livemode: config.mapleEnv === "production",
   };
 }
@@ -72,7 +72,6 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   const note = loadApiNotifyEnv(env, config.devShortcuts); // refuses to start without an email provider outside local/ci
   const pool = createPool(config.databaseUrl);
   const maps = mapsFor(config, pool, logger);
-  const ready = databaseReady(pool);
   const pay = loadPaymentsEnv(env, config);
   const provider = createPaymentsAdapter(pay.adapter);
   const payments = countedPayments(provider, pool); // EC-074
@@ -80,6 +79,10 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   const adminPool = config.adminDatabaseUrl ? createPool(config.adminDatabaseUrl, 3) : null;
   // Friends in a group order (CART-015). Their pages refresh every few seconds, so they never share the console's few connections.
   const groupPool = config.adminDatabaseUrl ? createPool(config.adminDatabaseUrl, 5) : null;
+  // RT-021: outside a developer's machine the api is ready only on logins that row rules bind.
+  const login = config.devShortcuts ? async () => true : safeLogins([{ pool, group: "app_rw" }, ...(adminPool ? [{ pool: adminPool, group: "app_system" as const }] : [])], (why) => logger.error("database.login_refused", { reason: why }));
+  const migrated = databaseReady(pool);
+  const ready = async () => (await migrated()) && login();
   const admin = adminPool ? { pool: adminPool, clock: systemClock, payments, logger, requireMfa: !config.devShortcuts } : null;
   const notWorking = systemLoginCheck({ pool, hasSystemLogin: adminPool !== null, logger });
   void notWorking(); // says it in the log at every start

@@ -58,7 +58,7 @@ export const frCA = {
   shell: {
     skipToContent: "Aller au contenu",
     nav: {
-      label: "Principal", today: "Aujourd'hui", orders: "Commandes", menu: "Menu", hours: "Heures", finance: "Finances", team: "Équipe", settings: "Paramètres",
+      label: "Principal", search: "Recherche", groupDaily: "Au quotidien", groupManage: "Gestion", today: "Aujourd'hui", orders: "Commandes", menu: "Menu", hours: "Heures", finance: "Finances", team: "Équipe", settings: "Paramètres",
       adminLive: "En direct", adminStores: "Restaurants", adminExceptions: "Exceptions", adminCapabilities: "Interrupteurs", adminSupport: "Soutien", adminFees: "Frais", adminFinance: "Finances",
     },
     collapse: "Réduire le menu", expand: "Développer le menu",

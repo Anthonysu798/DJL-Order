@@ -1,0 +1,81 @@
+// Swahili: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Kwa usalama wako, tafadhali ingia tena ili utie sahihi makubaliano (tutakurudisha hapa).", locked: "Duka hili tayari limewasilishwa. Fanya mabadiliko kwenye Mipangilio." },
+  field: { required: "Inahitajika", invalid: "Hii haionekani kuwa sahihi. Tafadhali ikague." },
+  language: { label: "Lugha", search: "Tafuta lugha", none: "Hakuna lugha inayolingana", draft: "Lugha hii ni rasimu ya kwanza. Baadhi ya sehemu za ukurasa zinabaki kwa Kiingereza." },
+  strip: "Hatua tisa fupi. Simama wakati wowote na uendelee pale ulipoishia.",
+  stepOf: "Hatua ya {n} kati ya {total}", optional: "Si lazima", fix: "Kagua sehemu zilizowekwa alama nyekundu",
+  check: {
+    legalName: "Weka jina la kisheria la biashara yako", email: "Weka anwani ya barua pepe kama name@example.com", phone: "Weka namba ya simu ya tarakimu 10 pamoja na msimbo wa eneo",
+    gst: "Weka tarakimu 9, RT, kisha tarakimu 4, kama 123456789RT0001", bn: "Weka tarakimu 9 za Namba yako ya Biashara (Business Number)",
+    storeName: "Weka jina ambalo wateja wanalijua", street: "Weka anwani ya mtaa ya duka", city: "Weka jiji", postal: "Weka msimbo wa posta kama M5V 2T6",
+    slug: "Tumia angalau herufi au namba 3", accept: "Weka alama kwenye kisanduku ili ukubali kabla ya kuendelea", signature: "Andika jina lako kamili ili utie sahihi",
+  },
+  title: "Andaa duka lako", progress: "{percent}% imekamilika", resume: "Endelea pale ulipoishia. Kila kitu ulichoweka kimehifadhiwa.",
+  continue: "Hifadhi na uendelee", back: "Rudi", saved: "Imehifadhiwa", skipForNow: "Fanya hili baadaye",
+  step: {
+    account: "Fungua akaunti",
+    business: "Biashara yako", store: "Duka lako", hours: "Saa za kazi", menu: "Menyu", payments: "Pokea malipo", fulfillment: "Kuchukua dukani na kuletewa",
+    agreement: "Makubaliano", submit: "Jaribu na uwasilishe",
+  },
+  stepState: { done: "Imekamilika", current: "Inaendelea", todo: "Bado kufanywa", pending: "Fanya baadaye" },
+  business: {
+    legalName: "Jina la kisheria la biashara", operatingName: "Jina la kuendeshea biashara (ikiwa ni tofauti)", type: "Aina ya biashara",
+    typeOption: { CORPORATION: "Kampuni", SOLE_PROPRIETORSHIP: "Biashara ya mmiliki mmoja", PARTNERSHIP: "Ubia" },
+    bn: "Namba ya Biashara ya CRA (Business Number)", bnHint: "Si lazima sasa, inahitajika kabla ya kuanza kutoa huduma.", gst: "Namba ya GST/HST", gstHint: "Inaonekana kama 123456789RT0001.",
+    qst: "Namba ya QST", qstHint: "Kwa biashara za Quebec pekee.", contactEmail: "Barua pepe ya biashara", contactPhone: "Simu ya biashara",
+    noGst: "Mikahawa ambayo haijasajiliwa kwa GST/HST bado haiwezi kuanza kutoa huduma. Timu yetu itawasiliana nawe.",
+  },
+  store: {
+    name: "Jina la duka", street: "Anwani ya mtaa", unit: "Namba ya chumba (si lazima)", city: "Jiji", province: "Jimbo", postal: "Msimbo wa posta", phone: "Simu ya duka",
+    description: "Maelezo mafupi", slug: "Anwani ya wavuti", slugHint: "/s/{slug}", quebec: "Kwa sasa, maduka ya Quebec hupokea oda kupitia Square (kanuni za kumbukumbu za mauzo). Utaiunganisha katika hatua ya Menyu.",
+  },
+  menu: { hint: "Chapisha angalau bidhaa moja. Unaweza kuendelea kuhariri baada ya kuanza kutoa huduma.", build: "Itengeneze hapa", buildHint: "Ongeza makundi na bidhaa kwenye kihariri cha menyu.",
+    csv: "Pakia lahajedwali", csvHint: "Ongeza bidhaa nyingi kwa mara moja kutoka Excel au Google Sheets.", square: "Unganisha Square", squareHint: "Ingiza menyu yako ya Square. Inakuja hivi karibuni.", published: "Menyu imechapishwa · {count, plural, one {bidhaa #} other {bidhaa #}}",
+    open: "Fungua kihariri cha menyu" },
+  payments: { header: "Wateja wanakulipa moja kwa moja kupitia Stripe. Malipo ya kadi kwa chakula chako yanaenda kwenye akaunti yako mwenyewe ya Stripe. Stripe hutoza ada ya uchakataji wa kadi (takriban 2.9% + 30¢) kwenye malipo yote.",
+    pending: "Unganisha Stripe chini ya Pokea malipo. Unaweza kuwasilisha kwa ukaguzi sasa na kuiunganisha kabla ya kuanza kutoa huduma." },
+  fulfillment: {
+    pickup: "Toa huduma ya kuchukua dukani", pickupInstructions: "Maelekezo ya kuchukua", prep: "Muda wa kawaida wa kuandaa (dak)", accept: "Muda wa kukubali oda (sek)",
+    delivery: "Kuletewa", deliveryOption: { OFF: "Hakuna huduma ya kuletewa", OWN_DRIVERS: "Madereva wangu mwenyewe", MAPLE_COURIERS: "Kampuni ya usafirishaji (Uber Direct / DoorDash)", BOTH: "Zote mbili" },
+    radius: "Umbali wa kuletewa (nusu kipenyo)", radiusValue: "km {km}", fee: "Ada ya kuletewa", eta: "Muda wa kuletewa (dak)", minOrder: "Oda ya chini kabisa",
+    feesNote: "Ukitumia kampuni ya usafirishaji, mteja analipa bei ya kampuni hiyo na bakshishi inaenda kwa msafirishaji. Ukitumia madereva wako mwenyewe, ada ya kuletewa inabaki kwako na ni lazima umpe dereva kila bakshishi.",
+  },
+  agreement: {
+    summary: "Kwa maneno rahisi", points: {
+      commission: "Kamisheni ya 0%. Hatuchukui sehemu yoyote ya mauzo yako ya chakula.",
+      fee: "Ada ya DJL Order ya $1.00 kwa kila oda, na kodi huongezwa juu yake. Mteja ndiye anayeilipa, isipokuwa ukichagua kuilipa wewe.",
+      prices: "Bei zako kwenye DJL Order hazipaswi kuwa juu kuliko bei zako za dukani.",
+      refunds: "Marejesho ya pesa yanatoka kwenye akaunti yako ya Stripe, kwa sababu wewe ndiye muuzaji. Migogoro ya kadi ni yako kuijibu. Tunakutumia kumbukumbu ya oda.",
+      data: "Taarifa za wateja zinatumika tu kutimiza oda na kutoa msaada kuhusu oda. Hatuziuzi kamwe.",
+    },
+    feePayer: "Nitalipa ada ya $1.00 na kodi yake, ili wateja wangu wasiione", read: "Soma masharti kamili ya wafanyabiashara", accept: "Ninakubali masharti ya wafanyabiashara ya DJL Order",
+    signature: "Andika jina lako kamili ili utie sahihi", signedAs: "Imetiwa sahihi na {name}", official: "Masharti ya wafanyabiashara ya Kiingereza ndiyo unayotia sahihi. Tafsiri hii ipo tu ili kukusaidia kuyasoma.",
+  },
+  submit: {
+    testTitle: "Jaribu oda ya majaribio", testBody: "Fanya mazoezi kwa oda ya kubuni: Kubali, iwekee alama ya Tayari, kisha andika msimbo wa kuchukua 1234. Hakuna anayetozwa.", testAction: "Nitumie oda ya majaribio",
+    testDone: "Oda ya majaribio imekamilika",
+    checklist: "Kabla ya kuanza kutoa huduma", ready: "Tayari kuwasilisha", blocked: "Maliza haya kwanza",
+    action: "Wasilisha kwa ukaguzi", submitted: "Tunakagua {store}. Matokeo yataonekana hapa baada ya ukaguzi kukamilika.",
+  },
+  phone: { title: "Thibitisha simu ya duka lako", body: "Tunapiga simu au kutuma ujumbe mfupi kwa namba hii wakati oda inasubiri na hakuna anayejibu kwenye tableti.", send: "Nitumie msimbo kwa ujumbe mfupi", sent: "Imetumwa kwa namba inayoishia na {last4}. Inaweza kuchukua dakika moja.", check: "Thibitisha simu", done: "Simu ya duka imethibitishwa", unavailable: "Hatuwezi kutuma ujumbe mfupi kwa sasa. Unaweza kuwasilisha na kuthibitisha simu baadaye." },
+  review: { changes: "Tumekagua duka lako na tunahitaji mabadiliko machache", rejected: "Hatukuweza kuidhinisha duka lako", wait: "Unaweza kuwasilisha tena kuanzia {date}." },
+  blocker: {
+    AGREEMENT: "Kubali masharti ya wafanyabiashara", STRIPE_CARD_PAYMENTS: "Unganisha Stripe ili upokee malipo ya kadi", GST_HST_NUMBER: "Ongeza namba yako ya GST/HST",
+    PHONE: "Thibitisha simu ya duka lako", ADDRESS_GEOCODE: "Kagua anwani ya duka lako", MENU: "Chapisha menyu yako", HOURS: "Ongeza saa za kazi",
+    FULFILLMENT_MODE: "Washa huduma ya kuchukua dukani au ya kuletewa", PICKUP_INSTRUCTIONS: "Ongeza maelekezo ya kuchukua", REVIEWER_CHECKS: "Ukaguzi wa DJL Order",
+    TEST_ORDER: "Jaribu oda ya majaribio", QUEBEC_POS: "Unganisha Square (Quebec)", QUEBEC_FRENCH: "Ongeza majina ya Kifaransa kwa menyu yako (Quebec)",
+    RESTRICTED_ITEMS: "Ondoa bidhaa za pombe, bangi au tumbaku",
+    FOOD_PERMIT: "Taarifa za leseni yako ya chakula, zinazokaguliwa na DJL Order", AREA_CLOSED: "DJL Order bado haijaanza kutoa huduma katika eneo lako",
+  },
+  notice: {
+    GST_HST_MISSING: "Mikahawa ambayo haijasajiliwa kwa GST/HST bado haiwezi kuanza kutoa huduma. Timu yetu itawasiliana nawe.",
+    QST_MISSING: "Mikahawa ya Quebec pia inahitaji namba ya QST kabla ya kuanza kutoa huduma.",
+    QUEBEC_POS_REQUIRED: "Kwa sasa, maduka ya Quebec hupokea oda kupitia Square (kanuni za kumbukumbu za mauzo). Utaiunganisha katika hatua ya Menyu.",
+    STRIPE_PENDING_M3: "Unganisha Stripe chini ya Pokea malipo. Unaweza kuwasilisha kwa ukaguzi sasa na kuiunganisha kabla ya kuanza kutoa huduma.",
+    MAPLE_COURIERS_OFF: "Unganisha akaunti yako mwenyewe ya Uber Direct au DoorDash kwenye Mipangilio, chini ya Wasafirishaji. Hadi hapo, ni madereva wako mwenyewe tu wanaopeleka oda.",
+    PHONE_VERIFICATION_PENDING: "Thibitisha simu ya duka lako katika hatua ya mwisho kabla ya kuanza kutoa huduma.",
+  },
+};

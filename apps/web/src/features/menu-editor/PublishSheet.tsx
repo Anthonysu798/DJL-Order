@@ -12,13 +12,16 @@ interface Props {
   readonly draft: DraftResponse;
   readonly pending: boolean;
   readonly onPublish: (confirmJumps: string[], idempotencyKey: string) => void;
+  /** Opens the item a line is about, e.g. to add its photo. */
+  readonly onOpenItem?: (stableKey: string) => void;
 }
 
-export function PublishSheet({ open, onOpenChange, draft, pending, onPublish }: Props) {
+export function PublishSheet({ open, onOpenChange, draft, pending, onPublish, onOpenItem }: Props) {
   const t = useT();
   const [confirmed, setConfirmed] = useState<ReadonlySet<string>>(new Set());
   const key = useMemo(() => (open ? `publish-${crypto.randomUUID()}` : ""), [open]);
   const nameOf = (k?: string) => draft.menu.items.find((i) => i.stable_key === k)?.name ?? draft.menu.groups.find((g) => g.stable_key === k)?.name ?? "";
+  const isItem = (k: string) => draft.menu.items.some((i) => i.stable_key === k);
   const { errors, warnings } = draft.validation;
   const jumps = warnings.filter((w) => w.code === "PRICE_JUMP" && w.stable_key);
   const other = warnings.filter((w) => w.code !== "PRICE_JUMP");
@@ -30,7 +33,9 @@ export function PublishSheet({ open, onOpenChange, draft, pending, onPublish }: 
       {issues.map((i, n) => (
         <li key={`${i.code}-${i.stable_key ?? n}`} className="flex items-start gap-2 text-[15px]">
           <Icon icon={icon} size={17} className={`mt-0.5 shrink-0 ${tone}`} />
-          <span><span className="text-ink">{t(`menu.issue.${i.code}`)}</span>{i.stable_key ? <span className="text-ink-subtle"> · {nameOf(i.stable_key)}</span> : null}</span>
+          <span><span className="text-ink">{t(`menu.issue.${i.code}`)}</span>{i.stable_key ? <span className="text-ink-subtle"> · {isItem(i.stable_key) && onOpenItem
+            ? <button type="button" onClick={() => onOpenItem(i.stable_key ?? "")} className="inline-flex min-h-11 items-center rounded-sm underline underline-offset-2 hover:text-ink sm:min-h-0">{nameOf(i.stable_key)}</button>
+            : nameOf(i.stable_key)}</span> : null}</span>
         </li>
       ))}
     </ul>

@@ -26,6 +26,13 @@ async function accessEvent(deps: PosDeps, account: string): Promise<boolean> {
   return true;
 }
 
+/** SEC-040: an event for a seller nobody here ever linked is kept with its reason, not filed as handled. */
+const UNKNOWN_SELLER = "UNKNOWN_ACCOUNT";
+async function unknownSeller(deps: PosDeps, e: EventRow): Promise<boolean> {
+  if (e.provider !== "square") return false;
+  return !e.account || !(await deps.pool.query("SELECT 1 FROM pos_connections WHERE provider = 'SQUARE' AND external_merchant_id = $1 LIMIT 1", [e.account])).rowCount;
+}
+
 /** What Square's answer says about the ticket: the kitchen knows it, it is ready, or somebody took it off their screen. */
 const stepOf = (t: PosOrderStatus): PosTicketStep =>
   t.state === "CANCELED" || t.fulfillmentState === "CANCELED" || t.fulfillmentState === "FAILED" ? "CANCELED"
@@ -100,7 +107,9 @@ export async function processPosEvents(deps: PosDeps): Promise<SweepReport> {
       if (await tryLater(deps.pool, e, why, now)) deps.logger.error("pos.event_given_up", { event_type: e.type, webhook_id: e.id, reason: why });
       continue;
     }
-    await deps.pool.query("UPDATE inbound_webhooks SET processed_at = $2 WHERE id = $1", [e.id, now]);
+    const reason = await unknownSeller(deps, e) ? UNKNOWN_SELLER : null;
+    if (reason) deps.logger.warn("pos.event_unknown_account", { event_type: e.type, webhook_id: e.id });
+    await deps.pool.query("UPDATE inbound_webhooks SET processed_at = $2, process_error = COALESCE($3, process_error) WHERE id = $1", [e.id, now, reason]);
     report.changed++;
   }
   return report;

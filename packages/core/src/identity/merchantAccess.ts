@@ -37,9 +37,11 @@ export async function loadMerchantAccess(pool: Pool, userId: string): Promise<Me
       if (!m || (m.store_ids !== null && !m.store_ids.includes(s.id))) return [];
       return [{ id: s.id, slug: s.slug, name: s.name, city: s.city, status: s.status, merchantId: s.merchant_id, role: m.role }];
     });
+    const limited = members.rows.flatMap((m) => (m.store_ids === null ? [] : [m]));
+    const storeLimits = { merchantIds: limited.map((m) => m.merchant_id), storeIds: limited.flatMap((m) => m.store_ids ?? []) };
     const byStore = new Map(visible.map((s) => [s.id, s.role]));
     return {
-      actor: { userId, merchantIds, roleFor: (storeId: string) => byStore.get(storeId) ?? null },
+      actor: { userId, merchantIds, storeLimits, roleFor: (storeId: string) => byStore.get(storeId) ?? null },
       user: { id: userId, displayName: user.rows[0]?.display_name ?? null, locale: user.rows[0]?.locale ?? "en-CA" },
       merchants: merchants.rows.map((m) => ({ id: m.id, name: m.operating_name, role: roleOf.get(m.id)?.role ?? "STAFF" })),
       stores: visible,

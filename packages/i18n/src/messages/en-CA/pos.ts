@@ -51,7 +51,7 @@ export const pos = {
     leave: "Then turn off the DJL Order channel in Deliverect too.",
   },
   leave: { action: "Use the tablet only", title: "Stop using {pos}?", body: "New orders go to your tablet only. Orders already sent to {pos} stay there. Your menu stays as it is now and you change it here.", confirm: "Use the tablet only", keep: "Keep {pos}", done: "Orders now go to your tablet only." },
-  again: { body: "For your security, sign in again to change where your orders go.", action: "Sign in again" },
+  again: { action: "Sign in again" },
   errors: {
     otherAccount: "That's another Square account. Sign in to the same one as before.", 
     taken: "Another restaurant on DJL Order already uses this location. Choose another one, or write to us if it's yours.",

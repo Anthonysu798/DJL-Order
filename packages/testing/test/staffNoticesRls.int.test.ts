@@ -1,4 +1,4 @@
-// 0067 (09 §17): the row-level rules of the bell's two tables, on the logins the app really uses, and the 30-day sweep.
+// 0069 (09 §17): the row-level rules of the bell's two tables, on the logins the app really uses, and the 30-day sweep.
 // Admin services see every row of every other table; here even they see only what is addressed to the person the
 // transaction speaks for, by the role platform_roles holds for that person. A restaurant owner's own connection may
 // announce its own store and nothing else. Over HTTP: staffNotices.int.test.ts.
@@ -61,7 +61,7 @@ beforeAll(async () => {
 }, 90_000);
 afterAll(async () => { await db.dispose(); });
 
-describe("0067 who reads a notice", () => {
+describe("0069 who reads a notice", () => {
   it("a transaction that speaks for nobody, or for someone without a staff role, sees no notice at all", async () => {
     expect(await total()).toBe(5);
     expect(await seen(null)).toEqual([]);
@@ -116,7 +116,7 @@ describe("0067 who reads a notice", () => {
   });
 });
 
-describe("0067 what a restaurant's connection may do", () => {
+describe("0069 what a restaurant's connection may do", () => {
   const owner = <T>(fn: (c: pg.PoolClient) => Promise<T>) => as(rw, null, async (c) => {
     await applyActorContext(c, { kind: "merchant_user", userId: OWNER, merchantIds: [CHATIME] });
     return fn(c);
@@ -153,7 +153,7 @@ describe("0067 what a restaurant's connection may do", () => {
   });
 });
 
-describe("0067 retention", () => {
+describe("0069 retention", () => {
   it("the sweep deletes notices older than 30 days with their read marks, and nothing younger", async () => {
     await plant("old", { roles: ["OPS"], ageMs: STAFF_NOTICE_KEEP_MS + 1000 });
     await plant("old-own", { user: OPS, ageMs: 45 * 86_400_000 });

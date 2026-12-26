@@ -7,6 +7,7 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { AllergenField } from "./AllergenField.tsx";
 import { GroupPicker } from "./GroupPicker.tsx";
 import { namesToSend } from "./nameTranslations.ts";
+import { PhotoField } from "./PhotoField.tsx";
 import { TranslationFields } from "./TranslationFields.tsx";
 import { centsToInput, parsePriceToCents } from "../price-input/index.ts";
 
@@ -30,23 +31,40 @@ function initialForm(target: EditorTarget): Form {
   };
 }
 
+function DescriptionField({ value, onChange }: { readonly value: string | null; readonly onChange: (value: string | null) => void }) {
+  const t = useT();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="item-description" className="text-sm font-medium text-ink">{t("menu.editor.description")}</label>
+      <textarea id="item-description" rows={3} maxLength={600} value={value ?? ""} aria-describedby="item-description-hint"
+        onChange={(e) => onChange(e.target.value || null)}
+        className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong" />
+      <p id="item-description-hint" className="text-sm text-ink-subtle">{t("menu.editor.descriptionHint")}</p>
+    </div>
+  );
+}
+
 interface Props {
   readonly target: EditorTarget;
   readonly menu: MenuWire;
   readonly pending: boolean;
   readonly onSave: (ops: DraftOperation[]) => Promise<boolean>;
+  /** Sends a dish photo and answers with its address (CAT-016). */
+  readonly onUpload: (file: File) => Promise<string>;
+  readonly photoSrc: (url: string) => string;
   readonly onClose: () => void;
   /** Places the fields and the buttons. The buttons go outside the scrolling part: laid over it, "Remove from menu" covers the fields below. */
   readonly frame: (fields: ReactNode, actions: ReactNode) => ReactNode;
 }
 
-export function ItemEditor({ target, menu, pending, onSave, onClose, frame }: Props) {
+export function ItemEditor({ target, menu, pending, onSave, onUpload, photoSrc, onClose, frame }: Props) {
   const t = useT();
   const locale = useLocale();
   const formId = useId();
   const [form, setForm] = useState<Form>(() => initialForm(target));
   const [price, setPrice] = useState(() => centsToInput(form.price_cents, locale));
   const [priceError, setPriceError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   async function submit(e: FormEvent) {
@@ -70,21 +88,16 @@ export function ItemEditor({ target, menu, pending, onSave, onClose, frame }: Pr
           {t("menu.actions.archive")}
         </Button>
       ) : <span />}
-      <Button type="submit" form={formId} variant="primary" busy={pending} disabled={!form.name.trim()}>{t("menu.actions.save")}</Button>
+      <Button type="submit" form={formId} variant="primary" busy={pending} disabled={!form.name.trim() || sending}>{t("menu.actions.save")}</Button>
     </div>
   );
 
   return frame(
     <form id={formId} onSubmit={(e) => void submit(e)} className="flex flex-col gap-5" aria-label={form.name || t("menu.editor.newItem")}>
       <Field label={t("menu.editor.name")} required maxLength={120} value={form.name} onChange={(e) => set("name", e.target.value)} />
+      <PhotoField value={form.image_url} name={form.name} src={photoSrc} onUpload={onUpload} onChange={(v) => set("image_url", v)} onBusy={setSending} />
       <TranslationFields names={form.name_i18n ?? {}} onChange={(v) => set("name_i18n", v)} />
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="item-description" className="text-sm font-medium text-ink">{t("menu.editor.description")}</label>
-        <textarea id="item-description" rows={3} maxLength={600} value={form.description ?? ""} aria-describedby="item-description-hint"
-          onChange={(e) => set("description", e.target.value || null)}
-          className="rounded-sm border border-field bg-surface px-3 py-2 text-[15px] text-ink hover:border-line-strong" />
-        <p id="item-description-hint" className="text-sm text-ink-subtle">{t("menu.editor.descriptionHint")}</p>
-      </div>
+      <DescriptionField value={form.description} onChange={(v) => set("description", v)} />
       <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-3">
         <Field label={t("menu.editor.price")} inputMode="decimal" value={price} error={priceError} onChange={(e) => setPrice(e.target.value)}
           inputClassName="m-tnum" />

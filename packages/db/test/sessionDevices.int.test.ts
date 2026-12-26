@@ -25,11 +25,13 @@ describe("0066 session devices", () => {
 
   it("SEC-013: nobody ends or rewrites someone else's session, or opens one in another person's name", async () => {
     await asActor(db, customerA, async (c) => {
-      expect((await c.query("UPDATE web_sessions SET revoked_at = now(), user_agent = 'mine now' WHERE user_id = $1", [B.customer])).rowCount).toBe(0);
+      expect((await c.query("UPDATE web_sessions SET revoked_at = now() WHERE user_id = $1", [B.customer])).rowCount).toBe(0);
       await expect(c.query(
         "INSERT INTO web_sessions (id, token_hash, user_id, kind, recent_auth_at, last_seen_at, expires_at, user_agent) VALUES (gen_random_uuid(), sha256('x'), $1, 'CUSTOMER', now(), now(), now() + interval '1 day', 'planted')",
         [B.customer])).rejects.toThrow(/row-level security/);
     });
+    // 0068: what a session was opened with isn't for the request role to rewrite at all, its own included.
+    await expect(asActor(db, customerA, (c) => c.query("UPDATE web_sessions SET user_agent = 'mine now' WHERE user_id = $1", [A.customer]))).rejects.toThrow(/permission denied/);
     expect((await db.owner.query("SELECT revoked_at, user_agent FROM web_sessions WHERE user_id = $1", [B.customer])).rows).toEqual([{ revoked_at: null, user_agent: "Browser of customer b" }]);
   });
 

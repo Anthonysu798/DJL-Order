@@ -12,6 +12,8 @@ import type { PosOrderDTO } from "../types.ts";
 export const SQUARE_SOURCE_NAME = "DJL Order";
 export const EFFECT_KEY_METADATA = "maple_effect_key";
 export const PAID_NOTE = "PAID via DJL Order — DO NOT CHARGE.";
+/** Never the words themselves: they may be personal. An allergy must not go unseen in a kitchen that reads only Square (RT-210). */
+export const CUSTOMER_NOTE = "CUSTOMER LEFT A NOTE: read it on the DJL Order tablet first.";
 const MAX_IDEMPOTENCY_KEY = 192;
 const MAX_METADATA_VALUE = 255;
 const MAX_REFERENCE_ID = 40;
@@ -43,7 +45,7 @@ export function validateEffectKey(effectKey: string): void {
 
 function pickupDetails(order: PosOrderDTO): Record<string, unknown> {
   const f = order.fulfillment;
-  const note = f.type === "DELIVERY" ? `DJL Order courier will collect. ${PAID_NOTE} Order ${order.shortCode}.` : `${PAID_NOTE} Order ${order.shortCode}.`;
+  const note = [...(order.hasNotes ? [CUSTOMER_NOTE] : []), ...(f.type === "DELIVERY" ? ["DJL Order courier will collect."] : []), PAID_NOTE, `Order ${order.shortCode}.`].join(" ");
   const timing = f.readyAt ? { schedule_type: "SCHEDULED", pickup_at: f.readyAt } : { schedule_type: "ASAP", prep_time_duration: prepDuration(f.prepTimeMinutes) };
   return { recipient: { display_name: firstNameOnly(f.recipientFirstName) }, ...timing, note };
 }

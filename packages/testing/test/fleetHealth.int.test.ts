@@ -1,4 +1,4 @@
-// The list of running instances on real Postgres (09 §11a, 0069): every instance that reported in the last hour is
+// The list of running instances on real Postgres (09 §11a, 0071): every instance that reported in the last hour is
 // listed with its build, one that stopped reporting is marked stale, the history is the last hour, only OPS and ADMIN see
 // it (any other role gets the answer of a page that is not there), and the worker forgets samples after a day.
 import { FleetHealth } from "@maple/app-api/testkit";

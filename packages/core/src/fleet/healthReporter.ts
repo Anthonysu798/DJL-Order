@@ -1,4 +1,4 @@
-// Writes one sample of this process to service_health about once a minute (09 §11a, 0069), so the console can list every
+// Writes one sample of this process to service_health about once a minute (09 §11a, 0071), so the console can list every
 // running instance and not only the one that answers. Off the request path: a timer, one small INSERT, nothing awaited
 // by a request or a job. A write that fails is reported once and the process carries on; the sample is lost, so the
 // history shows a gap for that minute. The database's clock stamps each row, never this process's.

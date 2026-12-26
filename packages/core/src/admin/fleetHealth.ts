@@ -1,5 +1,5 @@
 // Every running process, for the console's System page (09 §11a): each instance that wrote a sample in the last hour
-// (service_health, 0069), whether it still reports, the build it runs, and its hour of history. OPS and ADMIN; any other
+// (service_health, 0071), whether it still reports, the build it runs, and its hour of history. OPS and ADMIN; any other
 // role is told the page is not there. Reads figures about machines, never a row of anyone's data.
 import { AppError, type FleetHealth, type FleetInstance, type FleetSample, type FleetService } from "@maple/contracts";
 import type { AdminActor, AdminDeps, PlatformRole } from "./adminAccess.ts";
@@ -54,7 +54,7 @@ export function fleetFrom(rows: readonly FleetRow[], asOf: Date): FleetHealth {
 export async function readFleetHealth(deps: AdminDeps, actor: AdminActor): Promise<FleetHealth> {
   // Not ROLE_NOT_ALLOWED: a role that may not see this page gets the answer of a path that does not exist.
   if (!SEES_FLEET.includes(actor.role)) throw new AppError("NOT_FOUND", "Not found");
-  // The database's clock stamped the samples (0069), so it also says how old they are.
+  // The database's clock stamped the samples (0071), so it also says how old they are.
   const clock = await deps.pool.query<{ as_of: Date }>("SELECT clock_timestamp() AS as_of");
   const asOf = clock.rows[0]?.as_of ?? deps.clock.now();
   const { rows } = await deps.pool.query<FleetRow>(

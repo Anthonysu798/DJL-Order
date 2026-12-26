@@ -1,4 +1,4 @@
--- 0067_staff_notices: hand-written. 09 §17: the console's bell is a stored inbox.
+-- 0069_staff_notices: hand-written. 09 §17: the console's bell is a stored inbox.
 -- A notice says that something happened and where to look: a kind, the id of the thing, when. It is addressed to
 -- staff roles or to one person. It holds no name, no address and no words anybody typed: what the bell shows beside it
 -- (a store's name, an order's code) is looked up when the list is read. Who has read what is kept per person.

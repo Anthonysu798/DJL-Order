@@ -6,7 +6,7 @@
 import type { DietaryTag, MenuCategory, MenuItem, MenuModifierGroup, ServiceWindow } from "@maple/domain";
 import type { CatalogMappingContext, CatalogMappingResult, ExternalMapping, MappingWarning, PosTax, VariationTarget } from "../types.ts";
 import { DvMenu, type DvEntry } from "./deliverectSchemas.ts";
-import { keyPart } from "./deliverectText.ts";
+import { entryAt, keyPart } from "./deliverectText.ts";
 import { mapDishGroups } from "./mapDeliverectGroups.ts";
 
 const CAD = 4; // https://developers.deliverect.com/page/list-of-currencies
@@ -27,7 +27,7 @@ function menusFor(objects: readonly unknown[], linkId: string | null): DvMenu[] 
 }
 
 export function deliverectTaxes(objects: readonly unknown[]): PosTax[] {
-  const rates = new Set(menusFor(objects, null).flatMap((m) => m.categories.flatMap((c) => c.subProducts).flatMap((id) => { const p = m.products[id]; return p ? [rateOf(m, p)] : []; })));
+  const rates = new Set(menusFor(objects, null).flatMap((m) => m.categories.flatMap((c) => c.subProducts).flatMap((id) => { const p = entryAt(m.products, id); return p ? [rateOf(m, p)] : []; })));
   return [...rates].filter((r) => r > 0).sort((a, b) => a - b).slice(0, 50).map((r) => ({ id: taxId(r), name: "Tax", percentage: percent(r) }));
 }
 
@@ -110,7 +110,7 @@ export function mapDeliverectMenu(objects: readonly unknown[], ctx: CatalogMappi
     if (menu.currency !== null && menu.currency !== CAD) { b.warnings.push({ code: "CURRENCY_MISMATCH", externalId: menu.channelLinkId, message: "This menu isn't in Canadian dollars; left out." }); continue; }
     for (const c of menu.categories) {
       const key = b.category(c.name.trim() || "Menu", windows(menu, c, menus.length > 1));
-      for (const id of c.subProducts) { const p = menu.products[id]; if (p) b.add(menu, p, key); }
+      for (const id of c.subProducts) { const p = entryAt(menu.products, id); if (p) b.add(menu, p, key); }
     }
   }
   const used = new Set(b.items.map((i) => i.categoryKey));

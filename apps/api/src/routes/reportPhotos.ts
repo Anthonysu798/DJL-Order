@@ -3,18 +3,18 @@
 import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
 import { AppError } from "@maple/contracts";
 import { addReportPhoto, readReportPhoto, type AdminDeps } from "@maple/core";
-import { bodyLimit } from "hono/body-limit";
 import type { ActorOf } from "../http/adminActor.ts";
-import { customerId, sendError, type ApiVariables } from "../http/middleware/index.ts";
+import { customerId, type ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
+import { readUpload } from "../http/uploadBody.ts";
 import { idempotencyKey } from "./carts.ts";
 
 type App = OpenAPIHono<{ Variables: ApiVariables }>;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 const PHOTO_PATH = /^\/v1\/orders\/[0-9a-f-]{36}\/track\/issues\/[0-9a-f-]{36}\/photos$/;
+/** http/app.ts leaves this path without the usual limit: the 10 MB one is applied where the file is read, once the
+ *  order is known to be the caller's (addReportPhoto). */
 export const isPhotoUpload = (method: string, path: string): boolean => method === "POST" && PHOTO_PATH.test(path);
-/** Only this path takes more than the usual body (http/app.ts). */
-export const photoLimit = bodyLimit({ maxSize: MAX_PHOTO_BYTES, onError: (c) => sendError(c, "PAYLOAD_TOO_LARGE", "A photo can be 10 MB at most") });
 const file = z.string().openapi({ type: "string", format: "binary" });
 const params = z.object({ id: z.uuid(), case: z.uuid() });
 
@@ -25,7 +25,7 @@ export function reportPhotoRoutes(app: App, services: ApiServices, origins: read
     if (!origins.includes(c.req.header("origin") ?? "")) throw new AppError("CSRF_FAILED", "Refresh the page and try again.");
     const { id, case: caseId } = c.req.valid("param");
     await addReportPhoto(services.commerce, services.cleanPhoto, { token: c.req.header("X-Tracking-Token"), sessionUserId: customerId(c) },
-      { orderId: id, caseId, key: idempotencyKey(c), read: async () => new Uint8Array(await c.req.arrayBuffer()) });
+      { orderId: id, caseId, key: idempotencyKey(c), read: () => readUpload(c, MAX_PHOTO_BYTES, "A photo can be 10 MB at most") });
     return c.body(null, 204);
   });
 }

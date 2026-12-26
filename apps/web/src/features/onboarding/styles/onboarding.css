@@ -1,0 +1,66 @@
+/* Restaurant setup (docs/DESIGN.md, "Restaurant setup"): one flat white sheet in black, white and one yellow, with the DJL
+   crew in pixels. Everything sits under .ob, so the dashboard keeps its own look. No gradient is painted anywhere here. */
+@keyframes ob-step-a { 0%, 49.99% { opacity: 1 } 50%, 100% { opacity: 0 } }
+@keyframes ob-step-b { 0%, 49.99% { opacity: 0 } 50%, 100% { opacity: 1 } }
+@keyframes ob-blink { 0%, 94% { opacity: 0 } 94.01%, 100% { opacity: 1 } }
+@keyframes ob-bob { 50% { transform: translateY(-2px) } }
+@keyframes ob-drive { from { transform: translateX(-200px) } to { transform: translateX(100%) } }
+@keyframes ob-dash { to { background-position-x: -28px } }
+
+@layer components {
+  .ob {
+    --ob-sun: #ffd02e; --ob-coal: #0c0b0a;
+    /* The shared cards, panels and bars inside the steps lose their sky, glow and gradients. */
+    --m-bg: #ffffff; --m-shadow-card: none; --m-edge: transparent; --g-ember: var(--ob-sun); --g-red: var(--m-danger); --g-green: var(--m-success);
+    /* The main button is the one yellow thing on the page, with black words (14:1). */
+    --m-button: var(--ob-sun); --m-button-hover: #ffdb5c;
+    background: #ffffff; color: var(--m-ink); color-scheme: light; font-family: var(--font-geist);
+  }
+  .ob .m-heat:not(:disabled) { color: var(--ob-coal); }
+  .ob .ob-go { min-width: 148px; font-weight: 600; }
+  .ob :is(.ob-title, .font-display) { font-family: var(--font-geist); font-stretch: 100%; }
+  .ob .m-card { border-radius: 20px; box-shadow: none; }
+  .ob .m-glow::before { display: none; }
+  .ob .m-heat-x { background: var(--ob-sun); }
+  .ob :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--m-danger); background: #ffffff; box-shadow: inset 0 0 0 1px var(--m-danger); }
+
+  /* Pixel art: two steps take turns, eyes close for a moment. */
+  .px { display: block; flex: none; overflow: visible; }
+  .px .px-a { animation: ob-step-a 560ms steps(1) infinite; }
+  .px .px-b { opacity: 0; animation: ob-step-b 560ms steps(1) infinite; }
+  .px .px-blink { opacity: 0; animation: ob-blink 4.2s steps(1) infinite; }
+
+  /* The strip above the bar: black, so the yellow crew reads. A grey road, food at the roadside, the crew driving past
+     behind the words. */
+  .ob-strip { position: relative; height: 60px; overflow: hidden; background: var(--ob-coal); color: #ffffff; direction: ltr; }
+  .ob-road { position: absolute; inset-inline: 0; bottom: 0; height: 10px; background: #4a4744; }
+  .ob-road::after { content: ""; position: absolute; inset-inline: 0; top: 4px; height: 2px; background: repeating-linear-gradient(90deg, var(--ob-sun) 0 12px, transparent 12px 28px); animation: ob-dash 700ms linear infinite; }
+  .ob-side { position: absolute; bottom: 10px; display: flex; align-items: flex-end; gap: 12px; }
+  .ob-trip { position: absolute; inset-inline: 0; bottom: 0; z-index: 1; animation: ob-drive 26s linear infinite; }
+  .ob-trip .px { animation: ob-bob 560ms steps(2) infinite; }
+  .ob-strip:hover :is(.ob-trip, .ob-trip .px, .ob-road::after) { animation-play-state: paused; }
+  .ob-say { position: relative; z-index: 2; margin: 0 auto; width: fit-content; max-width: calc(100% - 32px); height: 50px; display: flex; align-items: center; padding: 0 20px; background: var(--ob-coal); font-size: 15px; font-weight: 500; line-height: 1.25; text-align: center; }
+
+  /* Progress as a road: black where the car has been, grey ahead, the car at the place reached. */
+  .ob-way { position: relative; height: 54px; }
+  .ob-way-road { position: absolute; inset-inline: 0; bottom: 0; height: 10px; overflow: hidden; border-radius: 999px; background: #ececec; }
+  .ob-way-done { position: relative; height: 100%; border-radius: 999px; background: var(--ob-coal); transition: width 700ms cubic-bezier(.2,.8,.2,1); }
+  .ob-way-done::after { content: ""; position: absolute; inset-inline: 6px; top: 4px; height: 2px; background: repeating-linear-gradient(90deg, var(--ob-sun) 0 8px, transparent 8px 16px); }
+  .ob-way-car { position: absolute; bottom: 6px; inset-inline-start: calc(var(--at, 0) * (100% - 62px)); transition: inset-inline-start 700ms cubic-bezier(.2,.8,.2,1); }
+  .ob[dir="rtl"] .ob-way-car .px { transform: scaleX(-1); }
+
+  /* The crew stands on the main button. */
+  .ob-perch { position: absolute; bottom: calc(100% - 2px); inset-inline-end: 12px; pointer-events: none; }
+
+  @media (max-width: 599px) {
+    .ob-strip { height: 56px; }
+    .ob-say { height: 46px; font-size: 13px; padding: 0 12px; max-width: calc(100% - 112px); }
+    .ob-side.far { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .px .px-a, .px .px-b, .px .px-blink, .ob-trip, .ob-trip .px, .ob-road::after { animation: none; }
+    .ob-trip { transform: translateX(8%); }
+    .ob-way-done, .ob-way-car { transition: none; }
+  }
+  @media print { .ob-strip, .ob-perch, .ob-way-car { display: none; } }
+}

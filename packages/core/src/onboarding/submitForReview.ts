@@ -37,7 +37,7 @@ export async function submitForReview(
       topic: "merchant.notify", aggregateId: store.id, effectKey: `store-in-review:${store.id}:${store.version + 1}`,
       payload: { template: "merchant.store_in_review", store_id: store.id, channel: "EMAIL" },
     });
-    // 09 §17: the reviewers' bell. Written as the owner, who may announce their own store and nothing else (0067).
+    // 09 §17: the reviewers' bell. Written as the owner, who may announce their own store and nothing else (0069).
     await addStaffNotice(tx, { kind: "STORE_SUBMITTED", targetId: store.id, eventKey: `store-submitted:${store.id}:${store.version + 1}`, now });
     return { storeId: store.id };
   });

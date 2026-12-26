@@ -571,6 +571,483 @@ CREATE TABLE support_cases (
   created_at timestamptz NOT NULL DEFAULT now(), resolved_at timestamptz, version int NOT NULL DEFAULT 0
 );
 
+CREATE TABLE menu_images (                                   -- 0067; dish photos a restaurant uploads (02 §5.1a, CAT-016)
+  store_id uuid NOT NULL REFERENCES stores(id),
+  sha256 text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}                                -- 0041; at most 3 per case, re-encoded, 180 days
+  id uuid PRIMARY KEY, case_id uuid NOT NULL REFERENCES support_cases(id),
+  photo_enc bytea NOT NULL CHECK (octet_length(photo_enc) <= 3145728), created_at timestamptz NOT NULL
+);
+
+CREATE TABLE waitlist_entries (                              -- 0040; one email, then the address is erased; leaving before it deletes the row (0045)
+  id uuid PRIMARY KEY, kind text NOT NULL CHECK (kind IN ('CUSTOMER','RESTAURANT')),
+  email_enc bytea, email_hash bytea NOT NULL, place text NOT NULL, province text NOT NULL, place_key text NOT NULL,
+  locale text NOT NULL, text_version text NOT NULL, created_at timestamptz NOT NULL, invited_at timestamptz,
+  UNIQUE (kind, email_hash, province, place_key)
+);
+
+CREATE TABLE passkeys (                                      -- 0039; SIGN_IN and STAFF keys never stand in for each other
+  id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id), scope text NOT NULL CHECK (scope IN ('SIGN_IN','STAFF')),
+  credential_id text NOT NULL UNIQUE, public_key bytea NOT NULL, sign_count bigint NOT NULL DEFAULT 0,
+  transports text[] NOT NULL DEFAULT '{}', label text NOT NULL, created_at timestamptz NOT NULL, last_used_at timestamptz
+);
+-- passkey_challenges_used (challenge PK, expires_at): an answered challenge can't be answered again.
+
+CREATE TABLE notifications (
+  id uuid PRIMARY KEY, recipient_kind text NOT NULL, recipient_id text NOT NULL,
+  channel text NOT NULL CHECK (channel IN ('SMS','EMAIL','PUSH','VOICE','IN_APP')),
+  template text NOT NULL, locale text NOT NULL, order_id uuid REFERENCES orders(id),
+  status text NOT NULL CHECK (status IN ('QUEUED','SENT','DELIVERED','FAILED','SUPPRESSED')),
+  provider_message_id text, effect_key text NOT NULL UNIQUE, created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE reviews (                                       -- P1
+  id uuid PRIMARY KEY, order_id uuid NOT NULL UNIQUE REFERENCES orders(id), user_id uuid NOT NULL REFERENCES users(id),
+  store_id uuid NOT NULL REFERENCES stores(id), food_rating smallint CHECK (food_rating BETWEEN 1 AND 5),
+  delivery_rating smallint CHECK (delivery_rating BETWEEN 1 AND 5), comment text CHECK (char_length(comment) <= 1000),
+  status text NOT NULL DEFAULT 'PUBLISHED' CHECK (status IN ('PUBLISHED','HIDDEN','UNDER_APPEAL')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ───────────── Platform plumbing ─────────────
+CREATE TABLE capabilities (                                  -- fail-closed feature switches (see 09-admin-ops §3)
+  id uuid PRIMARY KEY,
+  key text NOT NULL,                                         -- e.g. 'orders.new', 'channel.chatgpt', 'delivery.uber_direct'
+  scope_kind text NOT NULL CHECK (scope_kind IN ('GLOBAL','PROVINCE','CITY','STORE','CHANNEL')),
+  scope_value text NOT NULL DEFAULT '*',
+  enabled boolean NOT NULL,
+  reason text NOT NULL, changed_by uuid NOT NULL REFERENCES users(id), changed_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (key, scope_kind, scope_value)
+);
+
+CREATE TABLE idempotency_keys (
+  actor_key   text NOT NULL,                                 -- 'user:<id>' | 'guest:<cartTokenHash>' | 'merchant:<userId>' | 'system'
+  operation   text NOT NULL,                                 -- 'create_cart', 'update_cart', …
+  key         text NOT NULL CHECK (char_length(key) BETWEEN 8 AND 128),
+  request_hash bytea NOT NULL,
+  status      text NOT NULL CHECK (status IN ('IN_PROGRESS','COMPLETED')),
+  response    jsonb,
+  http_status smallint,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  expires_at  timestamptz NOT NULL,                          -- 24h; money-moving ops: 30d
+  PRIMARY KEY (actor_key, operation, key)
+);
+
+CREATE TABLE outbox (
+  id          bigserial PRIMARY KEY,
+  topic       text NOT NULL,                                 -- 'pos.submit', 'payment.capture', 'delivery.create', 'notify.send', …
+  aggregate_id uuid NOT NULL,
+  effect_key  text NOT NULL UNIQUE,                          -- deterministic; sent to provider as idempotency key
+  payload     jsonb NOT NULL,
+  available_at timestamptz NOT NULL DEFAULT now(),
+  attempts    int NOT NULL DEFAULT 0,
+  status      text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','IN_FLIGHT','DONE','UNKNOWN','DEAD')),
+  last_error  text,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX outbox_ready ON outbox(available_at) WHERE status = 'PENDING';
+
+CREATE TABLE inbound_webhooks (
+  id bigserial PRIMARY KEY,
+  provider text NOT NULL, provider_event_id text NOT NULL, account_ref text,
+  received_at timestamptz NOT NULL DEFAULT now(), signature_valid boolean NOT NULL,
+  payload_sha256 bytea NOT NULL, payload jsonb NOT NULL,        -- PII-minimized copy; raw body not stored
+  processed_at timestamptz, process_error text,
+  UNIQUE (provider, provider_event_id)
+);
+
+CREATE TABLE audit_log (                                      -- append-only, no UPDATE/DELETE grants
+  id bigserial PRIMARY KEY, occurred_at timestamptz NOT NULL DEFAULT now(),
+  actor_kind text NOT NULL, actor_id text, actor_ip inet, channel text,
+  action text NOT NULL, target_kind text NOT NULL, target_id text,
+  before jsonb, after jsonb, reason text, request_id text NOT NULL
+);
+
+-- P1 ledger (double-entry, platform's own books only — never merchant funds)
+CREATE TABLE ledger_journals (id uuid PRIMARY KEY, order_id uuid, kind text NOT NULL, occurred_at timestamptz NOT NULL, memo text);
+CREATE TABLE ledger_lines (
+  id bigserial PRIMARY KEY, journal_id uuid NOT NULL REFERENCES ledger_journals(id),
+  account text NOT NULL,          -- 'platform_fee_revenue','delivery_cost','delivery_recovery','tips_payable','hst_payable','stripe_app_fee_receivable',…
+  debit_cents bigint NOT NULL DEFAULT 0 CHECK (debit_cents >= 0), credit_cents bigint NOT NULL DEFAULT 0 CHECK (credit_cents >= 0),
+  CHECK ((debit_cents = 0) <> (credit_cents = 0))
+);
+-- deferred constraint trigger: SUM(debit)=SUM(credit) per journal at COMMIT
+```
+
+### 3.1 Row-level security
+
+- Enable RLS on: `users, addresses, carts, cart_items, checkouts, orders, order_items, order_events, payments, refunds, deliveries, support_cases, reviews, merchants, merchant_members, stores, pos_connections, fee_policies, stripe_accounts`.
+- The app connects as role `app_rw` (NOT table owner, NOT `BYPASSRLS`). Each transaction runs `SET LOCAL app.actor_kind`, `app.user_id`, `app.merchant_ids` (comma list), `app.role` (`STAFF` caps a store tablet), and for a member limited to some stores `app.limited_merchant_ids` with `app.store_ids` (0068): of those merchants only the named stores' rows are reached.
+- Policy sketch: customers see rows where `user_id = current_setting('app.user_id')::uuid`; merchant users see rows where `merchant_id = ANY(string_to_array(current_setting('app.merchant_ids'), ',')::uuid[])`; `app.actor_kind = 'system'` (worker) and `'admin'` get full access **only** through a separate role `app_system` whose credentials are never present in `apps/api` or `apps/mcp`.
+- Public catalog reads (`stores` LIVE, published menus) go through a `public_catalog` view owned by a read-only role.
+- CI test: for every RLS table, attempt cross-tenant SELECT/UPDATE as `app_rw` → must return 0 rows / fail.
+
+### 3.2 Triggers (must exist)
+
+1. `quotes`, `order_items`, `order_events`, `audit_log`, `ledger_lines`, `consent_records`: block UPDATE and DELETE.
+2. `payments`: allow UPDATE only of `status, amount_captured_cents, amount_refunded_cents, version, payment_method_*`.
+3. Every table with `version`: `version = OLD.version + 1` enforced on update.
+4. `stores.search_doc` refresh on store/menu publish.
+5. `ledger_lines` deferred balance check (P1).
+
+### 3.3 Additions merged from specs 02, 05, 08, 09 (authoritative; ship in the initial migration set)
+
+These were proposed in each spec's "Schema deltas" section and are now part of this model. Implement them in the same migrations as the base tables (no ALTERs needed on a fresh DB; the ALTER form is kept for readability).
+
+```sql
+-- ── from 02 Catalog & POS ──
+ALTER TABLE orders ADD COLUMN pos_connection_id uuid REFERENCES pos_connections(id);
+ALTER TABLE orders ADD CONSTRAINT orders_pos_status_ck CHECK (pos_status IN ('NOT_REQUIRED','PENDING','SUBMITTED','CONFIRMED','UNKNOWN','FAILED'));
+ALTER TABLE menu_versions ADD COLUMN review_status text NOT NULL DEFAULT 'NONE'
+  CHECK (review_status IN ('NONE','OWNER_REVIEW','ADMIN_REVIEW','APPROVED'));
+ALTER TABLE menu_versions ADD COLUMN source_ref text;                 -- POS catalog version / import file id
+ALTER TABLE pos_connections ADD COLUMN consecutive_failures int NOT NULL DEFAULT 0;
+ALTER TABLE pos_connections ADD COLUMN degraded_since timestamptz;
+ALTER TABLE pos_connections ADD COLUMN auto_publish boolean NOT NULL DEFAULT true;
+CREATE TABLE srm_certified_pos (provider text PRIMARY KEY, verified_at timestamptz NOT NULL, evidence_url text NOT NULL);
+
+-- ── from 05 Fulfillment & delivery ──
+ALTER TABLE stores ADD COLUMN delivery_subsidy_cents bigint NOT NULL DEFAULT 0 CHECK (delivery_subsidy_cents BETWEEN 0 AND 2000);
+ALTER TABLE stores ADD COLUMN free_delivery_threshold_cents bigint CHECK (free_delivery_threshold_cents IS NULL OR free_delivery_threshold_cents >= 1000);
+CREATE TABLE store_drivers (
+  id uuid PRIMARY KEY, store_id uuid NOT NULL REFERENCES stores(id),
+  display_name text NOT NULL CHECK (char_length(display_name) <= 40),
+  phone_e164_enc bytea NOT NULL, phone_hash bytea NOT NULL,
+  status text NOT NULL DEFAULT 'INVITED' CHECK (status IN ('INVITED','ACTIVE','DEACTIVATED')),
+  invited_by uuid NOT NULL REFERENCES users(id), verified_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (store_id, phone_hash)
+);
+ALTER TABLE deliveries ADD COLUMN driver_id uuid REFERENCES store_drivers(id);
+-- driver optional for MERCHANT (staff may deliver without a registered driver profile), forbidden for courier providers
+ALTER TABLE deliveries ADD CONSTRAINT deliveries_driver_ck CHECK (driver_id IS NULL OR provider = 'MERCHANT');
+ALTER TABLE deliveries ADD COLUMN driver_token_hash bytea, ADD COLUMN driver_token_expires_at timestamptz;
+ALTER TABLE deliveries ADD COLUMN delivery_quote_id uuid REFERENCES delivery_quotes(id);
+ALTER TABLE deliveries ADD COLUMN platform_absorbed_cents bigint NOT NULL DEFAULT 0 CHECK (platform_absorbed_cents >= 0); -- price drift (≤ $1 rule in 05) + courier cancel/wait fees
+ALTER TABLE deliveries ADD COLUMN pickup_ready_at timestamptz, ADD COLUMN assigned_at timestamptz, ADD COLUMN arrived_pickup_at timestamptz,
+                       ADD COLUMN picked_up_at timestamptz, ADD COLUMN delivered_at timestamptz;
+ALTER TABLE deliveries ADD COLUMN cancel_reason text CHECK (cancel_reason IN
+  ('COURIER_CANCELED','NO_COURIER','PROVIDER_ERROR','ORDER_CANCELED','SWITCH_PROVIDER','SWITCH_TO_MERCHANT','OTHER'));
+ALTER TABLE delivery_quotes ADD COLUMN mode text NOT NULL DEFAULT 'PLATFORM_COURIER_API' CHECK (mode IN ('PLATFORM_COURIER_API','MERCHANT_DRIVERS'));
+ALTER TABLE delivery_quotes ADD COLUMN precision text NOT NULL DEFAULT 'EXACT' CHECK (precision IN ('EXACT','ESTIMATE'));
+ALTER TABLE delivery_quotes ADD COLUMN address_hash bytea;            -- HMAC of normalized address; NULL iff precision = ESTIMATE
+ALTER TABLE delivery_quotes ADD CONSTRAINT delivery_quotes_precision_ck CHECK ((precision = 'ESTIMATE') = (address_hash IS NULL));
+ALTER TABLE delivery_quotes ADD COLUMN pickup_to_dropoff_seconds int;
+ALTER TABLE orders ADD COLUMN dropoff_code text CHECK (dropoff_code ~ '^[0-9]{4}$');
+ALTER TABLE orders ADD COLUMN dropoff_code_failures smallint NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN late_attribution text CHECK (late_attribution IN ('MERCHANT','COURIER','PLATFORM','CUSTOMER','EXTERNAL','UNKNOWN'));
+ALTER TABLE orders ADD COLUMN late_minutes int;
+CREATE TABLE delivery_price_bands (                                   -- postal-code-only fee ranges (ESTIMATE quotes)
+  city text NOT NULL, min_km numeric(4,1) NOT NULL, max_km numeric(4,1) NOT NULL,
+  low_cents bigint NOT NULL, high_cents bigint NOT NULL CHECK (high_cents >= low_cents), sample_size int NOT NULL DEFAULT 0,
+  refreshed_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (city, min_km)
+);
+-- quotes.address_snapshot_enc JSON shape (encrypted): {line1,line2,buzzer,city,province,postal_code,lat,lng,notes,
+--   leave_at_door,recipient_first_name,recipient_last_initial,phone_e164}; sole source for provider dropoff fields and the driver page.
+
+-- ── from 08 Merchant dashboard ──
+CREATE TABLE merchant_devices (
+  id uuid PRIMARY KEY, store_id uuid NOT NULL REFERENCES stores(id), user_id uuid NOT NULL REFERENCES users(id),
+  label text, push_subscription jsonb, last_heartbeat_at timestamptz, shift_started_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(), revoked_at timestamptz
+);
+ALTER TABLE stores ADD COLUMN voice_escalation_enabled boolean NOT NULL DEFAULT true;
+ALTER TABLE stores ADD COLUMN notify_sms_e164_enc bytea[] NOT NULL DEFAULT '{}' CHECK (cardinality(notify_sms_e164_enc) <= 3); -- PII encrypted at rest
+ALTER TABLE stores ADD COLUMN busy_until timestamptz;                 -- auto-clears busy_extra_minutes
+ALTER TABLE stores ADD CONSTRAINT stores_pause_reason_ck CHECK (pause_reason IS NULL OR pause_reason IN
+  ('MANUAL','MISSED_ORDERS','POS_DISCONNECTED','POS_STALE','ROUTE_SWITCH','PAYMENTS_RESTRICTED','ADMIN'));
+ALTER TABLE orders ADD COLUMN prep_adjustments smallint NOT NULL DEFAULT 0 CHECK (prep_adjustments <= 2);
+ALTER TABLE orders ADD COLUMN pickup_code_failures smallint NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN pickup_code_locked_until timestamptz;
+ALTER TABLE merchant_members ADD COLUMN staff_pin_hash text, ADD COLUMN pin_failures smallint NOT NULL DEFAULT 0,
+                             ADD COLUMN pin_locked_until timestamptz;   -- P1 shared-device PIN
+
+-- ── from 09 Admin & ops ──
+CREATE TABLE platform_roles (
+  user_id uuid PRIMARY KEY REFERENCES users(id),
+  role text NOT NULL CHECK (role IN ('SUPPORT','OPS','FINANCE','ADMIN')),
+  mfa_enrolled_at timestamptz, granted_by uuid REFERENCES users(id), granted_at timestamptz NOT NULL DEFAULT now(), revoked_at timestamptz
+);
+CREATE TABLE order_exceptions (
+  id uuid PRIMARY KEY, order_id uuid REFERENCES orders(id), store_id uuid REFERENCES stores(id),
+  type text NOT NULL CHECK (type IN ('PAYMENT_UNKNOWN','PAYMENT_MISMATCH','CAPTURE_FAILED','POS_UNKNOWN','POS_FAILED','POS_PRICE_MISMATCH',
+    'DELIVERY_NO_COURIER','DELIVERY_FAILED','DELIVERY_UNKNOWN','REFUND_UNKNOWN','DISPUTE_OPENED','LATE_ORDER','ALLERGY_REPORT')),
+  severity text NOT NULL CHECK (severity IN ('P0','P1','P2','P3')),
+  status text NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','IN_PROGRESS','RESOLVED')),
+  sla_due_at timestamptz NOT NULL, assigned_to uuid REFERENCES users(id),
+  details jsonb NOT NULL DEFAULT '{}', resolution_code text, resolution_note text,
+  created_at timestamptz NOT NULL DEFAULT now(), resolved_at timestamptz, resolved_by_kind text, resolved_by_id text,
+  version int NOT NULL DEFAULT 0
+);
+CREATE INDEX order_exceptions_open ON order_exceptions(severity, created_at) WHERE status <> 'RESOLVED';
+CREATE UNIQUE INDEX order_exceptions_one_open ON order_exceptions(order_id, type) WHERE status <> 'RESOLVED';  -- dedupe raisers
+CREATE TABLE reconciliation_items (
+  id uuid PRIMARY KEY, run_date date NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('APP_FEE_MISMATCH','MISSING_APP_FEE','ORPHAN_STRIPE_CHARGE','DELIVERY_COST_MISMATCH','DELIVERY_CHARGE_WITHOUT_ORDER','REFUND_UNMATCHED')),
+  order_id uuid REFERENCES orders(id), external_ref text, expected_cents bigint, actual_cents bigint,
+  status text NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','RESOLVED')), resolution_code text, note text, evidence_url text,
+  created_at timestamptz NOT NULL DEFAULT now(), resolved_by uuid REFERENCES users(id)
+);
+CREATE TABLE approval_requests (                                      -- refunds > role limit, store LIVE co-sign, fee policies
+  id uuid PRIMARY KEY, kind text NOT NULL CHECK (kind IN ('REFUND','STORE_LIVE','FEE_POLICY')), target_id uuid NOT NULL,
+  requested_by uuid NOT NULL REFERENCES users(id), approved_by uuid REFERENCES users(id),
+  status text NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','APPROVED','REJECTED','EXPIRED')),
+  reason text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), decided_at timestamptz,
+  CHECK (approved_by IS NULL OR approved_by <> requested_by)          -- four-eyes
+);
+CREATE TABLE ai_ops_runs (
+  id uuid PRIMARY KEY, trigger text NOT NULL, model text NOT NULL, prompt_version text NOT NULL,
+  input_refs jsonb NOT NULL, suggestion text, action text, action_status text, approved_by uuid REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE users ADD COLUMN review_mode_expires_at timestamptz;
+
+-- ── from 07 Consumer web ──
+CREATE TABLE push_subscriptions (                                     -- customers; merchant devices use merchant_devices.push_subscription
+  id uuid PRIMARY KEY,
+  user_id uuid REFERENCES users(id),                                  -- NULL for guest checkout (scoped to order_id)
+  order_id uuid REFERENCES orders(id),                                -- guest: valid for this order only; purge 24 h after terminal state
+  endpoint text NOT NULL UNIQUE, p256dh text NOT NULL, auth_secret_enc bytea NOT NULL,
+  user_agent_family text, created_at timestamptz NOT NULL DEFAULT now(), last_success_at timestamptz, revoked_at timestamptz,
+  CHECK (user_id IS NOT NULL OR order_id IS NOT NULL)
+);
+ALTER TABLE users ADD COLUMN notify_order_sms boolean NOT NULL DEFAULT true,
+                  ADD COLUMN notify_order_email boolean NOT NULL DEFAULT true,
+                  ADD COLUMN notify_order_push boolean NOT NULL DEFAULT true;
+-- app invariant: while a user has a non-terminal order, at least one notify_order_* stays true
+CREATE TABLE user_agent_grants (                                      -- mirror of auth-provider OAuth grants ("Connected apps"); provider is source of truth
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id),
+  agent_client_id uuid NOT NULL REFERENCES agent_clients(id),
+  provider_grant_ref text NOT NULL UNIQUE,
+  scopes text[] NOT NULL,
+  connected_at timestamptz NOT NULL, last_used_at timestamptz, revoked_at timestamptz
+);
+CREATE INDEX user_agent_grants_user ON user_agent_grants(user_id) WHERE revoked_at IS NULL;
+
+-- ── from 10 Security, privacy & compliance ──
+CREATE TABLE consent_records (                                        -- CASL / privacy consent proof; append-only (add to §3.2 trigger 1)
+  id bigserial PRIMARY KEY,
+  user_id uuid REFERENCES users(id),
+  subject_email_hash bytea, subject_phone_hash bytea,                 -- pre-account captures
+  purpose text NOT NULL CHECK (purpose IN ('MARKETING_EMAIL','MARKETING_SMS','ANALYTICS_PROFILING','SAVED_PAYMENT_IN_CHAT')),
+  granted boolean NOT NULL,
+  method text NOT NULL CHECK (method IN ('CHECKBOX_WEB','CHECKBOX_CHECKOUT','ACCOUNT_SETTINGS','UNSUBSCRIBE_LINK','SMS_STOP','OAUTH_CONSENT')),
+  text_version text NOT NULL, locale text NOT NULL,
+  ip_country text, user_agent_family text,
+  occurred_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE data_subject_requests (                                  -- PIPEDA / Law 25
+  id uuid PRIMARY KEY, user_id uuid REFERENCES users(id),
+  kind text NOT NULL CHECK (kind IN ('ACCESS','PORTABILITY','CORRECTION','DELETION')),
+  status text NOT NULL DEFAULT 'RECEIVED' CHECK (status IN ('RECEIVED','VERIFIED','IN_PROGRESS','COMPLETED','REJECTED')),
+  due_at timestamptz NOT NULL,                                        -- received + 30 days
+  export_object_key text, notes text,
+  created_at timestamptz NOT NULL DEFAULT now(), completed_at timestamptz
+);
+CREATE TABLE security_incidents (                                     -- breach register (PIPEDA 24-month record; Law 25 register)
+  id uuid PRIMARY KEY, detected_at timestamptz NOT NULL, severity text NOT NULL CHECK (severity IN ('SEV1','SEV2','SEV3')),
+  personal_info_involved boolean NOT NULL, rrosh boolean,             -- real risk of significant harm assessment
+  description text NOT NULL, affected_count int, regulator_notified_at timestamptz, individuals_notified_at timestamptz,
+  cai_notified_at timestamptz, closed_at timestamptz, postmortem_url text
+);
+```
+
+Specs 12 and 13 add no schema.
+
+RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (via `stores.merchant_id`). `push_subscriptions`, `user_agent_grants`, `consent_records`, `data_subject_requests` → owner-scoped (`user_id`; guest push rows reachable only through the order's checkout token). `security_incidents` → admin only. `platform_roles`, `order_exceptions`, `reconciliation_items`, `approval_requests`, `ai_ops_runs` → no access for `app_rw`; admin services use `app_system` and write `audit_log`. `srm_certified_pos`, `delivery_price_bands` → read-only reference data. `audit_log` and `order_exceptions` rows are never written from `apps/mcp`.
+
+### 3.4 Added during the build (migrations 0011–0048; see DECISIONS-LOG 2026-12-20)
+
+| Migration | Object | Purpose |
+|---|---|---|
+| 0011 | view `public_catalog` (`security_barrier`) | Anonymous read of LIVE stores' published menus for web and MCP search; no merchant-only columns |
+| 0012 | `stores.review_only boolean` · functions `menu_version_status`, guards `menu_child_guard` / `menu_version_guard` · trigger `store_search_doc_refresh` | Published menu versions are immutable; a store in `review_only` mode sends menu publishes to admin review (CAT) |
+| 0013 | tables `auth_challenges`, `web_sessions` (RLS) · `app_session_hash()`, `app_challenge_id()`, `auth_user_id_for_email`, `auth_recent_challenge_count` | Passwordless OTP sign-in and cookie sessions (SEC-013/014); only hashes stored |
+| 0014 | `auth_challenges.purpose` adds `SIGN_UP` | Self-serve owner sign-up (08 §3 step 1) |
+| 0014 | `merchants.business_type` (CORPORATION · SOLE_PROPRIETORSHIP · PARTNERSHIP), `merchants.agreement_signed_name` | Onboarding steps 2 and 8 |
+| 0014 | `stores.geocode_quality`, `stores.onboarding_steps smallint[]` | Address confidence for the LIVE checklist; which onboarding steps the owner saved |
+| 0014 | table `merchant_invites` (RLS `own` policy; email HMAC + masked label only, 72 h expiry) | Pending team invites, claimed at the invitee's next OTP sign-in |
+| 0014 | `mask_email`, `team_members(merchant)` (SECURITY DEFINER, active members only, masked emails), `claim_merchant_invites(now)` (SECURITY DEFINER, needs the challenge just spent by this user), `onboarding_set_fee_payer` (SECURITY DEFINER, OWNER of a DRAFT store) | Narrow privileged paths so `app_rw` keeps no direct access to emails or `fee_policies` |
+
+| 0015 | `quotes.body jsonb` (the exact hashed body), `quotes.application_fee_cents`, `quotes.service_fee_payer` | QUOTE-002 hash over the stored body; the fee charged on that quote (04 §3) |
+| 0015 | `checkouts`: `page_session_hash/expires_at`, guest contact (`contact_email_enc` AES-256-GCM, `contact_email_hash` HMAC, `contact_email_masked`, `contact_phone_enc`, `contact_first_name`, `contact_last_initial`), `marketing_opt_in` (unchecked, CASL) + `marketing_consent_at`, `payment_provider`, `stripe_payment_intent_id`, `payment_started_at`, `last_payment_error` (decline code only) | Guest checkout page and payment pointers (03 §5, CHK-007) |
+| 0015 | `stripe_accounts.provider` (`stripe`/`mock`), `livemode`, `readiness_checked_at`, `created_at` | Mock-or-Stripe per account; readiness cache |
+| 0015 | `checkout_open_link`, `checkout_session_cart`, `guest_cart_for_token`, `store_payments_account` (SECURITY DEFINER, hashes compared inside) | Turn a one-time link key, a checkout cookie or a guest cart token into the one cart id it proves |
+| 0016 | `checkouts.payment_attempt int` (0–1000) · `checkout_open_link` / `checkout_session_cart` bump `version` and slide the page session only when < 25 min remain | Stable provider idempotency key per payment attempt (DECISIONS-LOG) |
+
+| 0017 | function `auth_user_for_subject` (OAuth subject → active user, created on first sight) · index `orders_user_page` | MCP linked callers and `list_my_orders` paging (06 §4, §11) |
+| 0018 | table `order_item_removals` (append-only; `order_item_id` UNIQUE, quantity 1–99, `removed_by`; RLS `via_order`, app_rw SELECT/INSERT only) · indexes `orders_store_board`, `order_events_order_id` | Accept-with-changes removes lines without mutating `order_items`; the board and SSE tail read fast (08 §4, DECISIONS-LOG 2026-12-21) |
+| 0019 | UNLOGGED table `rate_limit_windows` (key ≤ 200 chars, `window_start`, `hits`; RLS on, no policies, all privileges revoked) · SECURITY DEFINER `rate_limit_hit(key, max, window_ms, now)` (app_rw, app_system) and `rate_limit_sweep(now)` (app_system) | 06 §10 limits shared by every API/MCP instance; Postgres instead of Redis for the pilot (DECISIONS-LOG 2026-12-21) |
+| 0020 | `rate_limit_hit(key, max, window_ms)` / `rate_limit_sweep()` replace the 0019 versions: database clock, owned by NOLOGIN `app_ratelimit_owner`, `search_path = pg_catalog, pg_temp` · `deliveries.polled_at` · unique `reconciliation_items (run_date, kind, order_id, external_ref) NULLS NOT DISTINCT` · `notifications.status` gains `UNKNOWN` | M6 security review fixes L1, L2, M2, L4, M3 (DECISIONS-LOG 2026-12-21) |
+| 0021 | `delivery_quotes.address_snapshot_enc bytea` (AES-256-GCM JSON drop-off; CHECK present iff `precision = 'EXACT'`) · `delivery_quotes.fee_low_cents` (CHECK present iff ESTIMATE, ≤ `fee_cents`) · index `(cart_id, created_at DESC)` · trigger `quotes_delivery_snapshot` (a DELIVERY quote whose delivery quote is EXACT needs `quotes.address_snapshot_enc`) · default `delivery_price_bands` for city `'*'` (0–5 km 689–889, 5–10 km 896–1096, 10–15 km 1103–1303) | M7 delivery ordering: the sealed drop-off travels quote → order → courier request; ESTIMATE rows give PROVISIONAL fee ranges (05 §3.3, 06 §5.7; DECISIONS-LOG 2026-12-21) |
+| 0022 | `quotes_delivery_snapshot_ck()` replaced: decides FINAL from `quotes.body->'delivery'->>'kind'` (no RLS-dependent lookup), fixed `search_path` | M7 security review L-5 (DECISIONS-LOG 2026-12-21) |
+| 0023 | `checkouts.locale`; `zh-Hant` in locale checks | Orders remember their language (M8) |
+| 0024 | `merchant_invites.email_enc/locale` · `stores`: `phone_verified_at`, `practice_order_at`, `submitted_at`, `review_checks`, `review_note`, `reapply_after` · trigger `stores_reset_review_facts` · `store_phone_code_count` · table `admin_totp` (RLS, app_system only) | Go-live path and admin second factor (08 §3, 09 §1–2) |
+| 0025 | policy `guest_report` on `support_cases` (insert only, own order) · exception type `CUSTOMER_REPORT` | Problem reports (07 UX-009, 09 §4) |
+| 0026 | `stores_reset_review_facts` tests role membership · `admin_totp.locks_in_a_row` | M9 security review L1, L2 |
+| 0027 | `refunds`: fault, lines, extra owed, approval facts | Issuing refunds (04 §7) |
+| 0028 | `store_drivers` and driver link facts · challenge purpose `DRIVER_PHONE` · exception and support types for drivers | Restaurants' own drivers (05 §5) |
+| 0029 | `payments_column_guard()`: the fee may go down once, with the capture | The fee really charged (ADM-015) |
+| 0030 | `merchant_devices.store_tablet`, label length, live index | Kitchen tablets and screens (MRC-013, MRC-017) |
+| 0031 | UNLOGGED `provider_minutes`, counts only | Payment health (EC-074) |
+| 0032 | `i18n_words()`, search over translated names, price last shown on cart lines | EC-008, EC-023 |
+| 0033 | `carts.claimed_at`, second-device checkout, default address, receipt facts | CART-012, EC-061, UX-008 |
+| 0034 | fee proposals, support conversations, food-safety suspension, `erase_person` | Staff tools (09 §5–6), PRIV-005 |
+| 0035 | `erase_person` clears the whole support conversation | PRIV-005 |
+| 0036 | `order_without_courier(order)` SECURITY DEFINER, yes or no for the caller's own order | 05 §6.1 |
+| 0037 | challenge purpose `ALERT_PHONE`, counted in `store_phone_code_count` | Alert numbers confirmed by code |
+| 0038 | `order_without_courier` ignores a finished pickup choice; function `order_outcome_chosen` (merchant, yes/no) | No courier: choose again; no driver after the customer chose |
+
+| 0039–0045 | `passkeys`, `waitlist_entries`, `support_photos` (defined above) and the functions around them | Small features of 2026-12-22 |
+| 0046 | `stores.located_at` | When Google last gave the position; looked up again before 30 days |
+| 0047 | `push_subscriptions`: unique per (order, endpoint), length limit, policy `order_customer` | Order updates in the browser: only the order's customer, never the restaurant |
+| 0048 | `erase_person` also deletes the browser sign-ups of the person's orders | PRIV-005 |
+| 0049 | `schema_has_migration(version)` | Readiness check (`13` §4) |
+| 0050 | `store_search_doc_refresh` reads the whole menu and its category names; `popular_dishes(store, now)`; index `order_items(order_id)` | EC-238, EC-239. The function returns dish keys, never a count |
+| 0051 | `payment_customers`, `payment_methods_saved`, `saved_payment_confirmations` (hash of a one-time code), `saved_payment_attempts` (RLS `own`; app_rw can add a QUEUED attempt and never write its outcome) · `erase_person` forgets the cards and queues `card.forget_customer` | Paying from a chat with a saved card (`06` §5.9b, `04` §9) |
+| 0052 | `checkouts.saved_attempt_id` and a check that it never stands next to a page session | A payment from a chat holds its checkout; every path that opens, replaces, expires or reconciles a payment looks at it (`06` §5.9b) |
+| 0053 | `service_areas`, `city_aliases`, `stores.city_key` (kept by a trigger; Ontario postal codes starting with M are Toronto), `place_open(province, city)` · `store_permits`, `store_permit_valid(store, kind, now)` · `safety_incidents`, `safety_order_reviews`, `store_safety_stopped(store)` · `carts.cutlery`, `orders.cutlery` · `checkouts.terms_version`, `orders.terms_version` | Before the first restaurants (`tasks/M11-LAUNCH-PLAN.md` §3, §4.1). A place without a row is closed; a permit is checked by someone other than who handed it in; a stop is lifted by two people; EC-242–245 |
+| 0054 | `checkout_seller(checkout)` | The restaurant's legal name, address and phone before Pay, for the holder of that cart only |
+| 0055 | Exception types `SAFETY_STOP`, `WEBHOOK_CONFLICT` | A stopped kitchen gets no courier and no "collect it instead"; an event id that changes its content is never processed |
+| 0056 | `cart_store(cart)` | The restaurant's name, address, clock, pickup note and legal name for the holder of the cart, whatever the store's state is now. A stopped or retired store is hidden by `public_read`, but its checkout page and orders must stay readable (EC-243) |
+| 0057 | `group_carts`, `group_members`, `cart_items.group_member_id` | Group orders (CART-015): friends hold their own key, never the cart's; at most 20 people, counted under a lock |
+| 0058 | `credit_accounts`, `credit_entries`, `order_credits` · `store_credit_accounts`, `store_credit_entries` · `growth_terms`, `growth_budget_months` · `referral_codes`, `referrals`, `growth_identities` · `reward_stamps`, `rewards` | Credits DJL Order pays for. Entries are only added; triggers keep the balances and their checks refuse overspending, a second referral of one friend and a month over budget |
+| 0059 | `provider_credentials` (sealed), `courier_accounts`, `provider_connect_states`, `merchant_payouts`, `stores.joined_via` · `billed_to` and `courier_account_id` on `delivery_quotes` and `deliveries` | A restaurant's own courier account and POS link; who the courier bills is fixed when the order is priced |
+| 0060 | `erase_person` also ends group orders, credits, open referrals and stamps | PRIV-005, EC-259: only the hashes in `growth_identities` stay |
+| 0061 | `store_couriers(store)` · `deliveries.requested_at`, `price_rise_cents` · exception types `DELIVERY_PRICE`, `CREDIT_MISMATCH`, `CREDIT_REPEAT` | A quote may know which courier a store has, never its account; "not there" is believed only once a slow booking must have ended (EC-261) |
+| 0062 | `quotes.credit_cents`, `orders.credit_cents` and the total check · `cart_credit_available(cart)`, `reserve_checkout_credit(checkout, now)` · trigger `checkouts_release_credit` · restaurants read what they are owed · challenge purpose `FRIEND_PHONE` | Customers get two calls and no rights on the credit tables; the amount comes from the stored price; a payment that ends without an order gives the credit back in the same statement (EC-251 to EC-254) |
+| 0063 | `growth_proposals` · `growth_identity_shares` · `growth_terms.approved_by`, `unknown_phone` · `store_credit_entries.approved_by` · `referrals.prepared_note`, `prepared_by` · `credit_accounts.debt_cents`, left out by the two calls of 0062 · `erase_person` takes invitations before the credit account | Guards after the security review: a new offer or an e-Transfer can't exist without a second person; nobody who shares a phone, email or card with either side decides about an invitation; a used credit whose order was refunded is covered by the next ones |
+| 0064 | `cart_runs_group(cart, now)`; `claim_guest_cart` and CART-003 spare a cart with a group younger than six hours | Signing in ended the organizer's cart while friends were choosing in it, and their dishes were lost. The guest's cart stays the guest's until the group is over |
+| 0065 | `erase_person` also clears `referrals.prepared_note`, whatever the invitation's status | PRIV-005: what staff wrote about a person goes with their account |
+| 0067 | `menu_images` and `menu_image(sha256)` (defined above) | CAT-016: dish photos, kept in the database until object storage and a CDN are set up (13 OPS-D05) |
+| 0068 | `app_reaches_store`, `app_team_role`, `app_merchant_has_team`, `app_may_queue` · triggers `stores_guard_status`, `orders_guard_request`, `payments_guard_request` · foreign keys `(payment_id, order_id)` on `refunds` and `disputes` · column rights for `app_rw` on `orders` and `payments`, and no write rights on tables only the worker or staff write · narrower policies on `stores`, `orders`, `merchants`, `merchant_members`, `merchant_invites`, `stripe_accounts`, `web_sessions`, `outbox`, `inbound_webhooks`, `audit_log` · `driver_link` also names the store | Red team of December 2026 (RT-021, RT-032): one owner's stores, a member's role, a session's age and the worker's queue are kept by the database too, not by the application alone (§3.1) |
+
+The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
+
+## 4. State machines (authoritative — implement in `packages/domain/state/*.ts`)
+
+Any transition not listed is **rejected** with `409 INVALID_TRANSITION`. Transitions are table-driven and unit-tested exhaustively (every pair: allowed or rejected).
+
+### 4.1 Order · fulfillment dimension
+
+```
+                     ┌──────────── merchant rejects ────────────► REJECTED (terminal)
+                     │──────────── accept deadline passes ───────► EXPIRED  (terminal)
+                     │──────────── customer cancels ─────────────► CANCELED (terminal)
+ PLACED ── accept ──► ACCEPTED ── start ──► PREPARING ── ready ──► READY
+                          │                      │                  │
+                          └──── (optional) ──────┘                  ├─ PICKUP:   customer collects ─► COMPLETED
+                                                                    └─ DELIVERY: courier picks up ──► OUT_FOR_DELIVERY
+                                                                                                      ├─ delivered ─► DELIVERED ─(auto 30m)─► COMPLETED
+                                                                                                      └─ failed ────► DELIVERY_FAILED ─(support)─► COMPLETED | CANCELED
+ ACCEPTED/PREPARING/READY ── support cancel (with reason) ──► CANCELED
+ READY (pickup) ── not collected 60 min after ready ── auto ──► COMPLETED + flag NO_SHOW (no refund by default)
+```
+
+| From | To | Who | Guards |
+|---|---|---|---|
+| PLACED | ACCEPTED | merchant user, POS webhook, auto-accept | payment AUTHORIZED; `now < accept_deadline_at` (late accept after EXPIRED is rejected — the auth was already voided) ; triggers capture job |
+| PLACED | REJECTED | merchant user, POS | reason required; triggers void job |
+| PLACED | EXPIRED | system timer | `now ≥ accept_deadline_at`; triggers void job + customer notification |
+| PLACED | CANCELED | customer | always allowed in PLACED; triggers void job |
+| PLACED | CANCELED | system | the store is stopped for food safety (EC-243); triggers void job + "not charged" notification |
+| ACCEPTED | PREPARING | merchant | — (optional state; kitchens may skip) |
+| ACCEPTED, PREPARING | READY | merchant, POS | — |
+| READY | COMPLETED | merchant (pickup code verified) or system no-show timer | pickup only |
+| READY (also ACCEPTED, PREPARING) | OUT_FOR_DELIVERY | delivery webhook `PICKED_UP`, merchant (own driver) | delivery only; from ACCEPTED/PREPARING sets `ready_at` implicitly (EC-126) |
+| OUT_FOR_DELIVERY | DELIVERED | delivery webhook, merchant driver with proof | delivery only |
+| OUT_FOR_DELIVERY | DELIVERY_FAILED | delivery webhook (`FAILED`/`RETURNED`) | opens exception |
+| DELIVERED | COMPLETED | system (30 min after) | — |
+| ACCEPTED, PREPARING, READY | CANCELED | support/admin only | reason; refund decision required (see 04-payments §6) |
+| DELIVERY_FAILED | COMPLETED / CANCELED | support/admin | resolution recorded |
+
+Customer cancellation **after** ACCEPTED is a *request* (creates support case; merchant decides) — never automatic.
+
+### 4.2 Order · payment dimension (mirrors `payments.status`)
+
+```
+ AUTHORIZED ─ capture job ─► CAPTURE_PENDING ─► CAPTURED
+      │                           └──► CAPTURE_FAILED  (exception OPEN; order → CANCELED unless retry succeeds)
+      ├─ void job ─► VOID_PENDING ─► VOIDED
+      └─ provider outcome unknown at any step ─► UNKNOWN ─ (query Stripe) ─► the real state
+```
+Rules: capture only from AUTHORIZED; void only from AUTHORIZED; never create a second PaymentIntent for an order; `UNKNOWN` is resolved **only** by retrieving the PaymentIntent from Stripe (or a signed webhook) with matching account, amount and currency. The same provider read is the only exit from `CAPTURE_FAILED`: if the PaymentIntent is still `requires_capture` it returns to `AUTHORIZED` (so a later capture again starts from `AUTHORIZED`); a mismatching account/amount/currency leaves `UNKNOWN` and opens a `PAYMENT_MISMATCH` exception. Code: `packages/domain/src/state/payment.ts`.
+
+### 4.3 Order · refund dimension
+
+`NONE → PENDING → PARTIAL | FULL`, `PENDING → NONE` (refund failed/rejected and nothing refunded), `PARTIAL → PENDING → PARTIAL | FULL`. Derived from `refunds` rows: `PARTIAL` if `0 < refunded < captured`, `FULL` if `refunded = captured`. Never set by hand.
+
+### 4.4 Order · POS dimension
+
+`NOT_REQUIRED` (DIRECT stores) · `PENDING → SUBMITTED → CONFIRMED` · `PENDING → UNKNOWN → (lookup) SUBMITTED | FAILED` · `SUBMITTED | CONFIRMED → FAILED` (the till said no after it had the ticket) · `FAILED` opens exception and alerts merchant to accept on tablet instead. Never re-submit while `UNKNOWN` until `lookupOrder(effectKey)` proves absence; a till that can't be asked (Deliverect) gets the same request with the same id, which it drops when it already has it. A canceled order keeps its `pos_status`; whether its ticket was taken back is an event (`pos.withdrawn`, or `pos.cancel_yourself` when people must do it at the till).
+
+### 4.5 Delivery (per attempt)
+
+`REQUESTED → ASSIGNED → AT_PICKUP → PICKED_UP → AT_DROPOFF → DELIVERED`; any non-terminal → `CANCELED | FAILED`; `PICKED_UP | AT_DROPOFF → RETURNED` (food must be in the courier's hands); any → `UNKNOWN → (query) real`. Provider events may arrive out of order: apply only if the new status is *later* in the canonical order (monotonic), except terminal failures which always apply. Skipped intermediate events (e.g. `ASSIGNED → PICKED_UP`) are fine. Nothing applies after a terminal state. Code: `packages/domain/src/state/delivery.ts`.
+
+### 4.6 Cart
+
+`OPEN ⇄ LOCKED` (LOCKED while a checkout is OPEN/AWAITING_PAYMENT; unlocking requires the checkout to be ABANDONED/EXPIRED/SUPERSEDED with **no** payment intent beyond `requires_payment_method`) · `LOCKED → CONVERTED` (order created) · `OPEN → ABANDONED | EXPIRED`. Any edit increments `revision` and invalidates prior quotes.
+
+### 4.7 Checkout
+
+`OPEN → AWAITING_PAYMENT` (Stripe session created) `→ COMPLETED` (authorization confirmed) · `OPEN|AWAITING_PAYMENT → EXPIRED` (timer) `| ABANDONED` (user taps "Edit order") `| SUPERSEDED` (new quote accepted for same cart — only if Stripe session expired successfully first).
+
+### 4.8 Store
+
+`DRAFT → READY_FOR_REVIEW → LIVE ⇄ PAUSED`; `LIVE|PAUSED → SUSPENDED` (admin; OWNER or MANAGER for a food-safety stop only) `→ LIVE` (admin, never while a stop is open) or `→ PAUSED` with its own reason and end, when the store was paused before a food-safety stop; any non-terminal → `RETIRED` (no open orders). **LIVE requires**: Stripe `card_payments=active`, published menu with ≥ 1 available item, hours set, phone verified, merchant agreement accepted, at least one fulfillment mode, a valid food licence, an open place (both not for `review_only`), admin approval (pilot).
+
+## 5. Invariants (each must have a test)
+
+1. One cart → at most one order (`orders.cart_id UNIQUE`). Re-ordering always creates a new cart.
+2. One quote → at most one checkout → at most one order.
+3. An order exists only after Stripe confirms an authorization (PaymentIntent `requires_capture`) for exactly `quote.total_cents` in CAD on the store's connected account.
+4. `payments.amount_refunded_cents ≤ amount_captured_cents ≤ amount_authorized_cents`.
+5. Pending + succeeded refunds for a payment never exceed captured amount (row lock on `payments` while reserving).
+6. At most one active delivery per order (`deliveries_one_active`).
+7. Prices shown to a customer always come from a `quote`; the model (LLM) never computes or states a total that was not returned by `quote_order`.
+8. Every state change writes exactly one `order_events` row in the same transaction.
+9. Every external side effect is an `outbox` row with a unique `effect_key`; the same effect key is sent to the provider as its idempotency key / external reference.
+10. No PII (address lines, phone, email, names beyond first name + initial) in logs, events, outbox payloads to non-delivery providers, analytics, or LLM-visible tool results unless the customer supplied it in that conversation and the field is necessary (see `06-mcp` §7).
+
+## 6. Domain events (outbox topics and webhooks-out)
+
+Envelope: `{ id, type, version: 1, occurred_at, aggregate: {kind, id}, correlation_id, data }`.
+
+| Event | Emitted when | Consumers |
+|---|---|---|
+| `cart.updated` | cart revision changes | analytics |
+| `quote.created` | quote stored | analytics |
+| `checkout.created` / `.expired` / `.completed` | — | timers, analytics |
+| `order.placed` | authorization confirmed | merchant push/sound/print, POS submit, accept-deadline timer, customer receipt |
+| `order.accepted` | merchant/POS accepted | capture job, delivery create (if DELIVERY & platform courier), customer notify |
+| `order.rejected` / `order.expired` / `order.canceled` | — | void job, customer notify, analytics |
+| `order.auto_accept` | order placed at the reviewers' test store with a test payment, due after 20 s | accepts and captures (06 §12) |
+| `order.ready` | — | customer notify (pickup), courier status check |
+| `order.out_for_delivery` / `order.delivered` / `order.completed` | — | customer notify, review prompt (P1) |
+| `payment.captured` / `.capture_failed` / `.voided` / `.unknown` | — | ledger (P1), exceptions |
+| `refund.requested` / `.succeeded` / `.failed` | — | customer notify, ledger |
+| `delivery.*` | provider updates | tracking page (SSE), customer notify on key milestones |
+| `store.paused` / `.resumed` / `menu.published` | — | search index, cache bust |
+| `exception.opened` / `.resolved` | — | ops queue, alerts |
+
+## 7. Data retention (default; legal to confirm)
+
+| Data | Retention |
+|---|---|
+| Orders, payments, refunds, tax lines, audit | 7 years (CRA record-keeping: 6 years after the tax year) |
+| Delivery addresses on orders | Encrypted; masked to postal code + city after 90 days |
+| Courier live locations | 30 days, then deleted |
+| Guest carts never converted | 7 days |
+| MCP request logs (no PII, no prompts) | 30 days |
+| Support case photos | 180 days |
+| Deleted account | PII erased within 30 days; financial records kept, pseudonymized |
+),    -- of jpeg; the photo's name in /v1/menu-images/<sha256>.jpg
+  jpeg bytea NOT NULL CHECK (octet_length(jpeg) BETWEEN 1 AND 2097152),  -- re-encoded, no EXIF
+  created_by uuid NOT NULL REFERENCES users(id), created_at timestamptz NOT NULL,   -- of the latest upload
+  PRIMARY KEY (store_id, sha256)
+);  -- RLS: a store's people read and add their own and may only move created_at; the public reads through
+    -- menu_image(sha256), which answers only for a photo on the active menu of a LIVE/PAUSED store
+
 CREATE TABLE support_photos (                                -- 0041; at most 3 per case, re-encoded, 180 days
   id uuid PRIMARY KEY, case_id uuid NOT NULL REFERENCES support_cases(id),
   photo_enc bytea NOT NULL CHECK (octet_length(photo_enc) <= 3145728), created_at timestamptz NOT NULL
@@ -917,9 +1394,9 @@ RLS for the additions: `store_drivers`, `merchant_devices` → merchant-scoped (
 | 0064 | `cart_runs_group(cart, now)`; `claim_guest_cart` and CART-003 spare a cart with a group younger than six hours | Signing in ended the organizer's cart while friends were choosing in it, and their dishes were lost. The guest's cart stays the guest's until the group is over |
 | 0065 | `erase_person` also clears `referrals.prepared_note`, whatever the invitation's status | PRIV-005: what staff wrote about a person goes with their account |
 | 0066 | `web_sessions.user_agent text` (≤ 300 chars, cleaned by core), `web_sessions.created_ip inet` · trigger `web_sessions_forget_device` (both set to NULL in the statement that sets `revoked_at`) | 09 §1, SEC-013: staff see where they are signed in and end any session (`/v1/admin/sessions`). The browser and address are personal data, kept only while the session can be shown to its owner; `erase_person` revokes, so it forgets them too. Store tablets (`DEVICE`) leave both empty. RLS unchanged (0013) |
-| 0067 | `staff_notices` (kind, `roles text[]` or `user_id`, `target_id`/`target_key`, `actor_id`, `event_key` UNIQUE, `created_at` in whole ms), `staff_notice_reads` (`notice_id`, `user_id`, `read_at`) · `app_staff_role()` · `sweep_staff_notices(before)` (SECURITY DEFINER) | 09 §17: the console's bell is a stored inbox. No PII and no free text. RLS on both, and unlike every other table not open to `app_system` as a whole: it reads only what is addressed to the transaction's person or to the role `platform_roles` holds for them, inserts notices, never updates or deletes. `app_rw` may only insert `STORE_SUBMITTED` for a store its owner owns. Kept 30 days (worker `notices.sweep`) |
-| 0068 | `ai_ops_runs` gains `exception_id`, `outcome`, `input_tokens`, `output_tokens`, `finished_at`, `dismissed_by`, `dismissed_at`; checks on `trigger` (`SCHEDULED`, `ASK`), `action` (the four console steps), `action_status` (`OFFERED`, `APPLIED` with `approved_by`), suggestion length; unique index `ai_ops_runs_one_pending (exception_id) WHERE outcome = 'PENDING'`; no access for `app_rw` and `app_catalog_ro`, no DELETE or TRUNCATE for `app_system` | The assistant's run log and monthly token count (09 §9b). A run is a record: it is never removed, a dismissed suggestion keeps who dismissed it |
-| 0069 | `service_health` (PK `instance_id`, `sampled_at`; `service` api/mcp/worker, `version`, `started_at`, `interval_s`, processor, load, cores, five memory figures, `loop_p99_ms`, two disk figures, `requests`, `errors`, `slow`; CHECKs on every column) · index on `sampled_at` · RLS: `app_rw` INSERT only (no read), `app_system` SELECT/INSERT/DELETE, no UPDATE for anyone · the INSERT privilege leaves `sampled_at` out, so the database's clock stamps every row | 09 §11a: every process writes a sample a minute so the console lists every running instance and the commit each runs. Figures about machines only; no tenant data, so no row in the two-tenant fixture. Kept 24 hours (`fleet.sweep`) |
+| 0069 | `staff_notices` (kind, `roles text[]` or `user_id`, `target_id`/`target_key`, `actor_id`, `event_key` UNIQUE, `created_at` in whole ms), `staff_notice_reads` (`notice_id`, `user_id`, `read_at`) · `app_staff_role()` · `sweep_staff_notices(before)` (SECURITY DEFINER) | 09 §17: the console's bell is a stored inbox. No PII and no free text. RLS on both, and unlike every other table not open to `app_system` as a whole: it reads only what is addressed to the transaction's person or to the role `platform_roles` holds for them, inserts notices, never updates or deletes. `app_rw` may only insert `STORE_SUBMITTED` for a store its owner owns. Kept 30 days (worker `notices.sweep`) |
+| 0070 | `ai_ops_runs` gains `exception_id`, `outcome`, `input_tokens`, `output_tokens`, `finished_at`, `dismissed_by`, `dismissed_at`; checks on `trigger` (`SCHEDULED`, `ASK`), `action` (the four console steps), `action_status` (`OFFERED`, `APPLIED` with `approved_by`), suggestion length; unique index `ai_ops_runs_one_pending (exception_id) WHERE outcome = 'PENDING'`; no access for `app_rw` and `app_catalog_ro`, no DELETE or TRUNCATE for `app_system` | The assistant's run log and monthly token count (09 §9b). A run is a record: it is never removed, a dismissed suggestion keeps who dismissed it |
+| 0071 | `service_health` (PK `instance_id`, `sampled_at`; `service` api/mcp/worker, `version`, `started_at`, `interval_s`, processor, load, cores, five memory figures, `loop_p99_ms`, two disk figures, `requests`, `errors`, `slow`; CHECKs on every column) · index on `sampled_at` · RLS: `app_rw` INSERT only (no read), `app_system` SELECT/INSERT/DELETE, no UPDATE for anyone · the INSERT privilege leaves `sampled_at` out, so the database's clock stamps every row | 09 §11a: every process writes a sample a minute so the console lists every running instance and the commit each runs. Figures about machines only; no tenant data, so no row in the two-tenant fixture. Kept 24 hours (`fleet.sweep`) |
 
 The Drizzle generated schema (`db:pull`) covers migrations up to 0048.
 

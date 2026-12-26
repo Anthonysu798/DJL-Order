@@ -1,7 +1,7 @@
-// Every /m page header: title + store scope, live status, store controls, search and preferences.
+// Every /m page header: title + store scope, live status, store controls, preferences. Search is in the sidebar; a phone has none, so it gets a button here.
 "use client";
 import { useT } from "@maple/i18n";
-import { ConnectionDot, Icon, Kbd, SearchIcon, StoreStatusPill, TopBar } from "@maple/ui";
+import { ConnectionDot, Icon, SearchIcon, StoreStatusPill, TopBar } from "@maple/ui";
 import type { ReactNode } from "react";
 import { useOpenPalette } from "./PaletteContext.ts";
 import { PreferencesMenu } from "./PreferencesMenu.tsx";
@@ -26,8 +26,8 @@ export function MerchantHeader({ title, subtitle }: { readonly title: ReactNode;
         <>
           <StoreControls />
           <button type="button" onClick={openPalette} aria-label={t("shell.command.open")}
-            className="hidden min-h-11 items-center gap-2 rounded-sm px-3 text-sm text-ink-subtle transition-colors hover:bg-sunken hover:text-ink md:inline-flex">
-            <Icon icon={SearchIcon} size={17} /><Kbd>⌘K</Kbd>
+            className="grid size-11 place-items-center rounded-sm text-ink-subtle transition-colors hover:bg-sunken hover:text-ink sm:hidden">
+            <Icon icon={SearchIcon} size={18} />
           </button>
           <PreferencesMenu />
         </>

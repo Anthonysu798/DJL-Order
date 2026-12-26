@@ -1,7 +1,7 @@
 // Public surface of the routes module: one register function per feature file.
 export { healthRoutes } from "./health.ts";
 export { authRoutes } from "./auth.ts";
-export { isPhotoUpload, photoLimit, reportPhotoRoutes } from "./reportPhotos.ts";
+export { isPhotoUpload, reportPhotoRoutes } from "./reportPhotos.ts";
 export { waitlistRoutes } from "./waitlist.ts";
 export { passkeyRoutes } from "./passkeys.ts";
 export { merchantStoreRoutes } from "./merchantStores.ts";
@@ -27,6 +27,7 @@ export { courierWebhookRoutes } from "./courierWebhooks.ts";
 export { DRIVER_HEADER, driverRoutes } from "./driver.ts";
 export { accountRoutes } from "./account.ts";
 export { adminRoutes } from "./admin.ts";
-export { isMenuUpload, menuUploadLimit, merchantMenuImportRoutes } from "./merchantMenuImport.ts";
+export { isMenuUpload, merchantMenuImportRoutes } from "./merchantMenuImport.ts";
+export { isMenuImageUpload, menuImageRoutes, merchantMenuImageRoutes } from "./merchantMenuImages.ts";
 export { savedCardRoutes } from "./savedCards.ts";
 export { growthRoutes } from "./growth.ts";

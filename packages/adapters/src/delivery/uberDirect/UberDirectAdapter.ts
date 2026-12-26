@@ -9,7 +9,7 @@ import {
   DeliveryAdapterError, type CourierAdapterFactory, type DeliveryAdapter, type DeliveryCreateRequest, type DeliveryLookupHint, type DeliveryQuote,
   type DeliveryQuoteRequest, type DeliverySnapshot, type UberDirectAccountRef,
 } from "../types.ts";
-import { UBER_DELIVERY_ID, uberDeliverySchema, uberQuoteSchema, uberSnapshot, type UberDelivery } from "./uberDelivery.ts";
+import { UBER_DELIVERY_ID, uberDeliverySchema, uberListModeSchema, uberQuoteSchema, uberSnapshot, type UberDelivery } from "./uberDelivery.ts";
 import { searchUberDelivery } from "./uberLookup.ts";
 import { uberCreateBody, uberQuoteBody } from "./uberRequests.ts";
 import { createUberTokenCache, type UberTokenCache } from "./uberToken.ts";
@@ -38,6 +38,9 @@ class UberDirectAdapter implements DeliveryAdapter {
   async check(): Promise<void> {
     const reply = await this.#call({ method: "GET", path: "/deliveries?limit=1", effect: false, signal: this.#signal(), maxBytes: LIST_MAX_BYTES });
     if (!isOk(reply)) throw replyError(reply, false);
+    // Test keys on the live site book nobody; live keys on a test server send a real courier (RT-210). An empty list tells nothing.
+    const listed = uberListModeSchema.safeParse(reply.json);
+    if (listed.success && listed.data.data.some((d) => typeof d.live_mode === "boolean" && d.live_mode !== this.#account.livemode)) throw new DeliveryAdapterError("REJECTED", "livemode_mismatch");
   }
 
   async quote(req: DeliveryQuoteRequest): Promise<DeliveryQuote> {

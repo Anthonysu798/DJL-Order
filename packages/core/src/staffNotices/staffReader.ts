@@ -1,6 +1,6 @@
 // Reading the inbox (09 §17). Admin services use the system pool, which sees every row of every other table. These two
 // tables ask who is reading: the transaction names the person, and the database shows only what is addressed to them
-// or to the role platform_roles holds for them (0067). The queries filter the same way themselves; either one alone
+// or to the role platform_roles holds for them (0069). The queries filter the same way themselves; either one alone
 // would do, and neither is trusted alone.
 import type { Clock } from "@maple/domain";
 import type { Pool, PoolClient } from "pg";

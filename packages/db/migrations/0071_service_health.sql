@@ -1,4 +1,4 @@
--- 0069 · service_health: hand-written, forward-only. 09 §11a: the console's System page lists every running process.
+-- 0071 · service_health: hand-written, forward-only. 09 §11a: the console's System page lists every running process.
 --
 -- One row per sample. Each process (api, mcp, worker) writes one about once a minute: which build it runs, how busy its
 -- processor is, how much memory and disk it uses, and how many requests (the worker: job runs) it answered since its last

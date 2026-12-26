@@ -24,6 +24,13 @@ describe("verifySquareWebhook", () => {
     });
   });
 
+  it("RT-040: rejects a signed event without a time, or with one that is no time", () => {
+    for (const created_at of [undefined, 1_750_000_000, "soon"]) {
+      const raw = body({ ...event("x"), created_at });
+      expect(() => verifySquareWebhook(raw, signed(raw), secrets, NOW)).toThrow(expect.objectContaining({ kind: "BAD_SIGNATURE" }));
+    }
+  });
+
   it("rejects a tampered body, a wrong URL, a missing header and a garbage header", () => {
     const raw = body(event("2026-12-21T17:59:00Z"));
     const headers = signed(raw);

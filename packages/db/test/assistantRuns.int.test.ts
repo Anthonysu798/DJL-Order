@@ -1,4 +1,4 @@
-// 0068 (09 §9): the assistant's run log. Only the worker and the audited staff services (app_system) reach it; the
+// 0070 (09 §9): the assistant's run log. Only the worker and the audited staff services (app_system) reach it; the
 // api's and the mcp's own role has no grant and no policy, whoever is signed in. A run is a record: it can be
 // finished, applied or dismissed, never removed. There is no way to write down a suggestion to move money.
 import type pg from "pg";
@@ -42,7 +42,7 @@ const row = (over: Partial<Record<"trigger" | "refs" | "exception" | "outcome" |
   return [r.trigger, r.refs, r.exception, r.outcome, r.suggestion, r.action, r.status, r.by];
 };
 
-describe("0068 assistant run log", () => {
+describe("0070 assistant run log", () => {
   it("RT-021: the api's role reads and writes no run, as a customer, as a restaurant or as nobody", async () => {
     for (const ctx of [customerA, merchantA, null]) {
       await asActor(db, ctx, async (c) => {

@@ -1,5 +1,5 @@
 // The assistant's run log and its monthly token budget (09 §9). Every request to the model leaves one row in
-// `ai_ops_runs` (0068): a scheduled suggestion, or a question on /admin/assistant. A question's row holds sizes only:
+// `ai_ops_runs` (0070): a scheduled suggestion, or a question on /admin/assistant. A question's row holds sizes only:
 // what was asked and answered is not stored (09 §9a). The budget is counted from these rows, so it counts both.
 import type { Logger } from "@maple/observability";
 import type { ClientBase, Pool } from "pg";

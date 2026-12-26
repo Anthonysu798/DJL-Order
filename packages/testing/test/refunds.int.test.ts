@@ -13,7 +13,7 @@ import { deliver, drain, guestDeliveryReadyToPay, guestReadyToPay, harness, orde
 const CHATIME = "00000000-0000-7000-8000-000000000100";
 const actorAs = (n: number, role: "OWNER" | "MANAGER" | "STAFF"): MerchantActor =>
   ({ userId: `00000000-0000-7000-8000-00000000000${n}`, merchantIds: [CHATIME], roleFor: (id) => (id === seedIds.bobaLab ? role : null) });
-const owner = actorAs(4, "OWNER");
+const owner = actorAs(3, "OWNER");
 const manager = actorAs(8, "MANAGER");
 const staff = actorAs(4, "STAFF");
 const stranger: MerchantActor = { userId: "00000000-0000-7000-8000-000000000001", merchantIds: [], roleFor: () => null };

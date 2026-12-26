@@ -1,5 +1,5 @@
 // Worker: forgets samples older than a day (09 §11a). The page shows an hour; a day is kept so the morning can look back
-// at the night. Counted on the database's clock, which stamped the rows (0069).
+// at the night. Counted on the database's clock, which stamped the rows (0071).
 import type { Pool } from "pg";
 
 export const KEEP_SAMPLES_HOURS = 24;

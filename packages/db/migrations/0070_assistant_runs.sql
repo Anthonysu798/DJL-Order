@@ -1,4 +1,4 @@
--- 0068_assistant_runs: hand-written. 09 §9: the run log of the ops assistant, in the table 01 §3.3 has had for it since
+-- 0070_assistant_runs: hand-written. 09 §9: the run log of the ops assistant, in the table 01 §3.3 has had for it since
 -- 0008 (ai_ops_runs, never written until now). One row per request to the model: a scheduled suggestion for one
 -- exception (SCHEDULED) or one question on /admin/assistant (ASK). It holds ids, sizes and a suggestion's words; never
 -- a customer, a question or an answer. The month's token budget is counted from these rows.

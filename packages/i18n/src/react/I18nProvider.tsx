@@ -30,6 +30,19 @@ export function I18nProvider({ locale, messages, pseudo = false, children }: Pro
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
+/**
+ * Words in a language the site has no catalog for, over part of a page (restaurant setup). A key the overlay holds is said in
+ * that language, with its own plural rules; every other key, and all dates and money, stay in the site's language.
+ */
+export function I18nOverlay({ language, messages, children }: { readonly language: string; readonly messages: FlatMessages; readonly children: ReactNode }) {
+  const parent = useI18n();
+  const value = useMemo<I18nValue>(() => {
+    const own = createTranslator<MessageKey>(messages, language);
+    return { locale: parent.locale, t: (key, vars) => (Object.hasOwn(messages, key) ? own(key, vars) : parent.t(key, vars)) };
+  }, [language, messages, parent]);
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+}
+
 function useI18n(): I18nValue {
   return useContext(I18nContext) ?? ORPHAN;
 }

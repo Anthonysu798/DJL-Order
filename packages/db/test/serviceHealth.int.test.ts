@@ -1,4 +1,4 @@
-// 0069 (09 §11a): the samples every process writes about itself. The api and the mcp server may add a row and nothing
+// 0071 (09 §11a): the samples every process writes about itself. The api and the mcp server may add a row and nothing
 // else; the worker and the admin services read them; nobody chooses the time of a row or changes one.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDb, type TestDb } from "./fixtures/testDb.ts";
@@ -26,7 +26,7 @@ async function as(role: Role, sql: string): Promise<{ rowCount: number | null; r
   }
 }
 
-describe("0069 service_health", () => {
+describe("0071 service_health", () => {
   it("the api and mcp login adds a sample and can do nothing else with the table", async () => {
     expect((await as("app_rw", add("api"))).rowCount).toBe(1);
     expect((await as("app_rw", add("mcp"))).rowCount).toBe(1);

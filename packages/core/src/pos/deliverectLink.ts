@@ -15,6 +15,7 @@ import { auditPos, CONNECTION_COLUMNS, dropPending, endPosPause, lockConnection,
 import { endAccess } from "./endAccess.ts";
 import { linkOfStore, ownStore, requireRecentOwner } from "./ownStore.ts";
 import type { PosLinkDeps } from "./posDeps.ts";
+import { forgetMenus } from "./pushedMenu.ts";
 import { stateHash } from "./startSquareLink.ts";
 
 export interface DeliverectLinkDeps extends Pick<PosLinkDeps, "pool" | "clock"> {
@@ -91,6 +92,8 @@ async function attach(deps: DeliverectLinkDeps, tx: PoolClient, e: DeliverectReg
       `INSERT INTO pos_connections (id, store_id, provider, external_merchant_id, external_location_id, credentials_secret_ref, scopes, capabilities, status, created_at) VALUES ($1, $2, 'DELIVERECT', $3, $4, $5, '{}', $6, 'PENDING', $7)`,
       [id, who.storeId, e.locationId, e.linkId, ref, [...deps.capabilities], now]);
   }
+  // What the link sent before belongs to whoever had it then: this restaurant starts without a menu (RT-040).
+  if (!known || known.store_id !== who.storeId) await forgetMenus(tx, e.linkId);
   await auditPos(tx, { action: "pos.authorized", storeId: who.storeId, userId: who.userId, connectionId: id ?? "", after: { provider: "DELIVERECT", location: e.linkId }, now });
 }
 
@@ -115,10 +118,12 @@ async function register(deps: DeliverectLinkDeps, e: DeliverectRegistration): Pr
   }
 }
 
-/** Is this link one of ours, and may it be believed? `ended`: also one that is over, whose orders may still have news. */
+/** Is this link one of ours, and may it be believed? `ended`: also one that is over, whose orders may still have news. For
+ *  anything else the switch must be on: it is what stops a link when the secret every restaurant shares gets out (RT-040). */
 export async function knowsDeliverectLink(deps: Pick<DeliverectLinkDeps, "pool" | "testStoresOnly">, linkId: string, ended = false): Promise<boolean> {
-  return ((await deps.pool.query(
-    "SELECT 1 FROM pos_connections c JOIN stores s ON s.id = c.store_id WHERE c.provider = 'DELIVERECT' AND c.external_location_id = $1 AND ($2 OR c.status <> 'REVOKED') AND (NOT $3 OR s.review_only)", [linkId, ended, deps.testStoresOnly])).rowCount ?? 0) > 0;
+  const s = (await deps.pool.query<{ id: string; province: string; city: string }>(
+    "SELECT s.id, s.province, s.city FROM pos_connections c JOIN stores s ON s.id = c.store_id WHERE c.provider = 'DELIVERECT' AND c.external_location_id = $1 AND ($2 OR c.status <> 'REVOKED') AND (NOT $3 OR s.review_only)", [linkId, ended, deps.testStoresOnly])).rows[0];
+  return s !== undefined && (ended || await capabilityEnabled(deps.pool, "pos.deliverect", { storeId: s.id, province: s.province, city: s.city }));
 }
 
 /** "Active": the restaurant switched the channel on there, so orders may go. */
@@ -137,10 +142,14 @@ async function activate(deps: DeliverectLinkDeps, linkId: string): Promise<boole
   });
 }
 
+/** "Inactive" said twice: the link is over already, and that is a yes. */
+const linkIsUp = async (deps: Pick<DeliverectLinkDeps, "pool">, linkId: string): Promise<boolean> =>
+  ((await deps.pool.query("SELECT 1 FROM pos_connections WHERE provider = 'DELIVERECT' AND external_location_id = $1 AND status <> 'REVOKED'", [linkId])).rowCount ?? 0) > 0;
+
 /** False: we don't know this link, or its code is wrong, used or late. The same answer for all of them. */
 export async function registerDeliverect(deps: DeliverectLinkDeps, e: DeliverectRegistration): Promise<boolean> {
-  if (deps.testStoresOnly && e.status !== "register" && !await knowsDeliverectLink(deps, e.linkId, true)) return false;
   if (e.status === "register") return register(deps, e);
+  if (!await knowsDeliverectLink(deps, e.linkId)) return e.status === "inactive" && await knowsDeliverectLink(deps, e.linkId, true) && !await linkIsUp(deps, e.linkId);
   if (e.status === "active") return activate(deps, e.linkId);
   const c = await inSystemTx(deps.pool, (tx) => byLink(tx, e.linkId));
   if (!c) return false;

@@ -1,7 +1,6 @@
 // Merchant area frame. Reads who is signed in and the chosen store from the API (session cookie forwarded);
 // no session → sign-in. Tenancy is enforced by the API + RLS, never here.
 import type { BoardResponse } from "@maple/contracts";
-import { daypartOf } from "@maple/ui/daypart";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -24,5 +23,5 @@ export default async function MerchantLayout({ children }: { children: ReactNode
   // No store yet → self-serve setup (08 §3). Opt-in only: nothing is created until the owner fills step 2.
   if (ctx.kind === "no-stores") redirect("/onboarding");
   // The badge is read per navigation; the board itself stays live over SSE (08 §4.6).
-  return <MerchantShell me={ctx.me} store={ctx.store} newOrders={await waitingOrders(ctx.store.id)} daypart={daypartOf(Date.now(), ctx.store.timezone)}>{children}</MerchantShell>;
+  return <MerchantShell me={ctx.me} store={ctx.store} newOrders={await waitingOrders(ctx.store.id)}>{children}</MerchantShell>;
 }

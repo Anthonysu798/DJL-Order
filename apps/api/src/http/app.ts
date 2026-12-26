@@ -2,11 +2,12 @@
 import type { AssistantDeps } from "@maple/core";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Logger } from "@maple/observability";
+import type { MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import type { ApiConfig } from "../config.ts";
 import {
-  accountRoutes, savedCardRoutes, growthRoutes, adminRoutes, authRoutes, cartRoutes, groupCartRoutes, checkoutRoutes, driverRoutes, orderPushRoutes, orderTrackingRoutes, isPhotoUpload, passkeyRoutes, photoLimit, reportPhotoRoutes, waitlistRoutes, courierWebhookRoutes, devMockPaymentRoutes, healthRoutes, isMenuUpload, isTillMenu, menuUploadLimit, tillMenuLimit, merchantMenuImportRoutes, merchantMenuRoutes, merchantPaymentRoutes, merchantPosRoutes, merchantStoreRoutes, posWebhookRoutes,
+  accountRoutes, savedCardRoutes, growthRoutes, adminRoutes, authRoutes, cartRoutes, groupCartRoutes, checkoutRoutes, driverRoutes, orderPushRoutes, orderTrackingRoutes, isPhotoUpload, passkeyRoutes, reportPhotoRoutes, waitlistRoutes, courierWebhookRoutes, devMockPaymentRoutes, healthRoutes, isMenuUpload, isMenuImageUpload, isTillMenu, tillMenuLimit, merchantMenuImportRoutes, merchantMenuImageRoutes, menuImageRoutes, merchantMenuRoutes, merchantPaymentRoutes, merchantPosRoutes, merchantStoreRoutes, posWebhookRoutes,
   merchantTeamRoutes, merchantDeviceRoutes, merchantDisputeRoutes, merchantFigureRoutes, merchantOrderRoutes, onboardingRoutes, paymentWebhookRoutes, publicCatalogRoutes,
 } from "../routes/index.ts";
 import { publicOpenApi } from "./publicOpenApi.ts";
@@ -53,8 +54,13 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
   app.use("*", visitorAddress(config.edgeProxySecret));
   app.use("*", securityHeaders(config.production));
   app.use("/v1/*", cors({ origin: [...config.webOrigins], credentials: true, allowHeaders: ["Content-Type", "Idempotency-Key", "X-CSRF-Token", "X-Cart-Token", "X-Tracking-Token", "X-Driver-Token", BACKGROUND_HEADER], maxAge: 600 }));
+  // A file upload's limit is applied where the route reads the file (http/uploadBody.ts), once the caller is known: a
+  // limit here reads a body sent without a length up to that limit for anyone on the internet. A till's menu is the
+  // exception: its signature covers the bytes, so they are read first (routes/deliverectWebhooks.ts).
+  const readsItsOwn: MiddlewareHandler = (_c, next) => next();
+  const takesFile = (method: string, path: string): boolean => isPhotoUpload(method, path) || isMenuUpload(method, path) || isMenuImageUpload(method, path);
   const usualLimit = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => sendError(c, "PAYLOAD_TOO_LARGE", "Request body is too large") });
-  app.use("/v1/*", (c, next) => (isPhotoUpload(c.req.method, c.req.path) ? photoLimit : isMenuUpload(c.req.method, c.req.path) ? menuUploadLimit : isTillMenu(c.req.method, c.req.path) ? tillMenuLimit : usualLimit)(c, next));
+  app.use("/v1/*", (c, next) => (takesFile(c.req.method, c.req.path) ? readsItsOwn : isTillMenu(c.req.method, c.req.path) ? tillMenuLimit : usualLimit)(c, next));
   app.use("/v1/*", csrf(config.webOrigins));
   app.onError(onError);
   app.notFound(notFound);
@@ -68,6 +74,8 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     merchantStoreRoutes(app, deps.services);
     merchantMenuRoutes(app, deps.services);
     merchantMenuImportRoutes(app, deps.services);
+    merchantMenuImageRoutes(app, deps.services);
+    menuImageRoutes(app, deps.services);
     merchantTeamRoutes(app, deps.services);
     merchantOrderRoutes(app, deps.services);
     merchantDeviceRoutes(app, deps.services);
@@ -88,8 +96,8 @@ export function buildApp(deps: AppDeps): OpenAPIHono<{ Variables: Vars }> {
     savedCardRoutes(app, deps.services);
     growthRoutes(app, deps.services);
     paymentWebhookRoutes(app, deps.services);
-    posWebhookRoutes(app, deps.services);
-    courierWebhookRoutes(app, deps.services);
+    posWebhookRoutes(app, deps.services, config.trustedIpHeader);
+    courierWebhookRoutes(app, deps.services, config.trustedIpHeader);
     if (deps.services.admin) adminRoutes(app, deps.services.admin, deps.services, { ...config, system: system ?? null, assistant: deps.assistant ?? null });
     if (config.devShortcuts) devMockPaymentRoutes(app, deps.services); // local/ci on loopback only (review M2)
   }

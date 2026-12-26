@@ -1,4 +1,5 @@
-// Transactional outbox: enqueue in the write transaction (app_rw), dispatch after commit (app_system).
+// Transactional outbox: enqueue in the write transaction (app_rw), dispatch after commit (app_system). A topic anybody may
+// queue: money and tickets need an order the caller reaches (0068, rtDatabaseLogin.int.test.ts).
 import { memoryLogger } from "@maple/observability";
 import { asActor, createTestDb, type TestDb } from "./fixtures/testDb.ts";
 import type { Pool } from "pg";
@@ -15,17 +16,19 @@ const T0 = new Date("2026-12-21T18:00:00Z");
 const AGG = "01890000-0000-7000-8000-000000000001";
 const at = (ms: number) => new Date(T0.getTime() + ms);
 
-async function enqueueCommitted(effectKey: string, topic: "payment.capture" | "pos.submit" = "payment.capture"): Promise<boolean> {
+const EVENT = { provider: "stripe", event_id: "evt_1", event_type: "x", account: null, object_id: null } as const;
+const NOTICE = { topic: "webhook.process", payload: EVENT } as const;
+async function enqueueCommitted(effectKey: string, topic: "webhook.process" | "webhook.conflict_check" = "webhook.process"): Promise<boolean> {
   await db.owner.query("BEGIN");
   await db.owner.query("SET LOCAL ROLE app_rw");
-  const queued = await enqueueEffect(db.owner, { topic, aggregateId: AGG, effectKey, payload: { order_id: "ord_1" }, availableAt: T0 });
+  const queued = await enqueueEffect(db.owner, { ...(topic === "webhook.process" ? NOTICE : { topic, payload: { ...EVENT, type: "x", livemode: false } }), aggregateId: AGG, effectKey, availableAt: T0 });
   await db.owner.query("COMMIT");
   return queued;
 }
 
 const statusOf = async (key: string) => (await db.owner.query("SELECT status, attempts, last_error, available_at FROM outbox WHERE effect_key = $1", [key])).rows[0];
 const run = (handler: (r: OutboxRow) => Promise<Outcome>, now = T0, extra = {}) =>
-  dispatchOnce({ pool: system, now, logger: memoryLogger(), handlers: { "payment.capture": handler }, ...extra });
+  dispatchOnce({ pool: system, now, logger: memoryLogger(), handlers: { "webhook.process": handler }, ...extra });
 
 describe("outbox", () => {
   it("duplicate enqueue with the same effect key is a no-op (EC-081 style replay)", async () => {
@@ -46,7 +49,7 @@ describe("outbox", () => {
 
   it("an enqueue in a rolled-back transaction never dispatches", async () => {
     await asActor(db, null, async (tx) => {
-      await enqueueEffect(tx, { topic: "payment.capture", aggregateId: AGG, effectKey: "capture:rolled", payload: {}, availableAt: T0 });
+      await enqueueEffect(tx, { ...NOTICE, aggregateId: AGG, effectKey: "capture:rolled", availableAt: T0 });
     });
     expect((await run(async () => ({ kind: "DONE" }))).claimed).toBe(0);
   });
@@ -96,7 +99,7 @@ describe("outbox", () => {
   });
 
   it("a topic without a handler goes DEAD instead of looping", async () => {
-    await enqueueCommitted("notify:1", "pos.submit");
+    await enqueueCommitted("notify:1", "webhook.conflict_check");
     expect((await run(async () => ({ kind: "DONE" }))).dead).toBe(1);
   });
 });

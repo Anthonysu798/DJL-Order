@@ -1,5 +1,5 @@
 // Every running process, as the console's System page lists them (specs/09 §11a). Each process writes one sample about
-// once a minute (service_health, 0069); this is the last hour of them, by instance. Numbers about machines only.
+// once a minute (service_health, 0071); this is the last hour of them, by instance. Numbers about machines only.
 import { z } from "zod";
 import { IsoInstant } from "../auth/index.ts";
 
