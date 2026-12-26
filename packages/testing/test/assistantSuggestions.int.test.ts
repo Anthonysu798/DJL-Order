@@ -115,7 +115,7 @@ describe("scheduled suggestions (09 §9)", () => {
     for (const secret of [pii?.["customer_name_for_pickup"], pii?.["customer_phone_masked"], pii?.["pickup_code"]]) if (secret) expect(everything).not.toContain(secret);
     const order = data(model.read[0]?.["get_order"]?.text);
     expect(order).toMatchObject({ id: orderId, short_code: pii?.["short_code"], payment_status: "AUTHORIZED", payment_record: "AUTHORIZED" });
-    expect(Object.keys(order).filter((k) => /customer|phone|email|name|address|note|code$/.test(k) && k !== "short_code")).toEqual([]);
+    expect(Object.keys(order).filter((k) => (/customer|phone|email|name|address|note/.test(k) || k.endsWith("code")) && k !== "short_code")).toEqual([]);
     expect(Array.isArray(order["events"])).toBe(true);
   });
 
