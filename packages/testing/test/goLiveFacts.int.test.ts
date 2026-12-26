@@ -121,7 +121,7 @@ describe("team invite email (08 §2)", () => {
 
   it("emails the invitee once in the inviter's language, then erases the address", async () => {
     await db.owner.query("UPDATE users SET locale = 'fr-CA', version = version + 1 WHERE id = $1", [OWNER]);
-    const { invite } = await inviteMember(deps(), actor(), STORE, { email: "New.Cook@example.test", role: "STAFF", store_ids: null });
+    const { invite } = await inviteMember(deps(), actor(), STORE, { email: "New.Cook@example.test", role: "STAFF", store_ids: null }, null);
     expect((await stored(invite.id))?.toString("utf8")).not.toContain("example.test");
     await run(); await run();
     expect(sender.sent).toEqual([expect.objectContaining({ to: "new.cook@example.test", subject: "team.invite EMAIL" })]);
@@ -132,7 +132,7 @@ describe("team invite email (08 §2)", () => {
   });
 
   it("a withdrawn invite sends nothing", async () => {
-    const { invite } = await inviteMember(deps(), actor(), STORE, { email: "gone@example.test", role: "STAFF", store_ids: null });
+    const { invite } = await inviteMember(deps(), actor(), STORE, { email: "gone@example.test", role: "STAFF", store_ids: null }, null);
     await revokeInvite(deps(), actor(), STORE, invite.id);
     await run();
     expect(sender.sent).toEqual([]);
@@ -140,7 +140,7 @@ describe("team invite email (08 §2)", () => {
   });
 
   it("one address gets at most five invites a day", async () => {
-    for (let i = 0; i < 7; i++) { clock.advance(1000); await inviteMember(deps(), actor(), STORE, { email: "target@example.test", role: "STAFF", store_ids: null }); await run(); }
+    for (let i = 0; i < 7; i++) { clock.advance(1000); await inviteMember(deps(), actor(), STORE, { email: "target@example.test", role: "STAFF", store_ids: null }, null); await run(); }
     expect(sender.sent).toHaveLength(5);
   });
 });

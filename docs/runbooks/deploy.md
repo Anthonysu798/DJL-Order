@@ -7,6 +7,8 @@ workflow in `.github/`, which needs a person's approval (AGENTS.md §5).
 ## Once per environment
 1. **Database** (Postgres 16 with PostGIS). Three logins: one that owns the tables (migrations only), one in the group
    `app_rw` (api, mcp), one in `app_system` (worker, staff console). The first migration run creates the groups.
+   Each server checks its login at start (RT-021). On a superuser, the tables' owner or a login of the wrong group the api and mcp
+   answer "not ready" and the worker runs no job; the log says `database.login_refused` with the reason.
 2. **Fly apps:** `maple-api`, `maple-mcp`, `maple-worker`, and `maple-migrate`, which only ever holds
    `MIGRATION_DATABASE_URL`. Staging uses its own four apps, database and Stripe sandbox: pass their names with `--app`.
 3. **Settings:** `fly secrets import --app <app>` reads them from the keyboard, so they stay out of the shell history. A server that

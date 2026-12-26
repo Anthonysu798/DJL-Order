@@ -2,7 +2,7 @@
 // with staff rights, for 30 days at a time, until someone takes it away in Settings.
 import { uuidv7, withActor } from "@maple/db";
 import type { Pool } from "pg";
-import { merchantDbContext, requireRole, type MerchantActor } from "../access/index.ts";
+import { merchantDbContext, requireRecentAuth, requireRole, type MerchantActor } from "../access/index.ts";
 import type { IdentityDeps, IdentityPolicy, MerchantAccess } from "../identity/index.ts";
 import { insertDevice } from "./storeDevices.ts";
 
@@ -10,9 +10,10 @@ export interface TabletSignIn { readonly token: string; readonly expiresAt: Date
 
 /** Ends the manager's own session on this screen, so their wider rights don't stay on the counter. */
 export async function setUpStoreTablet(deps: Omit<IdentityDeps, "crypto"> & { readonly crypto: Pick<IdentityDeps["crypto"], "issueSessionToken"> }, policy: IdentityPolicy,
-  actor: MerchantActor, input: { readonly storeId: string; readonly label: string; readonly endSessionHash: string }): Promise<TabletSignIn> {
+  actor: MerchantActor, input: { readonly storeId: string; readonly label: string; readonly endSessionHash: string; readonly recentAuthAt: Date | null }): Promise<TabletSignIn> {
   requireRole(actor, input.storeId, "MANAGER");
   const now = deps.clock.now();
+  requireRecentAuth(input.recentAuthAt, now); // a tablet stays signed in for a month
   const expiresAt = new Date(now.getTime() + policy.sessionTtlMs.DEVICE);
   const { token, hash } = deps.crypto.issueSessionToken();
   return withActor(deps.pool, merchantDbContext(actor), async (tx) => {
@@ -40,6 +41,6 @@ export function asStoreTablet(access: MerchantAccess, storeId: string): Merchant
   const merchantIds = stores.map((s) => s.merchantId);
   return {
     user: access.user, stores, merchants: access.merchants.filter((m) => merchantIds.includes(m.id)).map((m) => ({ ...m, role: "STAFF" as const })),
-    actor: { userId: access.actor.userId, merchantIds, roleFor: (id) => (id === storeId ? "STAFF" : null) },
+    actor: { userId: access.actor.userId, merchantIds, storeLimits: { merchantIds, storeIds: [storeId] }, asStaff: true, roleFor: (id) => (id === storeId ? "STAFF" : null) },
   };
 }

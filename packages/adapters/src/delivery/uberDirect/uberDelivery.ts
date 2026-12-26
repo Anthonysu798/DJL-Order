@@ -40,6 +40,9 @@ export const uberDeliverySchema = z.object({
 });
 export type UberDelivery = z.infer<typeof uberDeliverySchema>;
 
+/** Of the account's own list, only whether its deliveries are live or test ones. */
+export const uberListModeSchema = z.object({ data: z.array(z.object({ live_mode: z.boolean().nullish() })) });
+
 /** `courier_imminent` = about a minute (80 m) from the next stop: the closest Uber has to "at the door". */
 export function uberStatus(status: z.infer<typeof uberStatusSchema>, imminent: boolean | null): CourierStatus {
   switch (status) {

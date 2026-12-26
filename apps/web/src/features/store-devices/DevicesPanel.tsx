@@ -6,6 +6,7 @@ import { formatClock, formatDay, useLocale, useT } from "@maple/i18n";
 import { Banner, Button, Panel, Sheet, Skeleton, StatusChip } from "@maple/ui";
 import { useCallback, useEffect, useState } from "react";
 import { apiCall } from "../api/index.ts";
+import { needsSignIn, SignInAgain } from "../sign-in-again/index.ts";
 import { rememberDevice, thisDevice } from "./deviceMemory.ts";
 
 type State = { readonly kind: "loading" | "error" } | { readonly kind: "ready"; readonly devices: StoreDevices["devices"] };
@@ -19,6 +20,7 @@ export function DevicesPanel({ storeId, storeName, timeZone }: { readonly storeI
   const [ask, setAsk] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [signIn, setSignIn] = useState(false);
   const load = useCallback(() => apiCall<StoreDevices>("GET", base).then((d) => setState({ kind: "ready", devices: d.devices }), () => setState({ kind: "error" })), [base]);
   useEffect(() => { void load(); }, [load]);
 
@@ -36,7 +38,7 @@ export function DevicesPanel({ storeId, storeName, timeZone }: { readonly storeI
         return;
       }
       setAsk(null);
-    } catch { setFailed(true); }
+    } catch (e) { if (needsSignIn(e)) { setAsk(null); setSignIn(true); } else setFailed(true); }
     setBusy(false);
   };
 
@@ -62,6 +64,7 @@ export function DevicesPanel({ storeId, storeName, timeZone }: { readonly storeI
           ))}
         </ul>
       ) : null}
+      {signIn ? <SignInAgain next="/m/settings" onClose={() => setSignIn(false)} /> : null}
       <Sheet busy={busy} open={ask !== null} tone={ask?.kind === "remove" ? "danger" : "plain"} onOpenChange={(o) => { if (!o) setAsk(null); }} title={ask?.kind === "remove" ? t("settings.devices.removeTitle", { name: ask.label }) : t("settings.devices.setUpTitle")} closeLabel={t("common.actions.close")}
         footer={<Button variant={ask?.kind === "remove" ? "danger" : "primary"} busy={busy} onClick={() => void confirm()}>{ask?.kind === "remove" ? t("settings.devices.removeOne", { name: ask.label }) : t("settings.devices.setUpConfirm")}</Button>}>
         <p className="text-[15px] text-ink-muted">{ask?.kind === "remove" ? t("settings.devices.removeBody") : t("settings.devices.setUpBody", { store: storeName })}</p>

@@ -6,6 +6,8 @@ export { contentHash, newStableKey } from "./menuHash.ts";
 export { getMenuDraft } from "./getMenuDraft.ts";
 export { editMenuDraft } from "./editMenuDraft.ts";
 export { importMenuCsv } from "./importMenuCsv.ts";
+export { addMenuImage, readMenuImage, readOwnMenuImage, sweepMenuImages, type MenuImageDeps } from "./addMenuImage.ts";
+export { dbImageStore, MAX_IMAGES_PER_STORE, type ImageCleaner, type ImageStore, type StoredImage } from "./imageStore.ts";
 export { validateMenuDraft } from "./validateMenuDraft.ts";
 export { discardMenuDraft } from "./discardMenuDraft.ts";
 export { publishMenu, type PublishMenuInput } from "./publishMenu.ts";

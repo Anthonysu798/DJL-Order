@@ -20,8 +20,10 @@
   --m-shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 32px -20px rgb(0 0 0 / 0.22);
   --m-shadow-lift: 0 2px 4px rgb(0 0 0 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.3);
   --m-shadow-pop: 0 24px 64px -20px rgb(0 0 0 / 0.42), 0 2px 6px rgb(0 0 0 / 0.1);
-  /* Gradients, for the dashboard only. Ember carries the one main panel, red a mistake, green a success. Text on ember is dark. */
-  --g-ember: linear-gradient(168deg, #ffb45a 0%, #ff8136 46%, #ff6030 100%);
+  /* Ember carries the one main panel: flat yellow, with dark text on it. Red is a mistake and green a success, in dialogs. */
+  --g-ember: #ffd02e;
+  /* The yellow of the mark, the same as the ember panel. On ink only: it does not carry text on white. */
+  --m-sun: #ffd02e;
   --g-red: linear-gradient(135deg, #e0244b 0%, #c0123a 48%, #8d0f3d 100%);
   --g-green: linear-gradient(135deg, #0d7d49 0%, #0a6b45 50%, #07504a 100%);
   --g-night: linear-gradient(160deg, #262626 0%, #111111 58%);
@@ -59,10 +61,3 @@
     --m-hatch: rgb(29 11 2 / 0.24); --m-edge: rgb(255 255 255 / 0.4);
   }
 }
-
-/* The light over the dashboard's day. It sets data-daypart from the store's own clock; onboarding and the staff console keep
-   the midday light. Pale enough that text on the page keeps its contrast. */
-:root { --sky-1: #ffc48c; --sky-2: #ffe3b0; --sky-3: #bcdcf5; }
-[data-daypart="morning"] { --sky-1: #ffd98a; --sky-2: #c3e4f8; --sky-3: #ffc7b3; }
-[data-daypart="evening"] { --sky-1: #ffb27f; --sky-2: #ffc0c9; --sky-3: #cdd3f5; }
-[data-daypart="night"] { --sky-1: #b5c8f5; --sky-2: #c5e4ea; --sky-3: #ffcda8; }

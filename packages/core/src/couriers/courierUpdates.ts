@@ -10,7 +10,7 @@ import { hitSharedLimit, type SharedLimit } from "../limits/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { inSystemTx } from "../payments/index.ts";
 import { auditCourier } from "./courierRows.ts";
-import { assertOwner, readView, type CourierSettingsDeps, type OwnerStep } from "./courierSettings.ts";
+import { assertOwner, placeOf, readView, type CourierSettingsDeps, type OwnerStep } from "./courierSettings.ts";
 
 type Company = "UBER_DIRECT" | "DOORDASH_DRIVE";
 interface Account { id: string; store_id: string; provider: Company | "MOCK"; external_customer_id: string; external_store_id: string | null; livemode: boolean; credentials_id: string | null; status: string }
@@ -25,6 +25,7 @@ export async function setCourierUpdates(deps: CourierSettingsDeps, s: OwnerStep,
   const now = assertOwner(deps, s);
   const { key } = deps.access;
   return inSystemTx(deps.pool, async (tx) => {
+    await placeOf(tx, s.actor, s.storeId);
     const a = await readAccount(tx, accountId, "FOR UPDATE");
     if (!a || a.store_id !== s.storeId || a.status === "DISCONNECTED") throw new AppError("NOT_FOUND", "Courier account not found");
     if (!key || !a.credentials_id || a.provider === "MOCK") throw new AppError("INVALID_TRANSITION", "This account has no live updates");
@@ -34,7 +35,7 @@ export async function setCourierUpdates(deps: CourierSettingsDeps, s: OwnerStep,
     if (!secret) throw new AppError("INVALID_TRANSITION", "Enter the account's keys again first");
     await rotateCredentials(tx, key, a.credentials_id, { ...secret, webhookSecret: password ?? signingKey ?? "" }, null, now);
     await auditCourier(tx, { storeId: s.storeId, userId: s.actor.userId, action: "courier.updates_set", accountId, after: { provider: a.provider }, now });
-    return { couriers: await readView(tx, deps, s.storeId), password };
+    return { couriers: await readView(tx, deps, s.actor, s.storeId), password };
   });
 }
 

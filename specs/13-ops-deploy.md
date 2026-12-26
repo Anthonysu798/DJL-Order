@@ -23,7 +23,7 @@ Supabase-specific hardening (must do on project creation):
 - **Disable the Data API (PostgREST/GraphQL)** or remove `public` from exposed schemas; we never ship the anon key. All access goes through our API with our DB roles.
 - Do not use Supabase Auth, Storage or Realtime (one auth system, one storage, our own SSE).
 - Two connection strings: `DATABASE_URL` = Supavisor **transaction** pooler (app traffic; `prepare: false` in postgres-js; RLS context via `SET LOCAL` inside each transaction works in transaction mode); `DATABASE_URL_DIRECT` = direct/session connection (migrations, pg-boss, `LISTEN/NOTIFY`).
-- Roles created by migration: `app_rw` (RLS enforced), `app_system` (BYPASSRLS, used only by worker system jobs and admin paths per `01` §3), `app_migrator` (DDL), `app_readonly` (BI). Passwords in secret manager, rotated 90 d.
+- Roles created by migration: `app_rw` (RLS enforced), `app_system` (its own policy on every table, not BYPASSRLS; used only by worker system jobs and admin paths per `01` §3), `app_migrator` (DDL), `app_readonly` (BI). Passwords in secret manager, rotated 90 d. Hosted api, mcp and worker refuse to serve on a superuser, a BYPASSRLS login, the tables' owner or a login of the wrong group, and don't start without `DATABASE_URL` / `WORKER_DATABASE_URL` (RT-021).
 
 ## 2. Hostnames & routing (`<domain>` placeholder)
 

@@ -67,12 +67,31 @@ describe("when a synced menu may go live by itself", () => {
     expect(holds(null, live)).toEqual(["FIRST_MENU"]);
     expect(holds(menu([item({ stableKey: "own-1" })]), live)).toEqual(["FIRST_MENU"]);
     expect(holds(live, menu([...live.items, item({ stableKey: "sq:ITEM:NEW", name: "New" })]))).toEqual(["NEW_WARNINGS"]);
-    expect(holds(live, menu([item({ priceCents: 6 }), ...live.items.slice(1)]))).toEqual(["NEW_WARNINGS"]);
+    expect(holds(live, menu([item({ priceCents: 6 }), ...live.items.slice(1)]))).toEqual(["NEW_WARNINGS", "PRICE_DROP"]);
     expect(holds(live, live, 1)).toEqual(["ALLERGENS"]);
   });
   it("one dish gone may; most of the menu gone, or a topping from $0.75 to $75, waits", () => {
     expect(holds(live, menu(live.items.slice(0, 2)))).toEqual([]);
     expect(holds(live, menu(live.items.slice(0, 1)))).toEqual(["MANY_GONE"]);
     expect(holds(live, menu([...live.items], [option({ priceDeltaCents: 7500 })]))).toEqual(["CHOICE_PRICE"]);
+  });
+  it("RT-210: all prices down 20% together, or one dish walked down 30% in small steps, waits; prices going up don't", () => {
+    const times = (f: number) => menu(live.items.map((i) => ({ ...i, priceCents: Math.round((i.priceCents ?? 0) * f) })));
+    expect(holds(live, times(0.81))).toEqual([]);
+    expect(holds(live, times(0.8))).toEqual(["PRICE_DROP"]);
+    expect(holds(live, times(1.25))).toEqual([]);
+    const step = (from: MenuContent, f: number) => menu([item({ priceCents: Math.round((from.items[0]?.priceCents ?? 0) * f) }), ...live.items.slice(1)]);
+    const second = step(step(live, 0.8), 0.8);
+    const first = step(live, 0.8);
+    const check = (approved: MenuContent) => goLiveHolds(first, validateMenu(first, first), second, validateMenu(second, first), 0, approved);
+    expect(check(live)).toEqual(["PRICE_DROP"]); // 64% of what a person approved, though each step was 20%
+    expect(check(first)).toEqual([]);
+  });
+  it("RT-210: sizes and toppings are measured from the approved menu too, however small each step", () => {
+    const sized = (cents: number) => menu([item({ priceCents: 0 })], [option({ priceDeltaCents: cents }), option({ stableKey: "sq:MOD:LARGE", name: "Large", priceDeltaCents: cents + 200, sort: 1 })]);
+    const [approved, one, two] = [sized(1000), sized(850), sized(690)];
+    const holdsFrom = (from: MenuContent, to: MenuContent) => goLiveHolds(from, validateMenu(from, from), to, validateMenu(to, from), 0, approved);
+    expect(holdsFrom(approved, one)).toEqual([]);
+    expect(holdsFrom(one, two)).toEqual(expect.arrayContaining(["CHOICE_PRICE", "PRICE_DROP"]));
   });
 });

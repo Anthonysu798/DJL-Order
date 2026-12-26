@@ -1,0 +1,81 @@
+// Turkish: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Güvenliğiniz için, sözleşmeyi imzalamak üzere lütfen yeniden oturum açın (sizi buraya geri getireceğiz).", locked: "Bu mağaza zaten gönderildi. Değişiklikleri Ayarlar bölümünden yapın." },
+  field: { required: "Zorunlu", invalid: "Bu doğru görünmüyor. Lütfen kontrol edin." },
+  language: { label: "Dil", search: "Dil ara", none: "Eşleşen dil yok", draft: "Bu dil bir ilk taslaktır. Sayfanın bazı bölümleri İngilizce kalır." },
+  strip: "Dokuz kısa adım. İstediğiniz zaman durun ve kaldığınız yerden devam edin.",
+  stepOf: "Adım {n} / {total}", optional: "İsteğe bağlı", fix: "Kırmızıyla işaretlenen alanları kontrol edin",
+  check: {
+    legalName: "İşletmenizin yasal adını girin", email: "name@example.com gibi bir e-posta adresi girin", phone: "Alan koduyla birlikte 10 haneli bir telefon numarası girin",
+    gst: "123456789RT0001 gibi, 9 rakam, RT, ardından 4 rakam girin", bn: "İşletme Numaranızın (Business Number) 9 rakamını girin",
+    storeName: "Müşterilerin bildiği adı girin", street: "Mağazanın sokak adresini girin", city: "Şehri girin", postal: "M5V 2T6 gibi bir posta kodu girin",
+    slug: "En az 3 harf veya rakam kullanın", accept: "Devam etmeden önce kabul etmek için kutuyu işaretleyin", signature: "İmzalamak için adınızı ve soyadınızı yazın",
+  },
+  title: "Mağazanızı kurun", progress: "%{percent} tamamlandı", resume: "Kaldığınız yerden devam edin. Girdiğiniz her şey kaydedildi.",
+  continue: "Kaydet ve devam et", back: "Geri", saved: "Kaydedildi", skipForNow: "Bunu sonra yap",
+  step: {
+    account: "Hesap oluşturun",
+    business: "İşletmeniz", store: "Mağazanız", hours: "Çalışma saatleri", menu: "Menü", payments: "Ödeme alın", fulfillment: "Gel-al ve teslimat",
+    agreement: "Sözleşme", submit: "Test edin ve gönderin",
+  },
+  stepState: { done: "Tamamlandı", current: "Devam ediyor", todo: "Yapılacak", pending: "Sonra yapılacak" },
+  business: {
+    legalName: "İşletmenin yasal adı", operatingName: "Ticari ad (farklıysa)", type: "İşletme türü",
+    typeOption: { CORPORATION: "Şirket", SOLE_PROPRIETORSHIP: "Şahıs işletmesi", PARTNERSHIP: "Ortaklık" },
+    bn: "CRA İşletme Numarası (Business Number)", bnHint: "Şimdilik isteğe bağlı, yayına geçmeden önce gerekli.", gst: "GST/HST numarası", gstHint: "123456789RT0001 gibi görünür.",
+    qst: "QST numarası", qstHint: "Yalnızca Quebec işletmeleri için.", contactEmail: "İşletme e-postası", contactPhone: "İşletme telefonu",
+    noGst: "GST/HST kaydı olmayan restoranlar henüz yayına geçemez. Ekibimiz sizinle iletişime geçecek.",
+  },
+  store: {
+    name: "Mağaza adı", street: "Sokak adresi", unit: "Daire/birim (isteğe bağlı)", city: "Şehir", province: "Eyalet", postal: "Posta kodu", phone: "Mağaza telefonu",
+    description: "Kısa açıklama", slug: "Web adresi", slugHint: "/s/{slug}", quebec: "Quebec mağazaları şimdilik siparişleri Square üzerinden alır (satış kayıtları kuralları). Bunu Menü adımında bağlayacaksınız.",
+  },
+  menu: { hint: "En az bir ürün yayınlayın. Yayına geçtikten sonra da düzenlemeye devam edebilirsiniz.", build: "Burada oluşturun", buildHint: "Menü düzenleyicisinde kategoriler ve ürünler ekleyin.",
+    csv: "Bir elektronik tablo yükleyin", csvHint: "Excel veya Google E-Tablolar üzerinden birçok ürünü tek seferde ekleyin.", square: "Square hesabını bağlayın", squareHint: "Square menünüzü içe aktarın. Yakında.", published: "Menü yayınlandı · {count, plural, one {# ürün} other {# ürün}}",
+    open: "Menü düzenleyicisini aç" },
+  payments: { header: "Müşteriler size doğrudan Stripe üzerinden ödeme yapar. Yemekleriniz için yapılan kart ödemeleri kendi Stripe hesabınıza gider. Stripe, ödemenin tamamı üzerinden kart işlem ücreti (yaklaşık 2.9% + 30¢) alır.",
+    pending: "Stripe hesabını Ödeme alın bölümünden bağlayın. Şimdi incelemeye gönderebilir, yayına geçmeden önce bağlayabilirsiniz." },
+  fulfillment: {
+    pickup: "Gel-al hizmeti sunun", pickupInstructions: "Gel-al talimatları", prep: "Olağan hazırlık süresi (dk)", accept: "Bir siparişi kabul etme süresi (sn)",
+    delivery: "Teslimat", deliveryOption: { OFF: "Teslimat yok", OWN_DRIVERS: "Kendi sürücülerim", MAPLE_COURIERS: "Bir kurye şirketi (Uber Direct / DoorDash)", BOTH: "Her ikisi" },
+    radius: "Teslimat yarıçapı", radiusValue: "{km} km", fee: "Teslimat ücreti", eta: "Teslimat süresi (dk)", minOrder: "Minimum sipariş",
+    feesNote: "Bir kurye şirketiyle, müşteri kuryenin fiyatını öder ve bahşiş kuryeye gider. Kendi sürücülerinizle, teslimat ücreti sizde kalır ve her bahşişi sürücüye vermeniz gerekir.",
+  },
+  agreement: {
+    summary: "Sade bir dille", points: {
+      commission: "%0 komisyon. Yemek satışlarınızdan pay almıyoruz.",
+      fee: "Sipariş başına $1.00 DJL Order ücreti, artı vergi. Siz ödemeyi seçmediğiniz sürece bunu müşteri öder.",
+      prices: "DJL Order fiyatlarınız mağaza içi fiyatlarınızdan yüksek olmamalıdır.",
+      refunds: "Satıcı siz olduğunuz için iadeler Stripe hesabınızdan çıkar. Kart itirazlarını yanıtlamak size aittir. Size sipariş kaydını göndeririz.",
+      data: "Müşteri bilgileri yalnızca siparişleri yerine getirmek ve siparişlerle ilgili destek vermek için kullanılır. Bunları asla satmayız.",
+    },
+    feePayer: "$1.00 ücreti ve vergisini ben ödeyeceğim, böylece müşterilerim bunu görmez", read: "Üye işyeri koşullarının tamamını okuyun", accept: "DJL Order üye işyeri koşullarını kabul ediyorum",
+    signature: "İmzalamak için adınızı ve soyadınızı yazın", signedAs: "İmzalayan: {name}", official: "İmzaladığınız koşullar İngilizce üye işyeri koşullarıdır. Bu çeviri yalnızca onları okumanıza yardımcı olmak içindir.",
+  },
+  submit: {
+    testTitle: "Bir test siparişi deneyin", testBody: "Uydurma bir sipariş üzerinde alıştırma yapın: Kabul edin, Hazır olarak işaretleyin, ardından 1234 teslim alma kodunu yazın. Kimseden ücret alınmaz.", testAction: "Bana bir test siparişi gönder",
+    testDone: "Test siparişi tamamlandı",
+    checklist: "Yayına geçmeden önce", ready: "Gönderilmeye hazır", blocked: "Önce bunları tamamlayın",
+    action: "İncelemeye gönder", submitted: "Şu mağazayı inceliyoruz: {store}. Sonuç, inceleme bittiğinde burada görünecek.",
+  },
+  phone: { title: "Mağaza telefonunuzu doğrulayın", body: "Bir sipariş beklerken tablette kimse yanıt vermediğinde bu numarayı ararız veya bu numaraya kısa mesaj göndeririz.", send: "Bana kısa mesajla kod gönder", sent: "Son hanesi {last4} olan numaraya gönderildi. Bir dakika sürebilir.", check: "Telefonu doğrula", done: "Mağaza telefonu doğrulandı", unavailable: "Şu anda kısa mesaj gönderemiyoruz. Gönderip telefonu daha sonra doğrulayabilirsiniz." },
+  review: { changes: "Mağazanızı inceledik ve birkaç değişiklik gerekiyor", rejected: "Mağazanızı onaylayamadık", wait: "Şu tarihten itibaren yeniden gönderebilirsiniz: {date}." },
+  blocker: {
+    AGREEMENT: "Üye işyeri koşullarını kabul edin", STRIPE_CARD_PAYMENTS: "Kart ödemeleri almak için Stripe hesabını bağlayın", GST_HST_NUMBER: "GST/HST numaranızı ekleyin",
+    PHONE: "Mağaza telefonunuzu doğrulayın", ADDRESS_GEOCODE: "Mağaza adresinizi kontrol edin", MENU: "Menünüzü yayınlayın", HOURS: "Çalışma saatlerini ekleyin",
+    FULFILLMENT_MODE: "Gel-al veya teslimatı açın", PICKUP_INSTRUCTIONS: "Gel-al talimatlarını ekleyin", REVIEWER_CHECKS: "DJL Order incelemesi",
+    TEST_ORDER: "Bir test siparişi deneyin", QUEBEC_POS: "Square hesabını bağlayın (Quebec)", QUEBEC_FRENCH: "Menünüz için Fransızca adlar ekleyin (Quebec)",
+    RESTRICTED_ITEMS: "Alkol, kenevir (kannabis) veya tütün ürünlerini kaldırın",
+    FOOD_PERMIT: "DJL Order tarafından incelenen gıda ruhsatı bilgileriniz", AREA_CLOSED: "DJL Order henüz bölgenizde hizmet vermiyor",
+  },
+  notice: {
+    GST_HST_MISSING: "GST/HST kaydı olmayan restoranlar henüz yayına geçemez. Ekibimiz sizinle iletişime geçecek.",
+    QST_MISSING: "Quebec restoranlarının yayına geçmeden önce bir QST numarasına da ihtiyacı vardır.",
+    QUEBEC_POS_REQUIRED: "Quebec mağazaları şimdilik siparişleri Square üzerinden alır (satış kayıtları kuralları). Bunu Menü adımında bağlayacaksınız.",
+    STRIPE_PENDING_M3: "Stripe hesabını Ödeme alın bölümünden bağlayın. Şimdi incelemeye gönderebilir, yayına geçmeden önce bağlayabilirsiniz.",
+    MAPLE_COURIERS_OFF: "Kendi Uber Direct veya DoorDash hesabınızı Ayarlar bölümünde, Kuryeler altında bağlayın. O zamana kadar yalnızca kendi sürücüleriniz teslimat yapar.",
+    PHONE_VERIFICATION_PENDING: "Yayına geçmeden önce son adımda mağaza telefonunuzu doğrulayın.",
+  },
+};

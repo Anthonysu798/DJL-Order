@@ -51,7 +51,7 @@ export const pos = {
     leave: "Désactivez ensuite aussi le canal DJL Order dans Deliverect.",
   },
   leave: { action: "Utiliser seulement la tablette", title: "Ne plus utiliser {pos} ?", body: "Les nouvelles commandes vont seulement sur votre tablette. Celles déjà envoyées à {pos} y restent. Votre menu reste tel quel et vous le modifiez ici.", confirm: "Utiliser seulement la tablette", keep: "Garder {pos}", done: "Les commandes vont maintenant seulement sur votre tablette." },
-  again: { body: "Par sécurité, reconnectez-vous pour changer l'endroit où vont vos commandes.", action: "Se reconnecter" },
+  again: { action: "Se reconnecter" },
   errors: {
     otherAccount: "C'est un autre compte Square. Connectez-vous au même que la dernière fois.", 
     taken: "Un autre restaurant sur DJL Order utilise déjà cet emplacement. Choisissez-en un autre, ou écrivez-nous si c'est le vôtre.",

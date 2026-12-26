@@ -61,6 +61,14 @@ async function draftToWrite(tx: ClientBase, storeId: string, draft: DraftRow | n
   return id;
 }
 
+/** The menu a person last put live. Menus that went live by themselves since then are no yardstick for the next one. */
+async function approvedMenu(tx: ClientBase, storeId: string, activeId: string | null, live: MenuContent | null): Promise<MenuContent | null> {
+  const { rows } = await tx.query<{ id: string }>(
+    "SELECT id FROM menu_versions WHERE store_id = $1 AND published_by IS NOT NULL AND published_at IS NOT NULL ORDER BY published_at DESC, version_no DESC LIMIT 1", [storeId]);
+  const id = rows[0]?.id;
+  return !id || id === activeId ? live : readMenuContent(tx, id);
+}
+
 export async function savePosMenu(tx: ClientBase, input: PosMenuInput): Promise<PosMenuResult> {
   const { storeId, now } = input;
   const { rows } = await tx.query<{ active: string | null }>("SELECT active_menu_version_id AS active FROM stores WHERE id = $1 FOR UPDATE", [storeId]);
@@ -82,7 +90,7 @@ export async function savePosMenu(tx: ClientBase, input: PosMenuInput): Promise<
     return { outcome: "UNCHANGED", holds: [], draftHash: null, ...left };
   }
   const checked = validateMenu(content, live);
-  const holds = goLiveHolds(live, live && validateMenu(live, live), content, checked, merge.recheckAllergens.length);
+  const holds = goLiveHolds(live, live && validateMenu(live, live), content, checked, merge.recheckAllergens.length, await approvedMenu(tx, storeId, activeId, live));
   if (inWork && draft && same(content, working)) return { outcome: "REVIEW", holds, draftHash: draft.contentHash.toString("hex"), ...left };
 
   const id = await draftToWrite(tx, storeId, draft, input.sourceRef, contentHash(content), now);

@@ -1,0 +1,81 @@
+// German: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Zu Ihrer Sicherheit melden Sie sich bitte erneut an, um die Vereinbarung zu unterschreiben (wir bringen Sie danach hierher zurück).", locked: "Dieses Lokal wurde bereits eingereicht. Änderungen nehmen Sie in den Einstellungen vor." },
+  field: { required: "Pflichtfeld", invalid: "Das sieht nicht richtig aus. Bitte prüfen Sie es." },
+  language: { label: "Sprache", search: "Sprachen suchen", none: "Keine passende Sprache", draft: "Diese Sprache ist ein erster Entwurf. Einige Teile der Seite bleiben auf Englisch." },
+  strip: "Neun kurze Schritte. Hören Sie jederzeit auf und machen Sie später dort weiter, wo Sie aufgehört haben.",
+  stepOf: "Schritt {n} von {total}", optional: "Optional", fix: "Prüfen Sie die rot markierten Felder",
+  check: {
+    legalName: "Geben Sie den rechtlichen Namen Ihres Unternehmens ein", email: "Geben Sie eine E-Mail-Adresse wie name@example.com ein", phone: "Geben Sie eine 10-stellige Telefonnummer mit Vorwahl ein",
+    gst: "Geben Sie 9 Ziffern, RT und dann 4 Ziffern ein, zum Beispiel 123456789RT0001", bn: "Geben Sie die 9 Ziffern Ihrer Unternehmensnummer (Business Number) ein",
+    storeName: "Geben Sie den Namen ein, den Ihre Kunden kennen", street: "Geben Sie Straße und Hausnummer des Lokals ein", city: "Geben Sie die Stadt ein", postal: "Geben Sie eine Postleitzahl wie M5V 2T6 ein",
+    slug: "Verwenden Sie mindestens 3 Buchstaben oder Ziffern", accept: "Setzen Sie das Häkchen, um zuzustimmen, bevor Sie fortfahren", signature: "Geben Sie zum Unterschreiben Ihren vollständigen Namen ein",
+  },
+  title: "Ihr Lokal einrichten", progress: "{percent}% erledigt", resume: "Machen Sie dort weiter, wo Sie aufgehört haben. Alles, was Sie eingegeben haben, ist gespeichert.",
+  continue: "Speichern und weiter", back: "Zurück", saved: "Gespeichert", skipForNow: "Später erledigen",
+  step: {
+    account: "Konto erstellen",
+    business: "Ihr Unternehmen", store: "Ihr Lokal", hours: "Öffnungszeiten", menu: "Speisekarte", payments: "Zahlungen erhalten", fulfillment: "Abholung und Lieferung",
+    agreement: "Vereinbarung", submit: "Testen und einreichen",
+  },
+  stepState: { done: "Erledigt", current: "In Arbeit", todo: "Offen", pending: "Später erledigen" },
+  business: {
+    legalName: "Rechtlicher Unternehmensname", operatingName: "Geschäftsbezeichnung (falls abweichend)", type: "Unternehmensform",
+    typeOption: { CORPORATION: "Kapitalgesellschaft", SOLE_PROPRIETORSHIP: "Einzelunternehmen", PARTNERSHIP: "Personengesellschaft" },
+    bn: "CRA-Unternehmensnummer (Business Number)", bnHint: "Jetzt optional, aber nötig, bevor Sie online gehen.", gst: "GST/HST-Nummer", gstHint: "Sieht so aus: 123456789RT0001.",
+    qst: "QST-Nummer", qstHint: "Nur für Unternehmen in Quebec.", contactEmail: "Geschäftliche E-Mail-Adresse", contactPhone: "Geschäftliche Telefonnummer",
+    noGst: "Restaurants, die nicht für GST/HST registriert sind, können noch nicht online gehen. Unser Team meldet sich bei Ihnen.",
+  },
+  store: {
+    name: "Name des Lokals", street: "Straße und Hausnummer", unit: "Einheit (optional)", city: "Stadt", province: "Provinz", postal: "Postleitzahl", phone: "Telefon des Lokals",
+    description: "Kurze Beschreibung", slug: "Webadresse", slugHint: "/s/{slug}", quebec: "Lokale in Quebec nehmen Bestellungen vorerst über Square an (Vorschriften zur Aufzeichnung von Verkäufen). Sie verbinden es im Schritt Speisekarte.",
+  },
+  menu: { hint: "Veröffentlichen Sie mindestens einen Artikel. Sie können auch weiter bearbeiten, nachdem Sie online gegangen sind.", build: "Hier erstellen", buildHint: "Fügen Sie im Speisekarten-Editor Kategorien und Artikel hinzu.",
+    csv: "Eine Tabelle hochladen", csvHint: "Fügen Sie viele Artikel auf einmal aus Excel oder Google Sheets hinzu.", square: "Square verbinden", squareHint: "Importieren Sie Ihre Square-Speisekarte. Demnächst verfügbar.", published: "Speisekarte veröffentlicht · {count, plural, one {# Artikel} other {# Artikel}}",
+    open: "Speisekarten-Editor öffnen" },
+  payments: { header: "Kunden bezahlen Sie direkt über Stripe. Kartenzahlungen für Ihr Essen gehen auf Ihr eigenes Stripe-Konto. Stripe berechnet die Kartenverarbeitung (etwa 2.9% + 30¢) auf die gesamte Zahlung.",
+    pending: "Verbinden Sie Stripe unter Zahlungen erhalten. Sie können jetzt zur Prüfung einreichen und Stripe verbinden, bevor Sie online gehen." },
+  fulfillment: {
+    pickup: "Abholung anbieten", pickupInstructions: "Hinweise zur Abholung", prep: "Übliche Zubereitungszeit (Min.)", accept: "Zeit, um eine Bestellung anzunehmen (Sek.)",
+    delivery: "Lieferung", deliveryOption: { OFF: "Keine Lieferung", OWN_DRIVERS: "Meine eigenen Fahrer", MAPLE_COURIERS: "Ein Kurierdienst (Uber Direct / DoorDash)", BOTH: "Beides" },
+    radius: "Lieferradius", radiusValue: "{km} km", fee: "Liefergebühr", eta: "Lieferzeit (Min.)", minOrder: "Mindestbestellwert",
+    feesNote: "Bei einem Kurierdienst zahlt der Kunde den Preis des Kuriers, und das Trinkgeld geht an den Kurier. Bei Ihren eigenen Fahrern behalten Sie die Liefergebühr und müssen jedes Trinkgeld an den Fahrer weitergeben.",
+  },
+  agreement: {
+    summary: "In einfachen Worten", points: {
+      commission: "0% Provision. Wir nehmen keinen Anteil an Ihren Essensverkäufen.",
+      fee: "Eine DJL Order-Gebühr von $1.00 pro Bestellung, zuzüglich Steuer. Der Kunde zahlt sie, es sei denn, Sie entscheiden sich, sie selbst zu zahlen.",
+      prices: "Ihre Preise bei DJL Order dürfen nicht höher sein als Ihre Preise im Lokal.",
+      refunds: "Rückerstattungen werden von Ihrem Stripe-Konto abgezogen, weil Sie der Verkäufer sind. Auf Kartenreklamationen müssen Sie selbst antworten. Wir schicken Ihnen den Bestellnachweis.",
+      data: "Kundendaten werden nur verwendet, um Bestellungen auszuführen und zu betreuen. Wir verkaufen sie niemals.",
+    },
+    feePayer: "Ich zahle die Gebühr von $1.00 zuzüglich Steuer, damit meine Kunden sie nicht sehen", read: "Die vollständigen Händlerbedingungen lesen", accept: "Ich stimme den Händlerbedingungen von DJL Order zu",
+    signature: "Geben Sie zum Unterschreiben Ihren vollständigen Namen ein", signedAs: "Unterschrieben von {name}", official: "Sie unterschreiben die englischen Händlerbedingungen. Diese Übersetzung soll Ihnen nur beim Lesen helfen.",
+  },
+  submit: {
+    testTitle: "Eine Testbestellung ausprobieren", testBody: "Üben Sie mit einer erfundenen Bestellung: Nehmen Sie sie an, markieren Sie sie als Fertig und geben Sie dann den Abholcode 1234 ein. Niemandem wird etwas berechnet.", testAction: "Testbestellung an mich senden",
+    testDone: "Testbestellung abgeschlossen",
+    checklist: "Bevor Sie online gehen", ready: "Bereit zum Einreichen", blocked: "Erledigen Sie zuerst Folgendes",
+    action: "Zur Prüfung einreichen", submitted: "Wir prüfen {store}. Das Ergebnis erscheint hier, sobald die Prüfung abgeschlossen ist.",
+  },
+  phone: { title: "Telefonnummer Ihres Lokals bestätigen", body: "Wir rufen diese Nummer an oder schicken eine SMS, wenn eine Bestellung wartet und am Tablet niemand reagiert.", send: "Code per SMS an mich senden", sent: "An die Nummer mit den Endziffern {last4} gesendet. Das kann eine Minute dauern.", check: "Telefon bestätigen", done: "Telefonnummer des Lokals bestätigt", unavailable: "Wir können im Moment keine SMS senden. Sie können einreichen und die Telefonnummer später bestätigen." },
+  review: { changes: "Wir haben Ihr Lokal geprüft und brauchen ein paar Änderungen", rejected: "Wir konnten Ihr Lokal nicht freigeben", wait: "Sie können ab {date} erneut einreichen." },
+  blocker: {
+    AGREEMENT: "Händlerbedingungen akzeptieren", STRIPE_CARD_PAYMENTS: "Stripe verbinden, um Kartenzahlungen anzunehmen", GST_HST_NUMBER: "Ihre GST/HST-Nummer hinzufügen",
+    PHONE: "Telefonnummer Ihres Lokals bestätigen", ADDRESS_GEOCODE: "Adresse Ihres Lokals prüfen", MENU: "Ihre Speisekarte veröffentlichen", HOURS: "Öffnungszeiten hinzufügen",
+    FULFILLMENT_MODE: "Abholung oder Lieferung einschalten", PICKUP_INSTRUCTIONS: "Hinweise zur Abholung hinzufügen", REVIEWER_CHECKS: "Prüfung durch DJL Order",
+    TEST_ORDER: "Eine Testbestellung ausprobieren", QUEBEC_POS: "Square verbinden (Quebec)", QUEBEC_FRENCH: "Französische Namen für Ihre Speisekarte hinzufügen (Quebec)",
+    RESTRICTED_ITEMS: "Artikel mit Alkohol, Cannabis oder Tabak entfernen",
+    FOOD_PERMIT: "Angaben zu Ihrer Lebensmittellizenz, geprüft von DJL Order", AREA_CLOSED: "DJL Order ist in Ihrer Gegend noch nicht verfügbar",
+  },
+  notice: {
+    GST_HST_MISSING: "Restaurants, die nicht für GST/HST registriert sind, können noch nicht online gehen. Unser Team meldet sich bei Ihnen.",
+    QST_MISSING: "Restaurants in Quebec brauchen außerdem eine QST-Nummer, bevor sie online gehen.",
+    QUEBEC_POS_REQUIRED: "Lokale in Quebec nehmen Bestellungen vorerst über Square an (Vorschriften zur Aufzeichnung von Verkäufen). Sie verbinden es im Schritt Speisekarte.",
+    STRIPE_PENDING_M3: "Verbinden Sie Stripe unter Zahlungen erhalten. Sie können jetzt zur Prüfung einreichen und Stripe verbinden, bevor Sie online gehen.",
+    MAPLE_COURIERS_OFF: "Verbinden Sie Ihr eigenes Uber Direct- oder DoorDash-Konto in den Einstellungen unter Kuriere. Bis dahin liefern nur Ihre eigenen Fahrer.",
+    PHONE_VERIFICATION_PENDING: "Bestätigen Sie die Telefonnummer Ihres Lokals im letzten Schritt, bevor Sie online gehen.",
+  },
+};

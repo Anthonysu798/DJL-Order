@@ -20,9 +20,6 @@ export const posApi = {
 /** Company names: the same in every language. */
 export const TILL_NAME = { SQUARE: "Square", DELIVERECT: "Deliverect" } as const satisfies Record<TillProvider, string>;
 
-/** Moving where orders go needs a sign-in of the last ten minutes. */
-export const needsSignIn = (e: unknown): boolean => e instanceof ApiFailure && (e.code === "STEP_UP_REQUIRED" || e.code === "UNAUTHENTICATED");
-
 const BY_REASON: Readonly<Record<string, MessageKey>> = {
   LOCATION_TAKEN: "pos.errors.taken", ALREADY_LINKED: "pos.errors.linked", NOT_LINKED: "pos.errors.notLinked", QUEBEC_POS: "pos.errors.quebec", OTHER_ACCOUNT: "pos.errors.otherAccount",
   SWITCHED_OFF: "pos.notAvailable", NOT_SET_UP: "pos.notAvailable", NOT_CONFIRMED: "pos.finish.gone", LOCATION_UNUSABLE: "pos.location.none",

@@ -68,7 +68,7 @@ export function merchantPosRoutes(app: App, services: ApiServices): void {
     async (c) => c.json(await getPosTaxes(pos().till, actor(c), c.req.valid("param").id), 200));
   app.openapi(createRoute({ method: "put", path: `${base}/taxes`, tags, request: { params, body: json(PosTaxChoices) }, responses: view }), async (c) => {
     const { id } = c.req.valid("param");
-    await setPosTaxes(pos().till, actor(c), id, c.req.valid("json"));
+    await setPosTaxes(pos().till, actor(c), id, c.req.valid("json"), recent(c));
     return c.json(await getPosLink(viewDeps(), actor(c), id), 200);
   });
 

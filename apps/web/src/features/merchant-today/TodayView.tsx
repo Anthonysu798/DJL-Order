@@ -1,5 +1,5 @@
-// Merchant Today: orders needing action first, then the day's count beside what is on right now, then the money, the
-// store's own facts and the evidence (docs/DESIGN.md).
+// Merchant Today: orders needing action first, then the day's numbers and missed orders beside what is on right now
+// and the store's own facts, then the evidence (docs/DESIGN.md).
 "use client";
 import type { BoardResponse, TodayFigures } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
@@ -9,12 +9,11 @@ import { MerchantHeader, useStore } from "../merchant-shell/index.ts";
 import { DisputeNotice, FeeNotice } from "../merchant-payments/index.ts";
 import { BoardBanners, BoardSheets, defaultPrep, useLiveOrders, useTitleAlert } from "../order-board/index.ts";
 import { weekdayName } from "./delta.ts";
-import { KpiRow } from "./KpiRow.tsx";
 import { NeedsYouNow } from "./NeedsYouNow.tsx";
 import { ServiceNow } from "./ServiceNow.tsx";
-import { StoreTodayStrip } from "./StoreTodayStrip.tsx";
+import { StoreToday } from "./StoreToday.tsx";
 import { TodayHero } from "./TodayHero.tsx";
-import { TodayPanels } from "./TodayPanels.tsx";
+import { MissedPanel, TodayPanels } from "./TodayPanels.tsx";
 import { useTodayFigures } from "./useTodayFigures.ts";
 
 export interface TodayFacts { readonly todayLocal: string; readonly weekday: number; readonly soldOutCount: number | null; readonly draftChanges: number | null }
@@ -45,13 +44,18 @@ export function TodayView({ serverNowMs, facts, board, figures: initial }: Today
         <DisputeNotice />
         <FeeNotice />
         <NeedsYouNow live={live} timeZone={store.timeZone} />
-        <div className="grid items-stretch gap-4 lg:grid-cols-12">
-          {figures ? <TodayHero figures={figures} lastWeekDay={lastWeekDay} className="lg:col-span-8" /> : <div className="lg:col-span-8"><Banner tone="danger">{t("today.loadFailed")}</Banner></div>}
-          <ServiceNow orders={live.orders} missed={live.feed.data?.missed_today ?? 0} className="lg:col-span-4" />
+        {/* Two columns on a wide screen. Below that the columns dissolve and `order` puts what is live before what was missed. */}
+        <div className="grid items-stretch gap-4 md:grid-cols-2 lg:grid-cols-12">
+          <div className="contents lg:col-span-8 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+            {figures ? <TodayHero figures={figures} lastWeekDay={lastWeekDay} className="order-1 md:col-span-2 lg:flex-1" /> : <div className="order-1 md:col-span-2"><Banner tone="danger">{t("today.loadFailed")}</Banner></div>}
+            {figures ? <MissedPanel figures={figures} timeZone={store.timeZone} lastWeekDay={lastWeekDay} className="order-4 md:col-span-2" /> : null}
+          </div>
+          <div className="contents lg:col-span-4 lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+            <ServiceNow orders={live.orders} missed={live.feed.data?.missed_today ?? 0} className="order-2" />
+            <StoreToday view={view} {...facts} className="order-3" />
+          </div>
         </div>
-        {figures ? <section aria-label={t("today.figures")}><KpiRow figures={figures} lastWeekDay={lastWeekDay} /></section> : null}
-        <StoreTodayStrip view={view} {...facts} />
-        {figures ? <TodayPanels figures={figures} timeZone={store.timeZone} lastWeekDay={lastWeekDay} /> : null}
+        {figures ? <TodayPanels figures={figures} /> : null}
       </PageBody>
       <BoardSheets open={live.sheet} busyId={live.actions.busyId} nowMs={live.nowMs} timeZone={store.timeZone}
         initialPrep={defaultPrep(view.prep_time_minutes, view.busy.extra_minutes)} canOverride={role !== "STAFF"}

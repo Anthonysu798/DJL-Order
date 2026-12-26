@@ -32,9 +32,9 @@ export async function onDriverLink<T>(deps: DriverDeps, token: string | undefine
   const now = deps.clock.now();
   const tokenHash = driverTokenHash(token);
   const link = await withActor(deps.pool, { kind: "anonymous" }, async (tx) =>
-    (await tx.query<{ delivery_id: string; order_id: string; merchant_id: string }>("SELECT * FROM driver_link($1, $2)", [tokenHash, now])).rows[0]);
+    (await tx.query<{ delivery_id: string; order_id: string; merchant_id: string; store_id: string }>("SELECT * FROM driver_link($1, $2)", [tokenHash, now])).rows[0]);
   if (!link) throw gone();
-  return withActor(deps.pool, { kind: "merchant_user", merchantIds: [link.merchant_id], actorKey: `driver:${link.delivery_id}` }, async (tx) => {
+  return withActor(deps.pool, { kind: "merchant_user", merchantIds: [link.merchant_id], storeLimits: { merchantIds: [link.merchant_id], storeIds: [link.store_id] }, actorKey: `driver:${link.delivery_id}` }, async (tx) => {
     await tx.query("SELECT 1 FROM orders WHERE id = $1 FOR UPDATE", [link.order_id]); // order row first, as everywhere
     const d = (await tx.query<DriverRow>(`${SELECT} FOR UPDATE OF d`, [link.delivery_id, tokenHash, now])).rows[0];
     if (!d) throw gone();

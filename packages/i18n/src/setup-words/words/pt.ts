@@ -1,0 +1,81 @@
+// Portuguese: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Para sua segurança, entre novamente na sua conta para assinar o acordo (depois traremos você de volta para cá).", locked: "Esta loja já foi enviada. Faça alterações em Configurações." },
+  field: { required: "Obrigatório", invalid: "Isto não parece certo. Verifique, por favor." },
+  language: { label: "Idioma", search: "Buscar idiomas", none: "Nenhum idioma corresponde", draft: "Este idioma é um primeiro rascunho. Algumas partes da página continuam em inglês." },
+  strip: "Nove etapas curtas. Pare quando quiser e continue de onde parou.",
+  stepOf: "Etapa {n} de {total}", optional: "Opcional", fix: "Verifique os campos marcados em vermelho",
+  check: {
+    legalName: "Informe a razão social da sua empresa", email: "Informe um e-mail como name@example.com", phone: "Informe um telefone de 10 dígitos com o código de área",
+    gst: "Informe 9 dígitos, RT e depois 4 dígitos, como 123456789RT0001", bn: "Informe os 9 dígitos do seu número de empresa (Business Number)",
+    storeName: "Informe o nome que os clientes conhecem", street: "Informe a rua e o número da loja", city: "Informe a cidade", postal: "Informe um código postal como M5V 2T6",
+    slug: "Use pelo menos 3 letras ou números", accept: "Marque a caixa para concordar antes de continuar", signature: "Digite seu nome completo para assinar",
+  },
+  title: "Configure sua loja", progress: "{percent}% concluído", resume: "Continue de onde parou. Tudo o que você informou está salvo.",
+  continue: "Salvar e continuar", back: "Voltar", saved: "Salvo", skipForNow: "Fazer isso depois",
+  step: {
+    account: "Criar conta",
+    business: "Sua empresa", store: "Sua loja", hours: "Horários", menu: "Cardápio", payments: "Receber pagamentos", fulfillment: "Retirada e entrega",
+    agreement: "Acordo", submit: "Testar e enviar",
+  },
+  stepState: { done: "Concluído", current: "Em andamento", todo: "A fazer", pending: "Fazer depois" },
+  business: {
+    legalName: "Razão social", operatingName: "Nome fantasia (se for diferente)", type: "Tipo de empresa",
+    typeOption: { CORPORATION: "Corporação", SOLE_PROPRIETORSHIP: "Empresário individual", PARTNERSHIP: "Sociedade de pessoas" },
+    bn: "Número de empresa da CRA (Business Number)", bnHint: "Opcional agora, necessário antes de entrar no ar.", gst: "Número de GST/HST", gstHint: "Tem este formato: 123456789RT0001.",
+    qst: "Número de QST", qstHint: "Somente empresas de Quebec.", contactEmail: "E-mail da empresa", contactPhone: "Telefone da empresa",
+    noGst: "Restaurantes não registrados no GST/HST ainda não podem entrar no ar. Nossa equipe entrará em contato com você.",
+  },
+  store: {
+    name: "Nome da loja", street: "Rua e número", unit: "Complemento (opcional)", city: "Cidade", province: "Província", postal: "Código postal", phone: "Telefone da loja",
+    description: "Descrição curta", slug: "Endereço na web", slugHint: "/s/{slug}", quebec: "Por enquanto, as lojas de Quebec recebem pedidos pelo Square (regras de registro de vendas). Você vai conectá-lo na etapa Cardápio.",
+  },
+  menu: { hint: "Publique pelo menos um item. Você pode continuar editando depois de entrar no ar.", build: "Montar aqui", buildHint: "Adicione categorias e itens no editor de cardápio.",
+    csv: "Enviar uma planilha", csvHint: "Adicione muitos itens de uma vez a partir do Excel ou do Google Sheets.", square: "Conectar o Square", squareHint: "Importe seu cardápio do Square. Em breve.", published: "Cardápio publicado · {count, plural, one {# item} other {# itens}}",
+    open: "Abrir o editor de cardápio" },
+  payments: { header: "Os clientes pagam diretamente a você pelo Stripe. Os pagamentos com cartão pela sua comida vão para a sua própria conta Stripe. O Stripe cobra o processamento de cartão (cerca de 2.9% + 30¢) sobre o pagamento inteiro.",
+    pending: "Conecte o Stripe em Receber pagamentos. Você pode enviar para análise agora e conectá-lo antes de entrar no ar." },
+  fulfillment: {
+    pickup: "Oferecer retirada", pickupInstructions: "Instruções de retirada", prep: "Tempo de preparo habitual (min)", accept: "Tempo para aceitar um pedido (s)",
+    delivery: "Entrega", deliveryOption: { OFF: "Sem entrega", OWN_DRIVERS: "Meus próprios entregadores", MAPLE_COURIERS: "Uma empresa de entregas (Uber Direct / DoorDash)", BOTH: "Ambos" },
+    radius: "Raio de entrega", radiusValue: "{km} km", fee: "Taxa de entrega", eta: "Tempo de entrega (min)", minOrder: "Pedido mínimo",
+    feesNote: "Com uma empresa de entregas, o cliente paga o preço da empresa de entregas e a gorjeta vai para o entregador dela. Com seus próprios entregadores, você fica com a taxa de entrega e deve repassar cada gorjeta ao entregador.",
+  },
+  agreement: {
+    summary: "Em palavras simples", points: {
+      commission: "0% de comissão. Não ficamos com nenhuma parte das suas vendas de comida.",
+      fee: "Uma taxa do DJL Order de $1.00 por pedido, mais imposto. O cliente paga essa taxa, a menos que você escolha pagá-la.",
+      prices: "Seus preços no DJL Order não devem ser mais altos que os preços na sua loja.",
+      refunds: "Os reembolsos saem da sua conta Stripe, porque você é o vendedor. Cabe a você responder às contestações de cartão. Nós enviamos a você o registro do pedido.",
+      data: "Os dados dos clientes são usados somente para atender e dar suporte aos pedidos. Nunca os vendemos.",
+    },
+    feePayer: "Eu pago a taxa de $1.00 mais imposto, para que meus clientes não a vejam", read: "Ler os termos completos para comerciantes", accept: "Concordo com os termos para comerciantes do DJL Order",
+    signature: "Digite seu nome completo para assinar", signedAs: "Assinado por {name}", official: "Os termos para comerciantes em inglês são os que você assina. Esta tradução serve apenas para ajudar você a lê-los.",
+  },
+  submit: {
+    testTitle: "Faça um pedido de teste", testBody: "Pratique com um pedido inventado: aceite, marque como Pronto e depois digite o código de retirada 1234. Ninguém é cobrado.", testAction: "Enviar um pedido de teste para mim",
+    testDone: "Pedido de teste concluído",
+    checklist: "Antes de entrar no ar", ready: "Pronto para enviar", blocked: "Conclua isto primeiro",
+    action: "Enviar para análise", submitted: "Estamos analisando {store}. O resultado aparecerá aqui quando a análise terminar.",
+  },
+  phone: { title: "Verifique o telefone da sua loja", body: "Ligamos ou enviamos uma mensagem de texto para este número quando há um pedido esperando e ninguém responde no tablet.", send: "Enviar um código por mensagem de texto para mim", sent: "Enviado para o número terminado em {last4}. Pode levar um minuto.", check: "Verificar telefone", done: "Telefone da loja verificado", unavailable: "Não podemos enviar mensagens de texto agora. Você pode enviar e verificar o telefone depois." },
+  review: { changes: "Analisamos sua loja e precisamos de algumas alterações", rejected: "Não pudemos aprovar sua loja", wait: "Você pode enviar novamente a partir de {date}." },
+  blocker: {
+    AGREEMENT: "Aceite os termos para comerciantes", STRIPE_CARD_PAYMENTS: "Conecte o Stripe para receber pagamentos com cartão", GST_HST_NUMBER: "Adicione seu número de GST/HST",
+    PHONE: "Verifique o telefone da sua loja", ADDRESS_GEOCODE: "Confira o endereço da sua loja", MENU: "Publique seu cardápio", HOURS: "Adicione os horários de funcionamento",
+    FULFILLMENT_MODE: "Ative a retirada ou a entrega", PICKUP_INSTRUCTIONS: "Adicione instruções de retirada", REVIEWER_CHECKS: "Análise do DJL Order",
+    TEST_ORDER: "Faça um pedido de teste", QUEBEC_POS: "Conecte o Square (Quebec)", QUEBEC_FRENCH: "Adicione nomes em francês ao seu cardápio (Quebec)",
+    RESTRICTED_ITEMS: "Remova itens com álcool, cannabis ou tabaco",
+    FOOD_PERMIT: "Os dados da sua licença para alimentos, analisados pelo DJL Order", AREA_CLOSED: "O DJL Order ainda não está disponível na sua região",
+  },
+  notice: {
+    GST_HST_MISSING: "Restaurantes não registrados no GST/HST ainda não podem entrar no ar. Nossa equipe entrará em contato com você.",
+    QST_MISSING: "Restaurantes de Quebec também precisam de um número de QST antes de entrar no ar.",
+    QUEBEC_POS_REQUIRED: "Por enquanto, as lojas de Quebec recebem pedidos pelo Square (regras de registro de vendas). Você vai conectá-lo na etapa Cardápio.",
+    STRIPE_PENDING_M3: "Conecte o Stripe em Receber pagamentos. Você pode enviar para análise agora e conectá-lo antes de entrar no ar.",
+    MAPLE_COURIERS_OFF: "Conecte sua própria conta Uber Direct ou DoorDash em Configurações, na seção Empresas de entrega. Até lá, só os seus próprios entregadores fazem entregas.",
+    PHONE_VERIFICATION_PENDING: "Verifique o telefone da sua loja na última etapa antes de entrar no ar.",
+  },
+};

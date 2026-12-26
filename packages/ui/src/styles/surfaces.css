@@ -1,19 +1,28 @@
-/* Surfaces and textures: the sky behind the page, cards, ember and night panels, order paper, hatching. */
+/* Surfaces and textures: the flat ground behind the page, cards, ember and night panels, order paper, hatching. */
 @layer components {
-  /* The gradient behind the dashboard. One fixed layer, so it is painted once and never moves with the scroll. */
-  .m-sky { position: relative; isolation: isolate; }
-  .m-sky::before {
-    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(60rem 36rem at 88% -8%, var(--sky-1), transparent 70%),
-      radial-gradient(46rem 34rem at 48% -18%, var(--sky-2), transparent 72%),
-      radial-gradient(52rem 40rem at -6% 104%, var(--sky-3), transparent 70%),
-      var(--m-bg);
+  /* The ground behind the dashboard: one flat grey, so the white cards stand on it. No gradient (docs/DESIGN.md). */
+  .m-ground {
+    position: relative; isolation: isolate; background: var(--m-bg);
+    /* Inside the dashboard, cards are squarer and lie flatter than a sheet that opens over the page. */
+    --m-radius-lg: 20px; --m-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px -12px rgb(0 0 0 / 0.14);
   }
-  @media print { .m-sky::before { display: none; } }
+  @media print { .m-ground { background: none; } .m-light { display: none; } }
+
+  /* The light under the pointer (GroundLight): a wide white glow, a dot grid seen only inside the light, a yellow glow.
+     Each layer moves at its own speed. It fades in with the first move of the pointer and is pale enough for text on it. */
+  .m-light { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 700ms linear; }
+  .m-light[data-on] { opacity: 1; }
+  .m-light-near, .m-light-far { position: absolute; top: 0; left: 0; border-radius: 50%; will-change: transform; }
+  .m-light-far { width: 76rem; height: 76rem; margin: -38rem 0 0 -38rem; background: radial-gradient(closest-side, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.5) 45%, transparent); }
+  .m-light-near { width: 42rem; height: 42rem; margin: -21rem 0 0 -21rem; background: radial-gradient(closest-side, color-mix(in srgb, var(--m-sun) 26%, transparent), color-mix(in srgb, var(--m-sun) 9%, transparent) 55%, transparent); }
+  .m-light-grid {
+    position: absolute; inset: -48px; will-change: transform;
+    background: radial-gradient(circle, rgb(0 0 0 / 0.2) 1px, transparent 1.6px) 0 0 / 22px 22px;
+    mask-image: radial-gradient(20rem circle at calc(var(--lx, 70%) + 48px) calc(var(--ly, 25%) + 48px), #000, transparent);
+  }
 
   .m-card {
-    position: relative; background: var(--m-surface); border: 1px solid var(--m-line); border-radius: 26px;
+    position: relative; background: var(--m-surface); border: 1px solid var(--m-line); border-radius: var(--m-radius-lg);
     box-shadow: var(--m-shadow-card), inset 0 1px 0 var(--m-edge);
   }
   /* A card that opens something: it rises towards the hand. */
@@ -22,11 +31,11 @@
   .m-lift:active { transform: scale(0.985); transition-duration: 90ms; }
 
   /* Light that follows the pointer across a card (PointerLight sets --px and --py). */
-  .m-glow::before {
+  .m-glow::before, .m-ground .m-card:not(.m-ember, .m-night, .m-glass)::before {
     content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 260ms linear;
-    background: radial-gradient(22rem circle at var(--px, 50%) var(--py, 0%), color-mix(in srgb, #ff8136 13%, transparent), transparent 68%);
+    background: radial-gradient(22rem circle at var(--px, 50%) var(--py, 0%), color-mix(in srgb, #ffd02e 18%, transparent), transparent 68%);
   }
-  @media (hover: hover) { .m-glow:hover::before { opacity: 1; } }
+  @media (hover: hover) { .m-glow:hover::before, .m-ground .m-card:hover::before { opacity: 1; } }
 
   .m-ember { background: var(--g-ember); color: var(--m-ink); border-color: transparent; }
   .m-night { background: var(--g-night); color: var(--m-ink); border-color: var(--m-line); }
@@ -41,11 +50,6 @@
 
   .m-glass { background: var(--m-glass); backdrop-filter: blur(20px); }
   @media (prefers-reduced-transparency: reduce) { .m-glass { background: var(--m-surface); backdrop-filter: none; } }
-
-  /* What scrolls under the bar softens before it reaches the top edge, so no half-cut words show above it. */
-  @media (width >= 600px) {
-    .m-bar::before { content: ""; position: absolute; inset: 0 0 -8px; z-index: -1; pointer-events: none; backdrop-filter: blur(14px); mask-image: linear-gradient(#000 45%, transparent); }
-  }
 
   .m-red { background: var(--g-red); color: #ffffff; }
   .m-green { background: var(--g-green); color: #ffffff; }
@@ -68,6 +72,7 @@
   .m-key:active { transform: translateY(1px); }
 
   /* Progress already made. */
-  .m-heat-x { background: linear-gradient(90deg, #ffb45a, #ff6030); }
+  .m-heat-x { background: var(--m-ink); }
+  .m-night .m-heat-x { background: #ffd02e; }
   .m-ember .m-heat-x { background: #1d0b02; }
 }

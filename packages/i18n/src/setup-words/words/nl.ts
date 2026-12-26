@@ -1,0 +1,81 @@
+// Dutch: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Meld u voor uw veiligheid opnieuw aan om de overeenkomst te ondertekenen (we brengen u hier weer terug).", locked: "Deze zaak is al ingediend. Breng wijzigingen aan in Instellingen." },
+  field: { required: "Verplicht", invalid: "Dit lijkt niet te kloppen. Controleer het even." },
+  language: { label: "Taal", search: "Talen zoeken", none: "Geen taal gevonden", draft: "Deze taal is een eerste versie. Sommige delen van de pagina blijven in het Engels." },
+  strip: "Negen korte stappen. Stop wanneer u wilt en ga later verder waar u was gebleven.",
+  stepOf: "Stap {n} van {total}", optional: "Optioneel", fix: "Controleer de rood gemarkeerde velden",
+  check: {
+    legalName: "Vul de officiële naam van uw bedrijf in", email: "Vul een e-mailadres in zoals name@example.com", phone: "Vul een telefoonnummer van 10 cijfers in, met het netnummer",
+    gst: "Vul 9 cijfers, RT en dan 4 cijfers in, zoals 123456789RT0001", bn: "Vul de 9 cijfers van uw bedrijfsnummer (Business Number) in",
+    storeName: "Vul de naam in die klanten kennen", street: "Vul de straat en het huisnummer van de zaak in", city: "Vul de plaats in", postal: "Vul een postcode in zoals M5V 2T6",
+    slug: "Gebruik minstens 3 letters of cijfers", accept: "Vink het vakje aan om akkoord te gaan voordat u verdergaat", signature: "Typ uw volledige naam om te ondertekenen",
+  },
+  title: "Uw zaak instellen", progress: "{percent}% klaar", resume: "Ga verder waar u was gebleven. Alles wat u hebt ingevuld, is opgeslagen.",
+  continue: "Opslaan en doorgaan", back: "Terug", saved: "Opgeslagen", skipForNow: "Dit later doen",
+  step: {
+    account: "Account aanmaken",
+    business: "Uw bedrijf", store: "Uw zaak", hours: "Openingstijden", menu: "Menu", payments: "Betaald worden", fulfillment: "Afhalen en bezorgen",
+    agreement: "Overeenkomst", submit: "Testen en indienen",
+  },
+  stepState: { done: "Klaar", current: "Bezig", todo: "Te doen", pending: "Later doen" },
+  business: {
+    legalName: "Officiële bedrijfsnaam", operatingName: "Handelsnaam (indien anders)", type: "Bedrijfsvorm",
+    typeOption: { CORPORATION: "Kapitaalvennootschap", SOLE_PROPRIETORSHIP: "Eenmanszaak", PARTNERSHIP: "Personenvennootschap" },
+    bn: "CRA-bedrijfsnummer (Business Number)", bnHint: "Nu optioneel, nodig voordat u live gaat.", gst: "GST/HST-nummer", gstHint: "Ziet eruit als 123456789RT0001.",
+    qst: "QST-nummer", qstHint: "Alleen voor bedrijven in Quebec.", contactEmail: "Zakelijk e-mailadres", contactPhone: "Zakelijk telefoonnummer",
+    noGst: "Restaurants die niet voor GST/HST zijn geregistreerd, kunnen nog niet live gaan. Ons team neemt contact met u op.",
+  },
+  store: {
+    name: "Naam van de zaak", street: "Straat en huisnummer", unit: "Unit (optioneel)", city: "Plaats", province: "Provincie", postal: "Postcode", phone: "Telefoon van de zaak",
+    description: "Korte beschrijving", slug: "Webadres", slugHint: "/s/{slug}", quebec: "Zaken in Quebec nemen bestellingen voorlopig aan via Square (regels voor verkoopregistratie). U koppelt het in de stap Menu.",
+  },
+  menu: { hint: "Publiceer minstens één artikel. U kunt blijven bewerken nadat u live bent gegaan.", build: "Hier samenstellen", buildHint: "Voeg categorieën en artikelen toe in de menu-editor.",
+    csv: "Een spreadsheet uploaden", csvHint: "Voeg veel artikelen tegelijk toe vanuit Excel of Google Sheets.", square: "Square koppelen", squareHint: "Importeer uw Square-menu. Binnenkort beschikbaar.", published: "Menu gepubliceerd · {count, plural, one {# artikel} other {# artikelen}}",
+    open: "Menu-editor openen" },
+  payments: { header: "Klanten betalen u rechtstreeks via Stripe. Kaartbetalingen voor uw eten gaan naar uw eigen Stripe-account. Stripe rekent kosten voor het verwerken van kaartbetalingen (ongeveer 2.9% + 30¢) over de hele betaling.",
+    pending: "Koppel Stripe onder Betaald worden. U kunt nu ter beoordeling indienen en Stripe koppelen voordat u live gaat." },
+  fulfillment: {
+    pickup: "Afhalen aanbieden", pickupInstructions: "Afhaalinstructies", prep: "Gebruikelijke bereidingstijd (min)", accept: "Tijd om een bestelling te accepteren (sec)",
+    delivery: "Bezorging", deliveryOption: { OFF: "Geen bezorging", OWN_DRIVERS: "Mijn eigen bezorgers", MAPLE_COURIERS: "Een koeriersbedrijf (Uber Direct / DoorDash)", BOTH: "Beide" },
+    radius: "Bezorgstraal", radiusValue: "{km} km", fee: "Bezorgkosten", eta: "Bezorgtijd (min)", minOrder: "Minimale bestelling",
+    feesNote: "Bij een koeriersbedrijf betaalt de klant de prijs van de koerier en gaat de fooi naar de koerier. Bij uw eigen bezorgers houdt u de bezorgkosten en moet u elke fooi aan de bezorger geven.",
+  },
+  agreement: {
+    summary: "In gewone woorden", points: {
+      commission: "0% commissie. Wij nemen geen deel van de verkoop van uw eten.",
+      fee: "DJL Order-kosten van $1.00 per bestelling, plus belasting. De klant betaalt die, tenzij u ervoor kiest om ze zelf te betalen.",
+      prices: "Uw prijzen op DJL Order mogen niet hoger zijn dan uw prijzen in de zaak.",
+      refunds: "Terugbetalingen gaan van uw Stripe-account af, omdat u de verkoper bent. Betwiste kaartbetalingen moet u zelf beantwoorden. Wij sturen u de gegevens van de bestelling.",
+      data: "Klantgegevens worden alleen gebruikt om bestellingen uit te voeren en te ondersteunen. Wij verkopen ze nooit.",
+    },
+    feePayer: "Ik betaal de kosten van $1.00 plus belasting, zodat mijn klanten die niet zien", read: "Lees de volledige voorwaarden voor verkopers", accept: "Ik ga akkoord met de voorwaarden voor verkopers van DJL Order",
+    signature: "Typ uw volledige naam om te ondertekenen", signedAs: "Ondertekend door {name}", official: "De Engelse voorwaarden voor verkopers zijn de voorwaarden die u ondertekent. Deze vertaling is er alleen om u te helpen ze te lezen.",
+  },
+  submit: {
+    testTitle: "Probeer een testbestelling", testBody: "Oefen met een verzonnen bestelling: accepteer die, markeer die als Klaar en typ dan de afhaalcode 1234. Er wordt niemand iets in rekening gebracht.", testAction: "Stuur mij een testbestelling",
+    testDone: "Testbestelling afgerond",
+    checklist: "Voordat u live gaat", ready: "Klaar om in te dienen", blocked: "Rond eerst dit af",
+    action: "Ter beoordeling indienen", submitted: "We beoordelen {store}. Het resultaat verschijnt hier zodra de beoordeling klaar is.",
+  },
+  phone: { title: "Verifieer het telefoonnummer van uw zaak", body: "We bellen of sms'en dit nummer wanneer er een bestelling wacht en niemand op de tablet reageert.", send: "Sms mij een code", sent: "Verzonden naar het nummer dat eindigt op {last4}. Dit kan een minuut duren.", check: "Telefoon verifiëren", done: "Telefoonnummer van de zaak geverifieerd", unavailable: "We kunnen op dit moment geen sms-berichten versturen. U kunt indienen en het telefoonnummer later verifiëren." },
+  review: { changes: "We hebben uw zaak beoordeeld en er zijn een paar wijzigingen nodig", rejected: "We konden uw zaak niet goedkeuren", wait: "U kunt opnieuw indienen vanaf {date}." },
+  blocker: {
+    AGREEMENT: "Accepteer de voorwaarden voor verkopers", STRIPE_CARD_PAYMENTS: "Koppel Stripe om kaartbetalingen te ontvangen", GST_HST_NUMBER: "Voeg uw GST/HST-nummer toe",
+    PHONE: "Verifieer het telefoonnummer van uw zaak", ADDRESS_GEOCODE: "Controleer het adres van uw zaak", MENU: "Publiceer uw menu", HOURS: "Voeg openingstijden toe",
+    FULFILLMENT_MODE: "Zet afhalen of bezorgen aan", PICKUP_INSTRUCTIONS: "Voeg afhaalinstructies toe", REVIEWER_CHECKS: "Beoordeling door DJL Order",
+    TEST_ORDER: "Probeer een testbestelling", QUEBEC_POS: "Koppel Square (Quebec)", QUEBEC_FRENCH: "Voeg Franse namen toe voor uw menu (Quebec)",
+    RESTRICTED_ITEMS: "Verwijder artikelen met alcohol, cannabis of tabak",
+    FOOD_PERMIT: "De gegevens van uw voedselvergunning, beoordeeld door DJL Order", AREA_CLOSED: "DJL Order is nog niet actief in uw regio",
+  },
+  notice: {
+    GST_HST_MISSING: "Restaurants die niet voor GST/HST zijn geregistreerd, kunnen nog niet live gaan. Ons team neemt contact met u op.",
+    QST_MISSING: "Restaurants in Quebec hebben ook een QST-nummer nodig voordat ze live gaan.",
+    QUEBEC_POS_REQUIRED: "Zaken in Quebec nemen bestellingen voorlopig aan via Square (regels voor verkoopregistratie). U koppelt het in de stap Menu.",
+    STRIPE_PENDING_M3: "Koppel Stripe onder Betaald worden. U kunt nu ter beoordeling indienen en Stripe koppelen voordat u live gaat.",
+    MAPLE_COURIERS_OFF: "Koppel uw eigen Uber Direct- of DoorDash-account in Instellingen, onder Koeriers. Tot die tijd bezorgen alleen uw eigen bezorgers.",
+    PHONE_VERIFICATION_PENDING: "Verifieer het telefoonnummer van uw zaak in de laatste stap voordat u live gaat.",
+  },
+};

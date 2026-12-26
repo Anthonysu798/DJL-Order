@@ -1,0 +1,81 @@
+// Swedish: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Av säkerhetsskäl ber vi dig logga in igen för att skriva under avtalet (vi tar dig tillbaka hit).", locked: "Den här butiken är redan inskickad. Gör ändringar under Inställningar." },
+  field: { required: "Obligatoriskt", invalid: "Det här ser inte rätt ut. Kontrollera det." },
+  language: { label: "Språk", search: "Sök språk", none: "Inget språk matchar", draft: "Det här språket är ett första utkast. Vissa delar av sidan är kvar på engelska." },
+  strip: "Nio korta steg. Avbryt när du vill och fortsätt där du slutade.",
+  stepOf: "Steg {n} av {total}", optional: "Valfritt", fix: "Kontrollera fälten som är markerade med rött",
+  check: {
+    legalName: "Ange företagets juridiska namn", email: "Ange en e-postadress som name@example.com", phone: "Ange ett 10-siffrigt telefonnummer med riktnummer",
+    gst: "Ange 9 siffror, RT och sedan 4 siffror, som 123456789RT0001", bn: "Ange de 9 siffrorna i ditt företagsnummer (Business Number)",
+    storeName: "Ange namnet som kunderna känner till", street: "Ange butikens gatuadress", city: "Ange orten", postal: "Ange ett postnummer som M5V 2T6",
+    slug: "Använd minst 3 bokstäver eller siffror", accept: "Kryssa i rutan för att godkänna innan du fortsätter", signature: "Skriv ditt fullständiga namn för att skriva under",
+  },
+  title: "Ställ in din butik", progress: "{percent}% klart", resume: "Fortsätt där du slutade. Allt du har fyllt i är sparat.",
+  continue: "Spara och fortsätt", back: "Tillbaka", saved: "Sparat", skipForNow: "Gör detta senare",
+  step: {
+    account: "Skapa konto",
+    business: "Ditt företag", store: "Din butik", hours: "Öppettider", menu: "Meny", payments: "Få betalt", fulfillment: "Avhämtning och leverans",
+    agreement: "Avtal", submit: "Testa och skicka in",
+  },
+  stepState: { done: "Klart", current: "Pågår", todo: "Att göra", pending: "Gör senare" },
+  business: {
+    legalName: "Företagets juridiska namn", operatingName: "Verksamhetsnamn (om det är ett annat)", type: "Företagsform",
+    typeOption: { CORPORATION: "Aktiebolag", SOLE_PROPRIETORSHIP: "Enskild firma", PARTNERSHIP: "Handelsbolag" },
+    bn: "Företagsnummer hos CRA (Business Number)", bnHint: "Valfritt nu, behövs innan du går live.", gst: "GST/HST-nummer", gstHint: "Ser ut som 123456789RT0001.",
+    qst: "QST-nummer", qstHint: "Endast för företag i Quebec.", contactEmail: "Företagets e-post", contactPhone: "Företagets telefon",
+    noGst: "Restauranger som inte är registrerade för GST/HST kan inte gå live ännu. Vårt team kontaktar dig.",
+  },
+  store: {
+    name: "Butikens namn", street: "Gatuadress", unit: "Lokalnummer (valfritt)", city: "Ort", province: "Provins", postal: "Postnummer", phone: "Butikens telefon",
+    description: "Kort beskrivning", slug: "Webbadress", slugHint: "/s/{slug}", quebec: "Butiker i Quebec tar för närvarande emot beställningar via Square (regler om försäljningsregister). Du ansluter det i steget Meny.",
+  },
+  menu: { hint: "Publicera minst en artikel. Du kan fortsätta redigera efter att du har gått live.", build: "Bygg den här", buildHint: "Lägg till kategorier och artiklar i menyredigeraren.",
+    csv: "Ladda upp ett kalkylblad", csvHint: "Lägg till många artiklar på en gång från Excel eller Google Kalkylark.", square: "Anslut Square", squareHint: "Importera din Square-meny. Kommer snart.", published: "Menyn är publicerad · {count, plural, one {# artikel} other {# artiklar}}",
+    open: "Öppna menyredigeraren" },
+  payments: { header: "Kunderna betalar dig direkt via Stripe. Kortbetalningar för din mat går till ditt eget Stripe-konto. Stripe tar ut en avgift för kortbetalningar (cirka 2.9% + 30¢) på hela betalningen.",
+    pending: "Anslut Stripe under Få betalt. Du kan skicka in för granskning nu och ansluta det innan du går live." },
+  fulfillment: {
+    pickup: "Erbjud avhämtning", pickupInstructions: "Instruktioner för avhämtning", prep: "Vanlig tillagningstid (min)", accept: "Tid för att acceptera en beställning (sek)",
+    delivery: "Leverans", deliveryOption: { OFF: "Ingen leverans", OWN_DRIVERS: "Mina egna förare", MAPLE_COURIERS: "Ett budföretag (Uber Direct / DoorDash)", BOTH: "Båda" },
+    radius: "Leveransradie", radiusValue: "{km} km", fee: "Leveransavgift", eta: "Leveranstid (min)", minOrder: "Minsta beställning",
+    feesNote: "Med ett budföretag betalar kunden budets pris och dricksen går till budet. Med dina egna förare behåller du leveransavgiften och måste ge all dricks till föraren.",
+  },
+  agreement: {
+    summary: "Enkelt uttryckt", points: {
+      commission: "0% provision. Vi tar ingen andel av din matförsäljning.",
+      fee: "En DJL Order-avgift på $1.00 per beställning, plus skatt. Kunden betalar den, om du inte väljer att betala den.",
+      prices: "Dina priser på DJL Order får inte vara högre än dina priser i butiken.",
+      refunds: "Återbetalningar dras från ditt Stripe-konto, eftersom du är säljaren. Korttvister är det du som ska besvara. Vi skickar uppgifterna om beställningen till dig.",
+      data: "Kunduppgifter används endast för att utföra beställningar och ge support för dem. Vi säljer dem aldrig.",
+    },
+    feePayer: "Jag betalar avgiften på $1.00 plus skatt, så att mina kunder inte ser den", read: "Läs de fullständiga handlarvillkoren", accept: "Jag godkänner handlarvillkoren för DJL Order",
+    signature: "Skriv ditt fullständiga namn för att skriva under", signedAs: "Undertecknat av {name}", official: "Det är de engelska handlarvillkoren som du skriver under. Den här översättningen finns bara för att hjälpa dig att läsa dem.",
+  },
+  submit: {
+    testTitle: "Prova en testbeställning", testBody: "Öva på en påhittad beställning: Acceptera, markera den som Klar och skriv sedan in avhämtningskoden 1234. Ingen debiteras.", testAction: "Skicka en testbeställning till mig",
+    testDone: "Testbeställningen är klar",
+    checklist: "Innan du går live", ready: "Redo att skicka in", blocked: "Gör klart det här först",
+    action: "Skicka in för granskning", submitted: "Vi granskar {store}. Resultatet visas här när granskningen är klar.",
+  },
+  phone: { title: "Verifiera butikens telefon", body: "Vi ringer eller sms:ar det här numret när en beställning väntar och ingen svarar på surfplattan.", send: "Sms:a en kod till mig", sent: "Skickat till numret som slutar på {last4}. Det kan ta en minut.", check: "Verifiera telefon", done: "Butikens telefon är verifierad", unavailable: "Vi kan inte skicka sms just nu. Du kan skicka in och verifiera telefonen senare." },
+  review: { changes: "Vi har granskat din butik och behöver några ändringar", rejected: "Vi kunde inte godkänna din butik", wait: "Du kan skicka in igen från och med {date}." },
+  blocker: {
+    AGREEMENT: "Godkänn handlarvillkoren", STRIPE_CARD_PAYMENTS: "Anslut Stripe för att ta emot kortbetalningar", GST_HST_NUMBER: "Lägg till ditt GST/HST-nummer",
+    PHONE: "Verifiera butikens telefon", ADDRESS_GEOCODE: "Kontrollera butikens adress", MENU: "Publicera din meny", HOURS: "Lägg till öppettider",
+    FULFILLMENT_MODE: "Aktivera avhämtning eller leverans", PICKUP_INSTRUCTIONS: "Lägg till instruktioner för avhämtning", REVIEWER_CHECKS: "DJL Orders granskning",
+    TEST_ORDER: "Prova en testbeställning", QUEBEC_POS: "Anslut Square (Quebec)", QUEBEC_FRENCH: "Lägg till franska namn i din meny (Quebec)",
+    RESTRICTED_ITEMS: "Ta bort artiklar med alkohol, cannabis eller tobak",
+    FOOD_PERMIT: "Uppgifter om ditt livsmedelstillstånd, granskade av DJL Order", AREA_CLOSED: "DJL Order har inte öppnat i ditt område ännu",
+  },
+  notice: {
+    GST_HST_MISSING: "Restauranger som inte är registrerade för GST/HST kan inte gå live ännu. Vårt team kontaktar dig.",
+    QST_MISSING: "Restauranger i Quebec behöver också ett QST-nummer innan de går live.",
+    QUEBEC_POS_REQUIRED: "Butiker i Quebec tar för närvarande emot beställningar via Square (regler om försäljningsregister). Du ansluter det i steget Meny.",
+    STRIPE_PENDING_M3: "Anslut Stripe under Få betalt. Du kan skicka in för granskning nu och ansluta det innan du går live.",
+    MAPLE_COURIERS_OFF: "Anslut ditt eget Uber Direct- eller DoorDash-konto i Inställningar, under Bud. Tills dess levererar bara dina egna förare.",
+    PHONE_VERIFICATION_PENDING: "Verifiera butikens telefon i det sista steget innan du går live.",
+  },
+};

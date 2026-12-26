@@ -53,7 +53,7 @@ export const zhHans = {
   shell: {
     skipToContent: "跳到主要内容",
     nav: {
-      label: "主导航", today: "今日", orders: "订单", menu: "菜单", hours: "营业时间", finance: "财务", team: "团队", settings: "设置",
+      label: "主导航", search: "搜索", groupDaily: "日常", groupManage: "管理", today: "今日", orders: "订单", menu: "菜单", hours: "营业时间", finance: "财务", team: "团队", settings: "设置",
       adminLive: "实时", adminStores: "门店", adminExceptions: "异常", adminCapabilities: "开关", adminSupport: "客服", adminFees: "费用", adminFinance: "财务",
     },
     collapse: "收起侧栏", expand: "展开侧栏",

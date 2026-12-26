@@ -8,7 +8,8 @@
     "./agent": "./src/agent/index.ts",
     "./locale": "./src/locale/index.ts",
     "./openings": "./src/openings/index.ts",
-    "./openings/words": "./src/openings/openings.ts"
+    "./openings/words": "./src/openings/openings.ts",
+    "./setup-words": "./src/setup-words/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

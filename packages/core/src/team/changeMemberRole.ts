@@ -3,15 +3,16 @@
 import type { ChangeRoleRequest, TeamMemberWire } from "@maple/contracts";
 import { AppError } from "@maple/contracts";
 import { withActor } from "@maple/db";
-import { merchantDbContext, requireRole, type MerchantActor } from "../access/index.ts";
+import { merchantDbContext, requireRecentAuth, requireRole, type MerchantActor } from "../access/index.ts";
 import { assertAnotherOwner, lockTargetMember } from "./memberGuards.ts";
 import { readMembers } from "./teamRows.ts";
 import { checkStoreGrant, loadTeamScope, requireTeamRole, type TeamDeps } from "./teamScope.ts";
 
 export async function changeMemberRole(
-  deps: Pick<TeamDeps, "pool" | "clock">, actor: MerchantActor, storeId: string, userId: string, input: ChangeRoleRequest,
+  deps: Pick<TeamDeps, "pool" | "clock">, actor: MerchantActor, storeId: string, userId: string, input: ChangeRoleRequest, recentAuthAt: Date | null,
 ): Promise<TeamMemberWire> {
   requireRole(actor, storeId, "OWNER");
+  requireRecentAuth(recentAuthAt, deps.clock.now());
   return withActor(deps.pool, merchantDbContext(actor), async (tx) => {
     const scope = await loadTeamScope(tx, actor, storeId);
     requireTeamRole(scope, "OWNER", "change roles");

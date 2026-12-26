@@ -2,7 +2,7 @@
 import { createPaymentsAdapter, googleGeocoder, MockDeliveryAdapter, mockGeocoder } from "@maple/adapters";
 import { destinationHash, normalizeEmail, remoteKeys } from "@maple/auth";
 import { countedPayments, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type SharedLimit } from "@maple/core";
-import { createPool, databaseReady } from "@maple/db";
+import { createPool, databaseReady, safeLogins } from "@maple/db";
 import { TERMS_VERSION } from "@maple/i18n/server";
 import { optionalBearer } from "./auth/index.ts";
 import { loadConfig, type McpConfig } from "./config.ts";
@@ -50,6 +50,9 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
     friendsCanJoin: friendsCanJoin(config.apiOrigin),
     widgets: loadWidgets(),
   };
-  const ready = databaseReady(pool);
+  const migrated = databaseReady(pool);
+  // RT-021: outside a developer's machine, ready only on a login that row rules bind.
+  const login = config.devShortcuts ? async () => true : safeLogins([{ pool, group: "app_rw" }], (why) => console.error(`database.login_refused: ${why}`));
+  const ready = async () => (await migrated()) && login();
   return { config, bearer, webOrigin: pay.webOrigin, ready, services, close: () => pool.end() };
 }

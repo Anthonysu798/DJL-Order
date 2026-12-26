@@ -19,6 +19,7 @@ let pool: Pool;
 let auth: AuthKit;
 const clock = fixedClock("2026-12-20T15:00:00Z");
 const deps = () => ({ pool, clock, crypto: auth.crypto, piiKey: new Uint8Array(32).fill(5) });
+const fresh = () => clock.now(); // signed in just now (RT-032)
 
 beforeAll(async () => {
   db = await createTestDb();
@@ -58,21 +59,21 @@ describe("listing the team", () => {
 
 describe("invites", () => {
   it("MANAGER invites STAFF; only an OWNER invites a MANAGER or OWNER", async () => {
-    const r = await inviteMember(deps(), manager, BOBA.store, { email: "New.Staff@Example.test", role: "STAFF", store_ids: [BOBA.store] });
+    const r = await inviteMember(deps(), manager, BOBA.store, { email: "New.Staff@Example.test", role: "STAFF", store_ids: [BOBA.store] }, fresh());
     expect(r.invite).toMatchObject({ email_masked: "n•••@example.test", role: "STAFF", store_ids: [BOBA.store], expires_at: "2026-12-23T15:00:00.000Z" });
-    await expect(inviteMember(deps(), manager, BOBA.store, { email: "boss@example.test", role: "MANAGER", store_ids: null }))
+    await expect(inviteMember(deps(), manager, BOBA.store, { email: "boss@example.test", role: "MANAGER", store_ids: null }, fresh()))
       .rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
-    await expect(inviteMember(deps(), staff, BOBA.store, { email: "x@example.test", role: "STAFF", store_ids: null }))
+    await expect(inviteMember(deps(), staff, BOBA.store, { email: "x@example.test", role: "STAFF", store_ids: null }, fresh()))
       .rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
-    await expect(inviteMember(deps(), owner, BOBA.store, { email: "co@example.test", role: "OWNER", store_ids: [BOBA.store] }))
+    await expect(inviteMember(deps(), owner, BOBA.store, { email: "co@example.test", role: "OWNER", store_ids: [BOBA.store] }, fresh()))
       .rejects.toMatchObject({ code: "VALIDATION_FAILED" });
-    await expect(inviteMember(deps(), owner, BOBA.store, { email: "y@example.test", role: "STAFF", store_ids: [PHO.store] }))
+    await expect(inviteMember(deps(), owner, BOBA.store, { email: "y@example.test", role: "STAFF", store_ids: [PHO.store] }, fresh()))
       .rejects.toMatchObject({ code: "VALIDATION_FAILED" });
   });
 
   it("same answer for an address with and without an account; nobody becomes a member before signing in", async () => {
-    const known = await inviteMember(deps(), owner, BOBA.store, { email: "alice@test.maple", role: "STAFF", store_ids: null });
-    const unknown = await inviteMember(deps(), owner, BOBA.store, { email: "nobody-yet@example.test", role: "STAFF", store_ids: null });
+    const known = await inviteMember(deps(), owner, BOBA.store, { email: "alice@test.maple", role: "STAFF", store_ids: null }, fresh());
+    const unknown = await inviteMember(deps(), owner, BOBA.store, { email: "nobody-yet@example.test", role: "STAFF", store_ids: null }, fresh());
     expect(Object.keys(known.invite).sort()).toEqual(Object.keys(unknown.invite).sort());
     expect((await loadMerchantAccess(pool, USER.alice)).merchants).toEqual([]);
     const team = await listTeam(deps(), owner, BOBA.store);
@@ -97,8 +98,8 @@ describe("invites", () => {
   });
 
   it("a newer invite replaces the older one; expired invites (72 h) are not claimed", async () => {
-    await inviteMember(deps(), owner, BOBA.store, { email: "late@example.test", role: "STAFF", store_ids: null });
-    await inviteMember(deps(), owner, BOBA.store, { email: "late@example.test", role: "MANAGER", store_ids: null });
+    await inviteMember(deps(), owner, BOBA.store, { email: "late@example.test", role: "STAFF", store_ids: null }, fresh());
+    await inviteMember(deps(), owner, BOBA.store, { email: "late@example.test", role: "MANAGER", store_ids: null }, fresh());
     const open = (await listTeam(deps(), owner, BOBA.store)).invites.filter((i) => i.email_masked === "l•••@example.test");
     expect(open.map((i) => i.role)).toEqual(["MANAGER"]);
     clock.advance(73 * 3_600_000);
@@ -111,8 +112,8 @@ describe("invites", () => {
   });
 
   it("MANAGER withdraws a STAFF invite but not a MANAGER invite; unknown invites are 404", async () => {
-    const s = await inviteMember(deps(), manager, BOBA.store, { email: "withdraw@example.test", role: "STAFF", store_ids: null });
-    const m = await inviteMember(deps(), owner, BOBA.store, { email: "mgr@example.test", role: "MANAGER", store_ids: null });
+    const s = await inviteMember(deps(), manager, BOBA.store, { email: "withdraw@example.test", role: "STAFF", store_ids: null }, fresh());
+    const m = await inviteMember(deps(), owner, BOBA.store, { email: "mgr@example.test", role: "MANAGER", store_ids: null }, fresh());
     await expect(revokeInvite(deps(), manager, BOBA.store, m.invite.id)).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
     expect(await revokeInvite(deps(), manager, BOBA.store, s.invite.id)).toEqual({ revoked: true });
     await expect(revokeInvite(deps(), manager, BOBA.store, s.invite.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -131,29 +132,29 @@ describe("invites", () => {
 
 describe("roles and removal (OWNER only, never the last owner)", () => {
   it("MANAGER may not remove or change roles", async () => {
-    await expect(removeMember(deps(), manager, BOBA.store, USER.staff)).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
-    await expect(changeMemberRole(deps(), manager, BOBA.store, USER.staff, { role: "MANAGER", store_ids: null }))
+    await expect(removeMember(deps(), manager, BOBA.store, USER.staff, fresh())).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
+    await expect(changeMemberRole(deps(), manager, BOBA.store, USER.staff, { role: "MANAGER", store_ids: null }, fresh()))
       .rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
   });
 
   it("the last OWNER cannot remove or demote themselves", async () => {
-    await expect(removeMember(deps(), owner, BOBA.store, USER.owner)).rejects.toMatchObject({ code: "INVALID_TRANSITION", details: { reason: "LAST_OWNER" } });
-    await expect(changeMemberRole(deps(), owner, BOBA.store, USER.owner, { role: "MANAGER", store_ids: null }))
+    await expect(removeMember(deps(), owner, BOBA.store, USER.owner, fresh())).rejects.toMatchObject({ code: "INVALID_TRANSITION", details: { reason: "LAST_OWNER" } });
+    await expect(changeMemberRole(deps(), owner, BOBA.store, USER.owner, { role: "MANAGER", store_ids: null }, fresh()))
       .rejects.toMatchObject({ details: { reason: "LAST_OWNER" } });
   });
 
   it("OWNER removes STAFF: their next request has no access; members of other merchants are 404", async () => {
-    expect(await removeMember(deps(), owner, BOBA.store, USER.staff)).toEqual({ removed: true });
+    expect(await removeMember(deps(), owner, BOBA.store, USER.staff, fresh())).toEqual({ removed: true });
     expect((await loadMerchantAccess(pool, USER.staff)).stores).toEqual([]);
-    await expect(removeMember(deps(), owner, BOBA.store, USER.staff)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(removeMember(deps(), owner, BOBA.store, USER.alice.replace(/1$/, "9"))).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(removeMember(deps(), owner, BOBA.store, USER.staff, fresh())).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(removeMember(deps(), owner, BOBA.store, USER.alice.replace(/1$/, "9"), fresh())).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("with a second OWNER, the first may step down", async () => {
-    const promoted = await changeMemberRole(deps(), owner, BOBA.store, USER.manager, { role: "OWNER", store_ids: null });
+    const promoted = await changeMemberRole(deps(), owner, BOBA.store, USER.manager, { role: "OWNER", store_ids: null }, fresh());
     expect(promoted).toMatchObject({ role: "OWNER", email_masked: "m•••@chatime.test" });
-    expect(await removeMember(deps(), owner, BOBA.store, USER.owner)).toEqual({ removed: true });
+    expect(await removeMember(deps(), owner, BOBA.store, USER.owner, fresh())).toEqual({ removed: true });
     const newOwner = await auth.actorFor(USER.manager);
-    await expect(removeMember(deps(), newOwner, BOBA.store, USER.manager)).rejects.toMatchObject({ details: { reason: "LAST_OWNER" } });
+    await expect(removeMember(deps(), newOwner, BOBA.store, USER.manager, fresh())).rejects.toMatchObject({ details: { reason: "LAST_OWNER" } });
   });
 });

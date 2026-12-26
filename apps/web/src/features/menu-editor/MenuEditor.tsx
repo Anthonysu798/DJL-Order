@@ -63,7 +63,7 @@ export function MenuEditor(props: MenuEditorProps) {
   const firstCategory = category ?? [...menu.categories].sort((a, b) => a.sort - b.sort)[0]?.key ?? null;
   const editorTitle = target?.kind === "existing" ? target.item.name : t("menu.editor.newItem");
   const editor = (frame: ComponentProps<typeof ItemEditor>["frame"]) => target ? (
-    <ItemEditor key={selectedKey ?? "new"} target={target} menu={menu} pending={state.pending} onSave={save} onClose={() => setTarget(null)} frame={frame} />
+    <ItemEditor key={selectedKey ?? "new"} target={target} menu={menu} pending={state.pending} onSave={save} onUpload={state.uploadImage} photoSrc={state.photoSrc} onClose={() => setTarget(null)} frame={frame} />
   ) : null;
 
   return (
@@ -79,7 +79,7 @@ export function MenuEditor(props: MenuEditorProps) {
               timeZone={store.timeZone} onSave={save} onSoldOut={(k, until) => void state.markSoldOut("OPTION", k, until)} onImport={() => setImporting(true)} />
           </CategoryRail>
           <ItemList menu={menu} blocked={blocked} category={category} selected={selectedKey} soldOut={state.soldOut} liveKeys={liveKeys}
-            timeZone={store.timeZone} canEdit={canEdit} pending={state.pending}
+            timeZone={store.timeZone} canEdit={canEdit} pending={state.pending} photoSrc={state.photoSrc}
             onSelect={(k) => { const item = menu.items.find((i) => i.stable_key === k); if (item && canEdit) setTarget({ kind: "existing", item }); }}
             onAdd={() => firstCategory && setTarget({ kind: "new", categoryKey: firstCategory })}
             onSoldOut={(k, until) => void state.markSoldOut("ITEM", k, until)} />
@@ -100,7 +100,8 @@ export function MenuEditor(props: MenuEditorProps) {
         <Sheet busy={state.pending} open onOpenChange={(o) => !o && setTarget(null)} closeLabel={t("menu.editor.closeEditor")} title={editorTitle} footer={actions}>{fields}</Sheet>
       )) : null}
       {canEdit ? <CsvImport open={importing} onOpenChange={setImporting} pending={state.pending} onUpload={state.importCsv} /> : null}
-      {canEdit ? <PublishSheet open={publishOpen} onOpenChange={setPublishOpen} draft={state.draft} pending={state.pending} onPublish={(j, k) => void publish(j, k)} /> : null}
+      {canEdit ? <PublishSheet open={publishOpen} onOpenChange={setPublishOpen} draft={state.draft} pending={state.pending} onPublish={(j, k) => void publish(j, k)}
+        onOpenItem={(k) => { const item = menu.items.find((i) => i.stable_key === k); if (item) { setPublishOpen(false); setTarget({ kind: "existing", item }); } }} /> : null}
     </>
   );
 }

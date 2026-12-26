@@ -1,0 +1,81 @@
+// Filipino: restaurant setup. MACHINE-DRAFTED, not yet checked by a native reader.
+import type { SetupWords } from "../index.ts";
+
+export const onboarding: SetupWords = {
+  errors: { stepUp: "Para sa inyong seguridad, mag-sign in po ulit para mapirmahan ang kasunduan (ibabalik namin kayo rito).", locked: "Naisumite na ang tindahang ito. Gawin ang mga pagbabago sa Settings." },
+  field: { required: "Kailangan", invalid: "Mukhang hindi ito tama. Pakisuri po." },
+  language: { label: "Wika", search: "Maghanap ng wika", none: "Walang tumutugmang wika", draft: "Unang burador pa lang ang wikang ito. May ilang bahagi ng pahina na nananatili sa Ingles." },
+  strip: "Siyam na maiikling hakbang. Huminto anumang oras at ituloy kung saan kayo tumigil.",
+  stepOf: "Hakbang {n} ng {total}", optional: "Opsyonal", fix: "Suriin ang mga field na may markang pula",
+  check: {
+    legalName: "Ilagay ang legal na pangalan ng inyong negosyo", email: "Maglagay ng email address tulad ng name@example.com", phone: "Maglagay ng 10-digit na numero ng telepono kasama ang area code nito",
+    gst: "Maglagay ng 9 na digit, RT, at pagkatapos ay 4 na digit, tulad ng 123456789RT0001", bn: "Ilagay ang 9 na digit ng inyong Business Number",
+    storeName: "Ilagay ang pangalang kilala ng mga customer", street: "Ilagay ang address ng kalye ng tindahan", city: "Ilagay ang lungsod", postal: "Maglagay ng postal code tulad ng M5V 2T6",
+    slug: "Gumamit ng hindi bababa sa 3 titik o numero", accept: "Lagyan ng tsek ang kahon para sumang-ayon bago kayo magpatuloy", signature: "I-type ang inyong buong pangalan para pumirma",
+  },
+  title: "I-set up ang inyong tindahan", progress: "{percent}% tapos na", resume: "Ituloy kung saan kayo tumigil. Naka-save ang lahat ng inilagay ninyo.",
+  continue: "I-save at magpatuloy", back: "Bumalik", saved: "Na-save", skipForNow: "Gawin ito sa ibang pagkakataon",
+  step: {
+    account: "Gumawa ng account",
+    business: "Ang inyong negosyo", store: "Ang inyong tindahan", hours: "Mga oras ng bukas", menu: "Menu", payments: "Tumanggap ng bayad", fulfillment: "Pickup at delivery",
+    agreement: "Kasunduan", submit: "Subukan at isumite",
+  },
+  stepState: { done: "Tapos na", current: "Kasalukuyang ginagawa", todo: "Gagawin pa", pending: "Gagawin sa ibang pagkakataon" },
+  business: {
+    legalName: "Legal na pangalan ng negosyo", operatingName: "Pangalang ginagamit sa negosyo (kung iba)", type: "Uri ng negosyo",
+    typeOption: { CORPORATION: "Korporasyon", SOLE_PROPRIETORSHIP: "Negosyong iisa ang may-ari (sole proprietorship)", PARTNERSHIP: "Sosyohan (partnership)" },
+    bn: "CRA Business Number", bnHint: "Opsyonal sa ngayon, kailangan bago kayo mag-live.", gst: "Numero ng GST/HST", gstHint: "Ganito ang itsura: 123456789RT0001.",
+    qst: "Numero ng QST", qstHint: "Para lang sa mga negosyo sa Quebec.", contactEmail: "Email ng negosyo", contactPhone: "Telepono ng negosyo",
+    noGst: "Ang mga restawrang hindi rehistrado para sa GST/HST ay hindi pa maaaring mag-live. Makikipag-ugnayan sa inyo ang aming team.",
+  },
+  store: {
+    name: "Pangalan ng tindahan", street: "Address ng kalye", unit: "Unit (opsyonal)", city: "Lungsod", province: "Probinsya", postal: "Postal code", phone: "Telepono ng tindahan",
+    description: "Maikling paglalarawan", slug: "Web address", slugHint: "/s/{slug}", quebec: "Sa ngayon, ang mga tindahan sa Quebec ay tumatanggap ng mga order sa pamamagitan ng Square (mga patakaran sa talaan ng benta). Ikokonekta ninyo ito sa hakbang na Menu.",
+  },
+  menu: { hint: "Mag-publish ng kahit isang item. Maaari pa rin kayong mag-edit pagkatapos ninyong mag-live.", build: "Buuin ito rito", buildHint: "Magdagdag ng mga kategorya at item sa menu editor.",
+    csv: "Mag-upload ng spreadsheet", csvHint: "Magdagdag ng maraming item nang sabay-sabay mula sa Excel o Google Sheets.", square: "Ikonekta ang Square", squareHint: "I-import ang inyong menu sa Square. Malapit na.", published: "Na-publish ang menu · {count, plural, one {# item} other {# na item}}",
+    open: "Buksan ang menu editor" },
+  payments: { header: "Direktang nagbabayad sa inyo ang mga customer sa pamamagitan ng Stripe. Ang mga bayad sa card para sa inyong pagkain ay napupunta sa sarili ninyong Stripe account. Naniningil ang Stripe ng bayad sa pagproseso ng card (mga 2.9% + 30¢) sa buong bayad.",
+    pending: "Ikonekta ang Stripe sa ilalim ng Tumanggap ng bayad. Maaari na kayong magsumite para sa pagsusuri ngayon at ikonekta ito bago mag-live." },
+  fulfillment: {
+    pickup: "Mag-alok ng pickup", pickupInstructions: "Mga tagubilin sa pickup", prep: "Karaniwang oras ng paghahanda (min)", accept: "Oras para tanggapin ang isang order (seg)",
+    delivery: "Delivery", deliveryOption: { OFF: "Walang delivery", OWN_DRIVERS: "Sarili kong mga driver", MAPLE_COURIERS: "Isang kumpanya ng courier (Uber Direct / DoorDash)", BOTH: "Pareho" },
+    radius: "Layo ng delivery (radius)", radiusValue: "{km} km", fee: "Bayad sa delivery", eta: "Oras ng delivery (min)", minOrder: "Pinakamababang order",
+    feesNote: "Sa kumpanya ng courier, ang customer ang nagbabayad ng presyo ng courier at ang tip ay napupunta sa courier. Sa sarili ninyong mga driver, sa inyo ang bayad sa delivery at dapat ninyong ibigay sa driver ang bawat tip.",
+  },
+  agreement: {
+    summary: "Sa simpleng salita", points: {
+      commission: "0% komisyon. Wala kaming kinukuhang bahagi sa benta ng inyong pagkain.",
+      fee: "Isang $1.00 na bayad sa DJL Order sa bawat order, dagdag pa ang buwis. Ang customer ang nagbabayad nito, maliban kung piliin ninyong kayo ang magbayad.",
+      prices: "Ang inyong mga presyo sa DJL Order ay hindi dapat mas mataas kaysa sa inyong mga presyo sa loob ng tindahan.",
+      refunds: "Ang mga refund ay kinukuha sa inyong Stripe account, dahil kayo ang nagbebenta. Kayo ang sasagot sa mga dispute sa card. Ipinapadala namin sa inyo ang rekord ng order.",
+      data: "Ang mga detalye ng customer ay ginagamit lang para matupad at masuportahan ang mga order. Hindi namin ito ibinebenta kailanman.",
+    },
+    feePayer: "Ako ang magbabayad ng $1.00 na bayad at ng buwis, para hindi ito makita ng aking mga customer", read: "Basahin ang buong mga tuntunin para sa merchant", accept: "Sumasang-ayon ako sa mga tuntunin para sa merchant ng DJL Order",
+    signature: "I-type ang inyong buong pangalan para pumirma", signedAs: "Pinirmahan ni {name}", official: "Ang mga tuntunin para sa merchant na nasa Ingles ang siyang pinipirmahan ninyo. Ang saling ito ay narito lang para tulungan kayong basahin ang mga iyon.",
+  },
+  submit: {
+    testTitle: "Sumubok ng test order", testBody: "Magsanay sa isang kunwaring order: Tanggapin, markahan itong Handa, at pagkatapos ay i-type ang pickup code na 1234. Walang sisingilin.", testAction: "Padalhan ako ng test order",
+    testDone: "Tapos na ang test order",
+    checklist: "Bago kayo mag-live", ready: "Handa nang isumite", blocked: "Tapusin muna ang mga ito",
+    action: "Isumite para sa pagsusuri", submitted: "Sinusuri namin ang {store}. Lalabas dito ang resulta kapag nasuri na ito.",
+  },
+  phone: { title: "I-verify ang telepono ng inyong tindahan", body: "Tumatawag o nagte-text kami sa numerong ito kapag may naghihintay na order at walang sumasagot sa tablet.", send: "I-text sa akin ang code", sent: "Ipinadala sa numerong nagtatapos sa {last4}. Maaaring abutin ito ng isang minuto.", check: "I-verify ang telepono", done: "Na-verify na ang telepono ng tindahan", unavailable: "Hindi kami makapagpadala ng text message sa ngayon. Maaari kayong magsumite at i-verify ang telepono sa ibang pagkakataon." },
+  review: { changes: "Sinuri namin ang inyong tindahan at kailangan namin ng ilang pagbabago", rejected: "Hindi namin naaprubahan ang inyong tindahan", wait: "Maaari kayong magsumite ulit simula {date}." },
+  blocker: {
+    AGREEMENT: "Tanggapin ang mga tuntunin para sa merchant", STRIPE_CARD_PAYMENTS: "Ikonekta ang Stripe para tumanggap ng mga bayad sa card", GST_HST_NUMBER: "Idagdag ang inyong numero ng GST/HST",
+    PHONE: "I-verify ang telepono ng inyong tindahan", ADDRESS_GEOCODE: "Suriin ang address ng inyong tindahan", MENU: "I-publish ang inyong menu", HOURS: "Idagdag ang mga oras ng bukas",
+    FULFILLMENT_MODE: "I-on ang pickup o delivery", PICKUP_INSTRUCTIONS: "Magdagdag ng mga tagubilin sa pickup", REVIEWER_CHECKS: "Pagsusuri ng DJL Order",
+    TEST_ORDER: "Sumubok ng test order", QUEBEC_POS: "Ikonekta ang Square (Quebec)", QUEBEC_FRENCH: "Magdagdag ng mga pangalang Pranses para sa inyong menu (Quebec)",
+    RESTRICTED_ITEMS: "Alisin ang mga item na alak, cannabis o tabako",
+    FOOD_PERMIT: "Mga detalye ng inyong lisensya sa pagkain, na sinusuri ng DJL Order", AREA_CLOSED: "Hindi pa bukas ang DJL Order sa inyong lugar",
+  },
+  notice: {
+    GST_HST_MISSING: "Ang mga restawrang hindi rehistrado para sa GST/HST ay hindi pa maaaring mag-live. Makikipag-ugnayan sa inyo ang aming team.",
+    QST_MISSING: "Kailangan din ng mga restawran sa Quebec ng numero ng QST bago mag-live.",
+    QUEBEC_POS_REQUIRED: "Sa ngayon, ang mga tindahan sa Quebec ay tumatanggap ng mga order sa pamamagitan ng Square (mga patakaran sa talaan ng benta). Ikokonekta ninyo ito sa hakbang na Menu.",
+    STRIPE_PENDING_M3: "Ikonekta ang Stripe sa ilalim ng Tumanggap ng bayad. Maaari na kayong magsumite para sa pagsusuri ngayon at ikonekta ito bago mag-live.",
+    MAPLE_COURIERS_OFF: "Ikonekta ang sarili ninyong Uber Direct o DoorDash account sa Settings, sa ilalim ng Mga Courier. Hanggang sa panahong iyon, ang sarili ninyong mga driver lang ang nagde-deliver.",
+    PHONE_VERIFICATION_PENDING: "I-verify ang telepono ng inyong tindahan sa huling hakbang bago kayo mag-live.",
+  },
+};

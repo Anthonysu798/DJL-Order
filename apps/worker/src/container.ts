@@ -3,7 +3,7 @@ import {
   createPaymentsAdapter, createSquareOAuth, DeliverectAdapter, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPosAdapter, postmarkNotifier, routingNotifier, SquareAdapter, twilioNotifier, type NotificationSender, type PosProvider, uberDirectFactory, webPushSender,
 } from "@maple/adapters";
 import { countedPayments, countsTestOrders, posTokenReader, systemClock } from "@maple/core";
-import { createPool } from "@maple/db";
+import { createPool, safeLogins } from "@maple/db";
 import { createLogger, type Logger } from "@maple/observability";
 import { loadConfig, type WorkerConfig } from "./config.ts";
 import { deliveryHandlers, deliveryJobs, growthHandlers, growthJobs, invariantJob, mockCourierJob, orderHandlers, outboxDispatchJob, runInvariants, paymentHandlers, paymentSweepJobs, posJobs, renderNotification, storeLocationJob } from "./jobs/index.ts";
@@ -13,7 +13,7 @@ import { loadWorkerPaymentsEnv } from "./paymentsConfig.ts";
 import type { Job } from "./schedule.ts";
 
 export function createContainer(env: Record<string, string | undefined>): {
-  config: WorkerConfig; jobs: Job[]; logger: Logger; checkInvariantsOnce: () => Promise<number>; close: () => Promise<void>;
+  config: WorkerConfig; jobs: Job[]; logger: Logger; checkInvariantsOnce: () => Promise<number>; ready: () => Promise<boolean>; close: () => Promise<void>;
 } {
   const config = loadConfig(env);
   const logger = createLogger({ service: "worker", level: config.logLevel, bindings: { version: config.version } });
@@ -59,5 +59,7 @@ export function createContainer(env: Record<string, string | undefined>): {
     const maps = googleGeocoder({ apiKey: config.mapsApiKey, onFailure: (reason) => logger.error("maps.lookup_failed", { reason }) });
     jobs.push(storeLocationJob({ ...deps, geocodeAddress: maps.geocodeAddress }));
   } else if (!note.devShortcuts) logger.error("stores.location.disabled", { reason: "GOOGLE_MAPS_API_KEY is not set" }); // positions would pass 30 days
-  return { config, jobs, logger, checkInvariantsOnce: () => runInvariants(deps), close: () => pool.end() };
+  // RT-021: a hosted worker runs no job on a superuser or on the owner of the tables.
+  const ready = config.hosted ? safeLogins([{ pool, group: "app_system" }], (why) => logger.error("database.login_refused", { reason: why })) : async () => true;
+  return { config, jobs, logger, ready, checkInvariantsOnce: () => runInvariants(deps), close: () => pool.end() };
 }
