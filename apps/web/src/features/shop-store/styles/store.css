@@ -1,0 +1,172 @@
+/* The restaurant page (/s/[slug]) and the menu a group order shows: ported from the approved board "Restaurant" (its
+   .cols, .cover, .biglogo, .facts, .info, .mtools, .msearch, .mtabs, .items, .it, .add, .out-b, .empty, .obar, .px).
+   Names carry an st- prefix because every screen shares the .cx scope. Shared controls (.btn, .chip, .m, .dot, .rise,
+   .press, .plate, .back-l, .count, .wb-tag, .wb-spin, .err, .sk) come from the kit and are only placed here.
+   The order panel at the right is the cart feature's own (.bag-panel); on a narrow screen it gives way to .st-obar. */
+@keyframes store-hop { 25% { transform: translateY(-3px) } 50% { transform: translateY(-5px) } 75% { transform: translateY(-2px) } }
+@keyframes store-tick { 12%, 100% { opacity: 1 } }
+
+@layer components {
+  .cx {
+    /* ── the page: menu column, order panel ───────────────────────────────────────────────────────────── */
+    .st-cols { display: flex; gap: 32px; align-items: flex-start }
+    .st-menu { flex: 1; min-width: 0 }
+
+    /* ── cover and logo ───────────────────────────────────────────────────────────────────────────────── */
+    .st-cover { position: relative; aspect-ratio: 21/7; border-radius: 16px; overflow: hidden; background: var(--sunk) }
+    .st-cover img { display: block; width: 100%; height: 100%; object-fit: cover }
+    .st-cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0/.1); pointer-events: none }
+    /* no photo: a low band of the same grey with a fine rule across it, so the page does not open on an empty box */
+    .st-cover.none { aspect-ratio: auto; height: 128px; background: repeating-linear-gradient(135deg,transparent 0 13px,rgb(0 0 0/.04) 13px 14px) var(--sunk) }
+    .st-logo { position: relative; display: grid; place-items: center; width: 80px; height: 80px; margin: -40px 0 0 20px; border-radius: 99px; overflow: hidden; background: var(--m-ink); color: var(--m-on-accent); font-size: 28px; font-weight: 700; line-height: 1; letter-spacing: -.01em; box-shadow: 0 0 0 4px var(--m-surface),0 0 0 5px rgb(0 0 0/.1) }
+    .st-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--m-surface) }
+
+    /* ── name, where, open or not ─────────────────────────────────────────────────────────────────────── */
+    .st-head { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; margin-top: 12px }
+    .st-head-t { flex: 1 1 320px; min-width: 0 }
+    .st-head h1 { font-size: clamp(30px,6cqw,44px); font-weight: 700; line-height: 1.08; overflow-wrap: anywhere }
+    .st-meta { margin-top: 8px; font-size: 15px; color: var(--muted); overflow-wrap: anywhere }
+    .st-open { display: flex; align-items: center; flex-wrap: wrap; margin-top: 4px; font-size: 15px }
+    .st-open .sep { margin: 0 6px; color: var(--subtle) }
+    .st-acts { display: flex; flex-wrap: wrap; gap: 8px }
+    .st-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--sunk); font-size: 15px; line-height: 1.45 }
+    .st-note .i { margin-top: 1px; color: var(--muted) }
+    .st-note.st-off { margin: 0 0 16px }
+    .st-info { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px 32px; margin-top: 16px; padding: 20px; border-radius: 14px; background: var(--sunk); animation: cx-rise .3s var(--ease) }
+    .st-info h2 { font-size: 14px; font-weight: 600; line-height: 1.5; letter-spacing: 0; margin-bottom: 6px }
+    .st-info p { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere }
+    .st-info a { display: inline-flex; align-items: center; min-height: 44px; margin: -6px 0 -12px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px }
+    .st-facts { display: flex; flex-wrap: wrap; margin-top: 20px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line) }
+    .st-facts > div { display: flex; align-items: center; gap: 12px; flex: 1 1 120px; min-width: 0; padding: 12px 20px; box-shadow: -1px 0 0 var(--line) }
+    .st-facts > div:first-child { box-shadow: none }
+    .st-facts b { display: block; font-size: 17px; font-weight: 600; line-height: 1.3 }
+    .st-facts .m { display: block }
+
+    /* ── search this menu, vegetarian, sections ───────────────────────────────────────────────────────── */
+    .st-tools { display: flex; gap: 8px; align-items: center; margin-top: 24px }
+    .st-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 999px; background: var(--fill); cursor: text; transition: background-color .16s linear,box-shadow .16s linear }
+    .st-search:focus-within { background: var(--m-surface); box-shadow: inset 0 0 0 2px var(--m-ink) }
+    .st-search input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; font-size: 15px; color: var(--m-ink) }
+    .st-search input::placeholder { color: var(--subtle) }
+    .st-tools .chip { height: 44px; gap: 6px; flex: none }
+    .st-tabs { position: sticky; top: 68px; z-index: 10; display: flex; gap: 4px; margin-top: 24px; overflow-x: auto; scrollbar-width: none; background: var(--m-surface); box-shadow: 0 1px 0 var(--line) }
+    .st-tabs::-webkit-scrollbar { display: none }
+    .st-tools + .st-tabs { margin-top: 8px }
+    .st-tab { position: relative; flex: none; display: inline-flex; align-items: center; height: 48px; padding: 0 14px; font-size: 15px; font-weight: 500; color: var(--muted); white-space: nowrap; transition: color .16s linear }
+    .st-tab:hover { color: var(--m-ink) }
+    .st-tab::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--m-ink); transform: scaleX(0); transition: transform .32s var(--ease) }
+    .st-tab[aria-current] { color: var(--m-ink); font-weight: 600 }
+    .st-tab[aria-current]::after { transform: none }
+    .st-tab:focus-visible { outline-offset: -2px }
+
+    .st-sec { padding-top: 32px; scroll-margin-top: 120px }
+    .st-sec:focus { outline: 0 }
+    .st-sec-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 16px }
+    .st-sec-h h2 { flex: 1; min-width: 0; font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere }
+    .st-sec-h .m { flex: none }
+    .st-sec-s { margin: -10px 0 16px }
+
+    /* ── dishes ───────────────────────────────────────────────────────────────────────────────────────── */
+    .st-items { display: grid; grid-template-columns: repeat(auto-fill,minmax(320px,1fr)); gap: 16px; margin: 0; padding: 0; list-style: none }
+    .st-it { position: relative; display: flex; gap: 16px; padding: 16px; border-radius: 16px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .2s linear,transform .2s var(--ease) }
+    .st-it:hover { box-shadow: inset 0 0 0 1px var(--m-line-strong),0 8px 24px -16px rgb(0 0 0/.3) }
+    .st-it:has(.st-it-hit:active) { transform: scale(.99) }
+    .st-it-tx { flex: 1; min-width: 0 }
+    .st-it-n { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px }
+    .st-it h3 { min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3 }
+    /* the name is the button; its hit area is the whole card */
+    .st-it-hit { font: inherit; color: inherit; text-align: left; overflow-wrap: anywhere }
+    .st-it-hit::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 16px }
+    .st-it-hit:focus-visible { outline: 0 }
+    .st-it-hit:focus-visible::after { outline: 2px solid var(--m-focus); outline-offset: 2px }
+    .st-it-o { font-size: 13px; line-height: 1.4; color: var(--subtle); overflow-wrap: anywhere }
+    .st-it-p { margin-top: 2px; font-size: 15px }
+    .st-it-st { margin-top: 2px; font-size: 14px; font-weight: 500; color: var(--muted) }
+    .st-it-d { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere }
+    .st-it-a { margin-top: 6px; font-size: 13px; color: var(--subtle) }
+    .st-it .err { margin-top: 8px }
+    .st-it-ph { position: relative; flex: none; width: 112px; height: 112px }
+    .st-it-ph img { display: block; width: 112px; height: 112px; border-radius: 12px; object-fit: cover; outline: 1px solid rgb(0 0 0/.1); outline-offset: -1px; background: var(--sunk) }
+    .st-it-ctl { position: absolute; right: -6px; bottom: -6px; z-index: 2; display: flex }
+    /* a dish without a photo keeps only the corner where the button sits */
+    .st-it-ph.none { display: flex; align-items: flex-end; width: auto; height: auto }
+    .st-it-ph.none .st-it-ctl { position: relative; right: auto; bottom: auto }
+    .st-it.out img { filter: grayscale(1); opacity: .55 }
+    .st-it.out h3, .st-it.out .st-it-p, .st-it.out .st-it-d { color: var(--subtle) }
+    .st-out-b { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 99px; background: var(--m-surface); font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgb(0 0 0/.14),0 4px 12px -4px rgb(0 0 0/.3) }
+    .st-it-ph.none .st-out-b { box-shadow: inset 0 0 0 1px var(--line) }
+
+    /* the round "+": black on a white ring, grows under the pointer, gives under the finger */
+    .st-add { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 99px; background: var(--m-button); color: var(--m-on-accent); box-shadow: 0 0 0 3px var(--m-surface); transition: transform .2s var(--ease),background-color .16s linear }
+    .st-add::before { content: ""; position: absolute; inset: -2px } /* 40 px drawn, 44 px to touch */
+    .st-add:hover { background: var(--m-button-hover); transform: scale(1.06) }
+    .st-add:active { transform: scale(.96) }
+    .st-add[aria-disabled="true"] { cursor: default }
+    .st-add[aria-disabled="true"]:hover { background: var(--m-button); transform: none }
+    .st-add .i { color: var(--m-on-accent) }
+    .st-add.done .i { stroke-width: 2.25; animation: cx-pop .3s var(--ease) }
+    .st-add:focus-visible { outline-offset: 4px }
+
+    /* ── nothing matches, the allergen line ───────────────────────────────────────────────────────────── */
+    .st-empty { margin-top: 32px; padding: 40px 20px; border-radius: 16px; background: var(--sunk); text-align: center }
+    .st-empty .t { font-size: 18px; font-weight: 600 }
+    .st-empty .m { overflow-wrap: anywhere }
+    .st-empty .btn { margin-top: 16px }
+    .st-fine { max-width: 70ch; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line) }
+
+    /* ── the bar that leads to the order, where the panel has no room ─────────────────────────────────── */
+    .st-obar { display: none }
+    .st-obar .btn { width: 100%; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums }
+    .st-obar-l { display: inline-flex; align-items: center; gap: 10px; min-width: 0 }
+    .st-obar-l > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis }
+    .st-added { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: var(--green); overflow-wrap: anywhere; animation: cx-fade .2s linear }
+    .st-px { width: 20px; height: 20px; flex: none; fill: currentColor }
+    .st-px .pc { opacity: 0 }
+    .st-px.hop { animation: store-hop .48s steps(4) 1 }
+    .st-px.hop .pc { animation: store-tick 2.2s steps(1) 1 }
+
+    /* ── while the menu loads ─────────────────────────────────────────────────────────────────────────── */
+    .st-sk-cover { aspect-ratio: 21/7; border-radius: 16px }
+    .st-sk-logo { position: relative; width: 80px; height: 80px; margin: -40px 0 0 20px; box-shadow: 0 0 0 4px var(--m-surface) }
+    .st-sk-h { width: min(420px,80%); height: 40px; margin-top: 16px }
+    .st-sk-l { width: min(300px,60%); margin-top: 14px }
+    .st-sk-facts { height: 70px; margin-top: 24px; border-radius: 14px }
+    .st-sk-tools { height: 44px; margin-top: 24px; border-radius: 999px }
+    .st-sk-tabs { display: flex; gap: 24px; align-items: center; height: 48px; margin-top: 8px; padding: 0 14px; box-shadow: 0 1px 0 var(--line) }
+    .st-sk-tabs .sk { width: 72px }
+    .st-sk-sec { width: 180px; height: 26px; margin: 34px 0 16px }
+    .st-sk-it { height: 144px; border-radius: 16px }
+    .st-sk-panel { flex: none; width: 352px; height: 300px; border-radius: 20px }
+
+    /* the order panel says "added" itself while it is drawn; the page's own line speaks only where it is not */
+    @container app (min-width:1101px) { .st-said { display: none } }
+
+    /* ── narrower: the panel goes, the bar comes ──────────────────────────────────────────────────────── */
+    @container app (max-width:1100px) {
+      .main.st { padding-bottom: 0 }
+      .st-menu { padding-bottom: 40px }
+      .st-sk-panel { display: none }
+      .st-obar { display: block; position: sticky; bottom: 0; z-index: 20; margin: 0 -20px; padding: 12px 16px max(16px,env(safe-area-inset-bottom)); background: var(--m-surface); box-shadow: 0 -1px 0 var(--line) }
+    }
+    @container app (max-width:760px) {
+      .st-cover, .st-sk-cover { aspect-ratio: 16/9; border-radius: 12px }
+      .st-cover.none { aspect-ratio: auto; height: 104px }
+      .st-facts > div { flex: 1 1 0; padding: 10px 12px }
+      .st-facts b { font-size: 16px }
+      .st-facts .i { display: none }
+      .st-info { grid-template-columns: 1fr; padding: 16px }
+      .st-acts { width: 100% }
+      .st-acts .btn { flex: 1 }
+      .st-tools { margin-top: 16px }
+      .st-search input { font-size: 16px } /* under 16 px a phone zooms the page when the field is tapped */
+      .st-tabs { top: 0 }
+      .st-sec { scroll-margin-top: 56px }
+      .st-sec-h h2 { font-size: 22px }
+      .st-items { grid-template-columns: 1fr; gap: 12px }
+      .st-it { padding: 14px }
+      .st-it-ph:not(.none), .st-it-ph img { width: 96px; height: 96px }
+      .st-sk-it { height: 124px }
+      .st-obar { margin: 0 -16px }
+    }
+  }
+}

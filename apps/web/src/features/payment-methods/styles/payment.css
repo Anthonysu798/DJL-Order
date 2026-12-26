@@ -1,0 +1,74 @@
+/* /account/payment-methods (the approved Web-Settings-Payment board): what this page adds to the kit and to the settings
+   frame (.wb-sec, .wb-sh, .wb-sh-r, .wb-sl, .wb-foot come from account-settings; .wb-card, .wb-row, .wb-tx, .wb-acts,
+   .swr, .sw, .ck, .alert, .wb-dlg-f, .sk from the kit).
+
+   .pm-list / .pm-card   the saved cards: one white card, a hairline between two of them
+   .pm-brand             the network's mark on its white tile (84 x 40, as the board draws it)
+   .pm-more              what belongs to one card under its row: the chat switch, why it stopped working
+   .pm-alert / .pm-off   a refusal from the server / "you are offline", above the list
+   .pm-pp                the panel the payment company's own card form sits in (the dialog)
+   .pm-consent           the "allow payment from chat" box and the terms under the form
+   .pm-sk-*              the loading shapes */
+@layer components {
+  .cx {
+    .pm-h:focus { outline: 0 } /* takes the focus only from code, after a dialog whose opener is gone */
+    .pm-list { list-style: none; margin: 0; padding: 0 }
+    .pm-card + .pm-card { box-shadow: inset 0 1px 0 var(--line) }
+    .pm-card .wb-tx b { overflow-wrap: anywhere }
+    .pm-card .wb-tx > span.pm-bad { color: var(--danger); font-weight: 500 }
+
+    .pm-brand { display: grid; place-items: center; width: 84px; height: 40px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px var(--m-line-strong); flex: none; overflow: hidden; color: var(--muted) }
+    /* American Express's mark is its blue box: the tile is that box. */
+    .pm-brand[data-brand="amex"] { background: #016fd0; box-shadow: none }
+
+    .pm-more { padding: 0 20px 16px 118px }
+    .pm-more > * + * { margin-top: 10px }
+    .pm-more > p { font-size: 14px; line-height: 1.45; color: var(--muted); max-width: 52ch }
+    .pm-more .swr { margin-top: 0; min-height: 56px; padding: 10px 16px }
+    .pm-more .swr > span { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; line-height: 1.4 }
+    .pm-more .btn { margin-top: 12px; white-space: normal; height: auto; min-height: 44px; padding-block: 8px; text-align: center }
+
+    .pm-alert { margin: 0 0 16px }
+    .pm-alert > div { flex: 1; min-width: 0 }
+    .pm-alert .btn { display: flex; width: fit-content; margin-top: 10px; color: var(--m-ink) }
+    .pm-off { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: var(--sunk); font-size: 14px; font-weight: 500; line-height: 1.4; animation: cx-fade .2s linear }
+    .pm-off .i { color: var(--muted) }
+    .pm-limits { margin-top: 14px }
+    .pm-limits + .wb-foot { margin-top: 6px }
+
+    /* the dialog */
+    .pm-pp { padding: 16px; border-radius: 14px; background: #fafafa; box-shadow: inset 0 0 0 1px var(--line); min-height: 96px }
+    .pm-pp-h { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 12px }
+    .pm-pp .pm-proto { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--cx-dash); font-size: 13px; line-height: 1.45; color: var(--muted) }
+    .pm-consent { margin-top: 8px }
+    .pm-consent .ck { margin-top: 0; text-align: left }
+    .pm-consent .ck b { display: block; font-weight: 500; line-height: 1.4 }
+    .pm-consent .ck small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--muted) }
+    .pm-consent .fine { text-align: left; margin-top: 4px }
+    .pm-form .alert { margin-top: 12px }
+    .pm-form > .alert:first-child { margin-top: 0 }
+    .pm-form .wb-dlg-f .btn { min-width: 0 }
+    .pm-wait { display: grid; gap: 12px }
+    .pm-wait .sk { height: 44px }
+
+    /* loading */
+    .pm-sk-h { width: 132px; height: 26px }
+    .pm-sk-b { width: 124px; height: 40px; border-radius: 999px; margin-left: auto }
+    .pm-sk-l { width: min(420px, 82%); margin: 14px 0 22px }
+    .pm-sk-m { width: 84px; height: 40px; border-radius: 8px; flex: none }
+    .pm-sk-t { display: grid; gap: 10px; flex: 1; min-width: 0 }
+    .pm-sk-t .sk:first-child { width: min(190px, 70%) }
+    .pm-sk-t .sk:last-child { width: min(110px, 45%) }
+    .pm-sk-f { width: min(380px, 78%); margin-top: 18px }
+
+    @container app (max-width:760px) {
+      .pm-more { padding: 0 16px 16px }
+      .pm-more .btn { width: 100% }
+      .pm-sk-b { height: 44px }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pm-off { animation: none }
+    }
+  }
+}

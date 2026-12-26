@@ -1,0 +1,86 @@
+/* The split sign-in page (AuthSplit) and its wall of photos, as the approved design draws them (Web-SignIn / Web-SignUp
+   boards, split.css). Scoped under .cx like the kit; widths are container queries on that root.
+
+   .wb-au        the page: form half + photo half (one column on a phone, the photos a strip on top)
+   .wb-au-l      form half: .wb-au-top (site name .wm, .wb-au-sp spacer, .wb-au-help) · .wb-au-m > .wb-au-in (the form,
+                 400 px at most) · .wb-au-ft (optional foot: text, links, .sp spacer, .wb-au-claim phone-only line)
+   .wb-au-r      photo half > .wb-au-p the rounded panel, which stays in view while a long form scrolls
+   .wb-wall      three columns .wb-wc > .wb-wt (the track: its photos twice, so sliding it by half its height loops with
+                 no seam; .down slides the other way). Timing comes from the track's own --wall-s (one loop),
+                 --wall-at (a negative delay: where in the loop it opens) and --wall-rest (the same point as a shift,
+                 which is where the track stands before the animation and when motion is off).
+   .wb-wp        pause / play, top right of the panel · .wb-note optional white card on the photos (h2 + dl)
+   .wb-h / .wb-lead / .wb-back   the form's title, lead and "Back" (split.css), for whatever is drawn inside the page */
+@keyframes auth-wall-roll { from { transform: translateY(0) } to { transform: translateY(-50%) } }
+
+@layer components {
+  .cx {
+    .wb-au { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); min-height: 100dvh }
+    .wb-au-l { display: flex; flex-direction: column; min-width: 0 }
+    .wb-au-top { flex: none; display: flex; align-items: center; gap: 16px; height: 76px; padding: 0 40px }
+    .wb-au-top .wm { flex: none; display: inline-flex; align-items: center; min-height: 44px; margin: 0 }
+    .wb-au-sp { flex: 1 }
+    .wb-au-help { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 500; color: var(--muted); transition: color .16s linear }
+    .wb-au-help:hover { color: var(--m-ink) }
+    .wb-au-m { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 40px 40px }
+    .wb-au-in { width: 100%; max-width: 400px }
+    .wb-au-ft { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 0 40px 28px; font-size: 13px; color: var(--subtle) }
+    .wb-au-ft a { text-decoration: underline; text-underline-offset: 3px }
+    .wb-au-ft a:hover { color: var(--m-ink) }
+    .wb-au-ft .sp { flex: 1 }
+    .wb-au-claim { display: none }
+
+    /* the words at the top of the form: same weight as a kit rule, so a step's own stylesheet can still adjust them */
+    :where(.wb-au) .wb-h { font-size: 34px; font-weight: 700; line-height: 1.12; letter-spacing: -.02em }
+    :where(.wb-au) .wb-lead { font-size: 16px; line-height: 1.5; color: var(--muted); margin-top: 10px }
+    :where(.wb-au) .wb-lead b { color: var(--m-ink); font-weight: 600; white-space: nowrap }
+    :where(.wb-au) .wb-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -8px 0 8px -2px; font-size: 14px; font-weight: 500; color: var(--muted); transition: color .16s linear }
+    :where(.wb-au) .wb-back:hover { color: var(--m-ink) }
+
+    /* the food side */
+    .wb-au-r { position: relative; padding: 16px 16px 16px 0; min-width: 0 }
+    .wb-au-p { position: sticky; top: 16px; height: calc(100dvh - 32px); border-radius: 28px; overflow: hidden; background: var(--sunk); isolation: isolate }
+    .wb-au-p::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0/.08); pointer-events: none; z-index: 3 }
+    .wb-wall { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: start; gap: 12px; padding: 0 12px; -webkit-mask-image: linear-gradient(#0000,#000 6%,#000 94%,#0000); mask-image: linear-gradient(#0000,#000 6%,#000 94%,#0000) }
+    .wb-wc { min-width: 0; animation: cx-fade .6s linear both }
+    .wb-wc:nth-child(2) { animation-delay: .08s }
+    .wb-wc:nth-child(3) { animation-delay: .16s }
+    .wb-wt { display: flex; flex-direction: column; will-change: transform; transform: translateY(var(--wall-rest,0)); animation: auth-wall-roll var(--wall-s,68s) linear var(--wall-at,0s) infinite }
+    .wb-wt.down { animation-direction: reverse }
+    .wb-wall[data-paused] .wb-wt { animation-play-state: paused }
+    .wb-wt img { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; margin-bottom: 12px; border-radius: 16px; outline: 1px solid rgb(0 0 0/.1); outline-offset: -1px; background: var(--fill) }
+    .wb-wp { position: absolute; right: 16px; top: 16px; z-index: 4; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 99px; background: var(--m-surface); color: var(--m-ink); box-shadow: 0 0 0 1px rgb(0 0 0/.08),0 1px 2px rgb(0 0 0/.08),0 10px 20px -10px rgb(0 0 0/.45); transition: transform .2s var(--ease),background-color .16s linear }
+    .wb-wp:hover { background: var(--sunk) }
+    .wb-wp:active { transform: scale(.96) }
+    .wb-wp .i { width: 18px; height: 18px }
+    .wb-note { position: absolute; left: 24px; bottom: 24px; z-index: 2; width: min(430px,calc(100% - 48px)); padding: 22px 24px 20px; border-radius: 20px; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.07),0 1px 2px rgb(0 0 0/.06),0 24px 48px -20px rgb(0 0 0/.45) }
+    .wb-note h2 { font-size: 22px; font-weight: 700; line-height: 1.2 }
+    .wb-note dl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--line) }
+    .wb-note dt { font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -.02em }
+    .wb-note dd { margin: 6px 0 0; font-size: 13px; line-height: 1.35; color: var(--muted) }
+
+    /* Less motion asked for: the wall stands where it would have opened, and there is nothing to pause. */
+    @media (prefers-reduced-motion: reduce) {
+      .wb-wt { animation: none; will-change: auto }
+      .wb-wp { display: none }
+    }
+
+    @container app (max-width:760px) {
+      .wb-au { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr }
+      .wb-au-r { order: -1; padding: 12px 12px 0 }
+      .wb-au-p { position: relative; top: 0; height: 132px; border-radius: 20px }
+      .wb-wall { gap: 8px; padding: 0 8px }
+      .wb-wt img { margin-bottom: 8px; border-radius: 12px }
+      .wb-wp { right: 8px; top: 8px }
+      .wb-note { display: none }
+      .wb-au-top { height: 60px; padding: 0 16px }
+      .wb-au-m { align-items: flex-start; padding: 8px 16px 28px }
+      .wb-au-in { max-width: none }
+      :where(.wb-au) .wb-h { font-size: 28px }
+      .wb-au-ft { padding: 0 16px 24px; gap: 0 16px }
+      .wb-au-ft a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px }
+      .wb-au-ft .sp { display: none }
+      .wb-au-claim { display: block; flex-basis: 100%; padding: 12px 0 4px; border-top: 1px solid var(--line); color: var(--muted) }
+    }
+  }
+}

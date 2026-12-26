@@ -1,57 +1,81 @@
 // /o/[id]/receipt (07 UX-007/008): what was charged and by whom, on one sheet that prints or saves as a PDF. Opens with the
-// same proof as the order page. Every amount is the server's; the restaurant is the seller (04 §3.1).
+// same proof as the order page. Every amount is the server's; the restaurant is the seller (04 §3.1). The page sits in
+// the customer frame (app/o/[id]/receipt/page.tsx wraps it); on paper only the receipt is left (styles/receipt.css).
 "use client";
 import type { OrderReceipt } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, buttonVariants, Icon, PrinterIcon } from "@maple/ui";
+import { ArrowLeft01Icon, ArrowRight01Icon, Icon, PrinterIcon } from "@maple/ui";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ApiFailure } from "../api/index.ts";
-import { PLAIN_WIDTH, PlainHeader } from "../plain-page/index.ts";
+import { useOnline } from "../connectivity/index.ts";
 import { ReceiptSheet } from "./ReceiptSheet.tsx";
+import { ReceiptError, ReceiptSkeleton, ReceiptUnavailable } from "./ReceiptStates.tsx";
 import { trackingApi } from "./trackingApi.ts";
-import { LinkInvalid, LoadError, TestOrderNotice, TrackingSkeleton } from "./TrackingStates.tsx";
 import { browserTokenEnv, takeTrackingToken } from "./trackingToken.ts";
+import "./styles/receipt.css";
 
 type State = { readonly kind: "loading" | "invalid" | "error" } | { readonly kind: "ready"; readonly receipt: OrderReceipt };
 
 function useReceipt(orderId: string): { readonly state: State; readonly reload: () => void } {
   const [state, setState] = useState<State>({ kind: "loading" });
+  const seq = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++seq.current; // a newer read wins; an older answer is dropped
     setState({ kind: "loading" });
     const token = takeTrackingToken(browserTokenEnv(), orderId);
     const gone = (e: unknown) => e instanceof ApiFailure && e.status === 404;
     try {
       // An old link: the person may still be signed in.
       const receipt = await trackingApi.receipt(orderId, token).catch((e: unknown) => { if (token && gone(e)) return trackingApi.receipt(orderId, null); throw e; });
-      setState({ kind: "ready", receipt });
+      if (mine === seq.current) setState({ kind: "ready", receipt });
     } catch (e) {
-      setState({ kind: gone(e) ? "invalid" : "error" });
+      if (mine === seq.current) setState({ kind: gone(e) ? "invalid" : "error" });
     }
   }, [orderId]);
   useEffect(() => { void load(); }, [load]);
-  return { state, reload: () => void load() };
+  const reload = useCallback(() => { void load(); }, [load]);
+  return { state, reload };
+}
+
+/** A load that failed while the browser was offline is asked again as soon as it is back. */
+function useRetryWhenBack(online: boolean, failed: boolean, reload: () => void): void {
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current && failed) reload();
+    wasOnline.current = online;
+  }, [online, failed, reload]);
+}
+
+function Loaded({ orderId, receipt }: { readonly orderId: string; readonly receipt: OrderReceipt }) {
+  const t = useT();
+  return (
+    <div className="rcp-cols">
+      {/* data-print-only: on paper this block is all that is left (app/globals.css). */}
+      <div className="rcp-card rise" data-print-only>
+        {receipt.test_order ? <p className="rcp-test"><span className="wb-tag g">{t("track.testOrder")}</span></p> : null}
+        <ReceiptSheet r={receipt} flat />
+      </div>
+      <div className="rcp-side rise" style={{ "--i": 1 } as CSSProperties} role="group" aria-label={t("receipt.actions.label")}>
+        <button type="button" className="btn k d lg press wb-wide" onClick={() => window.print()}><Icon icon={PrinterIcon} className="i" />{t("track.receipt.print")}</button>
+        <Link href={`/help/orders/${orderId}`} className="rcp-row">{t("receipt.actions.help")}<Icon icon={ArrowRight01Icon} className="i s" /></Link>
+      </div>
+    </div>
+  );
 }
 
 export function ReceiptPage({ orderId }: { readonly orderId: string }) {
   const t = useT();
+  const online = useOnline();
   const { state, reload } = useReceipt(orderId);
+  useRetryWhenBack(online, state.kind === "error", reload);
   return (
-    <div className="m-plain min-h-dvh print:bg-white">
-      <div className="print:hidden">{state.kind === "ready" && state.receipt.test_order ? <TestOrderNotice /> : null}<PlainHeader /></div>
-      <main id="main" className={`${PLAIN_WIDTH} print:max-w-none print:p-0`}>
-        {state.kind === "loading" ? <TrackingSkeleton /> : state.kind === "invalid" ? <LinkInvalid /> : state.kind === "error" ? <LoadError onRetry={reload} /> : null}
-        {state.kind === "ready" ? (
-          <div className="max-w-[520px] py-8 print:max-w-none print:py-0">
-            {state.receipt.test_order ? <p className="mb-4 hidden text-sm print:block">{t("track.testOrder")}</p> : null}
-            <ReceiptSheet r={state.receipt} flat />
-            <div className="mt-8 flex flex-wrap gap-2 print:hidden">
-              <Button variant="primary" shape="key" onClick={() => window.print()}><Icon icon={PrinterIcon} />{t("track.receipt.print")}</Button>
-              <Link href={`/o/${orderId}`} className={buttonVariants({ variant: "ghost", shape: "key" })}>{t("track.receipt.back")}</Link>
-            </div>
-          </div>
-        ) : null}
-      </main>
-    </div>
+    <main id="main" className="main rcp-pg">
+      {state.kind === "invalid" ? null : <Link href={`/o/${orderId}`} className="back-l"><Icon icon={ArrowLeft01Icon} className="i s" />{t("track.receipt.back")}</Link>}
+      {state.kind === "loading" ? <ReceiptSkeleton /> : null}
+      {state.kind === "invalid" ? <ReceiptUnavailable /> : null}
+      {state.kind === "error" ? <ReceiptError onRetry={reload} offline={!online} /> : null}
+      {state.kind === "ready" ? <Loaded orderId={orderId} receipt={state.receipt} /> : null}
+    </main>
   );
 }

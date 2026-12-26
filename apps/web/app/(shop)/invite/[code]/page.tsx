@@ -14,5 +14,5 @@ export default async function Page({ params }: { readonly params: Promise<{ code
   if (!/^[A-HJ-NP-Z2-9]{8}$/.test(code)) notFound();
   const [offer, me] = await Promise.all([serverGet<GrowthOffer>("/v1/growth/offer"), serverGet<AccountView>("/v1/me")]);
   if (!offer.ok) throw new Error("the offer could not be loaded"); // error.tsx offers a retry
-  return <JoinPage code={code} offer={offer.data} signedIn={me.ok} showDevMailbox={process.env.NODE_ENV !== "production"} />;
+  return <JoinPage code={code} offer={offer.data} signedIn={me.ok} />;
 }

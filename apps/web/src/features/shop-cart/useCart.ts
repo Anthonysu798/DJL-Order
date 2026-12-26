@@ -1,11 +1,12 @@
-// The cart page's data: the server's cart, then a priced quote for exactly that revision. While a change or a price is
-// in flight nothing can be bought at an old total.
+// The cart's data, for the /cart page and the panel beside a menu: the server's cart, then a priced quote for exactly
+// that revision. While a change or a price is in flight nothing can be bought at an old total. When the menu beside the
+// panel, or another tab, changes the saved cart, the server is asked again.
 "use client";
 import type { CartOperation, CartView, QuoteView } from "@maple/contracts";
 import { useLocale } from "@maple/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiFailure } from "../api/index.ts";
-import { noteCheckout, readSavedCart, writeSavedCart, type Mode, type SavedCart } from "../cart-memory/index.ts";
+import { noteCheckout, readSavedCart, useSavedCart, writeSavedCart, type Mode, type SavedCart } from "../cart-memory/index.ts";
 import { cartApi, remember } from "./cartApi.ts";
 import { cartProblem, isGone, type CartProblem } from "./cartErrors.ts";
 
@@ -13,6 +14,8 @@ export type CartState = { readonly kind: "loading" } | { readonly kind: "empty" 
 interface Priced { readonly revision: number; readonly quote: QuoteView }
 const QUOTE_DELAY_MS = 350;
 const REPRICE = new Set(["QUOTE_EXPIRED", "QUOTE_MISMATCH", "REVISION_CONFLICT"]);
+const MAX_OPERATIONS = 20; // one PATCH takes no more (contracts: UpdateCartBody)
+const stamp = (cartId: string, revision: number) => `${cartId}:${revision}`;
 
 export const modeOf = (cart: CartView, saved: SavedCart): Mode => cart.fulfillment ?? saved.modes[0] ?? "PICKUP";
 
@@ -28,36 +31,57 @@ async function sendOnLatest(send: Send, seen: CartView, held: SavedCart): Promis
   }
 }
 
-export function useCart() {
-  const locale = useLocale();
-  const [state, setState] = useState<CartState>({ kind: "loading" });
-  const [priced, setPriced] = useState<Priced | null>(null);
-  const [problem, setProblem] = useState<CartProblem | null>(null);
-  const [repriced, setRepriced] = useState(false);
-  const [busy, setBusy] = useState<"edit" | "checkout" | null>(null);
-  const [round, setRound] = useState(0); // asks for a new price at the same revision
-  const working = useRef(false);
+/** Removes the dishes chosen in this browser; there is no call that empties a cart. A friend's dishes stay theirs. */
+const removeOwn: Send = async (cart, held) => {
+  let view = cart;
+  for (;;) {
+    const mine = view.lines.filter((l) => l.for_person === null).slice(0, MAX_OPERATIONS);
+    if (mine.length === 0) return view;
+    view = await cartApi.update(held, view.revision, mine.map((l) => ({ op: "remove" as const, line_id: l.line_id })), crypto.randomUUID());
+  }
+};
 
+/** The server's copy of the cart this browser saved. `seen` is the saved cart last asked about, or answered with. */
+function useServerCart() {
+  const [state, setState] = useState<CartState>({ kind: "loading" });
+  const seen = useRef<string | null>(null);
+  const forget = useCallback(() => { seen.current = null; writeSavedCart(null); setState({ kind: "empty" }); }, []);
   const accept = useCallback((view: CartView, held: SavedCart) => {
-    if (view.status !== "OPEN" && view.status !== "LOCKED") { writeSavedCart(null); setState({ kind: "empty" }); return; }
+    if (view.status !== "OPEN" && view.status !== "LOCKED") { forget(); return; }
+    seen.current = stamp(view.cart_id, view.revision);
     const saved = remember(view, held.token, held.modes);
     setState(view.lines.length === 0 ? { kind: "empty" } : { kind: "ready", cart: view, saved });
-  }, []);
+  }, [forget]);
   const load = useCallback(async () => {
     const held = readSavedCart();
+    seen.current = held ? stamp(held.cartId, held.revision) : null;
     if (!held) { setState({ kind: "empty" }); return; }
     try {
       accept(await cartApi.get(held), held);
     } catch (e) {
-      if (isGone(e)) { writeSavedCart(null); setState({ kind: "empty" }); } else setState({ kind: "error" });
+      if (isGone(e)) forget(); else setState({ kind: "error" });
     }
-  }, [accept]);
+  }, [accept, forget]);
   useEffect(() => {
     void load();
     const back = (e: PageTransitionEvent) => { if (e.persisted) void load(); }; // back from checkout: the page came from memory
     window.addEventListener("pageshow", back);
     return () => window.removeEventListener("pageshow", back);
   }, [load]);
+  return { state, seen, accept, load, forget };
+}
+
+export function useCart() {
+  const locale = useLocale();
+  const { state, seen, accept, load, forget } = useServerCart();
+  const [priced, setPriced] = useState<Priced | null>(null);
+  const [problem, setProblem] = useState<CartProblem | null>(null);
+  const [repriced, setRepriced] = useState(false);
+  const [busy, setBusy] = useState<"edit" | "checkout" | null>(null);
+  const [round, setRound] = useState(0); // asks for a new price at the same revision
+  const working = useRef(false);
+  const kept = useSavedCart();
+  const keptStamp = kept ? stamp(kept.cartId, kept.revision) : null;
 
   const cart = state.kind === "ready" ? state.cart : null;
   const saved = state.kind === "ready" ? state.saved : null;
@@ -92,7 +116,13 @@ export function useCart() {
       setProblem(cartProblem(e));
     }
   });
+  // A dish added on the menu, or a change in another tab: what is shown is no longer what is saved. Our own changes set
+  // `seen` as they are answered, and a failed read is not asked again by itself.
+  useEffect(() => {
+    if (state.kind !== "loading" && busy === null && keptStamp !== seen.current) void load();
+  }, [keptStamp, state.kind, busy, load, seen]);
   const edit = (operation: CartOperation) => { setRepriced(false); return change((c, held) => cartApi.update(held, c.revision, [operation], crypto.randomUUID())); };
+  const clear = () => { setRepriced(false); return change(removeOwn); };
   const setCutlery = (on: boolean) => change((c, held) => cartApi.cutlery(held, c.revision, on));
   const quote = priced && priced.revision === revision && priced.quote.fulfillment === mode ? priced.quote : null;
   const checkout = () => once("checkout", async () => {
@@ -107,5 +137,5 @@ export function useCart() {
       else setProblem(cartProblem(e));
     }
   });
-  return { state, quote, mode, problem, repriced, busy, edit, setCutlery, checkout, reload: load, startOver: () => { writeSavedCart(null); setState({ kind: "empty" }); } };
+  return { state, quote, mode, problem, repriced, busy, edit, clear, setCutlery, checkout, reload: load, startOver: forget };
 }

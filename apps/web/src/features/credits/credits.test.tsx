@@ -48,9 +48,9 @@ describe("credits and invitations (M11 §4.4)", () => {
     expect(asked(true)).toContain("Your number is confirmed.");
   });
 
-  it("before sign-in: the offer, its rules and the form; nothing about whose link it is", () => {
-    const page = (signedIn: boolean) => text(html(<JoinPage code="ABCDEFGH" offer={offer} signedIn={signedIn} showDevMailbox={false} />));
-    expect(page(false)).toContain("New here");
+  it("before sign-in: the offer, its rules and the way to sign in; nothing about whose link it is", () => {
+    const page = (signedIn: boolean) => text(html(<JoinPage code="ABCDEFGH" offer={offer} signedIn={signedIn} />));
+    expect(page(false)).toContain("Sign in or create an account");
     expect(page(false)).not.toContain("ABCDEFGH");
     expect(page(true)).toContain("Use this invitation");
   });

@@ -26,9 +26,27 @@ export function draftFrom(a: AccountAddress): AddressDraft {
 
 export type AddressField = "line1" | "city" | "postal";
 export type AddressErrorKey = "line1" | "city" | "postal" | "postalProvince";
+export type AddressErrors = Partial<Record<AddressField, AddressErrorKey>>;
 export type AddressResult =
   | { readonly ok: true; readonly body: CheckoutAddressBody }
-  | { readonly ok: false; readonly errors: Partial<Record<AddressField, AddressErrorKey>> };
+  | { readonly ok: false; readonly errors: AddressErrors };
+
+/** The order the fields are read in; the first one that is wrong gets the focus. */
+export const ADDRESS_FIELDS: readonly AddressField[] = ["line1", "city", "postal"];
+// The postal code is also checked against the province, so changing either one clears its message.
+const FIELD_OF: Partial<Record<keyof AddressDraft, AddressField>> = { line1: "line1", city: "city", postal: "postal", province: "postal" };
+
+/** The messages left after an edit: a field that was just changed is no longer marked until the next check. */
+export function errorsAfter(errors: AddressErrors, patch: Partial<AddressDraft>): AddressErrors {
+  const edited = new Set(Object.keys(patch).map((k) => FIELD_OF[k as keyof AddressDraft]));
+  if (!ADDRESS_FIELDS.some((f) => errors[f] && edited.has(f))) return errors;
+  const left: AddressErrors = {};
+  for (const f of ADDRESS_FIELDS) {
+    const key = errors[f];
+    if (key && !edited.has(f)) left[f] = key;
+  }
+  return left;
+}
 
 const POSTAL = /^([ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z])\s?-?(\d[ABCEGHJ-NPRSTV-Z]\d)$/;
 /** First letter of the postal code → provinces it can belong to (Canada Post). */

@@ -1,8 +1,8 @@
 // Browser calls for the tracking page (apps/api routes/orderTracking.ts). The capability travels only in the
 // `X-Tracking-Token` header — never in the path or query — and responses are `no-store`. 404 = wrong or expired
 // token, or no such order: the page shows one calm "link isn't valid" state for all three.
-import type { CancelReason as CancelReasonSchema, NoCourierChoice, OrderIssueBody, OrderIssueResult, OrderReceipt, OrderSupportThread, PushOffer, PushSubscribeBody } from "@maple/contracts";
-import { apiData } from "../api/index.ts";
+import type { CancelReason as CancelReasonSchema, NoCourierChoice, OrderIssueBody, OrderIssueResult, OrderReceipt, OrderSupportThread, PushOffer, PushSubscribeBody, WebReorderResult } from "@maple/contracts";
+import { apiCall, apiData } from "../api/index.ts";
 import type { CancelResult, TrackedOrder } from "./trackingModel.ts";
 
 export type CancelReason = (typeof CancelReasonSchema)["options"][number];
@@ -21,6 +21,9 @@ export const trackingApi = {
     apiData<CancelResult>("POST", `/v1/orders/${enc(orderId)}/track/cancel`, { reason }, idem, auth(token)),
   withoutCourier: (orderId: string, token: string | null, choice: NoCourierChoice, idem: string) =>
     apiData<TrackedOrder>("POST", `/v1/orders/${enc(orderId)}/track/no-courier`, { choice }, idem, auth(token)),
+  /** "Order again": the signed-in customer's own order only (the account's route, which answers without an envelope).
+   * `idem` is held by the caller, so a retried tap finds the same cart instead of filling another. */
+  reorder: (orderId: string, idem: string) => apiCall<WebReorderResult>("POST", `/v1/me/orders/${enc(orderId)}/reorder`, undefined, { "Idempotency-Key": idem }),
   /** The key a browser needs to accept DJL Order's notices; null while they are not offered. */
   pushOffer: () => apiData<PushOffer>("GET", "/v1/push"),
   follow: (orderId: string, token: string | null, sub: PushSubscribeBody) =>

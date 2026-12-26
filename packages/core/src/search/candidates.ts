@@ -10,6 +10,8 @@ export interface CandidateRow {
   rating_avg: number | null; rating_count: number; order_source: "DIRECT" | "POS"; joined_via: "DIRECT" | "PARTNER"; created_at: Date;
   distance_km: number; text_rank: number | null; text_hit: boolean; can_order: boolean;
   zone_mode: "PLATFORM_COURIER_API" | "MERCHANT_DRIVERS" | null; zone_fee_cents: string | null; zone_eta_minutes: number | null;
+  /** As the restaurant gave them: data, shown only after publicPhotoUrl (searchStores). */
+  hero_image_url: string | null; logo_url: string | null;
 }
 
 export interface CandidateQuery {
@@ -64,7 +66,7 @@ export async function findCandidates(tx: ClientBase, q: CandidateQuery): Promise
               AND NOT EXISTS (SELECT 1 FROM item_availability a WHERE a.store_id = s.id AND a.kind = 'ITEM' AND a.stable_key = i.stable_key
                 AND (a.unavailable_until IS NULL OR a.unavailable_until > $8))) -- EC-010
               AND (s.review_only OR store_permit_valid(s.id, 'FOOD_PREMISES', $8))) AS can_order, -- EC-245: the quote would refuse it
-            n.zone_mode, n.zone_fee_cents, n.zone_eta_minutes
+            n.zone_mode, n.zone_fee_cents, n.zone_eta_minutes, s.hero_image_url, s.logo_url
      FROM picked n JOIN stores s ON s.id = n.id CROSS JOIN q
      CROSS JOIN LATERAL (SELECT coalesce(q.cjk, false) AND (position($3::text IN concat_ws(' ', s.name, i18n_words(s.name_i18n))) > 0 OR EXISTS (
        SELECT 1 FROM menu_items i WHERE i.menu_version_id = s.active_menu_version_id AND position($3::text IN concat_ws(' ', i.name, i18n_words(i.name_i18n))) > 0)) AS hit) c

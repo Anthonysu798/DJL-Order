@@ -32,24 +32,33 @@ function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name);
 }
 
-/** Payment Element / Express Checkout Element, drawn like our own fields on a flat page. 16px text: a smaller field makes a
- *  phone zoom in. Docs: https://docs.stripe.com/elements/appearance-api */
+/** Payment Element / Express Checkout Element, drawn like the customer site's own fields (shop-kit/kit.css .fl): the label
+ *  inside the field, 12px corners, a hairline in the field colour that turns to ink on hover and doubles on focus. 16px
+ *  text: a smaller field makes a phone zoom in. Docs: https://docs.stripe.com/elements/appearance-api */
 export function elementsAppearance(t: ThemeTokens): Appearance {
+  const hairline = (color: string) => ({ border: `1px solid ${color}`, boxShadow: "none" });
+  const doubled = (color: string) => ({ border: `1px solid ${color}`, boxShadow: `inset 0 0 0 1px ${color}`, outline: "none" });
   return {
     theme: "stripe",
-    labels: "above",
+    labels: "floating",
     variables: {
       colorPrimary: t.accent, colorBackground: t.surface, colorText: t.ink, colorTextSecondary: t.inkMuted, colorTextPlaceholder: t.inkSubtle, colorDanger: t.danger,
-      fontFamily: FONT, fontSizeBase: "16px", borderRadius: "8px", spacingUnit: "4px", gridRowSpacing: "16px", gridColumnSpacing: "12px",
+      fontFamily: FONT, fontSizeBase: "16px", borderRadius: "12px", spacingUnit: "4px", gridRowSpacing: "12px", gridColumnSpacing: "12px",
+      buttonBorderRadius: "999px",
     },
     rules: {
-      ".Input": { border: `1px solid ${t.field}`, boxShadow: "none", padding: "13px 14px" },
-      ".Input:focus": { border: `1px solid ${t.ink}`, boxShadow: "none", outline: `1px solid ${t.ink}` },
-      ".Input--invalid": { border: `1px solid ${t.danger}`, boxShadow: "none" },
-      ".Label": { color: t.ink, fontSize: "14px", fontWeight: "500", marginBottom: "6px" },
-      ".Error": { fontSize: "14px" },
-      ".Tab, .AccordionItem, .Block": { border: `1px solid ${t.lineStrong}`, boxShadow: "none" },
-      ".Tab--selected, .Tab--selected:hover, .Tab--selected:focus": { border: `1px solid ${t.ink}`, boxShadow: `0 0 0 1px ${t.ink}`, backgroundColor: t.surface, color: t.ink },
+      ".Input": { ...hairline(t.field), transition: "box-shadow .16s linear, border-color .16s linear" },
+      ".Input:hover": hairline(t.ink),
+      ".Input:focus": doubled(t.ink),
+      ".Input--invalid, .Input--invalid:hover": hairline(t.danger),
+      ".Input--invalid:focus": doubled(t.danger),
+      ".Label": { color: t.inkMuted, fontWeight: "400" },
+      ".Label--resting": { color: t.inkSubtle },
+      ".Label--invalid": { color: t.danger },
+      ".Error": { fontSize: "13px", fontWeight: "500", marginTop: "6px" },
+      ".Tab, .AccordionItem, .Block": { border: `1px solid ${t.line}`, boxShadow: "none" },
+      ".Tab:hover": { border: `1px solid ${t.lineStrong}`, color: t.ink },
+      ".Tab--selected, .Tab--selected:hover, .Tab--selected:focus": { border: `1px solid ${t.ink}`, boxShadow: `inset 0 0 0 1px ${t.ink}`, backgroundColor: t.surface, color: t.ink },
       ".TabIcon--selected, .TabIcon--selected:hover": { fill: t.ink },
       ".TabLabel--selected": { color: t.ink },
     },

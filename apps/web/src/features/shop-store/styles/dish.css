@@ -1,0 +1,148 @@
+/* The dish sheet (the approved design's Item board): a sheet from the right on a wide screen, from the bottom on a phone.
+   It is drawn in a portal, outside the page's .cx root, so the veil carries `cx` itself: that makes it the `app`
+   container, and the widths below are measured on the whole window. Shared controls (.opt, .mk, .field, .alert, .err,
+   .rnd, .press, .m, .i, .wb-spin) come from the kit; everything of this screen is named dish-*. */
+@keyframes dish-tick { from { opacity: 0; transform: translateY(6px) } }
+
+@layer components {
+  .cx {
+    /* frame */
+    &.dish-veil { position: fixed; inset: 0; z-index: 40; overflow: hidden; background: rgb(0 0 0/.45); animation: cx-fade .2s linear }
+    .dish-veil-in { height: 100%; display: flex; justify-content: flex-end }
+    .dish-sheet { position: relative; width: min(480px,100%); height: 100%; display: flex; flex-direction: column; background: var(--m-surface); box-shadow: -24px 0 64px -24px rgb(0 0 0/.4); outline: 0; animation: cx-sheet .36s var(--ease) }
+    .dish-b { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-behavior: smooth; padding: 16px 24px 24px }
+    .dish-f { position: relative; flex: none; padding: 14px 20px 18px; background: var(--m-surface); box-shadow: 0 -1px 0 var(--line),0 -16px 24px -20px rgb(0 0 0/.25) }
+    .dish-f .alert { margin: 0 0 12px }
+    .dish-f-row { display: flex; gap: 10px; align-items: center }
+    /* The X stays in its corner while the sheet scrolls; at the top it sits on the photo, as drawn. */
+    .dish-close { position: absolute; top: 14px; right: 14px; z-index: 2; background: var(--m-surface); box-shadow: 0 2px 8px rgb(0 0 0/.2) }
+    .dish-close::after { content: ""; position: absolute; inset: -2px; border-radius: 99px }
+    .dish-close:hover { background: var(--sunk) }
+    .dish-close:disabled { opacity: .5; pointer-events: none }
+
+    /* photo, and the band that stands in when a dish has none */
+    .dish-ph { position: relative; margin: -16px -24px 0; background: var(--sunk) }
+    .dish-img { display: block; width: 100%; height: auto; aspect-ratio: 16/10; object-fit: cover }
+    .dish-ph.none { height: 112px; display: grid; place-items: center; background: radial-gradient(120% 140% at 50% 110%,var(--fill) 0,var(--sunk) 62%) }
+    .dish-ph-mark { width: 56px; height: 56px; border-radius: 99px; display: grid; place-items: center; background: var(--m-surface); color: var(--subtle); box-shadow: var(--ring) }
+
+    /* name, price, words, tags */
+    .dish-top { display: flex; align-items: baseline; gap: 16px; margin-top: 20px }
+    .dish-name { flex: 1; min-width: 0; font-size: 28px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere }
+    .dish-pr { flex: none; font-size: 20px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap }
+    .dish-orig { margin-top: 4px; font-size: 14px; color: var(--subtle); overflow-wrap: anywhere }
+    .dish-desc { margin-top: 8px; font-size: 15px; color: var(--muted); overflow-wrap: anywhere }
+    .dish-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px }
+    .dish-tag { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 12px; border-radius: 14px; background: var(--sunk); font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--muted) }
+    .dish-off { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: var(--sunk); font-size: 14px; font-weight: 500; line-height: 1.4 }
+    .dish-off .i { color: var(--subtle) }
+    .dish-fine { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line) }
+
+    /* a group of choices */
+    .dish-grp { margin-top: 28px; scroll-margin-top: 16px; outline: 0 }
+    .dish-grp.fresh { animation: cx-rise .4s var(--ease) both }
+    .dish-grp-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px }
+    .dish-grp-h h3 { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere }
+    .dish-grp-h .m { flex: none; white-space: nowrap }
+    .dish-req { flex: none; padding: 2px 10px; border-radius: 99px; background: var(--m-ink); color: var(--m-on-accent); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background-color .2s linear,color .2s linear }
+    .dish-req.ok { background: var(--m-success-wash); color: var(--green) }
+    .dish-grp.bad .dish-req { background: var(--danger); color: #fff; animation: cx-shake .36s var(--ease) }
+    .dish-grp .err { margin: 6px 0 2px }
+
+    /* the real radio or checkbox: over its whole row, unseen, so a click anywhere lands on it */
+    .dish-in { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+    .dish-in:disabled { cursor: not-allowed }
+    .dish-alt { display: block; font-size: 13px; font-weight: 400; color: var(--subtle) }
+    .dish-al { display: block; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--subtle) }
+
+    /* one of several, as cards two across */
+    .dish-szs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 10px }
+    .dish-sz { position: relative; display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; padding: 14px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line) }
+    .dish-sz:only-child { grid-column: 1/-1 }
+    .dish-sz:hover { background: var(--sunk) }
+    .dish-sz.on, .dish-sz.on:hover { box-shadow: inset 0 0 0 2px var(--m-ink); background: var(--m-surface) }
+    .dish-sz:has(:focus-visible), .dish-sheet .opt:has(:focus-visible) { outline: 2px solid var(--m-focus); outline-offset: 2px }
+    .dish-sz .mk { width: 22px; height: 22px; margin-top: 1px; border-radius: 99px; flex: none; box-shadow: inset 0 0 0 1.5px var(--m-field); transition: box-shadow .2s var(--ease) }
+    .dish-sz.on .mk { box-shadow: inset 0 0 0 7px var(--m-ink) }
+    .dish-sz-t { min-width: 0; overflow-wrap: anywhere }
+    .dish-sz-t b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3 }
+    .dish-sz-t .m { display: block }
+    .dish-sz.off, .dish-sz.off:hover { background: none; color: var(--subtle) }
+    .dish-sz.off:active { transform: none }
+    .dish-sz.off .mk { opacity: .5 }
+
+    /* any of several, as rows (the kit's .opt, the way the sheet draws it) */
+    .dish-sheet .opt { position: relative; width: calc(100% + 24px); margin: 2px -12px 0; padding: 8px 12px; border-top: 0; border-radius: 12px; transition: background-color .16s linear }
+    .dish-sheet .opt:hover, .dish-sheet .opt.on { background: var(--sunk) }
+    .dish-sheet .opt.on { font-weight: 500 }
+    .dish-sheet .opt.on .pr { color: var(--m-ink) }
+    .dish-sheet .opt .mk .i { stroke-width: 2.5 }
+    .dish-sheet .opt .pr { flex: none; white-space: nowrap }
+    .dish-sheet .opt.off, .dish-sheet .opt.off:hover { background: none; color: var(--subtle) }
+    .dish-sheet .opt.off .mk { opacity: .5 }
+    .dish-opt-t { flex: 1; min-width: 0; overflow-wrap: anywhere }
+    /* an option that can be taken more than once: its own small stepper in place of the tick */
+    .dish-sheet .opt.n { cursor: default }
+    .dish-sheet .opt.n:hover { background: none }
+    .dish-sheet .opt.n.on { background: var(--sunk) }
+
+    /* instructions */
+    .dish-note-f { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; font-weight: 400 }
+    .dish-cnt { flex: none; font-size: 13px; color: var(--subtle) }
+    .dish-cnt.low { color: var(--m-ink); font-weight: 600 }
+
+    /* how many */
+    .dish-qs { display: inline-flex; align-items: center; flex: none; height: 56px; padding: 4px; border-radius: 99px; background: var(--fill) }
+    .dish-qs button { position: relative; width: 48px; height: 48px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; background: var(--m-surface); box-shadow: 0 1px 2px rgb(0 0 0/.14),0 2px 6px -2px rgb(0 0 0/.2); transition: transform .12s var(--ease),box-shadow .12s linear,background-color .12s linear,opacity .16s linear }
+    .dish-qs button:hover { background: var(--sunk) }
+    .dish-qs button:active { transform: scale(.88); box-shadow: inset 0 1px 3px rgb(0 0 0/.25) }
+    .dish-qs button:is([aria-disabled="true"], :disabled), .dish-qs button:is([aria-disabled="true"], :disabled):hover { background: none; box-shadow: none; opacity: .4; cursor: default; transform: none }
+    .dish-qs .i { stroke-width: 2 }
+    .dish-qs output { min-width: 36px; text-align: center; font-size: 18px; font-weight: 700 }
+    .dish-qs.sm { position: relative; z-index: 2; height: 44px; padding: 2px }
+    .dish-qs.sm button { width: 40px; height: 40px }
+    .dish-qs.sm button::after { content: ""; position: absolute; inset: -2px; border-radius: 99px }
+    .dish-qs.sm output { min-width: 28px; font-size: 16px }
+    .dish-tk { display: inline-block; animation: dish-tick .22s var(--ease) }
+
+    /* the button, with the price of exactly this */
+    .dish-cta { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 56px; padding: 0 6px 0 24px; border-radius: 99px; background: var(--m-button); color: var(--m-on-accent); font-size: 16px; font-weight: 600; white-space: nowrap; box-shadow: inset 0 1px 0 rgb(255 255 255/.18),0 1px 2px rgb(0 0 0/.3),0 10px 20px -10px rgb(0 0 0/.55); transition: transform .12s var(--ease),box-shadow .12s linear,background-color .2s linear }
+    .dish-cta:hover { background: #1f1f1f }
+    .dish-cta:active { transform: translateY(1px) scale(.975); box-shadow: inset 0 2px 4px rgb(0 0 0/.5),0 1px 2px rgb(0 0 0/.2) }
+    .dish-cta:focus-visible { outline-offset: 3px }
+    .dish-cta-l { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+    .dish-cta-p { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 99px; background: rgb(255 255 255/.16); font-weight: 600 }
+    .dish-cta.busy, .dish-cta.busy:hover { justify-content: center; padding: 0 24px; background: var(--m-button); cursor: progress }
+    .dish-cta.busy:active { transform: none }
+
+    /* a wide screen: a card that floats 12 px in from the edge */
+    @container app (min-width:761px) {
+      .dish-sheet { margin: 12px; height: calc(100% - 24px); border-radius: 24px; overflow: hidden; box-shadow: 0 24px 64px -16px rgb(0 0 0/.45) }
+    }
+    /* a phone: up from the bottom, most of the screen */
+    @container app (max-width:760px) {
+      .dish-veil-in { align-items: flex-end }
+      .dish-sheet { width: 100%; height: 92%; border-radius: 20px 20px 0 0; overflow: hidden; animation-name: cx-up }
+      .dish-close { width: 44px; height: 44px; top: 12px; right: 12px }
+      .dish-close::after { content: none }
+      .dish-f { padding: 12px 16px max(16px,env(safe-area-inset-bottom)) }
+      .dish-f-row { gap: 8px }
+      .dish-qs { height: 52px }
+      .dish-qs button { width: 44px; height: 44px }
+      .dish-qs output { min-width: 30px }
+      .dish-qs.sm { height: 48px }
+      .dish-qs.sm button { width: 44px; height: 44px }
+      .dish-qs.sm button::after { content: none }
+      .dish-cta { height: 52px; gap: 8px; padding-left: 20px }
+      .dish-cta-p { height: 40px; padding: 0 12px }
+    }
+    @container app (max-width:380px) {
+      .dish-cta { padding-left: 16px; font-size: 15px }
+      .dish-name { font-size: 24px }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &.dish-veil { animation: none }
+    }
+  }
+}

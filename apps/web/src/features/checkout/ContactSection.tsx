@@ -1,11 +1,12 @@
 // Guest contact (03 §5.2 step 2): first name + last initial, email (required), phone (optional for pickup), and a
-// SEPARATE, UNCHECKED marketing checkbox (CHK-007, CASL). Visible labels, autocomplete, errors linked (UX-006-5).
+// SEPARATE, UNCHECKED marketing checkbox (CHK-007, CASL). Labels inside the fields, autocomplete, errors linked
+// (UX-006-5). Drawn inside the "Your details" step, with the kit's fields.
 "use client";
 import type { CheckoutContactBody, CheckoutReview } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, CheckRow, Field, Section } from "@maple/ui";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { PART } from "../plain-page/index.ts";
+import { KitField } from "../shop-kit/index.ts";
+import { CoButton, CoNotice } from "./CheckoutControls.tsx";
 import { EMPTY_CONTACT, validateContact, type ContactDraft, type ContactErrorKey, type ContactField } from "./contactForm.ts";
 
 interface Props {
@@ -22,13 +23,24 @@ export function ContactSection({ review, locked, busy, onSave }: Props) {
   const [editing, setEditing] = useState(false);
   if (!review.needs_contact && review.contact && !editing) {
     return (
-      <Section className={PART} title={t("checkout.contact.title")}
-        actions={locked ? undefined : <Button variant="ghost" shape="key" flush="end" onClick={() => setEditing(true)}>{t("checkout.contact.change")}</Button>}>
-        <p className="text-[15px] break-words text-ink">{t("checkout.contact.as", { name: review.contact.display_name, email: review.contact.email_masked })}</p>
-      </Section>
+      <div className="co-row">
+        <div><p>{t("checkout.contact.as", { name: review.contact.display_name, email: review.contact.email_masked })}</p></div>
+        {locked ? null : <button type="button" className="btn wb-ghost wb-sm press" onClick={() => setEditing(true)}>{t("checkout.contact.change")}</button>}
+      </div>
     );
   }
   return <ContactForm phoneRequired={review.quote.fulfillment === "DELIVERY"} locked={locked} busy={busy} onSave={(b) => onSave(b, () => setEditing(false))} />;
+}
+
+/** Never ticked beforehand: it is consent (AGENTS §5, CASL). */
+function MarketingBox({ checked, disabled, onChange }: { readonly checked: boolean; readonly disabled: boolean; readonly onChange: (on: boolean) => void }) {
+  const t = useT();
+  return (
+    <button type="button" role="checkbox" aria-checked={checked} disabled={disabled} className="ck" onClick={() => onChange(!checked)}>
+      <span className="bx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+      <span>{t("checkout.contact.marketing")}</span>
+    </button>
+  );
 }
 
 function ContactForm({ phoneRequired, locked, busy, onSave }: { readonly phoneRequired: boolean; readonly locked: boolean; readonly busy: boolean; readonly onSave: (b: CheckoutContactBody) => void }) {
@@ -60,24 +72,25 @@ function ContactForm({ phoneRequired, locked, busy, onSave }: { readonly phoneRe
 
   const hasErrors = Object.keys(errors).length > 0;
   return (
-    <Section className={PART} title={t("checkout.contact.title")} description={t("checkout.contact.lead")}>
-      <form ref={formRef} method="post" onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {hasErrors ? <p role="alert" className="m-fault">{t("checkout.contact.errors.summary")}</p> : null}
-        <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-start gap-x-3">
-          <Field name="firstName" label={t("checkout.contact.firstName")} autoComplete="given-name" required maxLength={40} disabled={locked}
-            value={draft.firstName} onChange={(e) => set({ firstName: e.target.value })} error={err("firstName")} hint={t("checkout.contact.lastInitialHint")} />
-          <Field name="lastInitial" label={t("checkout.contact.lastInitial")} autoComplete="off" required maxLength={2} disabled={locked}
-            value={draft.lastInitial} onChange={(e) => set({ lastInitial: e.target.value })} error={err("lastInitial")} />
-        </div>
-        <Field name="email" type="email" inputMode="email" label={t("checkout.contact.email")} autoComplete="email" required maxLength={254} disabled={locked}
+    <form ref={formRef} method="post" onSubmit={submit} noValidate className="co-form">
+      <p className="m">{t("checkout.contact.lead")}</p>
+      {hasErrors ? <CoNotice tone="danger" role="alert">{t("checkout.contact.errors.summary")}</CoNotice> : null}
+      <div className="co-name">
+        <KitField name="firstName" label={t("checkout.contact.firstName")} autoComplete="given-name" required maxLength={40} disabled={locked}
+          value={draft.firstName} onChange={(e) => set({ firstName: e.target.value })} error={err("firstName")} hint={t("checkout.contact.lastInitialHint")} />
+        <KitField name="lastInitial" label={t("checkout.contact.lastInitial")} autoComplete="off" required maxLength={2} disabled={locked}
+          value={draft.lastInitial} onChange={(e) => set({ lastInitial: e.target.value })} error={err("lastInitial")} />
+      </div>
+      <div className="two">
+        <KitField name="email" type="email" inputMode="email" label={t("checkout.contact.email")} autoComplete="email" required maxLength={254} disabled={locked}
           value={draft.email} onChange={(e) => set({ email: e.target.value })} error={err("email")} hint={t("checkout.contact.emailHint")} />
-        <Field name="phone" type="tel" inputMode="tel" label={phoneRequired ? t("checkout.contact.phone") : t("checkout.contact.phoneOptional")} autoComplete="tel"
+        <KitField name="phone" type="tel" inputMode="tel" label={phoneRequired ? t("checkout.contact.phone") : t("checkout.contact.phoneOptional")} autoComplete="tel"
           required={phoneRequired} maxLength={20} disabled={locked} value={draft.phone} onChange={(e) => set({ phone: e.target.value })}
-          error={err("phone")} hint={t("checkout.contact.phoneHint")} inputClassName="max-w-60" />
-        {/* TODO(product): final CASL consent wording + sender identification from legal (CHK-007). */}
-        <CheckRow name="marketing" label={t("checkout.contact.marketing")} checked={draft.marketing} disabled={locked} onChange={(marketing) => set({ marketing })} />
-        <div><Button type="submit" variant="secondary" shape="key" busy={busy} disabled={locked}>{t("checkout.contact.save")}</Button></div>
-      </form>
-    </Section>
+          error={err("phone")} hint={t("checkout.contact.phoneHint")} />
+      </div>
+      {/* TODO(product): final CASL consent wording + sender identification from legal (CHK-007). */}
+      <MarketingBox checked={draft.marketing} disabled={locked} onChange={(marketing) => set({ marketing })} />
+      <div className="co-acts"><CoButton type="submit" look="plate" busy={busy} disabled={locked}>{t("checkout.contact.save")}</CoButton></div>
+    </form>
   );
 }

@@ -1,15 +1,14 @@
-// Draft, errors and "focus the first invalid field" for a street address (UX-006-5).
+// Draft, errors and "focus the first invalid field" for a street address (UX-006-5). A message stays until its field is
+// edited, then goes: the field is checked again at the next save.
 "use client";
 import type { CheckoutAddressBody } from "@maple/contracts";
 import { useRef, useState, type RefObject } from "react";
-import { emptyAddress, validateAddress, type AddressDraft, type AddressErrorKey, type AddressField } from "./addressForm.ts";
-
-const ORDER: readonly AddressField[] = ["line1", "city", "postal"];
+import { ADDRESS_FIELDS, emptyAddress, errorsAfter, validateAddress, type AddressDraft, type AddressErrors } from "./addressForm.ts";
 
 export interface AddressFormState {
   readonly formRef: RefObject<HTMLFormElement | null>;
   readonly draft: AddressDraft;
-  readonly errors: Partial<Record<AddressField, AddressErrorKey>>;
+  readonly errors: AddressErrors;
   readonly set: (patch: Partial<AddressDraft>) => void;
   /** The cleaned body, or null after marking what is wrong. */
   readonly check: () => CheckoutAddressBody | null;
@@ -23,10 +22,14 @@ export function useAddressForm(initial?: AddressDraft): AddressFormState {
     const r = validateAddress(draft);
     setErrors(r.ok ? {} : r.errors);
     if (r.ok) return r.body;
-    const first = ORDER.find((f) => r.errors[f]);
+    const first = ADDRESS_FIELDS.find((f) => r.errors[f]);
     const el = first ? formRef.current?.elements.namedItem(first) : null;
     if (el instanceof HTMLInputElement) el.focus();
     return null;
   };
-  return { formRef, draft, errors, set: (patch) => setDraft((x) => ({ ...x, ...patch })), check };
+  const set = (patch: Partial<AddressDraft>) => {
+    setDraft((x) => ({ ...x, ...patch }));
+    setErrors((e) => errorsAfter(e, patch));
+  };
+  return { formRef, draft, errors, set, check };
 }

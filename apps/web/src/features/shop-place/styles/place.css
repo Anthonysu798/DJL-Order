@@ -1,0 +1,19 @@
+/* The place form ("Where should we look?"): on the search page, on the home page and in the top bar's dialog. The field
+   is the kit's (.fw > .fl); this only lays the three parts out. Loaded by PlaceForm.tsx; every class starts with pf. */
+@layer components {
+  .cx {
+    .pf { display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: left }
+    .pf-row { display: flex; align-items: flex-start; gap: 8px }
+    .pf-row .fw { flex: 1 }
+    /* as tall as the field beside it */
+    .pf-go { height: 56px; padding: 0 24px; font-size: 16px; flex: none }
+    /* a bare button whose words line up with the field's edge */
+    .pf-loc { align-self: flex-start; padding: 0 14px 0 10px; margin-left: -10px; font-size: 14px }
+    .pf-loc[aria-busy="true"] { color: var(--muted); cursor: progress }
+
+    @container app (max-width:760px) {
+      .pf-row { flex-direction: column; align-items: stretch; gap: 12px }
+      .pf-go { height: 52px; width: 100% }
+    }
+  }
+}

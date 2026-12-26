@@ -1,0 +1,41 @@
+/* The restaurant card's own parts. The kit draws the card (.rc, .rc-ph, .rc-img, .rc-eta, .rc-tag, .rc-b, .rc-logo, .st);
+   this adds what a real restaurant needs and the design's sample ones did not: a cover and a logo for a restaurant
+   without photos, a name that can be an h2 or an h3, the dishes that matched the search, and the loading shape.
+   Loaded by StoreCard.tsx; every class is under .cx and starts with sc-. */
+@layer components {
+  .cx {
+    .sc { color: inherit; text-decoration: none; min-width: 0 }
+    .sc .rc-img { display: block }
+    /* The pill is white whatever the theme, so its words are black whatever the theme. */
+    .sc .rc-eta { color: #000 }
+    .sc .rc-eta, .sc .rc-tag { max-width: calc(100% - 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+
+    /* no cover photo: the kind of food, resting on the grey plate; or the name's initial when its cuisines have no picture
+       (large text: the grey keeps 3:1 on the plate) */
+    .sc-fb { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(120% 90% at 50% 108%, rgb(0 0 0/.06), transparent 62%), var(--sunk) }
+    .sc-fb img { width: auto; height: 74%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 10px 10px rgb(0 0 0/.14)); transition: transform .6s var(--ease), filter .3s linear }
+    .sc:hover .sc-fb img { transform: translateY(-3px) rotate(-4deg) scale(1.04) }
+    .sc-fb b { font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: var(--cx-dim); transition: transform .6s var(--ease) }
+    .sc:hover .sc-fb b { transform: scale(1.06) }
+    .sc.closed .sc-fb img { filter: grayscale(1) brightness(.96) drop-shadow(0 10px 10px rgb(0 0 0/.1)) }
+
+    /* the logo: a photo fills the round tile; without one, the initial sits on the plate grey */
+    .sc img.rc-logo { object-fit: cover; background: var(--m-surface) }
+    .sc-ini { display: grid; place-items: center; background: var(--fill); font-size: 16px; font-weight: 600; line-height: 1; color: var(--m-ink) }
+
+    /* the words */
+    .sc-tx { min-width: 0; flex: 1 }
+    .sc .rc-b :is(h2, h3) { font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: normal; text-wrap: wrap; overflow-wrap: anywhere }
+    .sc .rc-b .m { overflow-wrap: anywhere }
+    .sc-hit { margin-top: 2px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden }
+
+    /* loading: the same shape, in the kit's shimmer */
+    .sc-sk { pointer-events: none }
+    .sc-sk-ph { width: 100%; aspect-ratio: 16/9 }
+    .sc-sk-logo { width: 40px; height: 40px; flex: none }
+    .sc-sk .sc-tx { display: grid; gap: 9px; padding-top: 4px }
+    .sc-sk-a { width: 62%; height: 16px }
+    .sc-sk-b { width: 84% }
+    .sc-sk-c { width: 48% }
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cuisineName, filterHref, parseFilters } from "./filters.ts";
+import { cuisineName, filterHref, NO_FILTERS, parseFilters } from "./filters.ts";
 
 describe("search filters", () => {
   it("round-trips through the address bar", () => {
@@ -10,6 +10,12 @@ describe("search filters", () => {
   it("ignores values it does not know", () => {
     expect(parseFilters(new URLSearchParams("mode=drone&price=9&diet=keto,vegan"))).toEqual({ query: "", mode: "EITHER", maxPrice: null, diets: ["VEGAN"] });
     expect(filterHref(parseFilters(new URLSearchParams()))).toBe("/search");
+  });
+  it("keeps nearest-first in the address, and best match out of it", () => {
+    expect(filterHref({ ...NO_FILTERS, query: "pho", sort: "NEAREST" })).toBe("/search?q=pho&sort=nearest");
+    expect(parseFilters(new URLSearchParams("q=pho&sort=nearest"))).toEqual({ ...NO_FILTERS, query: "pho", sort: "NEAREST" });
+    expect(parseFilters(new URLSearchParams("sort=cheapest"))).toEqual(NO_FILTERS);
+    expect(filterHref(NO_FILTERS)).toBe("/search");
   });
   it("shows an unknown cuisine as plain words", () => {
     expect(cuisineName((k) => k, "fried_chicken")).toBe("Fried chicken");

@@ -1,0 +1,111 @@
+/* /g/{id}, the page behind the link of a group order, laid out like the restaurant page of the approved design: the menu
+   at the left, a panel beside it (there the cart; here this friend's dishes and everybody's). On one column the panel
+   comes first, as it is written. Shared controls come from the kit (shop-kit/kit.css).
+
+   .go-head     tag, restaurant name, "choose until" · .go-stage(.ok/.no) what happened once choosing is over
+   .go-cols > .go-side + .go-menu   the two columns · .go-cols.solo no menu any more: the two cards side by side
+   .go-card     a panel card: .go-card-h (icon, h2, count) · .go-nil nothing chosen yet · .go-tot the friend's total
+   .go-ppl > .go-p   everybody: .go-av initial · .go-p-n name and state · .go-p-items what they are having
+   .go-note(.warn)   a message with an icon · .go-join the invitation before joining · .go-blank a page with one message */
+@layer components {
+  .cx {
+    .go-head { padding-top: 8px }
+    .go-head h1 { margin-top: 12px; font-size: clamp(30px,6cqw,44px); font-weight: 700; line-height: 1.08; overflow-wrap: anywhere }
+    .go-sub { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; color: var(--muted) }
+    .go-notes { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px }
+    .go-note { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: var(--sunk) }
+    .go-note .st { width: 36px; height: 36px; border-radius: 99px; display: grid; place-items: center; flex: none; background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.08) }
+    .go-note p { flex: 1 1 200px; min-width: 0; font-size: 14px; line-height: 1.45 }
+    .go-note.warn { background: var(--cx-bad-wash) }
+    .go-note.warn .st { color: var(--danger) }
+
+    /* once choosing is over */
+    .go-stage { display: flex; gap: 16px; align-items: flex-start; margin-top: 20px; padding: 20px; border-radius: 20px; background: var(--sunk); animation: cx-rise .4s var(--ease) both }
+    .go-stage .wb-ic { background: var(--m-surface); box-shadow: 0 0 0 1px rgb(0 0 0/.08) }
+    .go-stage-tx { flex: 1; min-width: 0 }
+    .go-stage-t { font-size: 20px; font-weight: 700; line-height: 1.25 }
+    .go-stage-big { margin-top: 2px; font-size: 40px; font-weight: 700; line-height: 1.05; letter-spacing: -.03em }
+    .go-stage-b { margin-top: 4px; font-size: 15px; color: var(--muted) }
+    .go-stage.ok { background: var(--cx-ok-wash) }
+    .go-stage.ok .wb-ic { color: var(--cx-ok-ink) }
+    .go-stage.no { background: var(--cx-bad-wash) }
+    .go-stage.no .wb-ic { color: var(--danger) }
+
+    /* columns */
+    .go-cols { display: flex; gap: 32px; align-items: flex-start; margin-top: 24px }
+    .go-menu { flex: 1; min-width: 0; order: 1 }
+    .go-side { order: 2; width: 352px; flex: none; position: sticky; top: 84px; max-height: calc(100dvh - 100px); overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 16px }
+    .go-cols.solo .go-side { position: static; width: auto; max-width: 960px; max-height: none; overflow: visible; flex: 1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start }
+
+    /* panel cards */
+    .go-card { padding: 20px; border-radius: 20px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--line) }
+    .go-card-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px }
+    .go-card-h h2 { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; line-height: 1.25 }
+    .go-nil { margin-top: 12px; padding: 24px 16px; border-radius: 14px; background: var(--sunk); text-align: center; font-size: 14px; line-height: 1.45; color: var(--muted) }
+    .go-tot { margin-top: 12px; font-weight: 600 }
+    .go-lim { margin-top: 4px }
+    .go-card .alert { margin-top: 12px }
+    .go-card .swr { margin-top: 16px }
+    .go-sw-tx { flex: 1; min-width: 0 }
+    .go-sw-tx p:first-child { font-weight: 500 }
+
+    /* everybody */
+    .go-ppl { list-style: none; margin: 0; padding: 0 }
+    .go-p { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0 }
+    .go-p + .go-p { box-shadow: inset 0 1px 0 var(--line) }
+    .go-p:last-child { padding-bottom: 0 }
+    .go-av { width: 36px; height: 36px; border-radius: 99px; background: var(--sunk); display: grid; place-items: center; flex: none; font-size: 14px; font-weight: 600 }
+    .go-av::before { content: attr(data-i) }
+    .go-av.me { background: var(--m-ink); color: var(--m-on-accent) }
+    .go-p-tx { flex: 1; min-width: 0 }
+    .go-p-n { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; line-height: 1.4 }
+    .go-p-name { min-width: 0; font-weight: 600; overflow-wrap: anywhere }
+    .go-p-role { font-weight: 400; color: var(--muted) }
+    .go-p-st { display: inline-flex; align-items: center; font-size: 13px; color: var(--muted); white-space: nowrap }
+    .go-p-items { margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere }
+
+    /* the menu while it loads */
+    .go-sk-items { display: grid; grid-template-columns: repeat(auto-fill,minmax(320px,1fr)); gap: 16px }
+    .go-sk-items .sk { height: 144px; border-radius: 16px }
+
+    /* before joining */
+    .go-join { max-width: 520px; margin: 0 auto; padding-top: 24px }
+    .go-join-h h1 { margin-top: 12px; font-size: 32px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere }
+    .go-join-h p { margin-top: 6px; font-size: 15px; color: var(--muted) }
+    .go-join .wb-card { margin-top: 24px }
+    .go-facts { list-style: none; margin: 0; padding: 0 }
+    .go-facts .wb-row { min-height: 64px }
+    .go-facts .wb-tx b { font-weight: 500 }
+    .go-join-f { display: flex; flex-direction: column; gap: 16px; padding: 20px; box-shadow: inset 0 1px 0 var(--line) }
+    .go-join-f .alert { margin-top: 0 }
+
+    /* one message, alone on the page */
+    .go-blank { display: flex; flex-direction: column; align-items: flex-start; max-width: 440px; margin: 0 auto; padding: 56px 0 }
+    .go-blank .wb-ic { width: 48px; height: 48px; border-radius: 14px; margin-bottom: 16px }
+    .go-blank h1 { font-size: 24px; font-weight: 700; line-height: 1.2 }
+    .go-blank p { margin: 6px 0 20px; color: var(--muted) }
+
+    /* while it opens */
+    .go-sk-tag { width: 120px; height: 24px; border-radius: 99px }
+    .go-sk-h { width: 360px; max-width: 80%; height: 46px; margin-top: 12px }
+    .go-sk-p { width: 200px; margin-top: 14px }
+    .go-sk-card { height: 220px; border-radius: 20px }
+
+    @container app (max-width:900px) {
+      .go-cols { flex-direction: column; gap: 24px }
+      .go-side { order: 0; width: 100%; position: static; max-height: none; overflow: visible }
+      .go-menu { order: 0; width: 100% }
+      .go-cols.solo .go-side { grid-template-columns: minmax(0,1fr) }
+    }
+    @container app (max-width:760px) {
+      .go-card { padding: 16px; border-radius: 16px }
+      .go-stage { padding: 16px; border-radius: 16px; gap: 12px }
+      .go-stage-big { font-size: 34px }
+      .go-sk-items { grid-template-columns: 1fr; gap: 12px }
+      .go-join { padding-top: 8px }
+      .go-join-h h1 { font-size: 28px }
+      .go-join-f { padding: 16px }
+      .go-blank { padding: 32px 0 }
+    }
+  }
+}

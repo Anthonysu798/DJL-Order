@@ -1,78 +1,112 @@
-// Saved addresses (07 UX-008). The street line is shown only here, to its owner; assistants see label and city (06 §7).
+// Saved addresses (07 UX-008) as the approved Web-Settings-Addresses board draws them: one card of rows, each with
+// "Make default", "Edit" and "Remove". Removing asks first, in a dialog, because nothing brings an address back. The
+// street is not in this list; assistants see label and city only (06 §7). The form to add or change one is a page of
+// its own (AddressEditor), drawn under the list as `children`.
 "use client";
 import type { AccountAddress } from "@maple/contracts";
 import { useT } from "@maple/i18n";
-import { Button, buttonVariants, Section } from "@maple/ui";
-import Link from "next/link";
-import { useState } from "react";
+import { AlertCircleIcon, Icon, InformationCircleIcon, toast } from "@maple/ui";
+import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { AddAddressLink, ADDRESSES_HREF, AddressesSection, addressName, NoAddresses, SavedAddressRow } from "../address-form/index.ts";
 import { ApiFailure } from "../api/index.ts";
+import { useOnline } from "../connectivity/index.ts";
+import { KitDialog } from "../shop-kit/index.ts";
 import { accountApi } from "./accountApi.ts";
 
-export function AddressBook({ first }: { readonly first: readonly AccountAddress[] }) {
+/** What the API keeps for one person (core MAX_SAVED_ADDRESSES). */
+const MAX_ADDRESSES = 20;
+
+interface Props {
+  readonly first: readonly AccountAddress[];
+  /** The form is open under the list: "Add address" is not offered a second time. */
+  readonly formOpen?: boolean;
+  /** The address the open form is changing. Removing it from the list closes the form. */
+  readonly editingId?: string;
+  /** The form card, under the list. */
+  readonly children?: ReactNode;
+}
+
+type Problem = "account.addresses.failed" | "places.offline";
+
+/** The list and what can be done to it. Nothing is drawn as changed before the API says it is. */
+function useAddressBook(first: readonly AccountAddress[], editingId: string | undefined) {
   const t = useT();
+  const router = useRouter();
+  const online = useOnline();
   const [list, setList] = useState(first);
+  // A fresh list from the server (after a save elsewhere on the page) replaces what this one held.
+  const [seen, setSeen] = useState(first);
+  if (seen !== first) { setSeen(first); setList(first); }
   const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<"removed" | "madeDefault" | "failed" | null>(null);
+  const [asking, setAsking] = useState<AccountAddress | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+
   const makeDefault = async (id: string) => {
+    if (busy !== null) return;
+    if (!online) { toast({ tone: "danger", title: t("places.offline") }); return; }
     setBusy(id);
-    setNote(null);
     try {
       await accountApi.makeDefault(id);
       setList((x) => x.map((a) => ({ ...a, is_default: a.address_id === id })));
-      setNote("madeDefault");
+      toast({ tone: "success", title: t("account.addresses.madeDefault") });
     } catch {
-      setNote("failed");
+      toast({ tone: "danger", title: t("account.addresses.failed") });
     } finally {
       setBusy(null);
     }
   };
-  const remove = async (id: string) => {
-    setBusy(id);
-    setNote(null);
+  const remove = async () => {
+    if (!asking || removing) return;
+    if (!online) { setProblem("places.offline"); return; }
+    const id = asking.address_id;
+    setRemoving(true);
+    setProblem(null);
     try {
       // Already gone (another tab) is the result the person wanted.
       await accountApi.removeAddress(id).catch((e: unknown) => { if (!(e instanceof ApiFailure && e.status === 404)) throw e; });
       setList((x) => x.filter((a) => a.address_id !== id));
-      setNote("removed");
+      setAsking(null);
+      toast({ tone: "success", title: t("account.addresses.removed") });
+      if (id === editingId) router.replace(ADDRESSES_HREF);
     } catch {
-      setNote("failed");
+      setProblem("account.addresses.failed");
     } finally {
-      setBusy(null);
+      setRemoving(false);
     }
   };
+  const ask = (a: AccountAddress | null) => { setProblem(null); setAsking(a); };
+  return { list, busy, asking, removing, problem, makeDefault, remove, ask };
+}
+
+export function AddressBook({ first, formOpen = false, editingId, children }: Props) {
+  const t = useT();
+  const book = useAddressBook(first, editingId);
+  const { list, asking, removing, problem } = book;
+  const full = list.length >= MAX_ADDRESSES;
   return (
-    <Section title={t("account.addresses.title")} description={t("account.addresses.lead")}>
-      {list.length === 0 ? <p className="text-[15px] text-ink-muted">{t("account.addresses.empty")}</p> : (
-        <ul className="-mt-3 divide-y divide-line">
-          {list.map((a) => {
-            const street = a.line1 ? [a.line1, a.line2].filter(Boolean).join(", ") : null;
-            const name = a.label ?? street ?? a.city;
-            return (
-              <li key={a.address_id} className="py-3">
-                <div className="min-w-0 text-[15px] break-words text-ink-muted">
-                  {a.label ? <p className="font-medium text-ink">{a.label}</p> : null}
-                  {a.is_default ? <p className="text-sm font-medium text-ink">{t("account.addresses.isDefault")}</p> : null}
-                  <p className={a.label ? undefined : "text-ink"}>{street ?? t("account.addresses.unreadable")}</p>
-                  <p>{a.city}, {a.province} {a.postal_code}</p>
-                  {a.notes ? <p className="text-sm text-ink-subtle">{a.notes}</p> : null}
-                </div>
-                <div className="-ml-4 mt-1 flex flex-wrap">
-                  <Link href={`/account/addresses/${a.address_id}`} aria-label={t("account.addresses.editOne", { address: name })}
-                    className={`${buttonVariants({ variant: "ghost", shape: "key" })} min-h-11`}>{t("account.addresses.edit")}</Link>
-                  {a.is_default ? null : (
-                    <Button variant="ghost" shape="key" className="min-h-11" disabled={busy !== null} aria-label={t("account.addresses.makeDefaultOne", { address: name })}
-                      onClick={() => void makeDefault(a.address_id)}>{t("account.addresses.makeDefault")}</Button>
-                  )}
-                  <Button variant="ghost" shape="key" className="min-h-11" busy={busy === a.address_id} disabled={busy !== null} aria-label={t("account.addresses.removeOne", { address: name })}
-                    onClick={() => void remove(a.address_id)}>{t("account.addresses.remove")}</Button>
-                </div>
-              </li>
-            );
-          })}
+    <AddressesSection action={formOpen || full ? null : <AddAddressLink />}>
+      {list.length === 0 ? <NoAddresses canAdd={!formOpen} /> : (
+        <ul className="wb-card">
+          {list.map((a) => (
+            <SavedAddressRow key={a.address_id} address={a} busy={book.busy === a.address_id}
+              onMakeDefault={() => void book.makeDefault(a.address_id)} onRemove={() => book.ask(a)} />
+          ))}
         </ul>
       )}
-      <p role="status" className={note ? "mt-2 text-sm text-ink-muted" : "sr-only"}>{note ? t(`account.addresses.${note}`) : ""}</p>
-      <Link href="/account/addresses/new" className={`${buttonVariants({ variant: "secondary", shape: "key" })} mt-4 w-fit`}>{t("account.addresses.add")}</Link>
-    </Section>
+      {full && !formOpen ? <p className="adr-full"><Icon icon={InformationCircleIcon} className="i s" /><span>{t("account.addresses.full")}</span></p> : null}
+      {children}
+      <KitDialog confirm open={asking !== null} onOpenChange={(open) => { if (!open) book.ask(null); }} busy={removing} closeLabel={t("common.actions.close")}
+        title={t("places.remove.title")} description={asking ? t("places.remove.body", { address: addressName(asking) }) : undefined}
+        footer={<>
+          <button type="button" className="btn w d press" disabled={removing} onClick={() => book.ask(null)}>{t("places.remove.keep")}</button>
+          <button type="button" className="btn wb-danger press" aria-busy={removing || undefined} onClick={() => void book.remove()}>
+            {removing ? <span className="wb-spin" aria-hidden="true" /> : null}{t("account.addresses.remove")}
+          </button>
+        </>}>
+        {problem ? <p className="alert" role="alert"><Icon icon={AlertCircleIcon} className="i" /><span>{t(problem)}</span></p> : null}
+      </KitDialog>
+    </AddressesSection>
   );
 }

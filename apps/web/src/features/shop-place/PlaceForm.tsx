@@ -1,10 +1,13 @@
-// "Where are you?" The input has no name on purpose: if the page is submitted before its script has loaded, the browser
-// has nothing to put in the address bar.
+// "Where are you?" in the new look: one field with its label inside, the button beside it, and "Use my location" under
+// them. The input has no name on purpose: if the page is submitted before its script has loaded, the browser has nothing
+// to put in the address bar. A position is cut to about 1 km before it leaves this file (place.ts).
 "use client";
 import { useT } from "@maple/i18n";
-import { Button, Field, LocationIcon, NearMeIcon } from "@maple/ui";
+import { Gps01Icon, Icon } from "@maple/ui";
 import { useState, type FormEvent } from "react";
+import { KitField } from "../shop-kit/index.ts";
 import { parsePlace, placeFromPosition, type Place } from "./place.ts";
+import "./styles/place.css";
 
 interface Props {
   readonly onPlace: (place: Place) => void;
@@ -26,6 +29,7 @@ export function PlaceForm({ onPlace, initial = "", notFound = false }: Props) {
     if (place) onPlace(place);
   };
   const locate = () => {
+    if (locating) return;
     setProblem(null);
     if (!("geolocation" in navigator)) { setProblem("denied"); return; }
     setLocating(true);
@@ -40,13 +44,16 @@ export function PlaceForm({ onPlace, initial = "", notFound = false }: Props) {
   };
   const error = problem ? t(`shop.place.${problem}`) : notFound ? t("shop.place.notFound") : undefined;
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-        <Field className="min-w-0 flex-1" icon={LocationIcon} inputClassName="text-base" label={t("shop.place.label")} hint={t("shop.place.hint")} error={error}
-          value={typed} onChange={(e) => { setTyped(e.target.value); setProblem(null); }} autoComplete="postal-code" autoCapitalize="characters" spellCheck={false} maxLength={120} enterKeyHint="search" />
-        <Button type="submit" variant="primary" size="lg" shape="key" className="sm:mt-[27px]">{t("shop.place.find")}</Button>
+    <form onSubmit={submit} noValidate className="pf">
+      <div className="pf-row">
+        <KitField label={t("shop.place.label")} hint={t("shop.place.hint")} error={error} value={typed} onChange={(e) => { setTyped(e.target.value); setProblem(null); }}
+          autoComplete="postal-code" autoCapitalize="characters" spellCheck={false} maxLength={120} enterKeyHint="search" />
+        <button type="submit" className="btn k press pf-go">{t("shop.place.find")}</button>
       </div>
-      <Button variant="ghost" shape="key" flush="start" icon={NearMeIcon} busy={locating} onClick={locate} className="w-fit">{t(locating ? "shop.place.locating" : "shop.place.useLocation")}</Button>
+      <button type="button" className="btn wb-ghost press pf-loc" aria-busy={locating} onClick={locate}>
+        {locating ? <span className="wb-spin" aria-hidden="true" /> : <Icon icon={Gps01Icon} className="i" />}
+        <span aria-live="polite">{t(locating ? "shop.place.locating" : "shop.place.useLocation")}</span>
+      </button>
     </form>
   );
 }

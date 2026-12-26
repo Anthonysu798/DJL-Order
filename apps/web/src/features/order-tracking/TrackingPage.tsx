@@ -1,5 +1,6 @@
-// /o/[id] — the customer's live order page (07 UX-007, 05 §9.1). The capability comes from `#t=` (see
-// trackingToken.ts); the checkout's channel memory adds the order code and "your chat can track this too".
+// /o/[id] — the customer's live order page (07 UX-007, 05 §9.1), inside the customer frame (CustomerShell, put around it
+// by the route). The capability comes from `#t=` (see trackingToken.ts); the checkout's channel memory adds the order
+// code and "your chat can track this too".
 "use client";
 import type { NoCourierChoice } from "@maple/contracts";
 import { FALLBACK_TIME_ZONE, useT } from "@maple/i18n";
@@ -7,11 +8,11 @@ import { Notice } from "@maple/ui";
 import { useEffect, useState } from "react";
 import { recallOrder, type PlacedOrderMemory } from "../checkout/index.ts";
 import { useOnline } from "../connectivity/index.ts";
-import { PLAIN_WIDTH, PlainHeader } from "../plain-page/index.ts";
 import { LinkInvalid, LoadError, TestOrderNotice, TrackingSkeleton } from "./TrackingStates.tsx";
 import { TrackingView } from "./TrackingView.tsx";
 import type { CancelResult, TrackedOrder } from "./trackingModel.ts";
 import { useTracking } from "./useTracking.ts";
+import "./styles/tracking.css";
 
 function assistantOf(channel: PlacedOrderMemory["channel"]): "CHATGPT" | "CLAUDE" | "other" | null {
   if (channel === "CHATGPT" || channel === "CLAUDE") return channel;
@@ -45,13 +46,12 @@ export function TrackingPage({ orderId, first }: { readonly orderId: string; rea
   }
 
   return (
-    <div className="m-plain min-h-dvh">
+    <>
       {state.kind === "ready" && state.order.test_order ? <TestOrderNotice /> : null}
-      <PlainHeader />
-      <main id="main" className={PLAIN_WIDTH}>
-        {!online ? <Notice tone="offline" className="mt-6">{t("track.offline")}</Notice> : null}
+      <main id="main" className="main trk-s">
+        {!online ? <Notice tone="offline" className="trk-note rounded-[14px]">{t("track.offline")}</Notice> : null}
         {body}
       </main>
-    </div>
+    </>
   );
 }

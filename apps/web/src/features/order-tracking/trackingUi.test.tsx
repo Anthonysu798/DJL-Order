@@ -44,8 +44,9 @@ describe("TrackingView", () => {
     const out = view(trackedOrder({ stage: "READY_FOR_PICKUP", pickup_code: "4821", charged: "CHARGED", can_cancel: false }));
     const words = text(out);
     expect(words).toContain("Your order is ready");
-    expect(words).toContain("Pickup code Show this code at the counter. 4821");
-    expect(out).toContain("text-[44px]");
+    // One box per character, read out one by one.
+    expect(words).toContain("Pickup code Show this code at the counter. 4 8 2 1");
+    expect(out).toMatch(/<p class="code">.*?<b aria-hidden="true"[^>]*>4<\/b>/);
     expect(words).toContain("Your card was charged.");
     expect(words).not.toContain("Ready around");
     expect(words).not.toContain("Cancel order");
@@ -63,7 +64,8 @@ describe("TrackingView", () => {
     const words = text(out);
     expect(words).toContain("Order canceled");
     expect(words).toContain("You weren't charged. Any hold on your card will disappear in a few days.");
-    expect(out).toContain("bg-danger");
+    expect(out).toMatch(/<li class="pg-s end">.*?Canceled/);
+    expect(out).not.toContain("oc-stage"); // no picture for an order that ended early
     expect(words).not.toContain("Ready around");
   });
   it("shows the cancel outcome in plain words", () => {
@@ -78,15 +80,29 @@ describe("TrackingView", () => {
     expect(ready).toContain("Your order is ready for the driver");
     const out = text(view(trackedOrder({ ...own, stage: "OUT_FOR_DELIVERY" })));
     expect(out).toContain("Sam from Chatime Yonge has your order.");
-    expect(out).toContain("9090");
+    expect(out).toContain("9 0 9 0");
+    expect(out).toContain("Sam Driver from Chatime Yonge");
     expect(ready + out).not.toMatch(/courier/i);
-    expect(text(view(trackedOrder({ ...own, stage: "DELIVERED" })))).not.toContain("9090");
+    expect(text(view(trackedOrder({ ...own, stage: "DELIVERED" })))).not.toContain("9 0 9 0");
   });
   it("delivery shows status text on the five-stop green line", () => {
     const out = view(trackedOrder({ stage: "OUT_FOR_DELIVERY", fulfillment: "DELIVERY", charged: "CHARGED", can_cancel: false }));
     expect(text(out)).toContain("Your order is on the way");
     expect(text(out)).toContain("Arriving around");
     expect((out.match(/<li/g) ?? []).length).toBe(5);
+  });
+  it("the pill names the stage, the picture is decorative, and a platform courier is named once known", () => {
+    const out = view(trackedOrder({ stage: "OUT_FOR_DELIVERY", fulfillment: "DELIVERY", charged: "CHARGED", can_cancel: false, delivered_by: "COURIER", courier_name: "Ana" }));
+    expect(out).toMatch(/<p class="oc-st live"><span class="oc-dot"><\/span>On the way<\/p>/);
+    expect(out).toMatch(/<span class="oc-stage" aria-hidden="true"><img class="oc-art"[^>]*alt=""/);
+    expect(text(out)).toContain("Ana Your courier");
+    expect(out).not.toMatch(/<svg[^>]*class="[^"]*map|class="lm/); // no map: the API has no positions
+  });
+  it("the receipt waits until the card is charged; order again is for a signed-in customer only", () => {
+    expect(view(trackedOrder())).not.toContain("/receipt");
+    const charged = view(trackedOrder({ stage: "PREPARING", charged: "CHARGED", can_cancel: false }));
+    expect(charged).toContain(`href="/o/${ORDER_ID}/receipt"`);
+    expect(text(charged)).not.toContain("Order again"); // nobody is signed in outside the frame
   });
   it("help opens our own page whatever support_url says; without a link token the signed-in person can still cancel", () => {
     const out = view(trackedOrder({ support_url: "javascript:alert(1)" }), { token: null });

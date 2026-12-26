@@ -1,18 +1,29 @@
-// Adding a card (04 §9): Stripe's own form takes the number and gives us a one-time token; our server has the bank check it. "Allow payment from chat" is a separate box, never ticked beforehand (Law 25, CASL practice).
+// Adding a card (04 §9), in a dialog over the list: Stripe's own form takes the number and gives us a one-time token; our
+// server has the bank check it. "Allow payment from chat" is a separate box, never ticked beforehand (Law 25, CASL
+// practice). The form is asked for when the dialog opens and thrown away when it closes, as before.
 "use client";
 import type { CardForm, SavedCards } from "@maple/contracts";
 import { useLocale, useT } from "@maple/i18n";
-import { Button, CheckRow, Skeleton } from "@maple/ui";
 import { useEffect, useId, useRef, useState } from "react";
+import { KitDialog } from "../shop-kit/index.ts";
 import { cardsApi, refusalOf } from "./cardsApi.ts";
 import { MockCardForm } from "./MockCardForm.tsx";
-import { PageTitle } from "./PageTitle.tsx";
 import { StripeCardForm } from "./StripeCardForm.tsx";
 
 interface Props { readonly onSaved: (next: SavedCards) => void; readonly onFail: (e: unknown) => void; readonly onCancel: () => void }
 
-export function AddCard({ onSaved, onFail, onCancel }: Props) {
+export function AddCard({ open, ...rest }: Props & { readonly open: boolean }) {
   const t = useT();
+  // While a card is on its way to the bank the dialog stays: closing it would not stop the card from being saved.
+  const [busy, setBusy] = useState(false);
+  return (
+    <KitDialog open={open} onOpenChange={(next) => { if (!next) rest.onCancel(); }} title={t("cards.add")} description={t("wallet.addLead")} closeLabel={t("common.actions.close")} busy={busy} wide>
+      <AddCardForm {...rest} onBusy={setBusy} />
+    </KitDialog>
+  );
+}
+
+function AddCardForm({ onSaved, onFail, onCancel, onBusy }: Props & { readonly onBusy: (busy: boolean) => void }) {
   const locale = useLocale();
   const terms = useId();
   const [form, setForm] = useState<CardForm | null>(null);
@@ -24,6 +35,7 @@ export function AddCard({ onSaved, onFail, onCancel }: Props) {
     cardsApi.form().then((f) => { if (live) setForm(f); }, (e: unknown) => { if (live) failed.current(e); });
     return () => { live = false; };
   }, []);
+  useEffect(() => () => onBusy(false), [onBusy]);
 
   /** Null when the form is done: saved, or stopped with a message on the page behind it. */
   const save = async (cardToken: string) => {
@@ -37,23 +49,25 @@ export function AddCard({ onSaved, onFail, onCancel }: Props) {
     return null;
   };
 
-  const parts = { describedBy: terms, onToken: save, onCancel };
-  const consent = (
-    <div className="border-t border-line pt-3">
-      <CheckRow label={t("cards.allow")} hint={t("cards.allowHint")} checked={allow} onChange={setAllow} />
-      <p id={terms} className="mt-3 max-w-[60ch] text-sm text-ink-subtle">{t("cards.terms")}</p>
-    </div>
-  );
+  const parts = { describedBy: terms, onToken: save, onCancel, onBusy };
+  const consent = <Consent terms={terms} allow={allow} onAllow={setAllow} />;
+  if (!form) return <Loading onCancel={onCancel} />;
+  return form.provider === "mock" ? <MockCardForm {...parts}>{consent}</MockCardForm> : <StripeCardForm publishableKey={form.publishable_key} {...parts}>{consent}</StripeCardForm>;
+}
 
+/** The box that lets this card pay from a chat (off until ticked), and what saving a card means. */
+function Consent({ terms, allow, onAllow }: { readonly terms: string; readonly allow: boolean; readonly onAllow: (allow: boolean) => void }) {
+  const t = useT();
+  const label = useId();
+  const hint = useId();
   return (
-    <section aria-label={t("cards.add")} className="max-w-[460px] pt-4">
-      <PageTitle focus>{t("cards.add")}</PageTitle>
-      <div className="mt-8">
-        {!form ? <Loading onCancel={onCancel} />
-          : form.provider === "mock" ? <MockCardForm {...parts}>{consent}</MockCardForm>
-          : <StripeCardForm publishableKey={form.publishable_key} {...parts}>{consent}</StripeCardForm>}
-      </div>
-    </section>
+    <div className="pm-consent">
+      <button type="button" className="ck" role="checkbox" aria-checked={allow} aria-labelledby={label} aria-describedby={hint} onClick={() => onAllow(!allow)}>
+        <span className="bx"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" /></svg></span>
+        <span><b id={label}>{t("cards.allow")}</b><small id={hint}>{t("cards.allowHint")}</small></span>
+      </button>
+      <p id={terms} className="fine">{t("cards.terms")}</p>
+    </div>
   );
 }
 
@@ -61,10 +75,10 @@ export function AddCard({ onSaved, onFail, onCancel }: Props) {
 function Loading({ onCancel }: { readonly onCancel: () => void }) {
   const t = useT();
   return (
-    <div className="flex flex-col gap-4">
-      <span role="status" className="sr-only">{t("cards.loading")}</span>
-      <Skeleton className="h-[74px]" /><Skeleton className="h-[74px]" />
-      <Button variant="ghost" shape="key" flush="start" className="w-fit" onClick={onCancel}>{t("cards.cancel")}</Button>
+    <div className="pm-form">
+      <span role="status" className="cx-sr">{t("cards.loading")}</span>
+      <div className="pm-pp pm-wait" aria-hidden="true"><span className="sk" /><span className="sk" /></div>
+      <div className="wb-dlg-f"><button type="button" className="btn w d press" onClick={onCancel}>{t("cards.cancel")}</button></div>
     </div>
   );
 }

@@ -24,7 +24,7 @@ export const checkout = {
   store: { pickup: "Pickup", delivery: "Delivery", instructions: "Pickup instructions", readyAround: "Ready around {time}" },
   summary: {
     title: "Your order", quantity: "{quantity} ×", 
-    editOrder: "Edit order", editDone: "Your cart is unlocked. Go back to your chat and ask the assistant to change items.",
+    editOrder: "Change the order", editDone: "Your cart is unlocked. Go back to your chat and ask the assistant to change items.",
   },
   breakdown: {
     totalUpTo: "Total (up to)", deliveryRange: "{low}–{high}", deliveryRangeNote: "Exact fee once you add your address.",

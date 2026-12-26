@@ -1,7 +1,14 @@
 // What happens to the order once choosing is over. The ready time is the one thing to read across a room.
 "use client";
-import type { JoinedGroup } from "@maple/contracts";
+import type { GroupStage, JoinedGroup } from "@maple/contracts";
 import { formatClock, useLocale, useT } from "@maple/i18n";
+import { Alert02Icon, CheckmarkCircle02Icon, CreditCardIcon, HourglassIcon, Icon, type IconGlyph } from "@maple/ui";
+
+type Over = Exclude<GroupStage, "OPEN">;
+const LOOK: Readonly<Record<Over, { readonly icon: IconGlyph; readonly tone: string }>> = {
+  CLOSED: { icon: HourglassIcon, tone: "go-stage" }, PAYING: { icon: CreditCardIcon, tone: "go-stage" },
+  ORDERED: { icon: CheckmarkCircle02Icon, tone: "go-stage ok" }, NOT_ORDERED: { icon: Alert02Icon, tone: "go-stage no" },
+};
 
 export function GroupStageNote({ group }: { readonly group: JoinedGroup }) {
   const t = useT();
@@ -14,13 +21,17 @@ export function GroupStageNote({ group }: { readonly group: JoinedGroup }) {
     ORDERED: { title: t("group.friend.orderedTitle"), body: group.ready_at ? null : t("group.friend.orderedWait") },
     NOT_ORDERED: { title: t("group.friend.notOrderedTitle"), body: t("group.friend.notOrderedBody", { organizer }) },
   }[group.stage];
+  const look = group.stage === "OPEN" ? null : LOOK[group.stage];
   return (
     <div role="status">
-      {text ? (
-        <div className="mt-6 border-y border-line py-5">
-          <p className="text-xl leading-7 font-bold text-ink">{text.title}</p>
-          {group.ready_at ? <p className="m-tnum mt-1 text-[32px] leading-10 font-bold text-ink sm:text-[44px] sm:leading-[52px]">{t("group.friend.orderedReady", { time: formatClock(new Date(group.ready_at), locale, group.store.timezone) })}</p> : null}
-          {text.body ? <p className="mt-1 text-[15px] text-ink-muted">{text.body}</p> : null}
+      {text && look ? (
+        <div className={look.tone}>
+          <span className="wb-ic" aria-hidden="true"><Icon icon={look.icon} className="i" /></span>
+          <div className="go-stage-tx">
+            <p className="go-stage-t">{text.title}</p>
+            {group.ready_at ? <p className="go-stage-big">{t("group.friend.orderedReady", { time: formatClock(new Date(group.ready_at), locale, group.store.timezone) })}</p> : null}
+            {text.body ? <p className="go-stage-b">{text.body}</p> : null}
+          </div>
         </div>
       ) : null}
     </div>

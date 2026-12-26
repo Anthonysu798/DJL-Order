@@ -43,6 +43,10 @@ export const SearchResult = z.strictObject({
   rating: z.strictObject({ avg: z.number(), count: z.number().int() }).optional(),
   matched_items: z.array(z.strictObject({ item_id: z.uuid(), name: z.string(), price_cents: z.number().int() })).max(3).optional(),
   badges: z.array(z.enum(["IN_STORE_PRICES", "NEW", "POPULAR"])),
+  /** REST only, for the website's photo cards; no MCP tool sends them. An https address on our photo host
+   * (catalog/photoUrl.ts), or null when the restaurant has no photo or its address is not one we show. */
+  cover_image_url: z.string().max(2_048).nullable().optional(),
+  logo_url: z.string().max(2_048).nullable().optional(),
 });
 export type SearchResult = z.infer<typeof SearchResult>;
 
