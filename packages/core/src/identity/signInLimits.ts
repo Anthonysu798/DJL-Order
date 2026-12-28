@@ -22,8 +22,9 @@ export async function limitVisitor(deps: { readonly pool: Pool; readonly crypto:
   refuseIf(await hitSharedLimit(deps, limit, deps.crypto.destinationHash(visitor).toString("hex").slice(0, 32)));
 }
 
-/** False once there were too many. Asked after the answer went out, so neither it nor its time tells a new address from a known one. */
-export const mayWriteToStrangers = async (pool: Pool): Promise<boolean> => (await hitSharedLimit({ pool }, SIGN_UPS, "all")) === null;
+/** False once there were too many. Known addresses are counted as well, on a line of their own: that takes nothing from newcomers, and
+ *  the answer takes as long, so its time doesn't tell which addresses have an account. */
+export const mayWriteToStrangers = async (pool: Pool, known: boolean): Promise<boolean> => (await hitSharedLimit({ pool }, SIGN_UPS, known ? "known" : "all")) === null;
 
 /**
  * How many tries this code gets. After 15 wrong ones at the address within a day, on whatever codes, each further code gets one:
