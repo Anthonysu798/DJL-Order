@@ -22,7 +22,15 @@ export async function expectAccessible(page: Page, within?: string): Promise<voi
   await page.evaluate(() => { window.scrollTo({ top: 0, behavior: "instant" }); });
   // A sheet that is still fading in has a lower contrast than the one people read. Scroll-driven ones never finish.
   // Five seconds at most: a toast held open under the pointer pauses its timer bar, and a paused one never finishes either.
-  await page.evaluate(() => Promise.race([Promise.allSettled(document.getAnimations().filter((a) => a.timeline === document.timeline && a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)), new Promise((done) => { setTimeout(done, 5_000); })]));
+  // And again until nothing new has started: on a slow machine the page's own fade can begin after the first look.
+  await page.evaluate(async () => {
+    const until = performance.now() + 5_000;
+    const moving = () => document.getAnimations().filter((a) => a.timeline === document.timeline && a.playState !== "finished" && a.effect?.getComputedTiming().endTime !== Infinity);
+    for (let quiet = 0; quiet < 3 && performance.now() < until;) {
+      quiet = moving().length === 0 ? quiet + 1 : 0;
+      await new Promise((r) => { setTimeout(r, 60); });
+    }
+  });
   // The wait above can end with a toast's own timer: that is the moment it slides away under the edge. Wait until it is gone.
   await page.waitForFunction(() => !document.querySelector("[data-leaving='true']")
     && ![...document.querySelectorAll(".m-toast-time")].some((bar) => bar.getAnimations().some((a) => a.playState === "finished")), undefined, { timeout: 5_000 });
