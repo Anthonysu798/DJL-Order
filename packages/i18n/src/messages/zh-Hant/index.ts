@@ -23,6 +23,7 @@ import { cards } from "./cards.ts";
 import { track } from "./track.ts";
 import { tools } from "./tools.ts";
 import { incidents } from "./incidents.ts";
+import { books } from "./books.ts";
 import { connect } from "./connect.ts";
 import { safety } from "./safety.ts";
 import { passkeys } from "./passkeys.ts";
@@ -149,6 +150,7 @@ export const zhHant = {
   admin,
   tools,
   incidents,
+  books,
   connect,
   safety,
   passkeys,

@@ -78,7 +78,7 @@ export function adminRoutes(app: App, deps: AdminDeps, services: ApiServices, ed
   adminAreaRoutes(app, deps, actorOf);
   adminGrowthRoutes(app, deps, actorOf);
   adminSupportRoutes(app, { ...deps, env: services.commerce.env }, actorOf);
-  adminControlRoutes(app, { ...deps, piiKey }, actorOf);
+  adminControlRoutes(app, { ...deps, piiKey, env: services.commerce.env }, actorOf);
   adminAssistantRoutes(app, { ...deps, env: services.commerce.env, assistant: edge.assistant ?? null }, actorOf);
   adminSystemRoutes(app, deps, actorOf, { version: edge.version, system: edge.system ?? null });
   adminNoticeRoutes(app, deps, actorOf);

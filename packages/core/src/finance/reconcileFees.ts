@@ -7,7 +7,7 @@ import type { ApplicationFeeRecord } from "@maple/adapters";
 import { inSystemTx, type SystemPaymentsDeps } from "../payments/index.ts";
 import type { SweepReport } from "../payments/index.ts";
 
-const BOOKS_ZONE = "America/Toronto";
+export const BOOKS_ZONE = "America/Toronto";
 const SLACK_MS = 3_600_000; // a capture at 23:59 may show a fee created at 00:00:02
 
 type Kind = "APP_FEE_MISMATCH" | "MISSING_APP_FEE" | "ORPHAN_STRIPE_CHARGE";
