@@ -60,7 +60,7 @@ export async function openConsole(): Promise<Console> {
     sender: { sendSignInCode: async (m) => { codes.push(m.code); } },
   });
   const appWith: Console["appWith"] = (env, mount) => {
-    const built = buildApp({ config: loadConfig(env), logger: memoryLogger("api"), ready: async () => true, services });
+    const built = buildApp({ config: loadConfig({ MAPLE_ENV: "local", ...env }), logger: memoryLogger("api"), ready: async () => true, services });
     mount?.(built);
     return built;
   };

@@ -12,7 +12,7 @@ function setup(hasSystemLogin: boolean) {
   const logger = memoryLogger("api");
   const check = systemLoginCheck({ pool: pool as never, hasSystemLogin, logger });
   const errors = () => JSON.stringify(logger.lines).split("features.off_without_system_login").length - 1;
-  return { state, asked, logger, check, errors, app: buildApp({ config: loadConfig({}), logger, ready: async () => true, notWorking: check }) };
+  return { state, asked, logger, check, errors, app: buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger, ready: async () => true, notWorking: check }) };
 }
 
 describe("features that need the system login", () => {

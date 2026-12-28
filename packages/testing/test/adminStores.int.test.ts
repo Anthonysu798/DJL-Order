@@ -70,7 +70,7 @@ beforeAll(async () => {
     admin: { pool: db.poolAs("app_system"), clock, payments, logger: memoryLogger("api"), requireMfa: true },
   });
   strictServices = services;
-  app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services });
   ops = await adminSignIn("ops@test.maple");
   admin = await adminSignIn("admin@test.maple");
 });
@@ -148,7 +148,7 @@ describe("ADM-001 admin sign-in", () => {
   });
 
   it("the staff API takes writes only from the console's own origin, so no ADMIN cookie lands on the customer site", async () => {
-    const config = { ...loadConfig({}), adminOrigin: "https://admin.maple.test" };
+    const config = { ...loadConfig({ MAPLE_ENV: "local" }), adminOrigin: "https://admin.maple.test" };
     const strict = buildApp({ config, logger: memoryLogger("api"), ready: async () => true, services: strictServices });
     const r = await strict.request("/v1/admin/mfa/verify", { method: "POST", headers: { "Content-Type": "application/json", Origin: ORIGIN }, body: JSON.stringify({ code: "123456" }) });
     expect(r.status).toBe(404);

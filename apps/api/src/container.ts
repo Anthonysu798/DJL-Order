@@ -95,6 +95,7 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   const transport = routingNotifier(senders);
   if (!transport.supports("SMS")) logger.error("notifications.disabled", { channel: "SMS", reason: "no provider configured" });
   const services = buildServices({
+    onSendFailed: (err) => logger.error("sign_in.code_not_sent", { err }),
     admin, groupPool,
     ...(note.twilio ? { lineOf: twilioPhoneLine(note.twilio).lineOf } : config.devShortcuts ? { lineOf: mockPhoneLine().lineOf } : {}),
     pool, sender: codeSender(transport, randomUUID), geocoder: maps, pepper: config.authPepper,

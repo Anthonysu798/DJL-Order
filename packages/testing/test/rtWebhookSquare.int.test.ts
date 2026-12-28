@@ -57,7 +57,7 @@ beforeAll(async () => {
   tokensA1 = [...t.oauth.live];
   await linkTill(t, await actorOf(db, B.owner), B.store, { merchant: SELLER, location: LOCATION.b, taxes: false });
   app = buildApp({
-    config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true,
+    config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true,
     services: buildServices({
       pool: rw.pool, clock, pepper: new Uint8Array(32).fill(7), geocoder: mockGeocoder(), sender: { sendSignInCode: async () => undefined },
       payments: new MockPaymentsAdapter(), piiKey: PII, webOrigin: "http://localhost:3000", env: "ci", pos: { till: t.work, square: t.link, deliverect: null, livemode: false },

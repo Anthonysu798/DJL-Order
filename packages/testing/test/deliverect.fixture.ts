@@ -52,7 +52,7 @@ export function partner(system: Pool, clock: TestClock): Partner {
 
 export function api(p: Partner, pool: Pool, clock: TestClock, codes: string[] = []) {
   return buildApp({
-    config: loadConfig({}), logger: p.log, ready: async () => true,
+    config: loadConfig({ MAPLE_ENV: "local" }), logger: p.log, ready: async () => true,
     services: buildServices({
       pool, clock, pepper: new Uint8Array(32).fill(7), geocoder: mockGeocoder(), sender: { sendSignInCode: async (m: { code: string }) => { codes.push(m.code); } },
       payments: new MockPaymentsAdapter(), piiKey: PII, webOrigin: ORIGIN, env: "ci", pos: p.services,

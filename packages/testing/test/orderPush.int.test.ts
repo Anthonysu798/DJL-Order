@@ -26,7 +26,7 @@ beforeAll(async () => {
   await seedProfile(db.owner, "dev");
   h = harness(db);
   logger = memoryLogger("api");
-  app = buildApp({ config: loadConfig({}), logger, ready: async () => true, services: buildServices({
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger, ready: async () => true, services: buildServices({
     pool: db.poolAs("app_rw"), pepper: h.deps.tokenPepper, geocoder: { geocode: async () => null } as never, clock: h.clock, sender: { sendSignInCode: async () => undefined },
     payments: h.mock, piiKey: h.deps.piiKey, webOrigin: ORIGIN, env: "ci", pushPublicKey: KEY,
   }) });

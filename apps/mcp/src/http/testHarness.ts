@@ -1,7 +1,7 @@
 // Test-only helpers: an in-process app with a local JWKS, an MCP client wired to app.fetch, and a token signer.
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
-import { optionalBearer } from "../auth/index.ts";
+import { noAccounts, optionalBearer } from "../auth/index.ts";
 import { loadConfig } from "../config.ts";
 import { RateLimiter } from "../limits/index.ts";
 import type { McpServices } from "../services.ts";
@@ -28,14 +28,17 @@ export interface HarnessOptions {
   readonly userAgent?: string;
   readonly webOrigin?: string;
   readonly url?: string;
+  /** null: a server without a sign-in service. */
+  readonly oauth?: null;
 }
 
 export async function makeHarness(options: HarnessOptions = {}) {
-  const config = loadConfig({});
+  const config = { ...loadConfig({ MAPLE_ENV: "local" }), ...(options.oauth === null ? { oauth: null } : {}) };
+  const issuer = "http://localhost:4300";
   const { privateKey, publicKey } = await generateKeyPair("ES256");
   const jwk = { ...(await exportJWK(publicKey)), kid: "test", alg: "ES256" };
   const keys = createLocalJWKSet({ keys: [jwk] });
-  const bearer = (resource: URL) => optionalBearer(resource, { issuer: config.oauth.issuer, resource: resource.href, keys });
+  const bearer = (resource: URL) => (config.oauth ? optionalBearer(resource, { issuer, resource: resource.href, keys }) : noAccounts);
   const services = options.services ?? stubServices();
   const app = buildApp({ config, bearer, services, webOrigin: options.webOrigin ?? "http://localhost:3000", ready: async () => options.ready ?? true, ...(options.tools ? { tools: options.tools } : {}) });
 
@@ -50,7 +53,7 @@ export async function makeHarness(options: HarnessOptions = {}) {
   const sign = (claims: { scope?: string; aud?: string; sub?: string } = {}) =>
     new SignJWT({ scope: claims.scope ?? "orders:read", client_id: "test-client" })
       .setProtectedHeader({ alg: "ES256", kid: "test" })
-      .setIssuer(config.oauth.issuer).setAudience(claims.aud ?? config.publicUrl.href).setSubject(claims.sub ?? "auth|alice")
+      .setIssuer(issuer).setAudience(claims.aud ?? config.publicUrl.href).setSubject(claims.sub ?? "auth|alice")
       .setIssuedAt().setExpirationTime("10m").sign(privateKey);
 
   async function connect(mode: "legacy" | "auto", token?: string): Promise<Client> {

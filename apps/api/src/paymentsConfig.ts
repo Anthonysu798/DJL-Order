@@ -43,6 +43,8 @@ export function loadPaymentsEnv(raw: Record<string, string | undefined>, mode: {
   if (!mode.devShortcuts && (e.PAYMENTS_ADAPTER === "mock" || !e.PII_KEY_HEX)) {
     throw new Error("Outside local development, set PAYMENTS_ADAPTER=stripe and PII_KEY_HEX");
   }
+  // Checkout and return links are made from it; forgotten, customers would be sent to their own computer with the key to their order.
+  if (!mode.devShortcuts && !e.WEB_PUBLIC_ORIGIN.startsWith("https://")) throw new Error("WEB_PUBLIC_ORIGIN must be https outside local development");
   // The key in this file is public: only a machine that says it is local or ci gets it, never one that forgot to say anything.
   if (!e.PII_KEY_HEX && raw["MAPLE_ENV"] !== "local" && raw["MAPLE_ENV"] !== "ci") throw new Error("Set PII_KEY_HEX, or MAPLE_ENV=local on your own machine");
   const piiKey = piiRing(e.PII_KEY_HEX ?? DEV_PII_KEY_HEX, e.PII_KEY_PREVIOUS_HEX);

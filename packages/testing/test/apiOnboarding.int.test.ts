@@ -22,7 +22,7 @@ beforeAll(async () => {
     sender: { sendSignInCode: async (m) => { outbox.push(m); } },
     payments: new MockPaymentsAdapter(), piiKey: new Uint8Array(32).fill(9), webOrigin: ORIGIN, env: "ci",
   });
-  app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services });
   // Until app.ts registers these modules, mount them here (after merchantStoreRoutes' /v1/merchant/* middleware).
   if (!app.routes.some((r) => r.path === "/v1/merchant/onboarding")) onboardingRoutes(app, services);
   if (!app.routes.some((r) => r.path === "/v1/merchant/stores/:id/members")) merchantTeamRoutes(app, services);

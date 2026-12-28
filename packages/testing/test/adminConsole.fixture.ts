@@ -50,7 +50,7 @@ export async function openConsole(startsAt = "2026-12-21T15:00:00Z") {
     sender: { sendSignInCode: async (m) => { codes.push(m.code); } },
     admin: { pool: db.poolAs("app_system"), clock, payments, logger: memoryLogger("api"), requireMfa: true },
   });
-  const app = buildApp({ config: { ...loadConfig({}), trustedIpHeader: IP_HEADER }, logger: memoryLogger("api"), ready: async () => true, services });
+  const app = buildApp({ config: { ...loadConfig({ MAPLE_ENV: "local" }), trustedIpHeader: IP_HEADER }, logger: memoryLogger("api"), ready: async () => true, services });
   let n = 0;
 
   const call = (s: Session | null, method: string, path: string, body?: unknown, device: Device = {}) => app.request(path, {

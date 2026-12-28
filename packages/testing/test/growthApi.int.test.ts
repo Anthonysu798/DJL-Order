@@ -19,7 +19,7 @@ beforeAll(async () => {
     sender: { sendSignInCode: async (m) => { codes.push(m); }, sendStorePhoneCode: async (m) => { codes.push(m); } }, payments: w.h.mock, piiKey: w.h.deps.piiKey, webOrigin: ORIGIN, env: "ci",
     admin: { ...w.h.sys, requireMfa: false }, lineOf: async () => "MOBILE",
   });
-  app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services });
 });
 afterAll(async () => { await w.db.dispose(); });
 

@@ -22,6 +22,8 @@ export interface IdentityDeps {
   readonly pool: Pool;
   readonly clock: Clock;
   readonly crypto: AuthCrypto;
+  /** A sign-in code that could not be sent. The caller has its answer already, so this is the only sign of it. */
+  readonly onSendFailed?: (error: unknown) => void;
 }
 
 export interface IdentityPolicy {

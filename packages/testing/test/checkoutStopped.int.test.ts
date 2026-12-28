@@ -36,7 +36,7 @@ beforeAll(async () => {
     payments: mock, testCard: mock, piiKey, webOrigin: ORIGIN, env: "ci",
   });
   commerce = services.commerce;
-  app = buildApp({ config: loadConfig({}), logger: log, ready: async () => true, services });
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: log, ready: async () => true, services });
   sys = { pool: db.poolAs("app_system"), clock, payments: mock, logger: memoryLogger("worker"), piiKey, requireMfa: false };
 }, 60_000);
 afterAll(async () => { await db.dispose(); });

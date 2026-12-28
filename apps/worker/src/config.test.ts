@@ -22,6 +22,6 @@ describe("the worker's keys", () => {
       expect(loadWorkerPaymentsEnv({ MAPLE_ENV: env }).piiKey).toHaveLength(32);
     }
     expect(loadConfig({ CREDENTIALS_KEY_HEX: KEY, WORKER_DATABASE_URL: "postgres://worker@db.maple.test/maple" }).credentialsKey).toHaveLength(32);
-    expect(loadWorkerPaymentsEnv({ PII_KEY_HEX: KEY }).piiKey).toHaveLength(32);
+    expect(loadWorkerPaymentsEnv({ MAPLE_ENV: "local", PII_KEY_HEX: KEY }).piiKey).toHaveLength(32);
   });
 });

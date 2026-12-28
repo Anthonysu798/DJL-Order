@@ -3,4 +3,4 @@ export {
   callerFromAuthInfo, channelFromUserAgent, showsCards,
   type AgentChannel, type Caller, type RequestMeta,
 } from "./caller.ts";
-export { optionalBearer, type BearerCheck } from "./bearer.ts";
+export { noAccounts, optionalBearer, type BearerCheck } from "./bearer.ts";

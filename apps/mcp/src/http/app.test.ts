@@ -69,6 +69,20 @@ describe("MCP server skeleton", () => {
     expect((await notReady.send(new Request("http://localhost:4100/readyz"))).status).toBe(503);
   });
 
+  it("leaves describing the sign-in service to the service itself (RFC 8414 §3.3)", async () => {
+    const { send } = await makeHarness();
+    for (const path of ["oauth-authorization-server", "openid-configuration"]) expect((await send(new Request(`http://localhost:4100/.well-known/${path}`))).status, path).toBe(404);
+  });
+
+  it("without a sign-in service: guests are welcome, no token is good, and nothing points at one", async () => {
+    const h = await makeHarness({ tools: [whoami], oauth: null });
+    expect((await (await h.connect("legacy")).callTool({ name: "test_whoami", arguments: {} })).structuredContent).toEqual({ kind: "anonymous" });
+    const refused = await h.send(post("{}", { authorization: `Bearer ${await h.sign()}` }));
+    expect(refused.status).toBe(401);
+    expect(refused.headers.get("www-authenticate")).not.toContain("resource_metadata");
+    expect((await h.send(new Request("http://localhost:4100/.well-known/oauth-protected-resource/mcp"))).status).toBe(404);
+  });
+
   it("EC-182: an invalid token gets 401 with a WWW-Authenticate pointing at the metadata", async () => {
     const { send, sign } = await makeHarness();
     for (const token of ["garbage", await sign({ aud: "https://other.example/mcp" })]) {

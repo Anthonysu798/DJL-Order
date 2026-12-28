@@ -28,6 +28,7 @@ self.addEventListener("activate", (event) => {
 
 // Each page says which language it is in; a new one replaces the stored page.
 self.addEventListener("message", (event) => {
+  if (event.origin !== self.location.origin) return; // only our own pages
   const lang = event.data && event.data.type === "language" ? event.data.lang : null;
   if (typeof lang === "string" && /^[A-Za-z-]{2,12}$/.test(lang)) event.waitUntil(keep(lang).catch(() => undefined));
 });

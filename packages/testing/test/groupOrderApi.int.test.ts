@@ -27,7 +27,7 @@ beforeAll(async () => {
     sender: { sendSignInCode: async () => undefined }, payments: new MockPaymentsAdapter({ store: new InMemoryMockPaymentsStore(), clock: () => NOW }),
     piiKey: new Uint8Array(32).fill(9), webOrigin: ORIGIN, env: "ci",
   });
-  const make = (services: ReturnType<typeof buildServices>) => buildApp({ config: { ...loadConfig({}), trustedIpHeader: "fly-client-ip" }, logger: log, ready: async () => true, services });
+  const make = (services: ReturnType<typeof buildServices>) => buildApp({ config: { ...loadConfig({ MAPLE_ENV: "local" }), trustedIpHeader: "fly-client-ip" }, logger: log, ready: async () => true, services });
   app = make(build(db.poolAs("app_system")));
   withoutLogin = make(build(null));
 });

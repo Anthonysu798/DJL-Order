@@ -27,7 +27,7 @@ beforeAll(async () => {
     sender: { sendSignInCode: async (m) => { outbox.push(m); } },
     payments: new MockPaymentsAdapter(), piiKey: new Uint8Array(32).fill(9), webOrigin: ORIGIN, env: "ci",
   });
-  app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services });
   const post = (path: string, body: unknown) => app.request(path, { method: "POST", headers: { "Content-Type": "application/json", Origin: ORIGIN }, body: JSON.stringify(body) });
   const { challenge_id } = (await (await post("/v1/auth/otp/start", { email: "owner@chatime.test", purpose: "SIGN_IN" })).json()) as { challenge_id: string };
   const verify = await post("/v1/auth/otp/verify", { challenge_id, code: outbox.at(-1)?.code ?? "" });

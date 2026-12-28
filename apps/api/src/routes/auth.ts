@@ -5,7 +5,7 @@ import { AppError, OtpStartRequest, OtpStartResponse, OtpVerifyRequest, SetLocal
 import { endSession, setUserLocale, signOutStaff, startSignIn, verifySignIn } from "@maple/core";
 import { deleteCookie } from "hono/cookie";
 import { CSRF_COOKIE, SESSION_COOKIE, type ApiVariables } from "../http/middleware/index.ts";
-import { clientIp } from "../http/clientIp.ts";
+import { clientIp, visitorOf } from "../http/clientIp.ts";
 import type { ApiServices } from "../http/services.ts";
 import { sessionDevice } from "../http/sessionDevice.ts";
 import { setSessionCookies } from "../http/sessionCookies.ts";
@@ -19,7 +19,7 @@ export function authRoutes(app: App, services: ApiServices, trustedIpHeader: str
       responses: { 200: { description: "Code sent if the account exists", ...json(OtpStartResponse) } } }),
     async (c) => {
       const body = c.req.valid("json");
-      const r = await startSignIn(services, services.policy, { email: body.email, purpose: body.purpose, locale: body.locale });
+      const r = await startSignIn(services, services.policy, { email: body.email, purpose: body.purpose, locale: body.locale, visitor: visitorOf(c, trustedIpHeader) });
       return c.json({ challenge_id: r.challengeId, expires_at: r.expiresAt.toISOString() }, 200);
     },
   );
@@ -30,7 +30,7 @@ export function authRoutes(app: App, services: ApiServices, trustedIpHeader: str
       const body = c.req.valid("json");
       const p = body.sign_up;
       const signUp = p ? { email: p.email, firstName: p.first_name, lastName: p.last_name, locale: p.locale } : undefined;
-      const r = await verifySignIn(services, services.policy, { challengeId: body.challenge_id, code: body.code, kind: body.surface, signUp, device: sessionDevice(c, trustedIpHeader) });
+      const r = await verifySignIn(services, services.policy, { challengeId: body.challenge_id, code: body.code, kind: body.surface, signUp, device: sessionDevice(c, trustedIpHeader), visitor: visitorOf(c, trustedIpHeader) });
       setSessionCookies(c, services, r, "Lax");
       return c.body(null, 204);
     },
