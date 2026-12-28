@@ -67,3 +67,10 @@ jobs:
         run: pnpm db:pull && git diff --exit-code -- packages/db/src/schema/generated
       - if: matrix.extras
         run: pnpm --filter @maple/app-mcp test:mcp
+  # Staging follows main: the commit that was just tested, never a pull request (SDL-010). Off until the variable is "on".
+  deploy:
+    needs: [check, integration]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_STAGING == 'on'
+    uses: ./.github/workflows/deploy.yml
+    with: { environment: staging }
+    secrets: inherit # the environment's own FLY_API_TOKEN; without this a called workflow gets none
