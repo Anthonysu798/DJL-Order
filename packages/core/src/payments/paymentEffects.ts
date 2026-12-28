@@ -40,7 +40,10 @@ export async function settlePayment(deps: SystemPaymentsDeps, orderId: string, t
     if (to === "CAPTURE_FAILED") {
       await openException(tx, { orderId, storeId: p.store_id, type: "CAPTURE_FAILED", severity: "P0", slaMinutes: 15, details: {}, now });
     }
-    if (to === "CAPTURED") await queueCourier(tx, orderId, now);
+    if (to === "CAPTURED") {
+      await enqueueEffect(tx, { topic: "customer.receipt", aggregateId: orderId, effectKey: `receipt:${orderId}`, payload: { order_id: orderId }, availableAt: now });
+      await queueCourier(tx, orderId, now);
+    }
   });
 }
 
@@ -176,7 +179,7 @@ export async function expireOrder(deps: Pick<SystemPaymentsDeps, "pool" | "clock
       await enqueueEffect(tx, { topic: "payment.void", aggregateId: orderId, effectKey: `void:${orderId}`, payload: { order_id: orderId, reason: "ACCEPT_TIMEOUT" }, availableAt: now });
     }
     await enqueueEffect(tx, { topic: "notify.send", aggregateId: orderId, effectKey: `notify:${orderId}:order.expired`, payload: { order_id: orderId, audience: "CUSTOMER", template: "order.expired" }, availableAt: now });
-    await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: orderId, effectKey: `missed:${orderId}`, payload: { order_id: orderId, template: "order.missed", channel: "PUSH" }, availableAt: now });
+    await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: orderId, effectKey: `missed:${orderId}`, payload: { order_id: orderId, template: "order.missed", channel: "SMS" }, availableAt: now });
     await pauseAfterMissedOrders(tx, orderId, now); // 08 §3: third miss of the day
     return true;
   });

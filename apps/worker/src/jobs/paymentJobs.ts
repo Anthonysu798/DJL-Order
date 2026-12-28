@@ -1,7 +1,7 @@
 // Payment effects and sweeps (specs/04 §5–7, §11). Outbox topics run through outbox.dispatch; the sweeps catch what a
 // lost webhook or a crashed request left behind: unanswered checkouts every 2 min, stale checkouts and carts every 5.
 import {
-  sweepIdempotencyKeys, capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, tidyCards, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, forgetExpiredSessionDevices, sweepStaffNotices, sweepReportPhotos, sweepMenuImages, sweepSharedLimits, sweepWaitlist, sweepFollowers, sweepGroupNames, expireCheckouts, expireOverdueOrders, expireUnaccepted, settlePendingRefunds, sweepOutbox, processPaymentEvent, checkWebhookConflict, tellOrdersOff, warnExpiringPermits, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
+  sweepIdempotencyKeys, capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, tidyCards, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, forgetExpiredSessionDevices, sweepStaffNotices, sweepReportPhotos, sweepMenuImages, sweepSharedLimits, sweepWaitlist, sweepFollowers, sweepGroupNames, expireCheckouts, expireOverdueOrders, expireUnaccepted, settlePendingRefunds, sweepOutbox, forgetOldData, processPaymentEvent, checkWebhookConflict, tellOrdersOff, warnExpiringPermits, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
   isPayoutEvent, processPayoutEvent, recheckPayouts, submitRefund, voidPayment, warnStoresWithoutDevice, type AuthorizedDeps, type OutboxHandlers, type SweepReport,
 } from "@maple/core";
 import type { Job } from "../schedule.ts";
@@ -43,6 +43,7 @@ export function paymentSweepJobs(sys: SavedChargeDeps, webOrigin: string): Job[]
     sweep("stores.resume", 15_000, sys, () => endPauses(sys)), // 08 §5: a timed pause ends by itself
     sweep("orders.overdue", 30_000, sys, () => expireOverdueOrders(sys)), // INV-4: under each order's own timer
     sweep("refunds.pending", 6 * 3_600_000, sys, () => settlePendingRefunds(sys)), // 04 §7: the bank's slow ones, if their event was lost
+    sweep("privacy.forget", 3_600_000, sys, () => forgetOldData(sys)), // 01 §7: addresses 90 days, courier positions 30, unused guest carts 7
     sweep("outbox.sweep", 6 * 3_600_000, sys, async () => ({ checked: 0, changed: await sweepOutbox(sys), failed: 0 })), // messages, timers and events half a year old
     sweep("orders.finish", 60_000, sys, () => finishOrders(sys)), // DLV-003, EC-142: ends by itself, no refund
     sweep("orders.late", 60_000, sys, () => flagLateOrders(sys)), // 05 §7.4, 09 §4 LATE_ORDER

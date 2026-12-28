@@ -4,6 +4,7 @@ export type {
   CheckoutSessionResult, CheckoutSessionState, CheckoutSessionStatus, CreateConnectedAccountInput, DisputeState, EmbeddedComponentName, PaymentIntentState,
   PaymentProvider, PaymentsAdapter, PayoutState, PayoutStatus, PaymentsErrorKind, ProviderRefundStatus, RefundRequest, RefundResult, VerifiedPaymentEvent, VerifiedThinEvent,
 } from "./types.ts";
+export { forTier } from "./liveKeys.ts";
 export { PaymentsProviderError } from "./types.ts";
 export type { CardSaveResult, SavedCardCharge, SavedCardChargeResult, SavedCardFacts, SavedCardsPort } from "./savedCards.ts";
 export { createPaymentsAdapter, type PaymentsAdapterConfig, type MockPaymentsFactoryConfig, type StripePaymentsFactoryConfig } from "./createPaymentsAdapter.ts";

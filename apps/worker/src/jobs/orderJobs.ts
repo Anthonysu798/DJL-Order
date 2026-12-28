@@ -1,7 +1,7 @@
 // Order-board effects (08 §6, 02 §10, EC-163): customer and restaurant notifications, the POS ticket, and a
 // restaurant-approved cancellation (cancel → refund). Text comes from @maple/i18n; nothing here logs PII.
 import {
-  alertUnwatchedOrder, autoAcceptTestOrder, cancelApproved, pickupInstead, openCaseItem, sendAdminAlert, sendCustomerNotification, sendDriverText, sendFarewell, sendMerchantNotification, sendCardNotice, sendPasskeyNotice, sendWaitlistInvite, sendTeamInvite, resumeStoreOrders, stopStoreOrders, submitToPos, withdrawTicket,
+  alertUnwatchedOrder, autoAcceptTestOrder, cancelApproved, pickupInstead, openCaseItem, sendAdminAlert, sendCustomerNotification, sendDriverText, sendFarewell, sendMerchantNotification, sendReceipt, sendCardNotice, sendPasskeyNotice, sendWaitlistInvite, sendTeamInvite, resumeStoreOrders, stopStoreOrders, submitToPos, withdrawTicket,
   type AuthorizedDeps, type NotifyDeps, type OutboxHandlers, type PosDeps, type RenderNotification,
 } from "@maple/core";
 import { formatCents, formatDay, getTranslator, type MessageKey } from "@maple/i18n/server";
@@ -26,13 +26,17 @@ export const renderNotification: RenderNotification = (who, template, locale, ch
   if (channel === "PUSH") { const push = lookup("push"); return push ? { subject: t("notify.push_title", { code: String(raw["code"] ?? "") }), body: push } : null; }
   const subject = lookup("subject");
   const body = lookup("body");
-  return subject && body ? { subject, body } : null;
+  if (subject && body) return { subject, body };
+  // A text to a restaurant that has to go by email (no text provider): the same words under a plain subject.
+  const sms = who === "MERCHANT" && typeof raw["store"] === "string" ? lookup("sms") : null;
+  return sms ? { subject: t("notify.about_store", { store: raw["store"] ?? "" }), body: sms } : null;
 };
 
 export function orderHandlers(sys: AuthorizedDeps, notify: NotifyDeps, pos: PosDeps): OutboxHandlers {
   return {
     "notify.send": (row) => sendCustomerNotification(notify, row),
     "merchant.notify": (row) => sendMerchantNotification(notify, row),
+    "customer.receipt": (row) => sendReceipt(notify, row),
     "driver.notify": (row) => sendDriverText(notify, row),
     "team.invite": (row) => sendTeamInvite(notify, row),
     "admin.alert": (row) => sendAdminAlert(notify, row),

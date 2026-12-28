@@ -4,3 +4,4 @@ export { getTranslator, messagesFor, messagesForNamespaces } from "./getTranslat
 export type { MessageKey } from "./keys.ts";
 export { AGENT_CATALOGS, type AgentCatalog } from "./agentCatalogs.ts";
 export { TERMS_VERSION, termsText, type ShownTerms } from "./termsVersion.ts";
+export { LEGAL_PAGES, type LegalPageName } from "./legalSections.ts";

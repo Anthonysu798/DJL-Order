@@ -1,26 +1,20 @@
 // /legal/* (07 UX-010): readable on one column, clearly marked as a draft until a lawyer has reviewed it. On a wide
 // window the list of its sections stays beside the text.
 import type { MessageKey } from "@maple/i18n";
-import type { ShownTerms } from "@maple/i18n/server";
+import { LEGAL_PAGES, type LegalPageName, type ShownTerms } from "@maple/i18n/server";
 import { PlainNote, TitlePage } from "../plain-page/index.ts";
 
-export const LEGAL_PAGES = {
-  terms: ["seller", "platform", "price", "charge", "cancel", "delivery", "allergens", "assistants", "fairUse", "law"],
-  privacy: ["collect", "assistants", "use", "share", "keep", "choices", "cookies", "contact"],
-  refunds: ["before", "after", "wrong", "amount", "timing", "contact"],
-  accessibility: ["goal", "how", "gaps", "contact"],
-} as const;
-export type LegalPageName = keyof typeof LEGAL_PAGES;
+export { LEGAL_PAGES, type LegalPageName };
 export const isLegalPage = (name: string): name is LegalPageName => Object.hasOwn(LEGAL_PAGES, name);
 
 type T = (key: MessageKey, vars?: Record<string, string>) => string;
 
-interface Props { readonly t: T; readonly page: LegalPageName; readonly email: string; readonly terms: ShownTerms }
+interface Props { readonly t: T; readonly page: LegalPageName; readonly email: string; readonly terms: ShownTerms; readonly company?: { readonly company: string; readonly address: string } | null }
 
 /** What a customer agrees to at Pay has versions: the terms and the refund rules. The other pages are always today's. */
 const VERSIONED: ReadonlySet<LegalPageName> = new Set(["terms", "refunds"]);
 
-export function LegalPage({ t: today, page, email, terms }: Props) {
+export function LegalPage({ t: today, page, email, terms, company = null }: Props) {
   const versioned = VERSIONED.has(page);
   const t: T = versioned ? terms.t : today;
   const older = !versioned || terms.state === "CURRENT" ? null : today(terms.state === "OLDER" ? "legal.older" : "legal.olderGone", { version: terms.version });
@@ -47,6 +41,7 @@ export function LegalPage({ t: today, page, email, terms }: Props) {
             <p>{t(`legal.${page}.${s}.body` as MessageKey, { email })}</p>
           </section>
         ))}
+        {company ? <p>{today("legal.company", company)}</p> : null}
       </div>
     </TitlePage>
   );

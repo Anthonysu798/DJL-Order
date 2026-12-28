@@ -213,6 +213,7 @@ export const carts = pgTable("carts", {
 	check("carts_fulfillment_type_check", sql`fulfillment_type = ANY (ARRAY['PICKUP'::text, 'DELIVERY'::text])`),
 	check("carts_notes_for_kitchen_check", sql`char_length(notes_for_kitchen) <= 200`),
 	check("carts_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'LOCKED'::text, 'CONVERTED'::text, 'ABANDONED'::text, 'EXPIRED'::text])`),
+	index("carts_expired_guest").using("btree", table.updatedAt.asc().nullsLast()).where(sql`(status = 'EXPIRED'::text)`),
 	index("carts_expiry").using("btree", table.expiresAt.asc().nullsLast()).where(sql`(status = 'OPEN'::text)`),
 	index("carts_user_open").using("btree", table.userId.asc().nullsLast()).where(sql`(status = 'OPEN'::text)`),
 ]);
@@ -495,10 +496,10 @@ export const deliveryQuotes = pgTable("delivery_quotes", {
 	check("delivery_quotes_fee_low_cents_check", sql`(fee_low_cents IS NULL) OR (fee_low_cents >= 0)`),
 	check("delivery_quotes_mode_check", sql`mode = ANY (ARRAY['PLATFORM_COURIER_API'::text, 'MERCHANT_DRIVERS'::text])`),
 	check("delivery_quotes_precision_check", sql`"precision" = ANY (ARRAY['EXACT'::text, 'ESTIMATE'::text])`),
-	check("delivery_quotes_precision_ck", sql`("precision" = 'ESTIMATE'::text) = (address_hash IS NULL)`),
 	check("delivery_quotes_provider_check", sql`provider = ANY (ARRAY['UBER_DIRECT'::text, 'DOORDASH_DRIVE'::text, 'MERCHANT'::text, 'MOCK'::text])`),
 	check("delivery_quotes_range_ck", sql`(("precision" = 'ESTIMATE'::text) = (fee_low_cents IS NOT NULL)) AND ((fee_low_cents IS NULL) OR (fee_low_cents <= fee_cents))`),
-	check("delivery_quotes_snapshot_ck", sql`("precision" = 'EXACT'::text) = (address_snapshot_enc IS NOT NULL)`),
+	check("delivery_quotes_snapshot_ck", sql`("precision" = 'EXACT'::text) OR ((address_snapshot_enc IS NULL) AND (address_hash IS NULL))`),
+	index("delivery_quotes_addressed").using("btree", table.createdAt.asc().nullsLast()).where(sql`(address_snapshot_enc IS NOT NULL)`),
 	index("delivery_quotes_cart_idx").using("btree", table.cartId.asc().nullsLast(), table.createdAt.desc().nullsFirst()),
 ]);
 
@@ -1502,6 +1503,7 @@ export const quotes = pgTable("quotes", {
 	applicationFeeCents: bigint("application_fee_cents", { mode: "bigint" }).default(0n).notNull(),
 	serviceFeePayer: text("service_fee_payer").default('CUSTOMER').notNull(),
 	creditCents: integer("credit_cents").default(0).notNull(),
+	addressMaskedAt: timestamp("address_masked_at", { withTimezone: true, mode: 'string' }),
 }, (table) => [
 	check("quotes_application_fee_cents_check", sql`application_fee_cents >= 0`),
 	check("quotes_check1", sql`(fulfillment_type = 'DELIVERY'::text) = (delivery_quote_id IS NOT NULL)`),
@@ -1519,6 +1521,7 @@ export const quotes = pgTable("quotes", {
 	check("quotes_total_cents_check", sql`total_cents > 0`),
 	check("quotes_total_ck", sql`total_cents = ((((((subtotal_cents - discount_cents) + service_fee_cents) + delivery_fee_cents) + tax_cents) + tip_cents) - credit_cents)`),
 	index("quotes_cart_revision").using("btree", table.cartId.asc().nullsLast(), table.cartRevision.asc().nullsLast(), table.createdAt.desc().nullsFirst()),
+	index("quotes_unmasked").using("btree", table.createdAt.asc().nullsLast()).where(sql`((address_snapshot_enc IS NOT NULL) AND (address_masked_at IS NULL))`),
 	unique("quotes_cart_id_cart_revision_id_key").on(table.id, table.cartId, table.cartRevision),
 ]);
 

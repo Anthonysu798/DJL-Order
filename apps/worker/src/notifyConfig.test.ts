@@ -26,6 +26,14 @@ describe("loadWorkerNotifyEnv", () => {
     expect(loadWorkerNotifyEnv({ ...local, MOCK_COURIER_STEP_SECONDS: "20" }).mockCourierStepSeconds).toBe(20);
     expect(loadWorkerNotifyEnv({ ...base, ...postmark, MOCK_COURIER_STEP_SECONDS: "20" }).mockCourierStepSeconds).toBeNull();
   });
+  it("production has to say who is writing: legal name, address and support email, all or none", () => {
+    const company = { COMPANY_LEGAL_NAME: "Example Holdings Inc.", COMPANY_ADDRESS: "1 Test Street, Toronto, ON M5V 1A1", SUPPORT_EMAIL: "help@maple.example" };
+    const production = { ...base, ...postmark, MAPLE_ENV: "production" };
+    expect(() => loadWorkerNotifyEnv(production)).toThrow(/COMPANY_LEGAL_NAME/);
+    expect(loadWorkerNotifyEnv({ ...production, ...company }).company).toEqual({ legalName: company.COMPANY_LEGAL_NAME, address: company.COMPANY_ADDRESS, email: company.SUPPORT_EMAIL });
+    expect(() => loadWorkerNotifyEnv({ ...base, ...postmark, SUPPORT_EMAIL: "help@maple.example" })).toThrow(/partly configured/);
+    expect(loadWorkerNotifyEnv({ ...base, ...postmark }).company).toBeNull();
+  });
   it("NODE_ENV=production never gets dev shortcuts", () => {
     expect(() => loadWorkerNotifyEnv({ NODE_ENV: "production", DATABASE_URL: "postgres://m:m@localhost/maple" })).toThrow(/MAPLE_ENV/);
   });

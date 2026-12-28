@@ -2,6 +2,9 @@
 // Keys mirror template ids with dots → underscores. {track_url} carries the tracking link; never put PII in vars.
 export const notify = {
   /** Browser notices (07 §7): this title, then a `push` line. The code and the stage, nothing else. */
+  receipt: { subject: "Your receipt for order {code} at {store}", intro: "Hi {name}, {store} accepted your order {code} and your card was charged. Keep this email: it is your receipt and your copy of the terms. See the order: {track_url}", terms: "The terms you agreed to (version {version})" },
+  about_store: "DJL Order: {store} needs your attention",
+  footer: "DJL Order is a service of {company}, {address}. Questions? Write to {email}.",
   push_title: "Order {code}",
   customer: {
     order_placed: { subject: "Order {code} sent to {store}", body: "Hi {name}, {store} has your order {code}. Your card is only authorized for now: you are charged when the restaurant accepts. Follow it here: {track_url}", sms: "DJL Order: {store} has your order {code}. You are charged only when they accept. Follow it: {track_url}" },
@@ -21,7 +24,7 @@ export const notify = {
     order_delivered: { subject: "Order {code} was delivered", body: "Your order {code} from {store} was delivered. Something wrong? Tell us here: {track_url}", push: "Your order was delivered." },
     order_delivery_failed: { subject: "Order {code} could not be delivered", body: "Your order {code} from {store} could not be delivered. Our team is looking into it and will contact you. Details: {track_url}", sms: "DJL Order: order {code} from {store} could not be delivered. Our team will contact you. {track_url}", push: "Your order couldn't be delivered. Our team will contact you." },
     support_reply: { subject: "DJL Order answered about order {code}", body: "Hi {name},\n\n{message}\n\nAnswer us here: {help_url}" },
-    waitlist_open: { subject: "DJL Order is open in {place}", body: "You asked us to tell you when DJL Order opens in {place}. You can order from restaurants there now: {url}\n\nThis is the only email we send about this. Your address is no longer on the list." },
+    waitlist_open: { subject: "DJL Order is open in {place}", body: "You asked us to tell you when DJL Order opens in {place}. You can order from restaurants there now: {url}\n\nThis is the only email we send about this. Your address is no longer on the list.\n\nTo take an address off our list yourself: {leave_url}" },
     account_card_added: { subject: "A card was saved to your DJL Order account", body: "The card ending in {last4} was saved to your DJL Order account.\n\nIf that was you, there is nothing to do. If not, remove it here: {cards_url}" },
     account_card_chat_on: { subject: "Your card can now pay from a chat", body: "The card ending in {last4} can now pay for orders you confirm in a chat. You tap Pay for each order, and we email you a receipt every time.\n\nIf this wasn't you, turn it off or remove the card here: {cards_url}" },
     account_farewell: { subject: "Your DJL Order account is being deleted", body: "You asked us to delete your account. We are doing it now. Your name, contact details and addresses are removed. Order and tax records stay for 7 years, as the law requires, without your name.\n\nThis is the last email we send you about this account." },
@@ -55,7 +58,7 @@ export const notify = {
     admin_switch_off: { subject: "DJL Order switch OFF: {key}", body: "{key} was turned OFF for {scope}. See who and why in the admin switches page." },
     admin_allergy: { subject: "DJL Order URGENT: allergic reaction reported, order {key}", body: "A customer reported an allergic reaction to order {key} from {scope}. Open the staff queue now and call them. It is due in 5 minutes." },
     admin_safety: { subject: "DJL Order URGENT: a driver doesn't feel safe, order {key}", body: "The driver delivering order {key} for {scope} reported that they don't feel safe. Call the restaurant now and open the staff queue. It is due in 5 minutes." },
-    waitlist_sign_up: { subject: "Restaurants in {place} can join DJL Order", body: "You asked us to tell you when restaurants in {place} can sign up. You can set yours up now: {url}\n\nThis is the only email we send about this. Your address is no longer on the list." },
+    waitlist_sign_up: { subject: "Restaurants in {place} can join DJL Order", body: "You asked us to tell you when restaurants in {place} can sign up. You can set yours up now: {url}\n\nThis is the only email we send about this. Your address is no longer on the list.\n\nTo take an address off our list yourself: {leave_url}" },
     account_passkey_added: { subject: "A passkey was added to your DJL Order account", body: "Someone added a passkey to your DJL Order account. It can be used to sign in without an email code.\n\nIf that was you, there is nothing to do. If not, sign in, open Settings, remove the passkey you don't know, and reply to this email." },
     admin_mfa_reset: { subject: "DJL Order: a staff member's sign-in was reset", body: "Staff id {key} had their passkeys and authenticator removed by staff id {scope}. If you didn't expect this, call both people now and follow the admin MFA runbook." },
     admin_locked: { subject: "DJL Order: staff sign-in locked for {scope} min", body: "Five wrong authenticator codes locked a staff account for {scope} minutes. Someone already had access to that person's email sign-in. Staff id {key}. If it wasn't them, follow the admin MFA runbook now." },

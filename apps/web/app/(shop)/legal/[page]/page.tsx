@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { readPreferences } from "@/features/preferences/index.ts";
 import { pageAddresses } from "@/features/search-engines/index.ts";
-import { isLegalPage, LegalPage, privacyEmail, supportEmail } from "@/features/shop-help/index.ts";
+import { companyDetails, isLegalPage, LegalPage, privacyEmail, supportEmail } from "@/features/shop-help/index.ts";
 
 interface Props { readonly params: Promise<{ page: string }>; readonly searchParams: Promise<Record<string, string | string[] | undefined>> }
 
@@ -19,5 +19,5 @@ export default async function Page({ params, searchParams }: Props) {
   if (!isLegalPage(page)) notFound();
   const { locale, pseudo } = await readPreferences();
   const v = (await searchParams)["v"]; // the version a receipt names (S6)
-  return <LegalPage t={getTranslator(locale, { pseudo })} terms={termsText(typeof v === "string" ? v : undefined, locale, { pseudo })} page={page} email={page === "privacy" ? privacyEmail() : supportEmail()} />;
+  return <LegalPage t={getTranslator(locale, { pseudo })} terms={termsText(typeof v === "string" ? v : undefined, locale, { pseudo })} page={page} company={companyDetails()} email={page === "privacy" ? privacyEmail() : supportEmail()} />;
 }

@@ -470,6 +470,9 @@ importers:
       '@maple/app-mcp':
         specifier: workspace:*
         version: link:../../apps/mcp
+      '@maple/app-worker':
+        specifier: workspace:*
+        version: link:../../apps/worker
       '@maple/core':
         specifier: workspace:*
         version: link:../core

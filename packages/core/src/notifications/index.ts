@@ -1,7 +1,8 @@
 // Public surface of the notifications module (08 §6, W4.3).
-export type { NotificationLocale, NotifyDeps, RenderedMessage, RenderNotification } from "./notifyDeps.ts";
+export type { NotificationLocale, NotifyDeps, RenderedMessage, RenderNotification, RenderReceipt } from "./notifyDeps.ts";
 export { MAX_PER_ADDRESS_DAY, sendTeamInvite } from "./sendTeamInvite.ts";
 export { sendFarewell } from "./sendFarewell.ts";
+export { sendReceipt } from "./sendReceipt.ts";
 export { sendWaitlistInvite } from "./sendWaitlistInvite.ts";
 export { sendCardNotice } from "./sendCardNotice.ts";
 export { sendPasskeyNotice } from "./sendPasskeyNotice.ts";

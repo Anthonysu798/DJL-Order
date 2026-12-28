@@ -5,6 +5,7 @@ export const legal = {
   version: "Version {version}",
   older: "This is version {version}, which has been replaced. It is the text you agreed to if your receipt names it.",
   olderGone: "Version {version} is an older version, and its text is no longer here. Below is the current text.",
+  company: "DJL Order is a service of {company}, {address}.",
   terms: {
     title: "Terms of use", lead: "The short version: you buy from the restaurant, and DJL Order takes the order.",
     seller: { title: "Who you buy from", body: "The restaurant sells you the food and takes your payment. It is the merchant of record, and its name appears on your receipt." },
@@ -23,8 +24,8 @@ export const legal = {
     collect: { title: "What we collect", body: "To take an order we need a name, an email or phone number, what you ordered and whether it was paid. For delivery we also need the address. Card details go straight to Stripe; we never see the full number." },
     assistants: { title: "From ChatGPT or Claude", body: "We receive only what an order needs, such as a postal code and the items you picked. We don't store your conversation, and we don't take street addresses or exact locations through an assistant." },
     use: { title: "How we use it", body: "To place your order, send receipts and updates, prevent fraud, and meet legal and tax duties. We don't build advertising profiles. Marketing messages need your clear yes first." },
-    share: { title: "Who receives it", body: "The restaurant you order from, Stripe for payment, the services that send our emails and texts, and a courier company for delivery orders. We don't sell personal information." },
-    keep: { title: "How long we keep it", body: "We keep order records as long as tax law requires, and delete or anonymize the rest when it's no longer needed. Contact details and addresses are encrypted." },
+    share: { title: "Who receives it", body: "The restaurant you order from, Stripe for payment, the services that send our emails and texts, and a courier company for delivery orders. Our website runs on servers in the United States and some of these companies are there too, so your information can be handled outside Canada. We don't sell personal information." },
+    keep: { title: "How long we keep it", body: "We keep order records for 7 years, because tax law requires it. Of a delivery address we keep only the city and postal code after 90 days. Phone numbers, delivery addresses and the email of a guest order are stored encrypted." },
     choices: { title: "What you can ask for", body: "You can ask to see, correct or delete your information, or take back a consent. Some order records have to stay for tax reasons." },
     cookies: { title: "Cookies", body: "We use only the cookies the site needs: your language, your sign-in and an open checkout. Your cart is kept in your own browser. There are no advertising trackers." },
     contact: { title: "Contact", body: "Write to {email} with privacy questions or requests." },

@@ -14,7 +14,7 @@ export async function sendWaitlistInvite(deps: NotifyDeps, row: OutboxRow): Prom
   const customer = e.kind === "CUSTOMER";
   const template = customer ? "waitlist.open" : "waitlist.sign_up";
   const url = `${deps.webOrigin}${customer ? "/search" : "/sign-in?mode=signup"}`;
-  const text = deps.render(customer ? "CUSTOMER" : "MERCHANT", template, e.locale, "EMAIL", { place: e.place, url });
+  const text = deps.render(customer ? "CUSTOMER" : "MERCHANT", template, e.locale, "EMAIL", { place: e.place, url, leave_url: `${deps.webOrigin}/waitlist/leave` });
   if (!text) return { kind: "DONE" };
   const again = await sendOne(deps, { key: row.effectKey, channel: "EMAIL", to: decryptPii(deps.piiKey, e.email_enc), ...text }, { kind: "WAITLIST", id, template, locale: e.locale, orderId: null });
   if (again) return again;
