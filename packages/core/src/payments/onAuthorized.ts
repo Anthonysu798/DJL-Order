@@ -25,7 +25,7 @@ export interface AuthorizedDeps extends SystemPaymentsDeps {
 const TEST_ACCEPT_DELAY_MS = 20_000;
 /** With the worker's own pace this keeps the text within 30 s of the order (MRC-013). */
 const UNWATCHED_CHECK_MS = 20_000;
-const CALL_AFTER_MS = 90_000;
+const CALL_AFTER_MS = 90_000; // or halfway, where a restaurant gives itself less than three minutes
 
 /** STOPPED: the store may not sell any more; the checkout ended and the hold is released through the outbox (EC-243). */
 type Outcome = "CREATED" | "DUPLICATE" | "STOPPED" | "NOT_AUTHORIZED" | "MISMATCH" | "STRAY" | "UNKNOWN_CHECKOUT" | "WAIT";
@@ -141,7 +141,7 @@ async function placeOrder(deps: AuthorizedDeps, tx: PoolClient, c: CheckoutJoin,
   await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: orderId, effectKey: `new-order:${orderId}`, payload: { order_id: orderId, template: "order.new", channel: "PUSH" }, availableAt: now });
   // MRC-013: if no screen is open a moment later, the store gets a text.
   await enqueueEffect(tx, { topic: "order.unwatched", aggregateId: orderId, effectKey: `unwatched-check:${orderId}`, payload: { order_id: orderId }, availableAt: new Date(now.getTime() + UNWATCHED_CHECK_MS) });
-  await enqueueEffect(tx, { topic: "order.call_store", aggregateId: orderId, effectKey: `call:${orderId}`, payload: { order_id: orderId }, availableAt: new Date(now.getTime() + CALL_AFTER_MS) });
+  await enqueueEffect(tx, { topic: "order.call_store", aggregateId: orderId, effectKey: `call:${orderId}`, payload: { order_id: orderId }, availableAt: new Date(Math.min(now.getTime() + CALL_AFTER_MS, (now.getTime() + acceptDeadlineAt.getTime()) / 2)) });
   await enqueueEffect(tx, { topic: "notify.send", aggregateId: orderId, effectKey: `notify:${orderId}:order.placed`, payload: { order_id: orderId, audience: "CUSTOMER", template: "order.placed" }, availableAt: now });
   // ADR-007: an order nobody accepts in time is voided.
   await enqueueEffect(tx, {

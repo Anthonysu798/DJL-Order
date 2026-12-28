@@ -5,7 +5,7 @@
 import { AppError, type LocaleCodeValue } from "@maple/contracts";
 import { uuidv7, withActor } from "@maple/db";
 import type { CodeSender, IdentityDeps, IdentityPolicy } from "./ports.ts";
-import { limitVisitor, mayWriteToStrangers, STARTS_PER_VISITOR } from "./signInLimits.ts";
+import { limitVisitor, mayWriteToStrangers, SIGN_UPS_PER_VISITOR, STARTS_PER_VISITOR } from "./signInLimits.ts";
 
 export interface StartSignInInput {
   readonly email: string;
@@ -23,6 +23,7 @@ export async function startSignIn(
   const email = deps.crypto.normalizeEmail(input.email);
   if (!email) throw new AppError("VALIDATION_FAILED", "Enter a valid email address", { fields: [{ path: "email", code: "invalid_format" }] });
   await limitVisitor(deps, STARTS_PER_VISITOR, input.visitor);
+  if (input.purpose === "SIGN_UP") await limitVisitor(deps, SIGN_UPS_PER_VISITOR, input.visitor);
   const now = deps.clock.now();
   const challengeId = uuidv7(now.getTime());
   const destination = deps.crypto.destinationHash(email);
@@ -38,12 +39,12 @@ export async function startSignIn(
        VALUES ($1, 'EMAIL', $2, $3, $4, $5, $6, $7)`, [challengeId, destination, userId, input.purpose, hash, expiresAt, now]);
     return userId !== null ? "KNOWN" : input.purpose === "SIGN_UP" ? "NEW" : null;
   });
-  const strangers = input.purpose === "SIGN_UP" && await mayWriteToStrangers(deps.pool);
   if (send) void deliver().catch((error: unknown) => deps.onSendFailed?.(error));
   return { challengeId, expiresAt };
 
   async function deliver(): Promise<void> {
-    if (send === "NEW" && !strangers) throw new Error("too many codes to unknown addresses this hour");
+    // Only addresses without an account use up the share: asking for a known one again and again takes nothing from newcomers.
+    if (send === "NEW" && !(await mayWriteToStrangers(deps.pool))) throw new Error("too many codes to unknown addresses this hour");
     await deps.sender.sendSignInCode({ to: email ?? "", code, locale: input.locale ?? "en-CA" });
   }
 }

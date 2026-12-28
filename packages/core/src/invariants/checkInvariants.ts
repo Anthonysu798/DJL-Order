@@ -32,7 +32,7 @@ const CHECKS: readonly Check[] = [
     id: "INV-6", description: "an outbox effect is stuck > 15 min past due (pending/in flight, or UNKNOWN without an exception)",
     sql: `SELECT ob.id::text FROM outbox ob WHERE ob.available_at < $1::timestamptz - interval '15 minutes' AND (
             ob.status IN ('PENDING','IN_FLIGHT')
-            OR (ob.status = 'UNKNOWN' AND NOT EXISTS (SELECT 1 FROM order_exceptions x WHERE x.details->>'outbox_id' = ob.id::text)))`,
+            OR (ob.status = 'UNKNOWN' AND NOT EXISTS (SELECT 1 FROM order_exceptions x WHERE x.details ? 'outbox_id' AND x.details->>'outbox_id' = ob.id::text)))`,
   },
   {
     id: "INV-7", description: "an order's last fulfillment event does not match its status (or it has no events)",

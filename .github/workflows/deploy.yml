@@ -17,6 +17,7 @@ on:
       FLY_API_TOKEN: { required: false }
 permissions:
   contents: read # SDL-006
+  actions: read # only to see that ci passed for this commit
 concurrency:
   group: deploy-${{ inputs.environment }}
   cancel-in-progress: false # a migration is never cut off
@@ -40,6 +41,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: This commit passed its checks
+        if: github.event_name == 'workflow_dispatch' # ci itself starts staging, after its own jobs
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          passed="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --status success --limit 1 --json databaseId --jq length)"
+          if [ "$passed" != 1 ]; then echo "::error::ci has not passed for $SHA"; exit 1; fi
       - name: Every setting is there
         env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
         run: |
@@ -57,6 +64,17 @@ jobs:
         run: >-
           flyctl machine run "registry.fly.io/$APP_API:$SHA" /app/packages/db/src/migrate/cli.ts
           --app "$APP_MIGRATE" --region yyz --rm --restart no
+      # The command above only starts it. The machine removes itself when it has ended. Whether it worked shows in the next step: the
+      # api doesn't say it is ready while a migration is missing, and a release that never gets ready does not replace the running one.
+      - name: Wait until the migration has ended
+        env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
+        run: |
+          for try in $(seq 1 60); do
+            left="$(flyctl machine list --app "$APP_MIGRATE" --json | jq '[.[] | select(.state != "destroyed" and .state != "stopped")] | length')"
+            if [ "$left" = 0 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::the migration is still running after five minutes (docs/runbooks/deploy.md)"; exit 1
       - name: Api
         env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
         run: flyctl deploy . --app "$APP_API" --config infra/fly/api.toml --image "registry.fly.io/$APP_API:$SHA"

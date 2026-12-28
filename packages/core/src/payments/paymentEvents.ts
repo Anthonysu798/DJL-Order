@@ -3,7 +3,7 @@
 import { DomainError, resolvePaymentFromProvider, type PaymentStatus } from "@maple/domain";
 import { enqueueEffect } from "../outbox/index.ts";
 import { creditAfterDispute } from "../credits/index.ts";
-import { settleOrderCredit } from "./paymentEffects.ts";
+import { afterCapture, settleOrderCredit } from "./paymentEffects.ts";
 import { disputeRate } from "./disputeRate.ts";
 import { addOrderEvent, CAPTURED_FEE, inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 
@@ -64,6 +64,7 @@ export async function onIntentSettled(deps: SystemPaymentsDeps, paymentIntentId:
     if (resolution.status === "CAPTURED" || resolution.status === "VOIDED" || resolution.status === "CAPTURE_FAILED") {
       await settleOrderCredit(tx, { orderId: p.order_id, storeId: p.store_id, to: resolution.status, now });
     }
+    if (resolution.status === "CAPTURED") await afterCapture(tx, p.order_id, now);
     if (resolution.exception) {
       await openException(tx, { orderId: p.order_id, storeId: p.store_id, type: resolution.exception, severity: "P1", slaMinutes: 30, details: { payment_intent_id: pi.id }, now });
     }

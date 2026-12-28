@@ -5,7 +5,7 @@ import type { AdminFinance, FinanceDays, FinanceItem, FinanceResolution } from "
 import { formatCents, formatCount, formatDay, useLocale, useT } from "@maple/i18n";
 import { Button, PageBody, Panel } from "@maple/ui";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ConfirmSheet, useAdminAction, type OwnWords } from "../admin-actions/index.ts";
 import { ADMIN_TIME_ZONE, AdminHeader, ConsoleEmpty, FigureStrip } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
@@ -65,9 +65,16 @@ export function FinanceView({ initial }: { readonly initial: AdminFinance }) {
   const [asking, setAsking] = useState<FinanceItem | null>(null);
   const [code, setCode] = useState<FinanceResolution["code"]>("TIMING");
   const [failed, setFailed] = useState(false);
+  const asked = useRef(0);
   const read = async (days: FinanceDays) => {
     setPeriod(days);
-    try { setData(await apiCall<AdminFinance>("GET", `/v1/admin/finance?days=${days}`)); setFailed(false); } catch { setFailed(true); }
+    const mine = ++asked.current; // a slow answer to an earlier press must not show under this period
+    try {
+      const answer = await apiCall<AdminFinance>("GET", `/v1/admin/finance?days=${days}`);
+      if (mine === asked.current) { setData(answer); setFailed(false); }
+    } catch {
+      if (mine === asked.current) setFailed(true);
+    }
   };
   const action = useAdminAction(() => { void read(period); }, REFUSED);
   const { total } = data;

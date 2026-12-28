@@ -5,7 +5,7 @@
 import type { Pool } from "pg";
 import type { Logger } from "@maple/observability";
 import type { OutboxTopic } from "./enqueueEffect.ts";
-import { mayRunAgain, onceOnlyTopics, triesFor } from "./onceOnly.ts";
+import { MOST_TRIES, mayRunAgain, onceOnlyTopics, triesFor } from "./onceOnly.ts";
 
 export interface OutboxRow {
   readonly id: string;
@@ -104,9 +104,10 @@ async function settle(pool: Pool, row: OutboxRow, outcome: Outcome, now: Date, m
 
 async function expireLeases(pool: Pool, now: Date): Promise<number> {
   const res = await pool.query(
-    `UPDATE outbox SET status = CASE WHEN topic = ANY ($2) THEN 'UNKNOWN' ELSE 'PENDING' END, last_error = $3
+    // A step that takes its worker down every time has to end too, or it would take down each worker after the other for ever.
+    `UPDATE outbox SET status = CASE WHEN topic = ANY ($2) THEN 'UNKNOWN' WHEN attempts >= $4 THEN 'DEAD' ELSE 'PENDING' END, last_error = $3
      WHERE status = 'IN_FLIGHT' AND available_at < $1`,
-    [now, onceOnlyTopics(), LEASE_EXPIRED],
+    [now, onceOnlyTopics(), LEASE_EXPIRED, MOST_TRIES],
   );
   return res.rowCount ?? 0;
 }

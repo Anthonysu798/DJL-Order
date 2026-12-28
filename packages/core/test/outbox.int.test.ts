@@ -104,6 +104,16 @@ describe("outbox", () => {
     expect(await statusOf("timer:crash")).toMatchObject({ status: "DONE" });
   });
 
+  it("a step that takes its worker down every time ends too", async () => {
+    await enqueueCommitted("timer:poison");
+    await crash("timer:poison");
+    await db.owner.query("UPDATE outbox SET attempts = 14 WHERE effect_key = 'timer:poison'");
+    const seen: string[] = [];
+    await run(async (r) => { seen.push(r.effectKey); return { kind: "DONE" }; });
+    expect(seen).not.toContain("timer:poison");
+    expect(await statusOf("timer:poison")).toMatchObject({ status: "DEAD" });
+  });
+
   it("a second worker leaves rows alone that wait behind a slow call, and a late answer still counts", async () => {
     await enqueueMoney("capture:slow");
     await enqueueMoney("capture:waiting");

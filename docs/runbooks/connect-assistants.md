@@ -11,14 +11,16 @@ People sign in on **our** page, with our codes and passkeys. WorkOS only hands t
    `https://www.<domain>/account/connect`.
 3. Add the scopes of specs/06 section 4 and both resources, `https://mcp.<domain>/mcp` and `https://mcp.<domain>/claude/mcp`.
    Access tokens live 60 minutes at most; ours refuses longer ones.
-4. Settings:
+4. Leave WorkOS's own consent page on. Any app can register itself, so that page, which shows the confirmed address the access goes to, is
+   what stops a stranger's app. WorkOS has no list of allowed addresses (read 2026-12-28); if it gets one, allow only ChatGPT's and Claude's.
+5. Settings:
 
    | Where | What |
    |---|---|
    | api | `WORKOS_API_KEY`, `OAUTH_ISSUER=https://auth.<domain>` |
    | mcp | `OAUTH_ISSUER=https://auth.<domain>`, `OAUTH_JWKS_URL=https://auth.<domain>/oauth2/jwks`, `OAUTH_AUTHORIZATION_ENDPOINT=https://auth.<domain>/oauth2/authorize`, `OAUTH_TOKEN_ENDPOINT=https://auth.<domain>/oauth2/token` |
 
-5. Try it with a custom connector in Claude and developer mode in ChatGPT: "Show my DJL orders".
+6. Try it with a custom connector in Claude and developer mode in ChatGPT: "Show my DJL orders".
 
 ## If it goes wrong
 - **"This connection attempt is over":** the attempt was too old. Start again in the assistant.
