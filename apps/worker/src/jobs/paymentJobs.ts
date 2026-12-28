@@ -1,7 +1,7 @@
 // Payment effects and sweeps (specs/04 §5–7, §11). Outbox topics run through outbox.dispatch; the sweeps catch what a
 // lost webhook or a crashed request left behind: unanswered checkouts every 2 min, stale checkouts and carts every 5.
 import {
-  alertDuty, remindDisputes, sweepIdempotencyKeys, capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, tidyCards, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, sweepPasskeyChallenges, forgetExpiredSessionDevices, sweepStaffNotices, sweepReportPhotos, sweepMenuImages, sweepSharedLimits, sweepWaitlist, sweepFollowers, sweepGroupNames, expireCheckouts, expireOverdueOrders, expireUnaccepted, settlePendingRefunds, sweepOutbox, forgetOldData, processPaymentEvent, checkWebhookConflict, tellOrdersOff, warnExpiringPermits, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
+  alertDuty, remindDisputes, sweepIdempotencyKeys, capturePayment, chargeSavedCard, settleSavedCharges, type SavedChargeDeps, detachRemovedCard, tidyCards, forgetCardCustomer, endPauses, eraseAccounts, closeClearedExceptions, expireCarts, finishOrders, flagLateOrders, stopCheckoutsWhenDown, warnExpiringHolds, reconcileFeesForDay, reconcileRefundedFees, sweepPasskeyChallenges, forgetExpiredSessionDevices, sweepStaffNotices, sweepReportPhotos, sweepMenuImages, sweepSharedLimits, sweepWaitlist, sweepFollowers, sweepGroupNames, expireCheckouts, expireOverdueOrders, expireUnaccepted, settlePendingRefunds, sweepOutbox, forgetOldData, processPaymentEvent, checkWebhookConflict, tellOrdersOff, warnExpiringPermits, raiseStuckEffects, reconcileCheckouts, refundPlatformFee, registerWalletDomains,
   isPayoutEvent, processPayoutEvent, recheckPayouts, submitRefund, voidPayment, warnStoresWithoutDevice, type AuthorizedDeps, type OutboxHandlers, type SweepReport,
 } from "@maple/core";
 import type { Job } from "../schedule.ts";
@@ -68,6 +68,7 @@ export function paymentSweepJobs(sys: SavedChargeDeps, webOrigin: string): Job[]
     sweep("payouts.recheck", 6 * 3_600_000, sys, () => recheckPayouts(sys)), // 04 §11: one that should have arrived and never said so
     // 04 §11 finance.daily: yesterday's fees (Toronto's day) vs our payments; idempotent, so every 6 h is safe and self-healing.
     sweep("finance.daily", 6 * 3_600_000, sys, () => reconcileFeesForDay(sys, new Date(sys.clock.now().getTime() - 86_400_000))),
+    sweep("finance.refunds", 24 * 3_600_000, sys, () => reconcileRefundedFees(sys)), // 04 §11: what we gave back, five weeks
     sweep("notices.sweep", 6 * 3_600_000, sys, async () => ({ checked: 0, changed: await sweepStaffNotices(sys), failed: 0 })), // 09 §17: the bell forgets after 30 days
     sweep("idempotency.sweep", 3_600_000, sys, async () => ({ checked: 0, changed: await sweepIdempotencyKeys(sys), failed: 0 })), // 01 §3: keys whose time ran out
   ];

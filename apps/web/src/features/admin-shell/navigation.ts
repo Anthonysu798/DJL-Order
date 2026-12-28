@@ -22,6 +22,7 @@ export const ADMIN_GROUPS: readonly NavGroup[] = [
     { href: "/admin/waitlist", key: "waitlistConsole.title", icon: WaitlistIcon, roles: ["OPS", "ADMIN"] },
   ] },
   { id: "money", entries: [
+    { href: "/admin/finance", key: "books.title", icon: AnalyticsIcon, roles: ["FINANCE", "ADMIN"] },
     { href: "/admin/fees", key: "tools.nav.fees", icon: FeesIcon, roles: ["FINANCE", "ADMIN"] },
     { href: "/admin/growth", key: "staffConsole.nav.referrals", icon: CardIcon, roles: EVERYONE },
   ] },
