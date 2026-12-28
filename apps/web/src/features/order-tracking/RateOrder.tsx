@@ -54,9 +54,11 @@ export function RateCard({ saved, storeName, onSave }: { readonly saved: OrderRa
       <p className="m">{t("track.rate.lead", { store: storeName })}</p>
       <Stars name="food" label={t("track.rate.food")} value={food} onPick={(n) => { setFood(n); setState("idle"); }} />
       {saved.delivery === undefined ? null : <Stars name="delivery" label={t("track.rate.delivery")} value={delivery} onPick={(n) => { setDelivery(n); setState("idle"); }} />}
-      <div className="wb-act">
-        <button type="button" className="btn k d press" disabled={food === null || !changed} aria-disabled={state === "busy" || undefined} onClick={() => void send()}>{t(saved.food === null ? "track.rate.send" : "track.rate.change")}</button>
-      </div>
+      {saved.food === null || changed ? (
+        <div className="wb-act">
+          <button type="button" className="btn k d press" disabled={food === null} aria-disabled={state === "busy" || undefined} onClick={() => void send()}>{t(saved.food === null ? "track.rate.send" : "track.rate.change")}</button>
+        </div>
+      ) : null}
       <p role="status" className={state === "failed" ? "err" : "m"}>{state === "done" ? t("track.rate.thanks") : state === "failed" ? t("track.rate.failed") : ""}</p>
     </section>
   );

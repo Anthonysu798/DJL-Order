@@ -15,9 +15,9 @@ it("five radio buttons with words for the food, and five more only when it was d
   expect(draw({ food: null, delivery: null }).match(/type="radio"/g)).toHaveLength(10);
 });
 
-it("shows what was given and offers to change it", () => {
+it("shows what was given; the button comes back when other stars are picked", () => {
   const out = draw({ food: 3 });
   expect(out.match(/<label class="on"/g)).toHaveLength(3);
-  expect(out).toContain(">Change</button>");
+  expect(out).not.toContain("<button");
   expect(out).toContain("never who gave what");
 });

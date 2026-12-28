@@ -35,12 +35,16 @@ export function ConnectAssistant({ attempt, email }: ConnectAssistantProps) {
       {state === "again" ? <p><button type="button" className="btn k lg press" onClick={() => void signInAgain()}>{t("connect.againAction")}</button></p> : null}
       {state === "over" || state === "again" ? null : (
         <div className="pp-doc">
-          <p>{t("connect.as", { email })}</p>
-          <h2>{t("connect.may")}</h2>
-          <ul>{MAY.map((m) => <li key={m}>{t(`connect.can.${m}`)}</li>)}</ul>
-          <p>{t("connect.never")}</p>
-          <p><button type="button" className="btn k lg press" disabled={state === "busy"} aria-busy={state === "busy"} onClick={() => void connect()}>{t("connect.action")}</button></p>
-          <p>{t("connect.stranger")}</p>
+          <section><p>{t("connect.as", { email })}</p></section>
+          <section>
+            <h2>{t("connect.may")}</h2>
+            <ul>{MAY.map((m) => <li key={m}>{t(`connect.can.${m}`)}</li>)}</ul>
+            <p>{t("connect.never")}</p>
+          </section>
+          <section>
+            <p>{t("connect.stranger")}</p>
+            <p style={{ marginTop: 20 }}><button type="button" className="btn k lg press" disabled={state === "busy"} aria-busy={state === "busy"} onClick={() => void connect()}>{t("connect.action")}</button></p>
+          </section>
         </div>
       )}
     </TitlePage>
