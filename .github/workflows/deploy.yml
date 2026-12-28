@@ -13,6 +13,8 @@ on:
   workflow_call:
     inputs:
       environment: { type: string, required: true }
+    secrets:
+      FLY_API_TOKEN: { required: false }
 permissions:
   contents: read # SDL-006
 concurrency:
