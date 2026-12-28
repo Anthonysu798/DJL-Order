@@ -58,4 +58,11 @@ describe("redact: structures", () => {
     expect((out.list as unknown[]).length).toBe(51);
     expect(JSON.stringify(out)).not.toMatch(/jane@x\.io|4165550123/);
   });
+
+  it("keeps database rows out of errors: they would go to the error service with names and notes in them", () => {
+    const err = Object.assign(new Error('null value in column "x"'), { code: "23502", table: "orders", column: "x", constraint: "orders_x", detail: "Failing row contains (1, Wei Lin, ring twice)", where: "SQL statement Wei Lin", hint: "Wei Lin", internalQuery: "Wei Lin", parameters: ["Wei Lin"] });
+    const out = redact({ err, cause: new Error("outer", { cause: err }) });
+    expect(JSON.stringify(out)).not.toMatch(/Wei|ring twice/);
+    expect((out as { err: unknown }).err).toMatchObject({ code: "23502", table: "orders", column: "x", constraint: "orders_x" });
+  });
 });

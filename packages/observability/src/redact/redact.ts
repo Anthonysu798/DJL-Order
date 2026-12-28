@@ -48,8 +48,11 @@ function walk(value: unknown, depth: number, seen: WeakSet<object>): unknown {
   return out;
 }
 
+/** Postgres puts whole rows into these ("Failing row contains (…)"), names and notes included. Table, column and constraint say enough. */
+const ROW_VALUES = new Set(["detail", "where", "hint", "internalQuery", "query", "parameters"]);
+
 function walkError(err: Error, depth: number, seen: WeakSet<object>): Record<string, unknown> {
-  const extra = walk({ ...err }, depth + 1, seen) as Record<string, unknown>;
+  const extra = walk(Object.fromEntries(Object.entries(err).filter(([k]) => !ROW_VALUES.has(k))), depth + 1, seen) as Record<string, unknown>;
   return {
     ...extra,
     name: err.name,

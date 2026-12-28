@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedProfile } from "../../db/src/seed/profiles.ts";
 import { SEED } from "../../db/src/seed/seedIds.ts";
 import { endSession, loadMerchantAccess, resolveSession, startSignIn, verifySignIn, type AuthCrypto, type IdentityPolicy } from "../src/identity/index.ts";
-import { SIGN_UPS, STARTS_PER_VISITOR, TRIES_PER_VISITOR } from "../src/identity/signInLimits.ts";
+import { SIGN_UPS, SIGN_UPS_PER_VISITOR, STARTS_PER_VISITOR, TRIES_PER_VISITOR } from "../src/identity/signInLimits.ts";
 import { createTestDb, type TestDb } from "./fixtures/testDb.ts";
 
 const key = randomBytes(32);
@@ -109,6 +109,18 @@ describe("SEC-014 passwordless sign-in", () => {
     expect(sent.length).toBe(before);
     await startSignIn({ ...deps, sender }, policy, { email: "alice@test.maple", purpose: "SIGN_UP" }); // people we know still get theirs
     expect(sent.length).toBe(before + 1);
+  });
+
+  it("RT-211: a few connections can't use up everybody's sign-ups", async () => {
+    const used = async () => Number((await db.owner.query("SELECT hits FROM rate_limit_windows WHERE key = $1", [`${SIGN_UPS.name}:all`])).rows[0]?.hits ?? 0);
+    await db.owner.query("DELETE FROM rate_limit_windows WHERE key = $1", [`${SIGN_UPS.name}:all`]);
+    await startSignIn({ ...deps, sender }, policy, { email: "support@test.maple", purpose: "SIGN_UP" }); // has an account: takes nothing from newcomers
+    expect(await used()).toBe(0);
+    const join = (i: number) => startSignIn({ ...deps, sender }, policy, { email: `newcomer${i}@example.test`, purpose: "SIGN_UP", visitor: "203.0.113.50" });
+    for (let i = 0; i < SIGN_UPS_PER_VISITOR.max; i++) await join(i);
+    await expect.poll(used).toBe(SIGN_UPS_PER_VISITOR.max);
+    await expect(join(99)).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    expect(await used()).toBe(SIGN_UPS_PER_VISITOR.max);
   });
 
   it("RT-211: a slow or failing email service doesn't show that the account exists", async () => {

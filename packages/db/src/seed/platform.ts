@@ -44,7 +44,8 @@ export async function seedPlatform(c: ClientBase, staff = true): Promise<void> {
      VALUES ($1, NULL, 'CUSTOMER', 100, '2026-01-01T00:00:00Z', $2) ON CONFLICT (id) DO NOTHING`,
     [SEED.defaultFee, SEED.admin],
   );
-  for (const key of CAPABILITY_KEYS) {
+  // Without staff this is a hosted system: people turn its switches on and open its places themselves (09 §3), never a script.
+  for (const key of staff ? CAPABILITY_KEYS : []) {
     await c.query(
       `INSERT INTO capabilities (id, key, scope_kind, scope_value, enabled, reason, changed_by)
        VALUES (gen_random_uuid(), $1, 'GLOBAL', '*', true, 'dev seed', $2) ON CONFLICT DO NOTHING`,
@@ -52,7 +53,7 @@ export async function seedPlatform(c: ClientBase, staff = true): Promise<void> {
     );
   }
   // Dev and tests sell in Ontario and Quebec; in production a person opens each province at /admin/areas (09 §3.4).
-  await c.query("UPDATE service_areas SET status = 'OPEN', reason = 'dev seed', changed_by = $1 WHERE province IN ('ON', 'QC') AND city_key = ''", [SEED.admin]);
+  if (staff) await c.query("UPDATE service_areas SET status = 'OPEN', reason = 'dev seed', changed_by = $1 WHERE province IN ('ON', 'QC') AND city_key = ''", [SEED.admin]);
   for (const [n, host, name] of [[20, "CHATGPT", "ChatGPT"], [21, "CLAUDE", "Claude"], [22, "OTHER_MCP", "Other MCP client"]] as const) {
     await c.query(
       `INSERT INTO agent_clients (id, oauth_client_id, host, display_name) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,

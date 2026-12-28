@@ -25,6 +25,8 @@ const client = new pg.Client({ connectionString: url });
 await client.connect();
 try {
   await client.query("BEGIN");
+  // The host is typed by a person and can be the wrong one: a database that has taken real money is never staging.
+  if (staging && (await client.query("SELECT 1 FROM orders WHERE livemode LIMIT 1")).rowCount) throw new Error("This database has real orders, so it is not staging. Nothing was changed.");
   await seedProfile(client, profile as SeedProfile, { staff: local });
   await client.query("COMMIT");
   console.log(`Seeded profile '${profile}'.`);

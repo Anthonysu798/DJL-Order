@@ -68,9 +68,9 @@ jobs:
       - if: matrix.extras
         run: pnpm --filter @maple/app-mcp test:mcp
   # Staging follows main: the commit that was just tested, never a pull request (SDL-010). Off until the variable is "on".
+  # No key is handed over: deploy.yml takes it from the environment, which only main may use.
   deploy:
     needs: [check, integration]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_STAGING == 'on'
     uses: ./.github/workflows/deploy.yml
     with: { environment: staging }
-    secrets: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" } # only this one; the environment's own value wins inside deploy.yml

@@ -4,7 +4,8 @@ Three servers on Fly.io (`infra/fly/*.toml`, one recipe in `infra/Dockerfile`), 
 `apps/web/vercel.json`). Nobody deploys to production without the owner's yes. The steps under "A release" also run by
 themselves from GitHub (`.github/workflows/deploy.yml`) once this is set up:
 
-- **GitHub environments** `staging` and `production` (Settings -> Environments). Each holds the secret `FLY_API_TOKEN` and the variables
+- **GitHub environments** `staging` and `production` (Settings -> Environments). Limit both to the branch `main`, and give `production` a reviewer. Each holds the secret `FLY_API_TOKEN` (never as a
+  repository secret: any branch could read it there) and the variables
   `FLY_APP_API`, `FLY_APP_MCP`, `FLY_APP_WORKER`, `FLY_APP_MIGRATE`, `SMOKE_WEB`, `SMOKE_API` and `SMOKE_MCP`. Give `production` a required reviewer.
 - **Staging** follows `main` after its checks pass, once the repository variable `DEPLOY_STAGING` is `on`.
 - **Production:** Actions -> deploy -> Run workflow -> production, then the reviewer says yes.
