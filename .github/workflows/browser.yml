@@ -15,7 +15,7 @@ concurrency:
 jobs:
   browser:
     name: browser (${{ matrix.part }}/4)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # ubuntu-latest is 26.04 now, which this Playwright has no browser for
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -48,4 +48,4 @@ jobs:
           PROJECTS: ${{ github.event_name == 'schedule' && ' ' || '--project=en-light-1280 --project=zh-dark-375' }}
       - name: What the servers said
         if: failure()
-        run: tail -n 60 .e2e-logs/*.log
+        run: tail -n 60 .e2e-logs/*.log || true
