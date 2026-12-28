@@ -22,18 +22,21 @@ export async function createTestDb(): Promise<TestDb> {
   const owner = new pg.Client({ connectionString: url });
   await owner.connect();
   await runMigrations(owner);
-  const pools: pg.Pool[] = [];
+  const pools = new Map<string, pg.Pool>();
   return {
     owner,
     url,
     poolAs(role) {
+      // One pool per role, however often it is asked for: a pool per call in a loop used up every connection the server has.
+      const had = pools.get(role);
+      if (had) return had;
       // Role set as a startup parameter, so every pooled connection is already that role before its first query.
-      const pool = new pg.Pool({ connectionString: url, max: 4, options: `-c role=${role}` });
-      pools.push(pool);
+      const pool = new pg.Pool({ connectionString: url, max: 8, options: `-c role=${role}` });
+      pools.set(role, pool);
       return pool;
     },
     async dispose() {
-      await Promise.all(pools.map((p) => p.end()));
+      await Promise.all([...pools.values()].map((p) => p.end()));
       await owner.end();
       // A plain drop waits up to 5 s for connections that are still closing; FORCE would cut them off, and a cut-off
       // client nobody listens to any more fails the whole run.
