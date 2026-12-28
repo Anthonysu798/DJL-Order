@@ -35,6 +35,8 @@ export async function eraseAccounts(deps: Pick<SystemPaymentsDeps, "pool" | "clo
         await inSystemTx(deps.pool, async (tx) => {
           await tx.query("DELETE FROM waitlist_entries w USING users u WHERE u.id = $1 AND w.email_hash = u.email_hash", [d.user_id]); // before the hash is gone
           await tx.query("SELECT erase_person($1, $2)", [d.id, now]); // checks everything again under a lock
+          // Every order ended a week ago (erase_blocker), so nobody needs the way to their door any more (0074 allows this one change).
+          await tx.query("UPDATE quotes SET address_snapshot_enc = NULL, address_masked_at = $2 WHERE address_masked_at IS NULL AND address_snapshot_enc IS NOT NULL AND cart_id IN (SELECT id FROM carts WHERE user_id = $1)", [d.user_id, now]);
           await tx.query("DELETE FROM passkeys WHERE user_id = $1", [d.user_id]);
           await tx.query("DELETE FROM support_photos p USING support_cases c LEFT JOIN orders o ON o.id = c.order_id WHERE p.case_id = c.id AND (c.user_id = $1 OR o.user_id = $1)", [d.user_id]);
           await tx.query("INSERT INTO audit_log (occurred_at, actor_kind, actor_id, action, target_kind, target_id, reason, request_id) VALUES ($1, 'SYSTEM', NULL, 'user.erased', 'user', $2, 'Asked by the person', $3)",

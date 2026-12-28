@@ -44,16 +44,16 @@ export async function forgetOldData(deps: ForgetDeps): Promise<SweepReport> {
     await run(`UPDATE delivery_quotes SET address_snapshot_enc = NULL, address_hash = NULL WHERE id IN (
                  SELECT id FROM delivery_quotes WHERE address_snapshot_enc IS NOT NULL AND created_at < $1 ORDER BY created_at LIMIT $2)`, ADDRESS_DAYS),
     await run(`UPDATE carts SET delivery_address_draft_enc = NULL, notes_for_kitchen = NULL WHERE id IN (
-                 SELECT id FROM carts WHERE status IN ('CONVERTED','EXPIRED') AND updated_at < $1 AND (delivery_address_draft_enc IS NOT NULL OR notes_for_kitchen IS NOT NULL) LIMIT $2)`, ADDRESS_DAYS),
+                 SELECT id FROM carts WHERE status IN ('CONVERTED','EXPIRED','ABANDONED') AND updated_at < $1 AND (delivery_address_draft_enc IS NOT NULL OR notes_for_kitchen IS NOT NULL) LIMIT $2)`, ADDRESS_DAYS),
     await run(`UPDATE deliveries SET courier_location = NULL, courier_location_at = NULL, version = version + 1 WHERE id IN (
                  SELECT id FROM deliveries WHERE courier_location IS NOT NULL AND courier_location_at < $1 LIMIT $2)`, COURIER_LOCATION_DAYS),
     // A guest's cart that never became an order. One with a price stays, because prices are never deleted, but it forgets its words.
     await run(`DELETE FROM carts WHERE id IN (
-                 SELECT c.id FROM carts c WHERE c.status = 'EXPIRED' AND c.user_id IS NULL AND c.updated_at < $1
+                 SELECT c.id FROM carts c WHERE c.status IN ('EXPIRED','ABANDONED') AND c.user_id IS NULL AND c.updated_at < $1
                     AND NOT EXISTS (SELECT 1 FROM quotes q WHERE q.cart_id = c.id) AND NOT EXISTS (SELECT 1 FROM delivery_quotes d WHERE d.cart_id = c.id)
                     AND NOT EXISTS (SELECT 1 FROM group_carts g WHERE g.cart_id = c.id) ORDER BY c.updated_at LIMIT $2)`, GUEST_CART_DAYS),
     await run(`UPDATE carts SET delivery_address_draft_enc = NULL, notes_for_kitchen = NULL WHERE id IN (
-                 SELECT id FROM carts WHERE status = 'EXPIRED' AND user_id IS NULL AND updated_at < $1 AND (delivery_address_draft_enc IS NOT NULL OR notes_for_kitchen IS NOT NULL) LIMIT $2)`, GUEST_CART_DAYS),
+                 SELECT id FROM carts WHERE status IN ('EXPIRED','ABANDONED') AND user_id IS NULL AND updated_at < $1 AND (delivery_address_draft_enc IS NOT NULL OR notes_for_kitchen IS NOT NULL) LIMIT $2)`, GUEST_CART_DAYS),
     await run("DELETE FROM auth_challenges WHERE id IN (SELECT id FROM auth_challenges WHERE created_at < $1 LIMIT $2)", SIGN_IN_CODE_DAYS),
   ].reduce((a, b) => a + b, 0);
   return { checked: masked.changed + masked.failed + rest, changed: masked.changed + rest, failed: masked.failed };

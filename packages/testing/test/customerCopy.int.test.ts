@@ -110,10 +110,11 @@ describe("what we forget (01 §7)", () => {
     const log = memoryLogger();
     expect(await eraseAccounts({ ...deps, logger: log } as never), JSON.stringify(log.lines ?? log)).toMatchObject({ failed: 0 });
     expect((await db.owner.query("SELECT status FROM users WHERE id = $1", [userId])).rows[0].status).toBe("DELETED");
+    expect((await sealed(orderId)).a).toBeNull(); // not left to the 90 days
   });
 
-  it("a guest's cart that never became an order is gone after a week", async () => {
-    const add = (days: number) => db.owner.query("INSERT INTO carts (id, store_id, menu_version_id, guest_token_hash, channel, status, revision, expires_at, created_at, updated_at, notes_for_kitchen) SELECT gen_random_uuid(), id, active_menu_version_id, decode(md5(random()::text), 'hex'), 'WEB', 'EXPIRED', 1, $1, $1, $1, 'ring twice' FROM stores WHERE slug = 'boba-lab-king' RETURNING id", [new Date(h.clock.now().getTime() - days * DAY)]);
+  it.each(["EXPIRED", "ABANDONED"])("a guest's cart that never became an order is gone after a week (%s)", async (status) => {
+    const add = (days: number) => db.owner.query("INSERT INTO carts (id, store_id, menu_version_id, guest_token_hash, channel, status, revision, expires_at, created_at, updated_at, notes_for_kitchen) SELECT gen_random_uuid(), id, active_menu_version_id, decode(md5(random()::text), 'hex'), 'WEB', $2, 1, $1, $1, $1, 'ring twice' FROM stores WHERE slug = 'boba-lab-king' RETURNING id", [new Date(h.clock.now().getTime() - days * DAY), status]);
     const [old, fresh] = [(await add(8)).rows[0].id, (await add(6)).rows[0].id];
     await forget();
     expect((await db.owner.query("SELECT id FROM carts WHERE id = ANY ($1)", [[old, fresh]])).rows).toEqual([{ id: fresh }]);

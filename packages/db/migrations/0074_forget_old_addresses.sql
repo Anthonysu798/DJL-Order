@@ -28,4 +28,4 @@ DROP TRIGGER append_only ON quotes;
 CREATE TRIGGER append_only BEFORE UPDATE OR DELETE ON quotes FOR EACH ROW EXECUTE FUNCTION quotes_only_mask();
 CREATE INDEX quotes_unmasked ON quotes (created_at) WHERE address_snapshot_enc IS NOT NULL AND address_masked_at IS NULL;
 CREATE INDEX delivery_quotes_addressed ON delivery_quotes (created_at) WHERE address_snapshot_enc IS NOT NULL;
-CREATE INDEX carts_expired_guest ON carts (updated_at) WHERE status = 'EXPIRED';
+CREATE INDEX carts_over ON carts (updated_at) WHERE status IN ('EXPIRED', 'ABANDONED', 'CONVERTED');
