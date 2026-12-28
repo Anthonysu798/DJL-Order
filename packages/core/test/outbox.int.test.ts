@@ -4,7 +4,8 @@ import { memoryLogger } from "@maple/observability";
 import { asActor, createTestDb, type TestDb } from "./fixtures/testDb.ts";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { backoffMs, dispatchOnce, enqueueEffect, type Outcome, type OutboxRow } from "../src/outbox/index.ts";
+import { triesFor } from "../src/outbox/onceOnly.ts";
+import { backoffMs, dispatchOnce, enqueueEffect, sweepOutbox, type Outcome, type OutboxRow } from "../src/outbox/index.ts";
 
 let db: TestDb;
 let system: Pool;
@@ -74,19 +75,72 @@ describe("outbox", () => {
     expect(await statusOf("capture:ord_1")).toMatchObject({ status: "DEAD", attempts: 2 });
   });
 
-  it("EC-222: a throwing handler and an expired lease both become UNKNOWN — never re-sent blind", async () => {
-    await enqueueCommitted("capture:throw");
-    const r1 = await run(async () => { throw new Error("socket hang up"); });
-    expect(r1.unknown).toBe(1);
-    expect(await statusOf("capture:throw")).toMatchObject({ status: "UNKNOWN" });
+  /** A money effect, written as the owner: app_rw would need an order for it (0068). */
+  const enqueueMoney = (key: string) => db.owner.query("INSERT INTO outbox (topic, aggregate_id, effect_key, payload, available_at) VALUES ('payment.capture', $1, $2, '{}', $3)", [AGG, key, T0]);
+  const runMoney = (handler: (r: OutboxRow) => Promise<Outcome>, now = T0) => dispatchOnce({ pool: system, now, logger: memoryLogger(), handlers: { "payment.capture": handler } });
+  const crash = (key: string) => system.query("UPDATE outbox SET status = 'IN_FLIGHT', attempts = 1, available_at = $1 WHERE effect_key = $2", [at(-1), key]);
 
-    await enqueueCommitted("capture:crash");
-    await system.query("UPDATE outbox SET status = 'IN_FLIGHT', available_at = $1 WHERE effect_key = 'capture:crash'", [at(-1)]);
+  it("EC-222: for money, a throwing handler and an expired lease both become UNKNOWN — never re-sent blind", async () => {
+    await enqueueMoney("capture:throw");
+    expect((await runMoney(async () => { throw new Error("socket hang up"); })).unknown).toBe(1);
+    expect(await statusOf("capture:throw")).toMatchObject({ status: "UNKNOWN" });
+    await enqueueMoney("capture:crash");
+    await crash("capture:crash");
     let called = 0;
-    const r2 = await run(async () => { called++; return { kind: "DONE" }; });
-    expect(r2.expiredLeases).toBe(1);
+    expect((await runMoney(async () => { called++; return { kind: "DONE" }; })).expiredLeases).toBe(1);
     expect(called).toBe(0);
     expect(await statusOf("capture:crash")).toMatchObject({ status: "UNKNOWN" });
+  });
+
+  it("everything else runs again after a crash or an error: a timer or a message must not be lost", async () => {
+    await enqueueCommitted("timer:throw");
+    expect((await run(async () => { throw new Error("connection reset"); })).retried).toBe(1);
+    expect(await statusOf("timer:throw")).toMatchObject({ status: "PENDING", attempts: 1 });
+    await enqueueCommitted("timer:crash");
+    await crash("timer:crash");
+    const seen: string[] = [];
+    await run(async (r) => { seen.push(r.effectKey); return { kind: "DONE" }; });
+    expect(seen).toContain("timer:crash");
+    expect(await statusOf("timer:crash")).toMatchObject({ status: "DONE" });
+  });
+
+  it("a second worker leaves rows alone that wait behind a slow call, and a late answer still counts", async () => {
+    await enqueueMoney("capture:slow");
+    await enqueueMoney("capture:waiting");
+    let time = T0;
+    const seen: string[] = [];
+    await dispatchOnce({ pool: system, now: T0, clock: () => time, logger: memoryLogger(), handlers: { "payment.capture": async (r) => {
+      seen.push(r.effectKey);
+      if (r.effectKey === "capture:slow") {
+        time = at(90_000); // longer than its lease; meanwhile the other worker looks around
+        expect((await runMoney(async () => ({ kind: "DONE" }), at(-1))).claimed).toBe(0);
+        await dispatchOnce({ pool: system, now: at(61_000), logger: memoryLogger(), handlers: {}, batchSize: 0 });
+        expect(await statusOf("capture:slow")).toMatchObject({ status: "UNKNOWN" });
+        expect(await statusOf("capture:waiting")).toMatchObject({ status: "PENDING" });
+      }
+      return { kind: "DONE" };
+    } } });
+    expect(seen).toEqual(["capture:slow", "capture:waiting"]);
+    expect(await statusOf("capture:slow")).toMatchObject({ status: "DONE", last_error: null });
+  });
+
+  it("waits out an outage of an hour, but gives up on tickets and couriers after two minutes", () => {
+    const reach = (tries: number) => Array.from({ length: tries - 1 }, (_, i) => backoffMs(i + 1)).reduce((a, b) => a + b, 0);
+    expect(reach(triesFor("notify.send"))).toBeGreaterThan(3_600_000 * 0.9);
+    expect(reach(triesFor("pos.submit"))).toBeLessThan(150_000);
+  });
+
+  it("the sweep forgets messages and events half a year old, never money", async () => {
+    const old = new Date(T0.getTime() - 200 * 86_400_000);
+    await enqueueCommitted("old:event");
+    await enqueueCommitted("new:event");
+    await enqueueMoney("old:capture");
+    await db.owner.query("UPDATE outbox SET status = 'DONE', created_at = CASE WHEN effect_key LIKE 'old:%' THEN $1::timestamptz ELSE $2 END", [old, T0]);
+    const hook = (provider: string, id: string, done: Date | null) => db.owner.query("INSERT INTO inbound_webhooks (provider, provider_event_id, received_at, signature_valid, payload_sha256, payload, processed_at) VALUES ($1, $2, $3, true, '\\x00', '{}', $4)", [provider, id, old, done]);
+    await hook("stripe", "evt_old", old); await hook("stripe", "evt_waiting", null); await hook("deliverect", "menu_old", old);
+    expect(await sweepOutbox({ pool: system, clock: { now: () => T0 } })).toBe(2);
+    expect((await db.owner.query("SELECT effect_key FROM outbox ORDER BY 1")).rows.map((r) => r.effect_key)).toEqual(["new:event", "old:capture"]);
+    expect((await db.owner.query("SELECT provider_event_id AS id FROM inbound_webhooks ORDER BY 1")).rows.map((r) => r.id)).toEqual(["evt_waiting", "menu_old"]);
   });
 
   it("two dispatchers never claim the same row (SKIP LOCKED)", async () => {

@@ -18,7 +18,7 @@ export function createContainer(env: Record<string, string | undefined>): {
 } {
   const config = loadConfig(env);
   const logger = createLogger({ service: "worker", level: config.logLevel, bindings: { version: config.version } });
-  const pool = createPool(config.databaseUrl, 5);
+  const pool = createPool(config.databaseUrl, 5, 30_000);
   const deps = { pool, logger, clock: systemClock };
   const pay = loadWorkerPaymentsEnv(env);
   const note = loadWorkerNotifyEnv(env);

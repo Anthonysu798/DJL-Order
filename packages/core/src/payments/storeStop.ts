@@ -3,13 +3,14 @@
 // The store row is locked in share mode first. Starting a stop takes the same row for itself, so one of the two goes first:
 // either the order exists and the stop sees it, or the stop exists and the order is never made. Callers already hold the
 // order (or the checkout), and a stop never locks an order while it holds the store, so the two can't deadlock.
-import { transitionOrder, type OrderStatus } from "@maple/domain";
+import { isOpenAt, transitionOrder, type OrderStatus } from "@maple/domain";
 import { AppError } from "@maple/contracts";
 import type { PoolClient } from "pg";
 import { enqueueEffect } from "../outbox/index.ts";
+import { loadSchedule } from "../storeHours/index.ts";
 import { addOrderEvent } from "./systemDeps.ts";
 
-export type SaleStop = "SAFETY_STOP" | "AREA_CLOSED" | "PERMIT";
+export type SaleStop = "SAFETY_STOP" | "AREA_CLOSED" | "PERMIT" | "CLOSED";
 
 const holdStore = (tx: PoolClient, storeId: string) => tx.query("SELECT 1 FROM stores WHERE id = $1 FOR SHARE", [storeId]);
 
@@ -23,6 +24,14 @@ export async function saleStopped(tx: PoolClient, storeId: string, tappedPayAt: 
   const s = rows[0];
   if (!s || s.stopped) return "SAFETY_STOP";
   return !s.open ? "AREA_CLOSED" : !s.permit ? "PERMIT" : null;
+}
+
+/** The price is good until shortly before closing, but the payment page takes a card for half an hour (04 §3). A hold that
+ *  arrives once the doors are shut would only ring in an empty kitchen, expire, and count as a missed order. */
+export async function closedNow(tx: PoolClient, storeId: string, service: "PICKUP" | "DELIVERY", now: Date): Promise<boolean> {
+  const { rows } = await tx.query<{ timezone: string; review_only: boolean }>("SELECT timezone, review_only FROM stores WHERE id = $1", [storeId]);
+  const s = rows[0];
+  return s !== undefined && !s.review_only && !isOpenAt(await loadSchedule(tx, storeId, s.timezone), now, service);
 }
 
 /** Orders that exist finish even when the place closes or the licence runs out; only a food-safety stop holds them up. */

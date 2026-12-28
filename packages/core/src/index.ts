@@ -2,7 +2,7 @@
 export { systemClock } from "./clock/index.ts";
 export { databaseUnavailable } from "@maple/db";
 export { IDEMPOTENCY_TTL_MS, requestHash, sweepIdempotencyKeys, toolIdempotencyKey, withIdempotency, type IdempotencyRequest, type IdempotentResult } from "./idempotency/index.ts";
-export {
+export { sweepOutbox,
   backoffMs, dispatchOnce, enqueueEffect,
   type DispatchOptions, type DispatchReport, type Effect, type Outcome, type OutboxHandler, type OutboxHandlers, type OutboxRow, type OutboxTopic,
 } from "./outbox/index.ts";

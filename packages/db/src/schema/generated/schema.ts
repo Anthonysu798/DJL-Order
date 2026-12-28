@@ -754,6 +754,8 @@ export const inboundWebhooks = pgTable("inbound_webhooks", {
 	processedAt: timestamp("processed_at", { withTimezone: true, mode: 'string' }),
 	processError: text("process_error"),
 }, (table) => [
+	index("inbound_webhooks_old").using("btree", table.receivedAt.asc().nullsLast()).where(sql`(processed_at IS NOT NULL)`),
+	index("inbound_webhooks_waiting").using("btree", table.receivedAt.asc().nullsLast()).where(sql`(processed_at IS NULL)`),
 	unique("inbound_webhooks_provider_provider_event_id_key").on(table.provider, table.providerEventId),
 ]);
 
@@ -1090,6 +1092,7 @@ export const orderExceptions = pgTable("order_exceptions", {
 	check("order_exceptions_severity_check", sql`severity = ANY (ARRAY['P0'::text, 'P1'::text, 'P2'::text, 'P3'::text])`),
 	check("order_exceptions_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'IN_PROGRESS'::text, 'RESOLVED'::text])`),
 	check("order_exceptions_type_check", sql`type = ANY (ARRAY['PAYMENT_UNKNOWN'::text, 'PAYMENT_MISMATCH'::text, 'CAPTURE_FAILED'::text, 'POS_UNKNOWN'::text, 'POS_FAILED'::text, 'POS_PRICE_MISMATCH'::text, 'DELIVERY_NO_COURIER'::text, 'DELIVERY_FAILED'::text, 'DELIVERY_UNKNOWN'::text, 'DELIVERY_PRICE'::text, 'REFUND_UNKNOWN'::text, 'REFUND_FAILED'::text, 'DISPUTE_OPENED'::text, 'LATE_ORDER'::text, 'ALLERGY_REPORT'::text, 'CUSTOMER_REPORT'::text, 'WEBHOOK_CONFLICT'::text, 'SAFETY_STOP'::text, 'CREDIT_MISMATCH'::text, 'CREDIT_REPEAT'::text])`),
+	index("exceptions_outbox").using("btree", sql`((details ->> 'outbox_id'::text))`).where(sql`(details ? 'outbox_id'::text)`),
 	index("order_exceptions_open").using("btree", table.severity.asc().nullsLast(), table.createdAt.asc().nullsLast()).where(sql`(status <> 'RESOLVED'::text)`),
 	uniqueIndex("order_exceptions_one_open").using("btree", table.orderId.asc().nullsLast(), table.type.asc().nullsLast()).where(sql`(status <> 'RESOLVED'::text)`),
 ]);
@@ -1202,6 +1205,7 @@ export const orders = pgTable("orders", {
 	check("orders_terms_version_check", sql`char_length(terms_version) <= 20`),
 	index("orders_store_board").using("btree", table.storeId.asc().nullsLast(), table.fulfillmentStatus.asc().nullsLast(), table.placedAt.desc().nullsFirst()),
 	index("orders_store_live").using("btree", table.storeId.asc().nullsLast(), table.placedAt.desc().nullsFirst()).where(sql`(fulfillment_status <> ALL (ARRAY['COMPLETED'::text, 'CANCELED'::text, 'REJECTED'::text, 'EXPIRED'::text]))`),
+	index("orders_unanswered").using("btree", table.acceptDeadlineAt.asc().nullsLast()).where(sql`(fulfillment_status = 'PLACED'::text)`),
 	index("orders_user").using("btree", table.userId.asc().nullsLast(), table.placedAt.desc().nullsFirst()),
 	index("orders_user_page").using("btree", table.userId.asc().nullsLast(), table.placedAt.desc().nullsFirst(), table.id.desc().nullsFirst()),
 	unique("orders_cart_id_key").on(table.cartId),
@@ -1223,7 +1227,10 @@ export const outbox = pgTable("outbox", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	check("outbox_status_check", sql`status = ANY (ARRAY['PENDING'::text, 'IN_FLIGHT'::text, 'DONE'::text, 'UNKNOWN'::text, 'DEAD'::text])`),
+	index("outbox_aggregate").using("btree", table.aggregateId.asc().nullsLast(), table.topic.asc().nullsLast()),
+	index("outbox_old_news").using("btree", table.createdAt.asc().nullsLast()).where(sql`(status = 'DONE'::text)`),
 	index("outbox_ready").using("btree", table.availableAt.asc().nullsLast()).where(sql`(status = 'PENDING'::text)`),
+	index("outbox_unsettled").using("btree", table.status.asc().nullsLast(), table.availableAt.asc().nullsLast()).where(sql`(status = ANY (ARRAY['IN_FLIGHT'::text, 'UNKNOWN'::text, 'DEAD'::text]))`),
 	unique("outbox_effect_key_key").on(table.effectKey),
 ]);
 

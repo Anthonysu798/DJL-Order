@@ -1,15 +1,19 @@
 // Outbox handler for `webhook.process` (04 §5). Routes a recorded event to its processor; marks the inbound row processed.
 // Provider errors that mean "try again" retry; an unknown outcome on a write (e.g. the mismatch cancel) stays UNKNOWN.
 import type { Outcome, OutboxRow } from "../outbox/index.ts";
-import { refreshAccountStatus } from "./accountStatus.ts";
+import { accountDisconnected, refreshAccountStatus } from "./accountStatus.ts";
 import { onAuthorized, type AuthorizedDeps } from "./onAuthorized.ts";
-import { onDispute, onIntentSettled, onPaymentFailed, onSessionExpired } from "./paymentEvents.ts";
+import { settlePendingRefunds } from "./pendingRefunds.ts";
+import { disputeWithoutOrder, onDispute, onIntentSettled, onPaymentFailed, onSessionExpired } from "./paymentEvents.ts";
 import { asProviderError } from "./providerError.ts";
+
+/** A dispute whose order we don't know yet is looked at again for about two minutes; then a person gets it. */
+const DISPUTE_TRIES = 8;
 
 interface EventPayload { provider: string; event_id: string; event_type: string; account: string | null; object_id: string | null }
 
 /** "WAIT": the worker has not written down yet which payment is the chat's; look at this event again in a moment. */
-async function route(deps: AuthorizedDeps, e: EventPayload): Promise<"WAIT" | undefined> {
+async function route(deps: AuthorizedDeps, e: EventPayload, row: OutboxRow): Promise<"WAIT" | undefined> {
   const account = e.account;
   const id = e.object_id;
   if (e.provider === "stripe_v2") {
@@ -36,9 +40,16 @@ async function route(deps: AuthorizedDeps, e: EventPayload): Promise<"WAIT" | un
     case "charge.dispute.updated":
     case "charge.dispute.closed": {
       const d = await deps.payments.retrieveDispute(id, account);
-      await onDispute(deps, d.id, d.paymentIntentId, account, d);
+      if (await onDispute(deps, d.id, d.paymentIntentId, account, d) === "RECORDED") return;
+      if (row.attempts < DISPUTE_TRIES) return "WAIT";
+      await disputeWithoutOrder(deps, { disputeId: d.id, paymentIntentId: d.paymentIntentId, accountId: account, status: d.status });
       return;
     }
+    // The event names a refund; ours are found by our own number, so every open one of this restaurant is looked at (04 §7).
+    case "refund.updated":
+    case "refund.failed":
+    case "charge.refund.updated": await settlePendingRefunds(deps, account); return;
+    case "account.application.deauthorized": await accountDisconnected(deps, account); return;
     default:
       deps.logger.info("payments.event_ignored", { event_type: e.event_type });
   }
@@ -47,7 +58,7 @@ async function route(deps: AuthorizedDeps, e: EventPayload): Promise<"WAIT" | un
 export async function processPaymentEvent(deps: AuthorizedDeps, row: OutboxRow): Promise<Outcome> {
   const e = row.payload as unknown as EventPayload;
   try {
-    if (await route(deps, e) === "WAIT") return { kind: "RETRY", error: "WAITING_FOR_SAVED_CHARGE" };
+    if (await route(deps, e, row) === "WAIT") return { kind: "RETRY", error: "WAITING_FOR_THE_PAYMENT" };
   } catch (error) {
     const provider = asProviderError(error);
     if (provider && (provider.kind === "RATE_LIMITED" || provider.kind === "UNKNOWN_OUTCOME")) return { kind: "RETRY", error: provider.kind };

@@ -8,4 +8,4 @@ export { updateStoreSettings } from "./updateStoreSettings.ts";
 export { checkDeliveryTerms, replaceZones, STORE_DELIVERY_MODE } from "./deliveryZones.ts";
 export { getDeliverySettings, updateDeliverySettings } from "./deliverySettings.ts";
 export { replaceHours } from "./replaceHours.ts";
-export { loadSchedule, readStoreView } from "./storeView.ts";
+export { readStoreView } from "./storeView.ts";

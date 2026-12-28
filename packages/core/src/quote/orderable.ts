@@ -2,7 +2,8 @@
 import { AppError } from "@maple/contracts";
 import { asapCutoff, closingTimeAfter, type Fulfillment, type StoreSchedule } from "@maple/domain";
 import type { PoolClient } from "pg";
-import { loadStoreSchedule, type CartChannel, type StoreFacts } from "../cart/index.ts";
+import { type CartChannel, type StoreFacts } from "../cart/index.ts";
+import { loadSchedule } from "../storeHours/index.ts";
 import { assertPlaceOpen, capabilityEnabled } from "../access/index.ts";
 
 const CHANNEL_CAPABILITY: Partial<Record<CartChannel, string>> = {
@@ -70,7 +71,7 @@ export async function assertOrderable(
   if (!(await capabilityEnabled(tx, "orders.new", scope)) || (channelKey && !(await capabilityEnabled(tx, channelKey, scope)))) {
     throw new AppError("ORDERING_PAUSED", "Online ordering is paused right now");
   }
-  const schedule = await loadStoreSchedule(tx, store.id, store.timezone);
+  const schedule = await loadSchedule(tx, store.id, store.timezone);
   const cutoff = asapCutoff({ schedule, instant: now, service: fulfillment, prepMinutes: store.prepMinutes, busyExtraMinutes: store.busyExtraMinutes });
   if (!cutoff.ok) throw new AppError("STORE_CLOSED", "This restaurant is closed for orders right now", { reason: cutoff.code });
   const account = await storePaymentsAccount(tx, store.id);

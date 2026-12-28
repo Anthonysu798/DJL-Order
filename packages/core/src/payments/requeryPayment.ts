@@ -13,7 +13,7 @@ export interface RequeryOutcome {
 
 async function rearm(tx: PoolClient, orderId: string, topic: string, now: Date): Promise<boolean> {
   const res = await tx.query(
-    "UPDATE outbox SET status = 'PENDING', available_at = $3, last_error = NULL WHERE aggregate_id = $1 AND topic = $2 AND status IN ('DEAD','UNKNOWN')",
+    "UPDATE outbox SET status = 'PENDING', attempts = 0, available_at = $3, last_error = NULL WHERE aggregate_id = $1 AND topic = $2 AND status IN ('DEAD','UNKNOWN')",
     [orderId, topic, now]);
   return (res.rowCount ?? 0) > 0;
 }

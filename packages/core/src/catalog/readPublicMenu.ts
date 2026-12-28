@@ -1,11 +1,12 @@
 // GET /v1/stores/{slug}/menu (specs/02 §12, anonymous): the active menu of a LIVE/PAUSED store with the 86 overlay.
 import { AppError, publicPhotoUrl, type PublicMenuResponse, type StoreOrdering } from "@maple/contracts";
 import { withActor } from "@maple/db";
-import { asapCutoff, isOpenAt, nextOpening, type HoursService, type StoreSchedule } from "@maple/domain";
+import { asapCutoff, isOpenAt, nextOpening, type StoreSchedule } from "@maple/domain";
 import type { ClientBase } from "pg";
 import { readMenuContent } from "./menuRows.ts";
 import { publicMenuView } from "./publicMenuView.ts";
 import { mapDbError, type CatalogDeps } from "./storeScope.ts";
+import { loadSchedule } from "../storeHours/index.ts";
 
 export interface ReadPublicMenuInput {
   readonly slug: string;
@@ -21,20 +22,6 @@ interface CatalogRow {
   id: string; slug: string; name: string; city: string; province: string; timezone: string; status: "LIVE" | "PAUSED";
   accepts_pickup: boolean; accepts_delivery: boolean; prep_time_minutes: number; busy: number; active_menu_version_id: string | null; review_only: boolean; address: string | null; sells: boolean; service_fee: number;
   hero_image_url: string | null; logo_url: string | null;
-}
-
-async function schedule(tx: ClientBase, storeId: string, timeZone: string): Promise<StoreSchedule> {
-  const weekly = await tx.query<{ weekday: number; opens_at: string; closes_at: string; service: HoursService }>(
-    "SELECT weekday, to_char(opens_at, 'HH24:MI') AS opens_at, to_char(closes_at, 'HH24:MI') AS closes_at, service FROM store_hours WHERE store_id = $1",
-    [storeId]);
-  const overrides = await tx.query<{ date: string; closed: boolean; opens_at: string | null; closes_at: string | null }>(
-    `SELECT to_char(date, 'YYYY-MM-DD') AS date, closed, to_char(opens_at, 'HH24:MI') AS opens_at, to_char(closes_at, 'HH24:MI') AS closes_at
-     FROM store_hours_overrides WHERE store_id = $1`, [storeId]);
-  return {
-    timeZone,
-    weekly: weekly.rows.map((r) => ({ weekday: r.weekday, opensAt: r.opens_at, closesAt: r.closes_at, service: r.service })),
-    overrides: overrides.rows.map((r) => ({ date: r.date, closed: r.closed, opensAt: r.opens_at, closesAt: r.closes_at })),
-  };
 }
 
 type Service = "PICKUP" | "DELIVERY";
@@ -71,7 +58,7 @@ async function read(tx: ClientBase, input: ReadPublicMenuInput): Promise<PublicM
     "SELECT kind, stable_key FROM item_availability WHERE store_id = $1 AND (unavailable_until IS NULL OR unavailable_until > $2)",
     [s.id, input.now]);
   const popular = await tx.query<{ stable_key: string }>("SELECT stable_key FROM popular_dishes($1, $2)", [s.id, input.now]);
-  const hours = await schedule(tx, s.id, s.timezone);
+  const hours = await loadSchedule(tx, s.id, s.timezone);
   const openBy = (service: "PICKUP" | "DELIVERY", accepts: boolean) => accepts && isOpenAt(hours, input.now, service);
   const openNow = s.status === "LIVE" && s.sells && (openBy("PICKUP", s.accepts_pickup) || openBy("DELIVERY", s.accepts_delivery));
   const menu = publicMenuView({

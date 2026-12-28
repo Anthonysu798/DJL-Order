@@ -5,5 +5,5 @@ export { loadCart, saveCart, setCartCutlery, setCartStatus, type CartChannel, ty
 export { cartView } from "./cartView.ts";
 export { actorKey, customerDbContext, newToken, tokenHash, UUID_RE, type CommerceDeps, type CustomerActor, type FulfillmentDeps, type TokenPurpose } from "./deps.ts";
 export { mappingDomainErrors, toAppError } from "./domainErrors.ts";
-export { loadCartMenu, loadCartStore, loadSellingStore, loadStoreSchedule, loadStore, type CartStore, type MenuContext, type StoreFacts } from "./storeContext.ts";
+export { loadCartMenu, loadCartStore, loadSellingStore, loadStore, type CartStore, type MenuContext, type StoreFacts } from "./storeContext.ts";
 export { cartActor } from "./cartActor.ts";

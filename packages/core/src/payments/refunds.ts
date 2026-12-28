@@ -57,6 +57,12 @@ export async function settleRefundRow(deps: SystemPaymentsDeps, refundId: string
   });
 }
 
+/** The bank takes its time, and that is no failure: the refund event or the sweep finishes the row (pendingRefunds.ts). */
+async function waiting(deps: SystemPaymentsDeps, refundId: string): Promise<Outcome> {
+  await deps.pool.query("UPDATE refunds SET status = 'SUBMITTED', version = version + 1 WHERE id = $1 AND status = 'UNKNOWN'", [refundId]);
+  return { kind: "DONE" };
+}
+
 /** payment.refund {refund_id} */
 export async function submitRefund(deps: SystemPaymentsDeps, row: OutboxRow): Promise<Outcome> {
   const refundId = String(row.payload["refund_id"]);
@@ -74,11 +80,11 @@ export async function submitRefund(deps: SystemPaymentsDeps, row: OutboxRow): Pr
       await settleRefundRow(deps, r.id, seen.status === "succeeded" ? "SUCCEEDED" : "FAILED", seen.providerRefundId);
       return { kind: "DONE" };
     }
-    if (seen) return { kind: "RETRY", error: "refund pending at provider" };
+    if (seen) return waiting(deps, r.id);
   }
   try {
     const result = await deps.payments.refund({ paymentIntentId: r.pi, accountId: r.account, amountCents: toJsonCents(BigInt(r.amount_cents)), refundId: r.id, reason: null }, row.effectKey);
-    if (inFlight(result.status)) return { kind: "RETRY", error: "refund pending at provider" };
+    if (inFlight(result.status)) return waiting(deps, r.id);
     await settleRefundRow(deps, r.id, result.status === "succeeded" ? "SUCCEEDED" : "FAILED", result.providerRefundId);
     return { kind: "DONE" };
   } catch (error) {

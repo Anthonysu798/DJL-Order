@@ -2,6 +2,7 @@
 // reject/timeout/cancel, plus the accept-deadline timer. The outbox effect key is the provider idempotency key, so a
 // retry after a timeout replays the same request and can never capture twice (scenario 8). A definitive refusal is
 // recorded and raised as an exception; an unknown outcome is retried with the same key, then settled by a PI read.
+import type { PaymentIntentState } from "@maple/adapters";
 import { toJsonCents, transitionOrder, type OrderStatus } from "@maple/domain";
 import type { PoolClient } from "pg";
 import { chargedFee, settleCredit } from "../credits/index.ts";
@@ -66,6 +67,16 @@ function providerOutcome(error: unknown): Outcome | "DEFINITIVE" {
   return "DEFINITIVE";
 }
 
+/** After a refusal the provider's own state decides. When even that can't be read, the request comes back with the same key. */
+async function stateAfterRefusal(deps: SystemPaymentsDeps, p: PaymentRow): Promise<PaymentIntentState | null> {
+  try {
+    return await deps.payments.retrievePaymentIntent(p.payment_intent_id, p.stripe_account_id);
+  } catch (error) {
+    if (!asProviderError(error)) throw error;
+    return null;
+  }
+}
+
 async function paymentFor(deps: SystemPaymentsDeps, orderId: string): Promise<PaymentRow | null> {
   return inSystemTx(deps.pool, (tx) => lockPayment(tx, orderId));
 }
@@ -111,7 +122,8 @@ export async function capturePayment(deps: SystemPaymentsDeps, row: OutboxRow): 
     const outcome = providerOutcome(error);
     if (outcome !== "DEFINITIVE") return outcome;
     // A refusal can also mean "already captured": the provider's own state decides.
-    const pi = await deps.payments.retrievePaymentIntent(p.payment_intent_id, p.stripe_account_id);
+    const pi = await stateAfterRefusal(deps, p);
+    if (!pi) return { kind: "RETRY", error: "refused, and the payment can't be read" };
     await settlePayment(deps, orderId, pi.status === "succeeded" ? "CAPTURED" : "CAPTURE_FAILED", pi.amountReceivedCents);
     return { kind: "DONE" };
   }
@@ -133,7 +145,8 @@ export async function voidPayment(deps: SystemPaymentsDeps, row: OutboxRow): Pro
   } catch (error) {
     const outcome = providerOutcome(error);
     if (outcome !== "DEFINITIVE") return outcome;
-    const pi = await deps.payments.retrievePaymentIntent(p.payment_intent_id, p.stripe_account_id);
+    const pi = await stateAfterRefusal(deps, p);
+    if (!pi) return { kind: "RETRY", error: "refused, and the payment can't be read" };
     if (pi.status === "canceled") await settlePayment(deps, orderId, "VOIDED", 0);
     return pi.status === "canceled" ? { kind: "DONE" } : { kind: "DEAD", error: `void refused; PI is ${pi.status}` };
   }
@@ -141,13 +154,18 @@ export async function voidPayment(deps: SystemPaymentsDeps, row: OutboxRow): Pro
 
 /** order.deadline_timer {order_id}: nobody accepted in time → EXPIRED and void (ADR-007, EC accept timeout). */
 export async function expireUnaccepted(deps: SystemPaymentsDeps, row: OutboxRow): Promise<Outcome> {
-  const orderId = String(row.payload["order_id"]);
+  await expireOrder(deps, String(row.payload["order_id"]));
+  return { kind: "DONE" };
+}
+
+/** True when this call ended the order. */
+export async function expireOrder(deps: Pick<SystemPaymentsDeps, "pool" | "clock">, orderId: string): Promise<boolean> {
   const now = deps.clock.now();
-  await inSystemTx(deps.pool, async (tx) => {
+  return inSystemTx(deps.pool, async (tx) => {
     const { rows } = await tx.query<{ fulfillment_status: OrderStatus; fulfillment_type: "PICKUP" | "DELIVERY"; accept_deadline_at: Date; payment_status: string }>(
       "SELECT fulfillment_status, fulfillment_type, accept_deadline_at, payment_status FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
     const o = rows[0];
-    if (!o || o.fulfillment_status !== "PLACED" || now < o.accept_deadline_at) return;
+    if (!o || o.fulfillment_status !== "PLACED" || now < o.accept_deadline_at) return false;
     const next = transitionOrder({
       from: "PLACED", to: "EXPIRED", actor: "SYSTEM", fulfillment: o.fulfillment_type, now,
       acceptDeadlineAt: o.accept_deadline_at, paymentAuthorized: o.payment_status === "AUTHORIZED",
@@ -160,6 +178,6 @@ export async function expireUnaccepted(deps: SystemPaymentsDeps, row: OutboxRow)
     await enqueueEffect(tx, { topic: "notify.send", aggregateId: orderId, effectKey: `notify:${orderId}:order.expired`, payload: { order_id: orderId, audience: "CUSTOMER", template: "order.expired" }, availableAt: now });
     await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: orderId, effectKey: `missed:${orderId}`, payload: { order_id: orderId, template: "order.missed", channel: "PUSH" }, availableAt: now });
     await pauseAfterMissedOrders(tx, orderId, now); // 08 §3: third miss of the day
+    return true;
   });
-  return { kind: "DONE" };
 }
