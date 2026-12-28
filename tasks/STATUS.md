@@ -1,4 +1,19 @@
-# Status — 2026-12-24
+# Status — 2026-12-28
+
+**Production work (pull requests 34 to 44).** Everything on the production list that code alone can finish, reviewed twice (security; correctness and money).
+- **Orders:** nobody is left with an unanswered order; messages wait out an outage of an hour; two workers at once are safe; late refunds, unknown disputes and a disconnected Stripe account are noticed; a phone call for a waiting order; the courier's own page; dispute reminders.
+- **Law and privacy:** a receipt by email with the terms; old addresses, positions and carts are forgotten; a register for privacy incidents; live payments only with final terms; our company's details come from the settings, never from the code.
+- **Running it:** error reports, alerts to the person on duty, a sign of life of the worker, a Finance page for staff.
+- **Releasing it:** browser tests on every pull request, a nightly load and speed run, deploys from GitHub, `main` protected.
+- **Load on a developer's machine:** 50 orders a minute, none lost, also with the worker killed or the database frozen for eight seconds.
+
+**Never run against the real thing:** Fly.io and the deploy workflow, WorkOS, Sentry, Twilio (texts and calls), Postmark, Google Maps, Uber Direct, DoorDash, Square, Deliverect.
+
+**Waits for the owner:** the accounts above, a lawyer and an accountant, native speakers for French and Chinese, and two decisions: may the red-team test list the two new rating routes (pull request 43), and should pickup codes get six digits.
+
+---
+
+## Status of 2026-12-24
 
 **Done:** M1–M10 and every P0 piece that needs no outside account, tested on this machine with mock providers.
 - Customers order on the website or through ChatGPT/Claude, in four languages, for pickup or delivery.
