@@ -23,6 +23,7 @@ export const books = {
   closeEffect: "Votre raison est inscrite au journal. Aucun argent ne bouge.",
   why: "De quoi s’agissait-il?",
   saved: "Écart fermé",
+  changed: "Les montants ont changé entre-temps. Regardez de nouveau.",
   closed: "Quelqu’un l’a déjà fermé.",
   col: { orders: "Commandes", sales: "Ventes", fee: "Nos frais", returned: "Frais remboursés", couriers: "Livreurs à notre charge", credits: "Crédits", left: "Ce qui nous reste" },
   kind: { APP_FEE_MISMATCH: "Nos frais diffèrent de ce que Stripe a pris", MISSING_APP_FEE: "Stripe n’a pris aucuns frais pour cette commande", ORPHAN_STRIPE_CHARGE: "Des frais chez Stripe sans commande", DELIVERY_COST_MISMATCH: "Le livreur a facturé un autre montant", DELIVERY_CHARGE_WITHOUT_ORDER: "Le livreur a facturé une livraison inconnue", REFUND_UNMATCHED: "Les frais remboursés diffèrent chez Stripe" },

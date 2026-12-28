@@ -55,13 +55,18 @@ describe("the Finance page", () => {
     await reconcileFeesForDay(h.sys, h.clock.now());
     const [item] = (await readAdminFinance(deps, actor("FINANCE"), "7")).open;
     expect(item).toMatchObject({ kind: "APP_FEE_MISMATCH", order_id: o.id, expected_cents: o.fee + 1, actual_cents: o.fee });
-    const close = (a: AdminActor) => resolveFinanceItem(deps, a, item?.id ?? "", { code: "WRITE_OFF", reason: "One cent" });
+    const close = (a: AdminActor, seen = o.fee + 1) => resolveFinanceItem(deps, a, item?.id ?? "", { code: "WRITE_OFF", reason: "One cent", expected_cents: seen, actual_cents: o.fee });
     await expect(close(actor("OPS"))).rejects.toMatchObject({ code: "ROLE_NOT_ALLOWED" });
     await expect(close(actor("FINANCE", false))).rejects.toMatchObject({ code: "STEP_UP_REQUIRED" });
+    await expect(close(actor("FINANCE"), o.fee)).rejects.toMatchObject({ details: { reason: "CHANGED" } });
+    const join = "INSERT INTO merchant_members (merchant_id, user_id, role) VALUES ($1, $2, 'STAFF')";
+    await db.owner.query(join, [owner.merchantIds[0], staffId]);
+    await expect(close(actor("FINANCE"))).rejects.toMatchObject({ details: { reason: "COSIGN_REQUIRED" } }); // their own restaurant
+    await db.owner.query("DELETE FROM merchant_members WHERE merchant_id = $1 AND user_id = $2", [owner.merchantIds[0], staffId]);
     await close(actor("FINANCE"));
     await expect(close(actor("FINANCE"))).rejects.toMatchObject({ code: "INVALID_TRANSITION" });
     expect((await readAdminFinance(deps, actor("FINANCE"), "7")).open_count).toBe(0);
-    expect((await db.owner.query("SELECT after FROM audit_log WHERE action = 'finance.resolve'")).rows).toEqual([{ after: { status: "RESOLVED", code: "WRITE_OFF" } }]);
+    expect((await db.owner.query("SELECT after FROM audit_log WHERE action = 'finance.resolve'")).rows).toMatchObject([{ after: { status: "RESOLVED", code: "WRITE_OFF" } }]);
     await reconcileFeesForDay(h.sys, h.clock.now());
     expect((await readAdminFinance(deps, actor("FINANCE"), "7")).open_count).toBe(0); // it stays closed
   });
@@ -84,5 +89,16 @@ describe("fees given back", () => {
     await reconcileRefundedFees(h.sys);
     const { rows } = await db.owner.query("SELECT order_id, expected_cents::int AS ours, actual_cents::int AS theirs FROM reconciliation_items WHERE kind = 'REFUND_UNMATCHED'");
     expect(rows).toEqual([{ order_id: outside.id, ours: 0, theirs: 40 }]);
+    // Explained, then more is given back: that is a new question. And a day Stripe doesn't answer for never hides the others.
+    await db.owner.query("UPDATE reconciliation_items SET status = 'RESOLVED', resolution_code = 'TIMING'");
+    await reconcileRefundedFees(h.sys);
+    expect((await db.owner.query("SELECT status FROM reconciliation_items")).rows).toEqual([{ status: "RESOLVED" }]);
+    const again = (await h.mock.retrievePaymentIntent(outside.pi, (await db.owner.query("SELECT stripe_account_id AS a FROM payments WHERE order_id = $1", [outside.id])).rows[0].a)).applicationFeeId ?? "";
+    await h.mock.refundApplicationFee({ applicationFeeId: again, amountCents: 5, refundId: "more" }, "k-more");
+    let asked = 0;
+    const flaky = Object.assign(Object.create(h.mock) as typeof h.mock, { listApplicationFees: (range: { from: Date; to: Date }) => { asked += 1; if (asked === 1) throw new Error("no answer"); return h.mock.listApplicationFees(range); } });
+    const report = await reconcileRefundedFees({ ...h.sys, payments: flaky });
+    expect([asked, report.failed, report.changed]).toEqual([35, 1, 1]);
+    expect((await db.owner.query("SELECT status, actual_cents::int AS theirs FROM reconciliation_items")).rows).toEqual([{ status: "OPEN", theirs: 45 }]);
   });
 });

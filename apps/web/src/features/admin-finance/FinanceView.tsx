@@ -12,7 +12,7 @@ import { apiCall } from "../api/index.ts";
 
 const PERIODS: readonly FinanceDays[] = ["7", "30", "90"];
 const CODES: readonly FinanceResolution["code"][] = ["TIMING", "PROVIDER_ERROR_CLAIMED", "WRITE_OFF", "MERCHANT_CREDIT"];
-const REFUSED: OwnWords = { CLOSED: "books.closed", NOT_FOUND: "books.closed" };
+const REFUSED: OwnWords = { CLOSED: "books.closed", CHANGED: "books.changed", NOT_FOUND: "books.closed" };
 /** A date without a time: noon, so no time zone turns it into the day before. */
 const dayAt = (day: string) => `${day}T17:00:00.000Z`;
 
@@ -96,7 +96,7 @@ export function FinanceView({ initial }: { readonly initial: AdminFinance }) {
       </PageBody>
       {asking ? (
         <ConfirmSheet title={t("books.close")} effect={t("books.closeEffect")} confirm={t("books.close")} ask="reason" max={500} done={t("books.saved")} action={action} onClose={() => setAsking(null)}
-          onConfirm={async (reason) => { await apiCall("POST", `/v1/admin/finance/items/${asking.id}/resolution`, { code, reason }); await read(period); }}>
+          onConfirm={async (reason) => { await apiCall("POST", `/v1/admin/finance/items/${asking.id}/resolution`, { code, reason, expected_cents: asking.expected_cents, actual_cents: asking.actual_cents }); await read(period); }}>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="books-code" className="text-sm font-medium text-ink">{t("books.why")}</label>
             <select id="books-code" className="min-h-12 rounded-sm border border-field bg-surface px-3 text-[15px] text-ink" value={code} onChange={(e) => setCode(CODES.find((c) => c === e.target.value) ?? "TIMING")}>
