@@ -73,4 +73,4 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_STAGING == 'on'
     uses: ./.github/workflows/deploy.yml
     with: { environment: staging }
-    secrets: inherit # the environment's own FLY_API_TOKEN; without this a called workflow gets none
+    secrets: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" } # only this one; the environment's own value wins inside deploy.yml
