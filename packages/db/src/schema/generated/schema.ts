@@ -213,8 +213,8 @@ export const carts = pgTable("carts", {
 	check("carts_fulfillment_type_check", sql`fulfillment_type = ANY (ARRAY['PICKUP'::text, 'DELIVERY'::text])`),
 	check("carts_notes_for_kitchen_check", sql`char_length(notes_for_kitchen) <= 200`),
 	check("carts_status_check", sql`status = ANY (ARRAY['OPEN'::text, 'LOCKED'::text, 'CONVERTED'::text, 'ABANDONED'::text, 'EXPIRED'::text])`),
-	index("carts_expired_guest").using("btree", table.updatedAt.asc().nullsLast()).where(sql`(status = 'EXPIRED'::text)`),
 	index("carts_expiry").using("btree", table.expiresAt.asc().nullsLast()).where(sql`(status = 'OPEN'::text)`),
+	index("carts_over").using("btree", table.updatedAt.asc().nullsLast()).where(sql`(status = ANY (ARRAY['EXPIRED'::text, 'ABANDONED'::text, 'CONVERTED'::text]))`),
 	index("carts_user_open").using("btree", table.userId.asc().nullsLast()).where(sql`(status = 'OPEN'::text)`),
 ]);
 

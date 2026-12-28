@@ -16,6 +16,8 @@ export interface McpServices {
   readonly savedPayClients: SavedPayClients;
   /** Told about an app that could pay but is not on the list, so somebody can add it. */
   readonly onUnlistedApp?: (app: ChatApp, clientId: string) => void;
+  /** A tool broke in a way nobody foresaw. The assistant only hears "something went wrong", so this is the only trace of it. */
+  readonly onToolError?: (tool: string, error: unknown) => void;
   /** Widget HTML by resource name; empty when apps/widgets has not been built. */
   readonly widgets: ReadonlyMap<string, string>;
 }

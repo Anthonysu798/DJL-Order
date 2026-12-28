@@ -30,6 +30,10 @@ export const notify = {
     account_farewell: { subject: "正在刪除您的 DJL Order 帳戶", body: "您申請刪除帳戶，我們現在開始處理。您的姓名、聯絡方式和地址會被刪除。依法須保留 7 年的訂單和稅務紀錄將不再包含您的姓名。\n\n這是關於此帳戶的最後一封郵件。" },
   },
   merchant: {
+    duty_opened: { subject: "DJL Order {what}：{where}", body: "有問題需要您立即處理：{what}，{where}。\n\n開啟清單：{url}", sms: "DJL Order：{what}，{where}。請立即查看：{url}" },
+    duty_late: { subject: "仍未處理：{what}，{where}", body: "還沒有人處理，且已逾時：{what}，{where}。\n\n開啟清單：{url}", sms: "DJL Order：仍未處理且已逾時：{what}，{where}。{url}" },
+    duty_gave_up: { subject: "DJL Order：{what} 個背景步驟已放棄", body: "過去一小時內有 {what} 個背景步驟放棄或沒有得到回覆。類型：{where}。\n\n請先在紀錄中查看 outbox.settled，再開啟 {url}", sms: "DJL Order：{what} 個背景步驟已放棄（{where}）。" },
+    duty_invariant: { subject: "DJL Order：檢查 {what} 未通過", body: "一條必須始終成立的規則被打破：{what}，{where} 次。這是程式錯誤：在做任何更改之前，請先在紀錄中查看 invariant.violated。\n\n{url}", sms: "DJL Order：檢查 {what} 未通過，{where} 次。" },
     order_new: { sms: "DJL Order：{store} 有新訂單 {code}。請開啟訂單看板接單。" },
     order_unwatched: { sms: "DJL Order：{store} 的訂單 {code}（{amount}）正在等待接單，但沒有開啟的接單螢幕。請立即開啟訂單看板接單。" },
     store_no_device: { sms: "DJL Order：{store} 正在營業，但沒有螢幕在接收訂單。請在平板上開啟訂單看板，或暫停接單。" },

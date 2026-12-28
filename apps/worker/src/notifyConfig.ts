@@ -3,6 +3,7 @@
 // Mailpit unless Postmark / Twilio are configured (TODO(product): sender identity, A2P registration).
 // Provider settings are all-or-nothing per channel: a half-configured channel is an error, not a silent fallback.
 import { z } from "zod";
+import type { Duty } from "@maple/core";
 import type { Company } from "./companyFooter.ts";
 
 const Env = z.object({
@@ -20,6 +21,9 @@ const Env = z.object({
   COMPANY_LEGAL_NAME: z.string().trim().min(3).max(200).optional(),
   COMPANY_ADDRESS: z.string().trim().min(10).max(300).optional(),
   SUPPORT_EMAIL: z.email().optional(),
+  /** Who is on duty, comma separated: urgent problems go there by email and text (13 §7). Empty = the ADMINs, by email. */
+  DUTY_EMAILS: z.string().default(""),
+  DUTY_PHONES: z.string().default(""),
   VAPID_PUBLIC_KEY: z.string().regex(/^B[A-Za-z0-9_-]{86}$/).optional(),
   VAPID_PRIVATE_KEY: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
   VAPID_SUBJECT: z.string().regex(/^(mailto:[^@\s]+@[^@\s]+|https:\/\/\S+)$/).optional(),
@@ -57,6 +61,7 @@ export interface WorkerNotifyEnv {
   readonly twilio: TwilioEnv | null;
   readonly vapid: VapidEnv | null;
   readonly company: Company | null;
+  readonly duty: Duty;
 }
 
 function loopbackDb(url: string | undefined): boolean {
@@ -85,8 +90,13 @@ export function loadWorkerNotifyEnv(raw: Record<string, string | undefined>): Wo
   if (!devShortcuts && !pm) throw new Error("POSTMARK_SERVER_TOKEN and POSTMARK_FROM are required outside local development");
   const company = allOrNone("Company", { COMPANY_LEGAL_NAME: e.COMPANY_LEGAL_NAME, COMPANY_ADDRESS: e.COMPANY_ADDRESS, SUPPORT_EMAIL: e.SUPPORT_EMAIL });
   if (mapleEnv === "production" && !company) throw new Error("COMPANY_LEGAL_NAME, COMPANY_ADDRESS and SUPPORT_EMAIL are required in production: every email has to say who sent it");
+  const list = (name: string, value: string, shape: RegExp): string[] => value.split(",").map((v) => v.trim()).filter(Boolean).map((v) => {
+    if (!shape.test(v)) throw new Error(`${name} has an entry that can't be used`); // never the entry itself: it is somebody's address
+    return v;
+  });
+  const duty = { emails: list("DUTY_EMAILS", e.DUTY_EMAILS, /^[^\s@]+@[^\s@]+\.[^\s@]+$/), phones: list("DUTY_PHONES", e.DUTY_PHONES, /^\+1\d{10}$/) };
   return {
-    company: company ? { legalName: company.COMPANY_LEGAL_NAME, address: company.COMPANY_ADDRESS, email: company.SUPPORT_EMAIL } : null,
+    duty, company: company ? { legalName: company.COMPANY_LEGAL_NAME, address: company.COMPANY_ADDRESS, email: company.SUPPORT_EMAIL } : null,
     tokenPepper: Buffer.from(e.AUTH_PEPPER_HEX ?? DEV_PEPPER_HEX, "hex"), webOrigin: e.WEB_PUBLIC_ORIGIN, mailpitUrl: e.MAILPIT_URL, devShortcuts,
     mockCourierStepSeconds: devShortcuts ? e.MOCK_COURIER_STEP_SECONDS ?? null : null,
     postmark: pm ? { ...pm, messageStream: e.POSTMARK_MESSAGE_STREAM } : null, twilio: tw, vapid,

@@ -1,9 +1,9 @@
 // Fee changes (specs/09 §6, ADM-011), the audit log (09 §1) and privacy requests (EC-200, EC-202). Mounted by adminRoutes.
 // Repeats are safe: one pending fee change per store, a decided one can't be decided again, a finished request stays finished.
 import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
-import { AuditPage, AuditQuery, FeeDecision, FeePolicies, FeeProposalBody, PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequests } from "@maple/contracts";
+import { AuditPage, AuditQuery, FeeDecision, FeePolicies, FeeProposalBody, IncidentAction, IncidentBody, Incidents, PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequests } from "@maple/contracts";
 import {
-  actOnPrivacyRequest, decideFeeProposal, exportAuditLog, listFeePolicies, listPrivacyRequests, openAccessRequest, proposeFeePolicy, readAuditLog, type PrivacyDeps,
+  actOnIncident, actOnPrivacyRequest, decideFeeProposal, exportAuditLog, listFeePolicies, listIncidents, listPrivacyRequests, openAccessRequest, proposeFeePolicy, readAuditLog, recordIncident, type PrivacyDeps,
 } from "@maple/core";
 import type { ActorOf } from "../http/adminActor.ts";
 import type { ApiVariables } from "../http/middleware/index.ts";
@@ -56,8 +56,23 @@ function privacyRoutes(app: App, deps: PrivacyDeps, actorOf: ActorOf): void {
   });
 }
 
+/** 10 §5, OPS-R11: the register the law wants kept. */
+function incidentRoutes(app: App, deps: PrivacyDeps, actorOf: ActorOf): void {
+  const page = { 200: { description: "The privacy-incident register, open ones first (ADMIN)", ...json(Incidents) } };
+  app.openapi(createRoute({ method: "get", path: "/v1/admin/incidents", tags, responses: page }), async (c) => c.json(await listIncidents(deps, await actorOf(c)), 200));
+  app.openapi(createRoute({ method: "post", path: "/v1/admin/incidents", tags, request: { body: json(IncidentBody) }, responses: page }), async (c) => {
+    idempotencyKey(c);
+    return c.json(await recordIncident(deps, await actorOf(c), c.req.valid("json")), 200);
+  });
+  app.openapi(createRoute({ method: "post", path: "/v1/admin/incidents/{id}/actions", tags, request: { params, body: json(IncidentAction) }, responses: page }), async (c) => {
+    idempotencyKey(c);
+    return c.json(await actOnIncident(deps, await actorOf(c), c.req.valid("param").id, c.req.valid("json")), 200);
+  });
+}
+
 export function adminControlRoutes(app: App, deps: PrivacyDeps, actorOf: ActorOf): void {
   feeRoutes(app, deps, actorOf);
   auditRoutes(app, deps, actorOf);
   privacyRoutes(app, deps, actorOf);
+  incidentRoutes(app, deps, actorOf);
 }

@@ -21,6 +21,7 @@ import { account } from "./account.ts";
 import { cards } from "./cards.ts";
 import { track } from "./track.ts";
 import { tools } from "./tools.ts";
+import { incidents } from "./incidents.ts";
 import { safety } from "./safety.ts";
 import { passkeys } from "./passkeys.ts";
 import { access } from "./access.ts";
@@ -144,6 +145,7 @@ export const zhHans = {
   track,
   admin,
   tools,
+  incidents,
   safety,
   passkeys,
   access,

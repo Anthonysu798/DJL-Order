@@ -48,7 +48,8 @@ DJL Order texts the store when no screen is open and pauses it after the third m
 be renewed: after that the food can't be charged, and who pays is decided by specs/04 section 7.
 
 ## OPS-R11 A possible data breach
-Two people, then specs/10 section 5. Keep the logs, change the keys ([leaked-key.md](leaked-key.md)), call counsel the same day.
+Two people, then specs/10 section 5. Record it the same day under **Privacy -> Privacy incidents** in the staff console: it asks the
+questions the law asks, in order, and keeps the record. Keep the logs, change the keys ([leaked-key.md](leaked-key.md)), call counsel the same day.
 
 ## OPS-R12 An allergic reaction
 Top of the queue, 5 minutes. Call the customer. **Symptoms now: tell them to hang up and call 911.** Then call the restaurant,
