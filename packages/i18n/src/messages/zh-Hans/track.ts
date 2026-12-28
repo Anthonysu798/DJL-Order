@@ -44,6 +44,7 @@ export const track = {
   ended: { CANCELED: "已取消", REFUNDED: "已退款", PAYMENT_ISSUE: "付款问题" },
   pickupPlace: { title: "取餐地址", directions: "查看路线" },
   courierPage: "查看骑手位置",
+  rate: { title: "这次怎么样？", lead: "您的评分会计入 {store} 的平均分。餐厅只看到平均分，看不到是谁打的分。", food: "餐点", delivery: "配送", stars: "{count} 星", send: "提交", change: "修改", thanks: "谢谢。30 天内可以修改。", failed: "没有成功，请重试。" },
   pickupCode: { title: "取餐码", hint: "请在柜台出示此取餐码。" },
   noCourier: {
     title: "没有找到骑手", detail: "您的订单在 {store}。请选择接下来怎么做。",

@@ -1640,11 +1640,13 @@ export const reviews = pgTable("reviews", {
 	comment: text(),
 	status: text().default('PUBLISHED').notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	check("reviews_comment_check", sql`char_length(comment) <= 1000`),
 	check("reviews_delivery_rating_check", sql`(delivery_rating >= 1) AND (delivery_rating <= 5)`),
 	check("reviews_food_rating_check", sql`(food_rating >= 1) AND (food_rating <= 5)`),
 	check("reviews_status_check", sql`status = ANY (ARRAY['PUBLISHED'::text, 'HIDDEN'::text, 'UNDER_APPEAL'::text])`),
+	index("reviews_store").using("btree", table.storeId.asc().nullsLast()).where(sql`(status = 'PUBLISHED'::text)`),
 	unique("reviews_order_id_key").on(table.orderId),
 ]);
 

@@ -45,6 +45,7 @@ export const track = {
   ended: { CANCELED: "Canceled", REFUNDED: "Refunded", PAYMENT_ISSUE: "Payment problem" },
   pickupPlace: { title: "Pick up at", directions: "Get directions" },
   courierPage: "Follow the courier",
+  rate: { title: "How was it?", lead: "Your stars count towards the average of {store}. The restaurant sees the average, never who gave what.", food: "The food", delivery: "The delivery", stars: "{count, plural, one {# star} other {# stars}}", send: "Send", change: "Change", thanks: "Thank you. You can change it for 30 days.", failed: "That didn’t work. Try again." },
   pickupCode: { title: "Pickup code", hint: "Show this code at the counter." },
   noCourier: {
     title: "We couldn't find a courier", detail: "{store} has your order. Choose what happens next.",

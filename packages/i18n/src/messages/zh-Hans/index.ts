@@ -123,6 +123,7 @@ export const zhHans = {
     figures: "今日数据", loadFailed: "无法加载今日数据。恢复连接后会自动显示。",
     needsYou: { more: "看板上还有 {count} 个", title: "需要您处理", none: "暂无待处理订单。新订单会伴随提示音出现在这里和订单看板上。", openBoard: "打开订单看板", waiting: "{count} 个订单等待接单" },
     kpi: { orders: "订单", quiet: "今天还没有订单。有订单后，这里会按小时显示。", sales: "菜品销售额", acceptTime: "平均接单用时", acceptance: "接单率", refunds: "退款", net: "到账金额", vsLastWeek: "对比上{day}", refundsLine: "退款 {amount} · 对比上{day} {delta}", netHint: "未扣除刷卡手续费" },
+    rating: { title: "顾客评价", hint: "过去一年已完成订单的评分", of: "分（满分 5 分），共 {count} 个评分" },
     charts: {
       perHour: "每小时订单", perHourHint: "今天，门店时间", ordersUnit: "单", lastWeek: "上{day}：{count}",
       channels: "订单来源", channelsHint: "今日订单占比",

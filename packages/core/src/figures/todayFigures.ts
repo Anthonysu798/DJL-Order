@@ -1,6 +1,6 @@
 // The restaurant's day so far (08 §3), next to the same weekday last week up to the same time. STAFF see counts and
 // times; money is for MANAGER and up (08 §2: finance).
-import { AppError, type TodayFigures } from "@maple/contracts";
+import { AppError, RATINGS_TO_SHOW, type TodayFigures } from "@maple/contracts";
 import { withActor } from "@maple/db";
 import type { ClientBase } from "pg";
 import { merchantDbContext, requireRole, type MerchantActor } from "../access/index.ts";
@@ -55,6 +55,12 @@ async function lists(tx: ClientBase, scope: FiguresScope): Promise<Pick<TodayFig
   };
 }
 
+async function rating(tx: ClientBase, storeId: string): Promise<TodayFigures["rating"]> {
+  const { rows } = await tx.query<{ average: number | null; count: number }>("SELECT rating_avg::float8 AS average, rating_count AS count FROM stores WHERE id = $1", [storeId]);
+  const r = rows[0];
+  return r && r.average !== null && r.count >= RATINGS_TO_SHOW ? { average: r.average, count: r.count } : null;
+}
+
 export async function readTodayFigures(deps: FiguresDeps, actor: MerchantActor, storeId: string): Promise<TodayFigures> {
   requireRole(actor, storeId, "STAFF");
   const mayMoney = actor.roleFor(storeId) !== "STAFF";
@@ -74,7 +80,7 @@ export async function readTodayFigures(deps: FiguresDeps, actor: MerchantActor, 
       last_week: { orders: b.orders, food_cents: money(b.food), net_cents: money(netOf(b)), refunds: b.refundedOrders, accept_seconds: b.acceptSeconds },
       per_hour: a.orders === 0 ? [] : await perHour(tx, today, tz, now),
       last_week_per_hour: Math.round((b.orders / (lastWeekHours.length || hours)) * 10) / 10,
-      channels: await channels(tx, today), ...await lists(tx, today),
+      channels: await channels(tx, today), ...await lists(tx, today), rating: await rating(tx, storeId),
     };
   });
 }

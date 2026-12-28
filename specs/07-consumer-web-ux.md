@@ -360,3 +360,10 @@ CREATE TABLE user_agent_grants (
 );
 CREATE INDEX user_agent_grants_user ON user_agent_grants(user_id) WHERE revoked_at IS NULL;
 ```
+
+## 15. Stars for a finished order
+
+- On the order page, once an order is delivered or collected: one to five stars for the food, and for the delivery when there was one. Changeable for 30 days, then fixed. No words, so nothing needs a moderator; staff can still hide a rating (`reviews.status`).
+- Whoever may open the order may rate it (signed in, or with the tracking link): once per order, paid and not fully refunded, never an order nobody collected, never by people who work at the restaurant (RT-214).
+- The average covers the last year, is worked out every six hours (`ratings.refresh`) and shown from **five** ratings on: to the restaurant on Today, and in search results (`rating`), where it is also a tenth of the ranking (06 §5.1). A restaurant never sees who gave what.
+- API: `GET` and `POST /v1/orders/{id}/track/rating`. Tests: `ratings.int.test.ts`, `rateOrder.test.tsx`.

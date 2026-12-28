@@ -73,6 +73,13 @@
       .pkr { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
       .pkr-tx { flex: 1 1 200px; min-width: 0 }
       .pkr-tx p:first-child { font-weight: 600; overflow-wrap: anywhere }
+      .trk-stars { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; margin: 0 0 12px; padding: 0; border: 0 }
+      .trk-stars legend { padding: 0; font-size: 15px; font-weight: 500 }
+      .trk-stars label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--muted); cursor: pointer }
+      .trk-stars label.on { color: var(--ink) }
+      .trk-stars label.on svg { fill: currentColor }
+      .trk-stars input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+      .trk-stars label:focus-within { outline: 2px solid var(--ink); outline-offset: -2px }
       .swr.trk-upd { margin-top: 28px; align-items: flex-start; border-radius: 16px }
       .trk-upd-tx { flex: 1; min-width: 0 }
       .trk-upd h2 { font-size: 16px; font-weight: 600; line-height: 1.4 }

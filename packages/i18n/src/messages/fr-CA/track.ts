@@ -44,6 +44,7 @@ export const track = {
   ended: { CANCELED: "Annulée", REFUNDED: "Remboursée", PAYMENT_ISSUE: "Problème de paiement" },
   pickupPlace: { title: "Adresse de ramassage", directions: "Itinéraire" },
   courierPage: "Suivre le livreur",
+  rate: { title: "C’était comment?", lead: "Vos étoiles comptent dans la moyenne de {store}. Le restaurant voit la moyenne, jamais qui a donné quoi.", food: "La nourriture", delivery: "La livraison", stars: "{count, plural, one {# étoile} other {# étoiles}}", send: "Envoyer", change: "Modifier", thanks: "Merci. Vous pouvez modifier vos étoiles pendant 30 jours.", failed: "Cela n’a pas fonctionné. Réessayez." },
   pickupCode: { title: "Code de ramassage", hint: "Montrez ce code au comptoir." },
   noCourier: {
     title: "Nous n’avons pas trouvé de livreur", detail: "{store} a votre commande. Choisissez la suite.",
