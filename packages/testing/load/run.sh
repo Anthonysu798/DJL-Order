@@ -30,7 +30,7 @@ if [[ " $* " == *" --chaos "* ]]; then
 fi
 
 code=0
-LOAD_API_URL="http://127.0.0.1:$API_PORT" node packages/testing/load/orders.ts "$@" || code=$?
+LOAD_API_PORT="$API_PORT" node packages/testing/load/orders.ts "$@" || code=$?
 if [ -f "$LOGS/kills" ]; then echo "  the worker was killed $(wc -l <"$LOGS/kills" | tr -d ' ') times"; fi
 [ "$code" = 0 ] || echo "  logs in $LOGS"
 exit "$code"
