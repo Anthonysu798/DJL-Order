@@ -39,12 +39,12 @@ export async function startSignIn(
        VALUES ($1, 'EMAIL', $2, $3, $4, $5, $6, $7)`, [challengeId, destination, userId, input.purpose, hash, expiresAt, now]);
     return userId !== null ? "KNOWN" : input.purpose === "SIGN_UP" ? "NEW" : null;
   });
+  const strangers = input.purpose === "SIGN_UP" && await mayWriteToStrangers(deps.pool, send === "KNOWN");
   if (send) void deliver().catch((error: unknown) => deps.onSendFailed?.(error));
   return { challengeId, expiresAt };
 
   async function deliver(): Promise<void> {
-    // Only addresses without an account use up the share: asking for a known one again and again takes nothing from newcomers.
-    if (send === "NEW" && !(await mayWriteToStrangers(deps.pool))) throw new Error("too many codes to unknown addresses this hour");
+    if (send === "NEW" && !strangers) throw new Error("too many codes to unknown addresses this hour");
     await deps.sender.sendSignInCode({ to: email ?? "", code, locale: input.locale ?? "en-CA" });
   }
 }
