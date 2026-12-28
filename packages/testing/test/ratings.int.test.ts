@@ -33,6 +33,13 @@ const rate = (o: Placed, food: number) => rateTrackedOrder(h.deps, o.id, o.proof
 const today = async () => (await readTodayFigures({ pool: h.deps.pool, clock: h.clock, env: "ci" }, owner, seedIds.bobaLab)).rating;
 
 describe("stars", () => {
+  it("a stranger who is signed in can't use up the tries of somebody else's order", async () => {
+    const o = await collected();
+    const stranger = { token: undefined, sessionUserId: owner.userId };
+    for (let i = 0; i < 12; i++) await expect(rateTrackedOrder(h.deps, o.id, stranger, { food: 1 })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(await rate(o, 5)).toEqual({ food: 5 });
+  });
+
   it("only for a finished order, once per order, and they can be changed", async () => {
     const waiting = await placed();
     expect(await readTrackedRating(h.deps, waiting.id, waiting.proof)).toBeNull();
@@ -67,6 +74,12 @@ describe("stars", () => {
     await rate(last, 1);
     await refreshRatings({ ...h.sys, env: "ci" });
     expect(await today()).toEqual({ average: 3.8, count: 5 });
+    // One more order must not give itself away: the average stands still until there are five more.
+    const sixth = await collected();
+    await rate(sixth, 1);
+    await refreshRatings({ ...h.sys, env: "ci" });
+    expect(await today()).toEqual({ average: 3.8, count: 5 });
+    await db.owner.query("UPDATE orders SET refund_status = 'FULL', version = version + 1 WHERE id = $1", [sixth.id]);
     const found = await searchStores({ pool: h.deps.pool, clock: h.clock, geocoder: mockGeocoder() }, { location: { postal_code: "M5T 2G4" }, fulfillment: "PICKUP", page_size: 10 });
     expect(found.results.find((r) => r.slug === "boba-lab-king")?.rating).toEqual({ avg: 3.8, count: 5 });
     await db.owner.query("UPDATE reviews SET status = 'HIDDEN' WHERE order_id = $1", [last.id]);

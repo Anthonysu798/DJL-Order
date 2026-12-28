@@ -21,8 +21,10 @@ export async function readTrackedRating(deps: CommerceDeps, orderId: string, pro
 }
 
 export async function rateTrackedOrder(deps: CommerceDeps, orderId: string, proof: TrackingProof, body: RateOrderBody): Promise<OrderRating> {
-  const { actor } = trackingActor(deps, orderId, proof);
   const now = deps.clock.now();
+  // First whether it is theirs: nobody may use up the tries of somebody else's order.
+  if (!(await readTrackedRating(deps, orderId, proof))) throw new AppError("NOT_FOUND", "This order can't be rated");
+  const { actor } = trackingActor(deps, orderId, proof);
   const retry = await hitSharedLimit({ pool: deps.pool }, CHANGES, orderId);
   if (retry !== null) throw new AppError("RATE_LIMITED", "Too many changes. Try again later.", { retry_after_s: retry });
   return withActor(deps.pool, customerDbContext(actor), async (tx) => {
