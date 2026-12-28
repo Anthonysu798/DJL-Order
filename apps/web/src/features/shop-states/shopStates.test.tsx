@@ -6,7 +6,7 @@ import { messagesFor, messagesForNamespaces } from "@maple/i18n/server";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { NotFoundView, SignInGate, SomethingWrongView, TooManyView } from "./index.ts";
+import { isDashboard, NotFoundView, SignInGate, SomethingWrongView, TooManyView } from "./index.ts";
 
 const html = (node: ReactNode, locale: Locale = "en-CA", messages = messagesFor(locale)) => renderToStaticMarkup(<I18nProvider locale={locale} messages={messages}>{node}</I18nProvider>);
 /** A key that was not translated shows as itself: "gate.title". */
@@ -102,5 +102,16 @@ describe("states.css", () => {
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "styles/states.css"), "utf8").replace(/\/\*[^]*?\*\//g, "").trim();
     expect(css).toMatch(/^@layer components \{\s*\.cx \{/);
     expect(css).not.toMatch(/@keyframes|@media[^{]*width|position:\s*fixed/);
+  });
+});
+
+describe("the restaurant's dashboard after an error", () => {
+  it("says that it keeps trying; a customer's page waits for a tap", () => {
+    expect(html(<SomethingWrongView standalone keepTrying />)).toContain("This page keeps trying by itself.");
+    expect(html(<SomethingWrongView />)).not.toContain("keeps trying");
+  });
+  it("is every page under /m, in any language, and nothing else", () => {
+    for (const path of ["/m", "/m/orders", "/en/m", "/zh-hans/m/orders"]) expect(isDashboard(path), path).toBe(true);
+    for (const path of ["/", "/menu", "/s/m", "/en/menu", "/admin", "/o/m"]) expect(isDashboard(path), path).toBe(false);
   });
 });

@@ -15,3 +15,6 @@ export function useKeepTrying(retry: () => void, on: boolean): void {
     return () => { window.clearInterval(timer); window.removeEventListener("online", again); };
   }, [on]);
 }
+
+/** The restaurant's dashboard, with or without a language in front (/m, /en/m/orders). */
+export const isDashboard = (path: string): boolean => /^(\/[a-z]{2}(-[a-z]+)?)?\/m(\/|$)/i.test(path);

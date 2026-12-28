@@ -2,7 +2,8 @@
 // Never shows the error's message: it can carry server detail (AGENTS §5); the digest is enough for support.
 // `retry` asks the server for the page again (Next 16.3+); what was thrown is `unknown` until it is narrowed.
 "use client";
-import { SomethingWrongView } from "@/features/shop-states/index.ts";
+import { usePathname } from "next/navigation";
+import { isDashboard, SomethingWrongView } from "@/features/shop-states/index.ts";
 
 function digestOf(error: unknown): string | undefined {
   const digest = error instanceof Error && "digest" in error ? error.digest : undefined;
@@ -10,5 +11,6 @@ function digestOf(error: unknown): string | undefined {
 }
 
 export default function PageError({ error, retry }: { readonly error: unknown; readonly retry: () => void }) {
-  return <SomethingWrongView standalone digest={digestOf(error)} onRetry={retry} />;
+  const path = usePathname();
+  return <SomethingWrongView standalone digest={digestOf(error)} onRetry={retry} keepTrying={isDashboard(path)} />;
 }
