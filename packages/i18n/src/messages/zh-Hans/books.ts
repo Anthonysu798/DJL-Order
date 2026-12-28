@@ -23,6 +23,7 @@ export const books = {
   closeEffect: "您的理由会写入审计日志。不会动用任何款项。",
   why: "是什么原因？",
   saved: "差异已关闭",
+  changed: "金额刚刚有变动，请重新查看。",
   closed: "已有人关闭了这一项。",
   col: { orders: "订单", sales: "销售额", fee: "我们的费用", returned: "退回的费用", couriers: "由我们付的配送", credits: "积分", left: "我们留下的" },
   kind: { APP_FEE_MISMATCH: "我们的费用与 Stripe 收取的不同", MISSING_APP_FEE: "Stripe 没有为此订单收费", ORPHAN_STRIPE_CHARGE: "Stripe 上有一笔费用没有对应订单", DELIVERY_COST_MISMATCH: "配送公司的账单金额不同", DELIVERY_CHARGE_WITHOUT_ORDER: "配送公司收取了我们不知道的配送", REFUND_UNMATCHED: "退回的费用与 Stripe 不同" },

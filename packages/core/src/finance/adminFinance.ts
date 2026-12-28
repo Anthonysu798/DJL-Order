@@ -1,7 +1,7 @@
 // The Finance page of the staff console (09 §7, ADM-014): FINANCE and ADMIN. Every sum follows the rules of the restaurants' own
 // statement (figures/totals.ts), over all stores, by the day of our books.
 import { AppError, type AdminFinance, type FinanceDay, type FinanceDays, type FinanceItem, type FinanceResolution } from "@maple/contracts";
-import { allowRoles, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "../admin/index.ts";
+import { allowRoles, assertNotOwnBusiness, assertRecentAdminAuth, writeAudit, type AdminActor, type AdminDeps } from "../admin/index.ts";
 import { countsTestOrders, FEE_RETURNED } from "../figures/index.ts";
 import { inSystemTx } from "../payments/index.ts";
 import { BOOKS_ZONE, booksDay } from "./reconcileFees.ts";
@@ -49,10 +49,13 @@ export async function resolveFinanceItem(deps: Deps, actor: AdminActor, id: stri
   const now = deps.clock.now();
   assertRecentAdminAuth(actor, now);
   await inSystemTx(deps.pool, async (tx) => {
-    const { rows } = await tx.query<{ status: string; kind: string }>("SELECT status, kind FROM reconciliation_items WHERE id = $1 FOR UPDATE", [id]);
+    const { rows } = await tx.query<{ status: string; kind: string; store_id: string | null; expected: string | null; actual: string | null }>(
+      "SELECT i.status, i.kind, o.store_id, i.expected_cents::text AS expected, i.actual_cents::text AS actual FROM reconciliation_items i LEFT JOIN orders o ON o.id = i.order_id WHERE i.id = $1 FOR UPDATE OF i", [id]);
     if (!rows[0]) throw new AppError("NOT_FOUND", "Difference not found");
+    if (rows[0].store_id) await assertNotOwnBusiness(tx, actor, rows[0].store_id);
     if (rows[0].status !== "OPEN") throw new AppError("INVALID_TRANSITION", "Somebody already closed this one", { reason: "CLOSED" });
+    if (cents(rows[0].expected) !== r.expected_cents || cents(rows[0].actual) !== r.actual_cents) throw new AppError("INVALID_TRANSITION", "The amounts changed. Look again.", { reason: "CHANGED" });
     await tx.query("UPDATE reconciliation_items SET status = 'RESOLVED', resolution_code = $2, resolved_by = $3 WHERE id = $1", [id, r.code, actor.userId]);
-    await writeAudit(tx, actor, { action: "finance.resolve", targetKind: "reconciliation_item", targetId: id, before: { status: "OPEN", kind: rows[0].kind }, after: { status: "RESOLVED", code: r.code }, reason: r.reason, now });
+    await writeAudit(tx, actor, { action: "finance.resolve", targetKind: "reconciliation_item", targetId: id, before: { status: "OPEN", kind: rows[0].kind }, after: { status: "RESOLVED", code: r.code, expected_cents: r.expected_cents, actual_cents: r.actual_cents }, reason: r.reason, now });
   });
 }

@@ -22,5 +22,6 @@ export const FinanceDays = z.enum(["7", "30", "90"]);
 export type FinanceDays = z.infer<typeof FinanceDays>;
 export const AdminFinance = z.strictObject({ days: z.array(FinanceDay).max(90), total: z.strictObject(Money), open: z.array(FinanceItem).max(100), open_count: z.number().int().min(0) });
 export type AdminFinance = z.infer<typeof AdminFinance>;
-export const FinanceResolution = z.strictObject({ code: z.enum(["TIMING", "PROVIDER_ERROR_CLAIMED", "WRITE_OFF", "MERCHANT_CREDIT"]), reason: StaffNote });
+/** With the amounts the person saw: if they changed meanwhile, the answer was to another question. */
+export const FinanceResolution = z.strictObject({ expected_cents: Cents.nullable(), actual_cents: Cents.nullable(), code: z.enum(["TIMING", "PROVIDER_ERROR_CLAIMED", "WRITE_OFF", "MERCHANT_CREDIT"]), reason: StaffNote });
 export type FinanceResolution = z.infer<typeof FinanceResolution>;

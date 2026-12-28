@@ -22,6 +22,7 @@ export const books = {
   closeEffect: "Your reason goes on the audit log. No money moves.",
   why: "What was it?",
   saved: "Difference closed",
+  changed: "The amounts changed meanwhile. Look again.",
   closed: "Somebody already closed this one.",
   col: { orders: "Orders", sales: "Sales", fee: "Our fee", returned: "Fee given back", couriers: "Couriers on our bill", credits: "Credits", left: "Left for us" },
   kind: { APP_FEE_MISMATCH: "Our fee differs from what Stripe took", MISSING_APP_FEE: "Stripe took no fee for this order", ORPHAN_STRIPE_CHARGE: "A fee at Stripe that belongs to no order", DELIVERY_COST_MISMATCH: "The courier billed a different amount", DELIVERY_CHARGE_WITHOUT_ORDER: "The courier billed a delivery we don’t know", REFUND_UNMATCHED: "The fee we gave back differs at Stripe" },
