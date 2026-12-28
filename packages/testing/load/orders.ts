@@ -1,6 +1,7 @@
 // The orders of `pnpm test:load` (run.sh starts the api and worker): the pilot's target rate (12 §6) with practice payments, while other
 // people search. Fails when a paid order is missing or doubled, an invariant is broken or an answer is too slow.
 import { checkInvariants } from "@maple/core";
+import { request } from "node:http";
 import pg from "pg";
 
 const option = (name: string, or: number) => Number.parseInt(process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? String(or), 10);
@@ -11,18 +12,27 @@ const SEARCHERS = option("searchers", 10);
 const LIMITS = { search: 700, write: 800, order: 5_000 }; // ms, p95: search 700 (06), writes, and paid → on the board (13 §6.2)
 
 const url = process.env["DATABASE_URL"] ?? "";
-const API = process.env["LOAD_API_URL"] ?? "";
-if (![url, API].every((u) => URL.canParse(u) && ["localhost", "127.0.0.1"].includes(new URL(u).hostname))) throw new Error("Run it with `pnpm test:load`, on a local database");
+const PORT = Number.parseInt(process.env["LOAD_API_PORT"] ?? "", 10);
+if (!PORT || !URL.canParse(url) || !["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw new Error("Run it with `pnpm test:load`, on a local database");
 
 const wait = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
 const took: Record<keyof typeof LIMITS, number[]> = { search: [], write: [], order: [] };
 let seq = 0;
+/** Only ever this computer: the host is not a setting. */
+const ask = (method: string, path: string, headers: Record<string, string>, body: string | null) => new Promise<{ status: number; text: string; cookies: readonly string[] }>((done, failed) => {
+  const req = request({ host: "127.0.0.1", port: PORT, method, path, headers: { ...headers, ...(body === null ? {} : { "Content-Length": Buffer.byteLength(body) }) }, timeout: 30_000 }, (res) => {
+    const parts: Buffer[] = [];
+    res.on("data", (d: Buffer) => parts.push(d)).on("end", () => { done({ status: res.statusCode ?? 0, text: Buffer.concat(parts).toString("utf8"), cookies: res.headers["set-cookie"] ?? [] }); }).on("error", failed);
+  });
+  req.on("timeout", () => req.destroy(new Error("no answer in 30 s"))).on("error", failed);
+  req.end(body ?? undefined);
+});
 async function call<T>(kind: "search" | "write", method: string, path: string, body: unknown, headers: Record<string, string> = {}): Promise<{ data: T; cookie: string }> {
   const from = performance.now();
-  const res = await fetch(API + path, { method, headers: { "Content-Type": "application/json", Origin: "http://localhost:3000", "Idempotency-Key": `load-${process.pid}-${++seq}`, ...headers }, ...(method === "GET" ? {} : { body: JSON.stringify(body) }) });
+  const res = await ask(method, path, { "Content-Type": "application/json", Origin: "http://localhost:3000", "Idempotency-Key": `load-${process.pid}-${++seq}`, ...headers }, method === "GET" ? null : JSON.stringify(body));
   took[kind].push(performance.now() - from);
-  if (!res.ok) throw new Error(`${method} ${path.replace(/[0-9a-f-]{36}/g, "…")} → ${res.status} ${(await res.text()).replace(/"request_id":"\w+",/, "").slice(0, 200)}`);
-  return { data: (res.status === 204 ? null : await res.json()) as T, cookie: (res.headers.getSetCookie()[0] ?? "").split(";")[0] ?? "" };
+  if (res.status >= 300) throw new Error(`${method} ${path.replace(/[0-9a-f-]{36}/g, "…")} → ${res.status} ${res.text.replace(/"request_id":"\w+",/, "").slice(0, 200)}`);
+  return { data: (res.status === 204 ? null : JSON.parse(res.text)) as T, cookie: (res.cookies[0] ?? "").split(";")[0] ?? "" };
 }
 
 const TEA = [{ group_key: "size", option_key: "m", quantity: 1 }, { group_key: "sugar", option_key: "s70", quantity: 1 }, { group_key: "ice", option_key: "regular", quantity: 1 }];
