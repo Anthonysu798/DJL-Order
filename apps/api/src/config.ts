@@ -36,6 +36,9 @@ const Env = z.object({
   /** Google Geocoding (a server key restricted to that API). Required outside local dev: without it search finds nothing. */
   GOOGLE_MAPS_API_KEY: z.string().min(20).optional(),
   /** The public half of the worker's VAPID pair (07 §7). Unset: order updates on the phone are not offered. */
+  /** Connecting ChatGPT and Claude (06 §11): both, or neither and nobody can connect. */
+  WORKOS_API_KEY: z.string().min(10).or(z.literal("")).optional(),
+  OAUTH_ISSUER: z.url({ protocol: /^https$/ }).or(z.literal("")).optional(),
   VAPID_PUBLIC_KEY: z.string().regex(/^B[A-Za-z0-9_-]{86}$/).optional(),
   /** DJL Order's own GST/HST number, printed on monthly statements (09 §7). Empty until DJL Order is registered. */
   MAPLE_GST_HST_NUMBER: z.string().regex(/^(\d{9}RT\d{4})?$/, "MAPLE_GST_HST_NUMBER looks like 123456789RT0001").default(""),
@@ -83,11 +86,19 @@ export interface ApiConfig {
   readonly assistantApiKey: string | null;
   readonly assistantMonthlyTokens: number;
   readonly pushPublicKey: string | null;
+  /** WorkOS, for connecting assistants (06 §11). null: not offered. */
+  readonly accountLink: { readonly apiKey: string; readonly issuer: string } | null;
   /** null: no courier or POS account can be connected. */
   readonly credentialsKey: Uint8Array | null;
 }
 
 const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
+
+function accountLinkOf(apiKey: string | undefined, issuer: string | undefined): ApiConfig["accountLink"] {
+  if (!apiKey && !issuer) return null;
+  if (!apiKey || !issuer) throw new Error("Set both WORKOS_API_KEY and OAUTH_ISSUER, or neither");
+  return { apiKey, issuer };
+}
 
 export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
   const e = Env.parse(env);
@@ -117,6 +128,7 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
     logLevel: e.LOG_LEVEL, version: e.GIT_SHA.slice(0, 7), production: e.NODE_ENV === "production", mapleEnv, devShortcuts,
     adminDatabaseUrl: e.ADMIN_DATABASE_URL ?? (devShortcuts ? databaseUrl : null), adminOrigin: e.ADMIN_ORIGIN ?? null, adminIpAllowlist: parseIpRanges(e.ADMIN_IP_ALLOWLIST),
     trustedIpHeader: e.TRUSTED_IP_HEADER ?? null, edgeProxySecret: e.EDGE_PROXY_SECRET ?? null, gstHstNumber: e.MAPLE_GST_HST_NUMBER, mapsApiKey: e.GOOGLE_MAPS_API_KEY ?? null, assistantApiKey: e.OPS_ASSISTANT_API_KEY ?? null, pushPublicKey: e.VAPID_PUBLIC_KEY ?? null,
+    accountLink: accountLinkOf(e.WORKOS_API_KEY, e.OAUTH_ISSUER),
     assistantMonthlyTokens: e.OPS_ASSISTANT_MONTHLY_TOKENS,
   };
 }

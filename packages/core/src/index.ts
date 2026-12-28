@@ -57,6 +57,7 @@ export * from "./account/index.ts";
 export * from "./savedCards/index.ts";
 export * from "./feePolicies/index.ts";
 export * from "./privacy/index.ts";
+export * from "./accountLink/index.ts";
 export * from "./address/index.ts";
 export { credentialsRing } from "./credentials/index.ts"; // opening and sealing stay inside core
 export { decryptPii, encryptPii, piiRing, rekeyPii, type RekeyColumn } from "./pii/index.ts"; // key-bound helpers; the key lives in deps, never in core

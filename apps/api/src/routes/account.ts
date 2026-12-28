@@ -2,10 +2,10 @@
 // customer too); a shared counter tablet never does. Everything is the caller's own data under RLS and never cached.
 import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
 import {
-  AccountAddresses, AccountOrders, AccountOrdersQuery, AccountView, AddAddressBody, AddAddressResult, AppError, DeletionResult, SetMarketingBody, WebReorderResult,
+  AccountAddresses, AccountOrders, AccountOrdersQuery, AccountView, AddAddressBody, AddAddressResult, AppError, ConnectBody, ConnectResult, DeletionResult, SetMarketingBody, WebReorderResult,
 } from "@maple/contracts";
 import {
-  addToAddressBook, editAddress, exportAccount, getAccount, isReviewer, listAddressBook, listMyOrders, makeDefaultAddress, readMyCredits, readMyInvite, removeFromAddressBook, reorder, requestDeletion, setMarketingConsent, type ActiveSession,
+  addToAddressBook, connectAssistant, editAddress, exportAccount, getAccount, isReviewer, listAddressBook, listMyOrders, makeDefaultAddress, readMyCredits, readMyInvite, removeFromAddressBook, reorder, requestDeletion, setMarketingConsent, type ActiveSession,
 } from "@maple/core";
 import type { ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
@@ -34,6 +34,11 @@ export function accountRoutes(app: App, services: ApiServices): void {
 
   app.openapi(createRoute({ method: "get", path: "/v1/me", tags, responses: { 200: { description: "The signed-in person", ...json(AccountView) } } }),
     async (c) => c.json(await getAccount(deps, person(c).userId), 200));
+
+  // 06 §11: hands the signed-in person to the service that gives ChatGPT and Claude their token.
+  app.openapi(createRoute({ method: "post", path: "/v1/me/connect", tags, request: { body: json(ConnectBody) },
+    responses: { 200: { description: "Where to go on: always the sign-in service's own address", ...json(ConnectResult) } } }),
+  async (c) => c.json(await connectAssistant({ pool: services.pool, linker: services.accountLinker }, person(c).userId, c.req.valid("json").external_auth_id), 200));
 
   app.openapi(createRoute({ method: "get", path: "/v1/me/orders", tags, request: { query: AccountOrdersQuery },
     responses: { 200: { description: "Their orders, newest first", ...json(AccountOrders) } } }),

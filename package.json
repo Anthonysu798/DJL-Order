@@ -19,6 +19,7 @@
     "db:pull": "pnpm --filter @maple/db db:pull",
     "test:int": "pnpm --filter @maple/db --filter @maple/core --filter @maple/testing test:int",
     "test:e2e": "pnpm --filter @maple/testing test:e2e",
+    "test:load": "pnpm --filter @maple/testing test:load",
     "test:speed": "pnpm --filter @maple/testing test:speed",
     "smoke": "pnpm --filter @maple/testing smoke",
     "eval:agents": "pnpm --filter @maple/testing eval:agents",

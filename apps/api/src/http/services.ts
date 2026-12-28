@@ -1,5 +1,5 @@
 // Use-case dependencies the routes need, built by container.ts (the only place that wires infrastructure).
-import type { AdminDeps, AuthCrypto, CodeSender, CommerceDeps, CourierSettingsDeps, CourierWebhookDeps, DriverCodeSender, FriendPhoneDeps, FulfillmentDeps, Geocoder, IdentityPolicy, MyGrowthDeps, PasskeyCrypto, PhotoCleaner, StorePhoneCodeSender } from "@maple/core";
+import type { AccountLinker, AdminDeps, AuthCrypto, CodeSender, CommerceDeps, CourierSettingsDeps, CourierWebhookDeps, DriverCodeSender, FriendPhoneDeps, FulfillmentDeps, Geocoder, IdentityPolicy, MyGrowthDeps, PasskeyCrypto, PhotoCleaner, StorePhoneCodeSender } from "@maple/core";
 import type { Pool } from "pg";
 import type { TillServices } from "./tillServices.ts";
 
@@ -12,6 +12,8 @@ export interface ApiServices {
   /** WebAuthn checks, bound to the web address (sign-in) and the console address (staff). */
   readonly passkeys: PasskeyCrypto;
   readonly sender: CodeSender;
+  /** null: no sign-in service for assistants yet, so nobody can connect an account. */
+  readonly accountLinker: AccountLinker | null;
   /** Texts the store phone code (08 §3 step 3). */
   readonly phoneCodes: StorePhoneCodeSender;
   /** Texts a new driver their code (05 §5). */

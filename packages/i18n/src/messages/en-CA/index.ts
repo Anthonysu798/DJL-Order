@@ -24,6 +24,7 @@ import { cards } from "./cards.ts";
 import { track } from "./track.ts";
 import { tools } from "./tools.ts";
 import { incidents } from "./incidents.ts";
+import { connect } from "./connect.ts";
 import { safety } from "./safety.ts";
 import { passkeys } from "./passkeys.ts";
 import { access } from "./access.ts";
@@ -69,7 +70,7 @@ import { groupOrder } from "./groupOrder.ts";
 import { chatOrder } from "./chatOrder.ts";
 import { plainPages } from "./plainPages.ts";
 
-export const enCA = { common, shell, orders, today, auth, menu, hours, settings, team, onboarding, checkout, payments, pos, agent, board, notify, refund, driver, couriers, track, admin, tools, incidents, safety, passkeys, access, areas, waitlist, waitlistConsole, shop, group, growth, growthConsole, landing, legal, account, cards, staffConsole, inbox, systemFleet, assistantOps, referralFunnel, staffSession,
+export const enCA = { common, shell, orders, today, auth, menu, hours, settings, team, onboarding, checkout, payments, pos, agent, board, notify, refund, driver, couriers, track, admin, tools, incidents, connect, safety, passkeys, access, areas, waitlist, waitlistConsole, shop, group, growth, growthConsole, landing, legal, account, cards, staffConsole, inbox, systemFleet, assistantOps, referralFunnel, staffSession,
   frame, feed, find, store, dish, bag, pay, tracking, receipt, help, helpChat, signin, verify, signup,
   gate, missing, profile, places, wallet, lang, security, alerts, history, credit, groupOrder, chatOrder, plainPages } as const;
 export type Catalog = typeof enCA;
