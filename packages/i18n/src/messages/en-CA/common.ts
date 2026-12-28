@@ -13,6 +13,7 @@ export const common = {
     reconnecting: "Reconnecting…",
     errorTitle: "That didn't work",
     errorBody: "Nothing was changed. Try again, or contact DJL Order support if it keeps happening.",
+    keepTrying: "This page keeps trying by itself.",
     emptyTitle: "Nothing here yet",
     saved: "Saved",
     comingIn: "This page is built in milestone {milestone}.",

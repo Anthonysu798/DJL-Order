@@ -29,8 +29,7 @@ test("a new order reaches an open board within seconds, not at the next 30 s pol
   const { t } = projectLocale(info);
   await signIn(page, "owner@chatime.test");
   await page.goto("/m/orders");
-  const cards = page.getByRole("article");
-  await expect(cards.first()).toBeVisible();
+  await expect(page.getByRole("tab", { name: t("board.views.live") })).toBeVisible(); // the board stands, with or without orders on it
   const customer = await (await browser.newContext()).newPage();
   const id = await payAsGuest(customer, t, `live.${info.project.name}@example.test`);
   const o = await fromBoard(page, id);

@@ -1,8 +1,13 @@
 # Deploying (specs/13 §4 and §5)
 
 Three servers on Fly.io (`infra/fly/*.toml`, one recipe in `infra/Dockerfile`), the website on Vercel (`apps/web`,
-`apps/web/vercel.json`). Nobody deploys to production without the owner's yes. There is no automatic deploy yet: that is a
-workflow in `.github/`, which needs a person's approval (AGENTS.md §5).
+`apps/web/vercel.json`). Nobody deploys to production without the owner's yes. The steps under "A release" also run by
+themselves from GitHub (`.github/workflows/deploy.yml`) once this is set up:
+
+- **GitHub environments** `staging` and `production` (Settings -> Environments). Each holds the secret `FLY_API_TOKEN` and the variables
+  `FLY_APP_API`, `FLY_APP_MCP`, `FLY_APP_WORKER`, `FLY_APP_MIGRATE`, `SMOKE_WEB`, `SMOKE_API` and `SMOKE_MCP`. Give `production` a required reviewer.
+- **Staging** follows `main` after its checks pass, once the repository variable `DEPLOY_STAGING` is `on`.
+- **Production:** Actions -> deploy -> Run workflow -> production, then the reviewer says yes.
 
 ## Once per environment
 1. **Database** (Postgres 16 with PostGIS). Three logins: one that owns the tables (migrations only), one in the group
