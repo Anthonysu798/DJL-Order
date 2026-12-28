@@ -72,5 +72,6 @@ jobs:
   deploy:
     needs: [check, integration]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_STAGING == 'on'
+    permissions: { contents: read, actions: read }
     uses: ./.github/workflows/deploy.yml
     with: { environment: staging }

@@ -2,6 +2,7 @@
 // email and text to the addresses in the settings, once when it opens and once more when nobody has taken it in time. Steps that
 // gave up without an order of their own, and broken invariants, are told as well. Without addresses, the ADMINs get the emails.
 import { enqueueEffect, onceOnlyTopics, type Outcome, type OutboxRow } from "../outbox/index.ts";
+import { countsTestOrders } from "../figures/index.ts";
 import { inSystemTx, type SweepReport, type SystemPaymentsDeps } from "../payments/index.ts";
 import { phoneKey } from "../pii/index.ts";
 import { sendOne } from "./deliverNotice.ts";
@@ -10,15 +11,15 @@ import type { NotifyDeps } from "./notifyDeps.ts";
 export interface Duty { readonly emails: readonly string[]; readonly phones: readonly string[] }
 const LOOK_BACK = "1 day"; // an old problem is on the list; nobody should be woken for it
 
-export async function alertDuty(deps: Pick<SystemPaymentsDeps, "pool" | "clock">): Promise<SweepReport> {
+export async function alertDuty(deps: Pick<SystemPaymentsDeps, "pool" | "clock"> & { readonly env: string }): Promise<SweepReport> {
   const now = deps.clock.now();
   const { rows } = await deps.pool.query<{ id: string; type: string; severity: string; store: string | null; code: string | null; late: boolean }>(
     `SELECT x.id, x.type, x.severity, s.name AS store, o.short_code AS code, l.late FROM order_exceptions x
        LEFT JOIN stores s ON s.id = x.store_id LEFT JOIN orders o ON o.id = x.order_id CROSS JOIN (VALUES (false), (true)) l(late)
-      WHERE x.severity IN ('P0','P1') AND x.created_at > $1::timestamptz - interval '${LOOK_BACK}' AND (o.id IS NULL OR o.livemode OR $2)
+      WHERE x.severity IN ('P0','P1') AND CASE WHEN l.late THEN x.sla_due_at ELSE x.created_at END > $1::timestamptz - interval '${LOOK_BACK}' AND (o.id IS NULL OR o.livemode OR $2)
         AND CASE WHEN l.late THEN x.status = 'OPEN' AND x.sla_due_at < $1 ELSE x.status <> 'RESOLVED' END
         AND NOT EXISTS (SELECT 1 FROM outbox b WHERE b.effect_key = 'duty:' || x.id::text || CASE WHEN l.late THEN ':late' ELSE '' END)
-      ORDER BY x.created_at LIMIT 50`, [now, true]);
+      ORDER BY x.created_at LIMIT 50`, [now, countsTestOrders(deps.env)]);
   // One line an hour for steps that gave up and belong to no order's list: a message, a timer, an event (stuckEffects.ts has the rest).
   const stuck = await deps.pool.query<{ n: number; topics: string }>(
     `SELECT count(*)::int AS n, string_agg(DISTINCT topic, ', ') AS topics FROM outbox

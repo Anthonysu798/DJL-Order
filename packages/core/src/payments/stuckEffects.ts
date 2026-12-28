@@ -25,7 +25,7 @@ export async function raiseStuckEffects(deps: SystemPaymentsDeps): Promise<Sweep
      FROM outbox ob JOIN orders o ON o.id = ob.aggregate_id
      WHERE ob.topic = ANY($1)
        AND (ob.status IN ('DEAD','UNKNOWN') OR (ob.status = 'PENDING' AND ob.attempts >= 4 AND ob.created_at < $2))
-       AND NOT EXISTS (SELECT 1 FROM order_exceptions x WHERE x.order_id = o.id AND x.details->>'outbox_id' = ob.id::text)
+       AND NOT EXISTS (SELECT 1 FROM order_exceptions x WHERE x.order_id = o.id AND x.details ? 'outbox_id' AND x.details->>'outbox_id' = ob.id::text)
      LIMIT 100`,
     [Object.keys(TYPE_BY_TOPIC), new Date(now.getTime() - 10 * 60_000)]);
   let changed = await raiseStuckReleases(deps);
