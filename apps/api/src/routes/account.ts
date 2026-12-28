@@ -38,7 +38,10 @@ export function accountRoutes(app: App, services: ApiServices): void {
   // 06 §11: hands the signed-in person to the service that gives ChatGPT and Claude their token.
   app.openapi(createRoute({ method: "post", path: "/v1/me/connect", tags, request: { body: json(ConnectBody) },
     responses: { 200: { description: "Where to go on: always the sign-in service's own address", ...json(ConnectResult) } } }),
-  async (c) => c.json(await connectAssistant({ pool: services.pool, linker: services.accountLinker }, person(c).userId, c.req.valid("json").external_auth_id), 200));
+  async (c) => {
+    const s = person(c);
+    return c.json(await connectAssistant({ pool: services.pool, clock: services.clock, linker: services.accountLinker }, s.userId, s.recentAuthAt, c.req.valid("json").external_auth_id), 200);
+  });
 
   app.openapi(createRoute({ method: "get", path: "/v1/me/orders", tags, request: { query: AccountOrdersQuery },
     responses: { 200: { description: "Their orders, newest first", ...json(AccountOrders) } } }),

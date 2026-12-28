@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CUSTOMER_NAMESPACES } from "../preferences/index.ts";
 import { safeNext } from "../customer-sign-in/index.ts";
-import { ConnectAssistant, externalIdOf } from "./index.ts";
+import { ApiFailure } from "../api/index.ts";
+import { ConnectAssistant, externalIdOf, problemOf } from "./index.ts";
 
 const show = (attempt: string | null) => renderToStaticMarkup(<I18nProvider locale="en-CA" messages={messagesForNamespaces("en-CA", CUSTOMER_NAMESPACES)}><ConnectAssistant attempt={attempt} email="m•••@example.test" /></I18nProvider>).replace(/&#x27;/g, "'");
 
@@ -23,4 +24,11 @@ it("without a usable attempt there is nothing to press", () => {
 it("signing in first leads straight back here", () => {
   const here = "/account/connect?external_auth_id=ext_auth_01HXYZ";
   expect(safeNext(here)).toBe(here);
+});
+
+it("an old sign-in is asked for again, an attempt that is over isn't, and anything else can be tried again", () => {
+  expect(problemOf(new ApiFailure(403, "STEP_UP_REQUIRED", "x"))).toBe("again");
+  expect(problemOf(new ApiFailure(409, "INVALID_TRANSITION", "x", { reason: "EXPIRED" }))).toBe("over");
+  expect(problemOf(new ApiFailure(503, "PROVIDER_UNAVAILABLE", "x"))).toBe("failed");
+  expect(problemOf(new Error("offline"))).toBe("failed");
 });

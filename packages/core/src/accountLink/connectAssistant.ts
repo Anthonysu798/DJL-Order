@@ -4,13 +4,15 @@ import { AppError } from "@maple/contracts";
 import type { AccountLinker } from "@maple/adapters";
 import type { Pool } from "pg";
 import { withActor } from "@maple/db";
+import { assertRecentSignIn } from "../account/index.ts";
 import { hitSharedLimit, type SharedLimit } from "../limits/index.ts";
 
 const TRIES: SharedLimit = { name: "connect.user", max: 10, windowMs: 3_600_000 };
-export interface ConnectDeps { readonly pool: Pool; readonly linker: AccountLinker | null }
+export interface ConnectDeps { readonly pool: Pool; readonly linker: AccountLinker | null; readonly clock: { now(): Date } }
 
-export async function connectAssistant(deps: ConnectDeps, userId: string, externalAuthId: string): Promise<{ redirect_url: string }> {
+export async function connectAssistant(deps: ConnectDeps, userId: string, recentAuthAt: Date, externalAuthId: string): Promise<{ redirect_url: string }> {
   if (!deps.linker) throw new AppError("NOT_FOUND", "Accounts can't be connected here yet");
+  assertRecentSignIn(recentAuthAt, deps.clock.now()); // the connection outlives this session by months
   const retry = await hitSharedLimit({ pool: deps.pool }, TRIES, userId);
   if (retry !== null) throw new AppError("RATE_LIMITED", "Too many tries. Wait a while, then try again.", { retry_after_s: retry });
   const me = await withActor(deps.pool, { kind: "customer", userId, actorKey: `user:${userId}` }, async (tx) => (await tx.query<{ subject: string; email: string | null; name: string | null }>(

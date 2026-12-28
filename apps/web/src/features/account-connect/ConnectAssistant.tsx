@@ -7,24 +7,33 @@ import { ApiFailure, apiCall } from "../api/index.ts";
 import { PlainNote, TitlePage } from "../plain-page/index.ts";
 
 export interface ConnectAssistantProps { readonly attempt: string | null; readonly email: string }
+/** An old sign-in is asked for again; an attempt that is over can only be started again in the assistant. */
+export const problemOf = (e: unknown): "over" | "again" | "failed" =>
+  !(e instanceof ApiFailure) ? "failed" : e.code === "STEP_UP_REQUIRED" ? "again" : e.details["reason"] === "EXPIRED" ? "over" : "failed";
 const MAY = ["carts", "orders", "addresses"] as const;
 
 export function ConnectAssistant({ attempt, email }: ConnectAssistantProps) {
   const t = useT();
-  const [state, setState] = useState<"ready" | "busy" | "over" | "failed">(attempt ? "ready" : "over");
+  const [state, setState] = useState<"ready" | "busy" | "over" | "failed" | "again">(attempt ? "ready" : "over");
   const connect = async () => {
     setState("busy");
     try {
       const { redirect_url } = await apiCall<ConnectResult>("POST", "/v1/me/connect", { external_auth_id: attempt });
       window.location.assign(redirect_url);
     } catch (e) {
-      setState(e instanceof ApiFailure && e.details["reason"] === "EXPIRED" ? "over" : "failed");
+      setState(problemOf(e));
     }
   };
+  // The sign-in page sends signed-in people straight on, so this session has to end first. Then back to this same attempt.
+  const signInAgain = async () => {
+    await apiCall("POST", "/v1/auth/sign-out").catch(() => undefined);
+    window.location.assign(`/account/sign-in?next=${encodeURIComponent(`/account/connect?external_auth_id=${attempt}`)}`);
+  };
   return (
-    <TitlePage title={t("connect.title")} lead={t(state === "over" ? "connect.over" : "connect.lead")}
+    <TitlePage title={t("connect.title")} lead={t(state === "over" ? "connect.over" : state === "again" ? "connect.again" : "connect.lead")}
       note={state === "failed" ? <PlainNote tone="warning">{t("connect.failed")}</PlainNote> : null}>
-      {state === "over" ? null : (
+      {state === "again" ? <p><button type="button" className="btn k lg press" onClick={() => void signInAgain()}>{t("connect.againAction")}</button></p> : null}
+      {state === "over" || state === "again" ? null : (
         <div className="pp-doc">
           <p>{t("connect.as", { email })}</p>
           <h2>{t("connect.may")}</h2>

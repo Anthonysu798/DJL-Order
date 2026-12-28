@@ -53,6 +53,15 @@ describe("POST /v1/me/connect", () => {
     for (const bad of ["x", "a b c d e f g h", "../../admin", "https://evil.example"]) expect((await connect(app, alice, bad)).status, bad).toBe(400);
   });
 
+  it("RT-213: an old sign-in is not enough, the connection would outlive it", async () => {
+    const app = appWith(linker);
+    const alice = await signIn(app, "alice@test.maple");
+    const before = told.length;
+    h.clock.advance(11 * 60_000);
+    expect(await (await connect(app, alice)).json()).toMatchObject({ error: { code: "STEP_UP_REQUIRED" } });
+    expect(told).toHaveLength(before);
+  });
+
   it("says when the attempt is over, when the service is away, and that it isn't offered without one", async () => {
     const app = appWith(linker);
     const bob = await signIn(app, "bob@test.maple");

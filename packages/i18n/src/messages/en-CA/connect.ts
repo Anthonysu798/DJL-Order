@@ -9,5 +9,7 @@ export const connect = {
   never: "It can’t change your account, and every payment still needs your tap. You can disconnect it in the assistant at any time.",
   action: "Connect",
   stranger: "Only continue if you started this in your assistant yourself. If somebody sent you this link, close the page.",
+  again: "For your safety, sign in once more to connect an assistant.",
+  againAction: "Sign in again",
   failed: "That didn’t work. Try again in a moment.",
 } as const;

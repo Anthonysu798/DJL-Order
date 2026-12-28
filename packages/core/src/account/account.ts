@@ -12,7 +12,8 @@ export const ACCOUNT_RECENT_AUTH_MS = 10 * 60_000;
 export const DELETION_DAYS = 30;
 const DAY_MS = 86_400_000;
 
-function assertRecent(recentAuthAt: Date, now: Date): void {
+/** Lasting or private things need a sign-in of the last ten minutes: a borrowed or forgotten session must not reach them. */
+export function assertRecent(recentAuthAt: Date, now: Date): void {
   if (now.getTime() - recentAuthAt.getTime() > ACCOUNT_RECENT_AUTH_MS) throw new AppError("STEP_UP_REQUIRED", "Sign in again to do this.");
 }
 
