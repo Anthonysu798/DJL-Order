@@ -9,7 +9,7 @@ interface StoreRow {
   id: string; slug: string; name: string; description: string | null; city: string; province: string; timezone: string;
   status: StoreView["status"]; version: number; pause_reason: string | null; paused_until: Date | null;
   busy_extra_minutes: number; busy_until: Date | null; accepts_pickup: boolean; accepts_delivery: boolean;
-  order_source: "DIRECT" | "POS"; prep_time_minutes: number; accept_timeout_seconds: number;
+  order_source: "DIRECT" | "POS"; prep_time_minutes: number; accept_timeout_seconds: number; voice_escalation_enabled: boolean;
   min_order_cents: string; max_order_cents: string; cuisine_tags: string[]; pickup_instructions: string | null; phone_e164: string;
 }
 const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
@@ -25,7 +25,7 @@ export async function readStoreView(tx: ClientBase, storeId: string, now: Date):
   const found = await tx.query<StoreRow>(
     `SELECT id, slug, name, description, city, province, timezone, status, version, pause_reason, paused_until,
             busy_extra_minutes, busy_until, accepts_pickup, accepts_delivery, order_source, prep_time_minutes,
-            accept_timeout_seconds, min_order_cents, max_order_cents, cuisine_tags, pickup_instructions, phone_e164
+            accept_timeout_seconds, voice_escalation_enabled, min_order_cents, max_order_cents, cuisine_tags, pickup_instructions, phone_e164
      FROM stores WHERE id = $1`, [storeId]);
   const s = found.rows[0];
   if (!s) throw new AppError("NOT_FOUND", "Store not found");
@@ -43,7 +43,7 @@ export async function readStoreView(tx: ClientBase, storeId: string, now: Date):
     open_now: open, closes_at: open ? iso(closingTimeAfter(schedule, now, "PICKUP")) : null,
     next_open_at: open ? null : iso(nextOpening(schedule, now, "PICKUP")),
     accepts_pickup: s.accepts_pickup, accepts_delivery: s.accepts_delivery, order_source: s.order_source,
-    prep_time_minutes: s.prep_time_minutes, accept_timeout_seconds: s.accept_timeout_seconds,
+    prep_time_minutes: s.prep_time_minutes, accept_timeout_seconds: s.accept_timeout_seconds, voice_escalation_enabled: s.voice_escalation_enabled,
     min_order_cents: Number(s.min_order_cents), max_order_cents: Number(s.max_order_cents),
     cuisine_tags: s.cuisine_tags, pickup_instructions: s.pickup_instructions, phone_e164: s.phone_e164,
     hours: schedule.weekly.map((w) => ({ weekday: w.weekday, opens_at: w.opensAt, closes_at: w.closesAt, service: w.service })),

@@ -5,7 +5,7 @@ import { buildPatch, formFromView } from "./settingsForm.ts";
 const view = {
   id: "0190a000-0000-7000-8000-000000000001", slug: "boba", name: "Boba Lab", description: null, city: "Toronto", province: "ON", timezone: "America/Toronto",
   status: "LIVE", version: 7, pause: null, orders_off: [], busy: { extra_minutes: 0, until: null }, open_now: true, closes_at: null, next_open_at: null,
-  accepts_pickup: true, accepts_delivery: false, order_source: "DIRECT", prep_time_minutes: 15, accept_timeout_seconds: 180, min_order_cents: 0,
+  accepts_pickup: true, accepts_delivery: false, order_source: "DIRECT", prep_time_minutes: 15, accept_timeout_seconds: 180, voice_escalation_enabled: true, min_order_cents: 0,
   max_order_cents: 50_000, cuisine_tags: ["bubble_tea"], pickup_instructions: null, phone_e164: "+14165550123", hours: [], overrides: [],
 } satisfies StoreView;
 

@@ -28,7 +28,7 @@ export { CSV_PROBLEMS, MENU_CSV_COLUMNS, MENU_CSV_MAX_ROWS, csvMenuOps, readMenu
 export type { CsvItem, CsvKeys, CsvPlan, CsvProblem, CsvRowError, MenuCsvColumn, MenuCsvFileProblem, MenuCsvResult } from "./catalog/index.ts";
 export type { MenuOp, CategoryInput, ItemInput } from "./catalog/index.ts";
 export type { MenuIssue, MenuIssueCode, MenuErrorCode, MenuWarningCode, MenuValidation } from "./catalog/index.ts";
-export { isOpenAt, closingTimeAfter, nextOpening, asapCutoff, isWithinWindows, endOfServiceDay, localParts, storeZone } from "./hours/index.ts";
+export { isOpenAt, closingTimeAfter, nextOpening, asapCutoff, isWithinWindows, endOfServiceDay, addDays, localParts, wallToInstant, storeZone } from "./hours/index.ts";
 export type { AsapCutoffInput, AsapCutoffResult, HoursOverride, HoursService, LocalParts, ServiceKind, StoreSchedule, WeeklyHoursRow } from "./hours/index.ts";
 export { canonicalJson } from "./canonical/index.ts";
 export * from "./search/index.ts";

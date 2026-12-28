@@ -43,6 +43,7 @@ export const track = {
   eta: { pickup: "Prête vers", delivery: "Arrivée vers" },
   ended: { CANCELED: "Annulée", REFUNDED: "Remboursée", PAYMENT_ISSUE: "Problème de paiement" },
   pickupPlace: { title: "Adresse de ramassage", directions: "Itinéraire" },
+  courierPage: "Suivre le livreur",
   pickupCode: { title: "Code de ramassage", hint: "Montrez ce code au comptoir." },
   noCourier: {
     title: "Nous n’avons pas trouvé de livreur", detail: "{store} a votre commande. Choisissez la suite.",

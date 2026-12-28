@@ -11,7 +11,7 @@ const TEXT_FIELDS: ReadonlyArray<[keyof StoreSettingsPatch, string, MerchantText
   ["pickup_instructions", "pickup_instructions", "PICKUP_INSTRUCTIONS"],
 ];
 const PLAIN_FIELDS: ReadonlyArray<keyof StoreSettingsPatch> = [
-  "cuisine_tags", "prep_time_minutes", "accept_timeout_seconds", "min_order_cents", "accepts_pickup", "phone_e164",
+  "cuisine_tags", "prep_time_minutes", "accept_timeout_seconds", "voice_escalation_enabled", "min_order_cents", "accepts_pickup", "phone_e164",
 ];
 
 function screened(field: MerchantTextField, value: string, path: string): string {

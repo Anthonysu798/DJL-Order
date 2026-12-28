@@ -72,12 +72,13 @@ async function alternativesFor(tx: Parameters<typeof orderById>[0], o: CustomerO
 
 type Tx = Parameters<typeof orderById>[0];
 
-async function statusIn(tx: Tx, deps: CommerceDeps, actor: CustomerActor, lookup: OrderLookup): Promise<{ orderId: string; status: OrderStatusOutput }> {
+async function statusIn(tx: Tx, deps: CommerceDeps, actor: CustomerActor, lookup: OrderLookup): Promise<{ orderId: string; status: OrderStatusOutput; courierUrl: string | null }> {
   const order = await visibleOrder(tx, actor, lookup, deps.clock.now());
   const view = orderStatusView(order, itemsSummary(await itemsOf(tx, [order.id])), deps.webOrigin);
   const alternatives = await alternativesFor(tx, order, deps.clock.now());
   const noCourier = order.fulfillment_type === "DELIVERY" && !ENDED.includes(view.stage) && (await hasNoCourier(tx, order.id));
-  return { orderId: order.id, status: { ...view, ...(noCourier ? { no_courier: true } : {}), ...(alternatives.length > 0 ? { alternatives } : {}) } };
+  const courierUrl = view.delivered_by === "COURIER" && !ENDED.includes(view.stage) ? order.courier_url : null;
+  return { orderId: order.id, courierUrl, status: { ...view, ...(noCourier ? { no_courier: true } : {}), ...(alternatives.length > 0 ? { alternatives } : {}) } };
 }
 
 export async function getOrderStatus(deps: CommerceDeps, actor: CustomerActor, lookup: OrderLookup): Promise<OrderStatusOutput> {
@@ -87,13 +88,13 @@ export async function getOrderStatus(deps: CommerceDeps, actor: CustomerActor, l
   });
 }
 
-/** The website's version also names the card once it is charged. Assistants don't get it (10 §6.1: only when the user asks). */
+/** The website's version also names the card once it is charged, and links to the courier's own page. Assistants don't get them (10 §6.1: only when the user asks). */
 export async function getTrackedOrder(deps: CommerceDeps, actor: CustomerActor, lookup: OrderLookup): Promise<TrackedOrderStatus> {
   return withActor(deps.pool, customerDbContext(actor), async (tx) => {
-    const { orderId, status } = await statusIn(tx, deps, actor, lookup);
+    const { orderId, status, courierUrl } = await statusIn(tx, deps, actor, lookup);
     const card = status.charged === "AUTHORIZED_HOLD" || status.charged === "NOT_CHARGED" ? null : await paidCardOf(tx, orderId);
     const credit = (await tx.query<{ cents: number }>("SELECT credit_cents AS cents FROM orders WHERE id = $1", [orderId])).rows[0]?.cents ?? 0;
-    return { ...status, ...(card ? { card } : {}), ...(credit > 0 ? { credit_cents: credit } : {}) };
+    return { ...status, ...(card ? { card } : {}), ...(credit > 0 ? { credit_cents: credit } : {}), ...(courierUrl ? { courier_url: courierUrl } : {}) };
   });
 }
 

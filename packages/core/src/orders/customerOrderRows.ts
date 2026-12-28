@@ -27,6 +27,8 @@ export interface CustomerOrderRow {
   readonly dropoff_code: string | null;
   readonly delivery_mode: string | null;
   readonly courier_name: string | null;
+  /** The courier company's own page for this delivery; its host was checked when it came in (adapters trackingLink). */
+  readonly courier_url: string | null;
   /** int4 cast in SQL: order totals are far below 2^31 cents, so the wire number is exact (AGENTS §5). */
   readonly total_cents: number;
   readonly livemode: boolean;
@@ -41,7 +43,8 @@ const SELECT = `
          o.fulfillment_type, o.fulfillment_status, o.payment_status, o.refund_status, o.placed_at, o.accept_deadline_at,
          o.promised_ready_at, o.promised_dropoff_at, o.pickup_code, o.dropoff_code, o.delivery_mode,
          (SELECT split_part(btrim(d.courier_first_name), ' ', 1) FROM deliveries d WHERE d.order_id = o.id AND d.status IN ('ASSIGNED','AT_PICKUP','PICKED_UP','AT_DROPOFF')
-           ORDER BY d.attempt DESC LIMIT 1) AS courier_name, o.total_cents::int AS total_cents, o.livemode
+           ORDER BY d.attempt DESC LIMIT 1) AS courier_name,
+         (SELECT d.tracking_url FROM deliveries d WHERE d.order_id = o.id AND d.status IN ('ASSIGNED','AT_PICKUP','PICKED_UP','AT_DROPOFF') ORDER BY d.attempt DESC LIMIT 1) AS courier_url, o.total_cents::int AS total_cents, o.livemode
     FROM orders o LEFT JOIN stores s ON s.id = o.store_id LEFT JOIN LATERAL cart_store(o.cart_id) k ON s.id IS NULL`;
 
 export async function orderById(tx: ClientBase, orderId: string, lock = false): Promise<CustomerOrderRow | null> {
