@@ -8,7 +8,7 @@ import type { PoolClient } from "pg";
 import { openSession } from "./openSession.ts";
 import type { IdentityDeps, IdentityPolicy, SessionKind } from "./ports.ts";
 import type { SessionDevice } from "./sessionDevice.ts";
-import { limitVisitor, tooManyWrongCodes, TRIES_PER_VISITOR } from "./signInLimits.ts";
+import { limitVisitor, triesPerCode, TRIES_PER_VISITOR } from "./signInLimits.ts";
 import { signUpUser, type SignUpProfileInput } from "./signUpUser.ts";
 
 export interface VerifySignInInput {
@@ -49,8 +49,8 @@ async function attempt(tx: PoolClient, deps: IdentityDeps, policy: IdentityPolic
     `SELECT user_id, purpose, destination_hash, code_hash, attempts, expires_at, consumed_at FROM auth_challenges
      WHERE id = $1 AND purpose IN ('SIGN_IN', 'STEP_UP', 'SIGN_UP') FOR UPDATE`, [input.challengeId]);
   const ch = found.rows[0];
-  if (!ch || ch.consumed_at || ch.expires_at <= now || ch.attempts >= policy.otpMaxAttempts) return EXPIRED;
-  if (await tooManyWrongCodes(tx, ch.destination_hash, now)) return EXPIRED; // also for the right code: a guess may be right
+  if (!ch || ch.consumed_at || ch.expires_at <= now) return EXPIRED;
+  if (ch.attempts >= await triesPerCode(tx, { destination: ch.destination_hash, attempts: ch.attempts }, policy.otpMaxAttempts, now)) return EXPIRED;
   const matches = deps.crypto.otpMatches(input.code, input.challengeId, ch.code_hash);
   const signUpPossible = matches && ch.user_id === null && ch.purpose === "SIGN_UP";
   if (!matches || (ch.user_id === null && !signUpPossible)) {

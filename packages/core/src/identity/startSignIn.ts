@@ -5,7 +5,7 @@
 import { AppError, type LocaleCodeValue } from "@maple/contracts";
 import { uuidv7, withActor } from "@maple/db";
 import type { CodeSender, IdentityDeps, IdentityPolicy } from "./ports.ts";
-import { limitNewAddresses, limitVisitor, STARTS_PER_VISITOR, tooManyWrongCodes } from "./signInLimits.ts";
+import { limitVisitor, mayWriteToStrangers, STARTS_PER_VISITOR } from "./signInLimits.ts";
 
 export interface StartSignInInput {
   readonly email: string;
@@ -31,7 +31,6 @@ export async function startSignIn(
   const send = await withActor(deps.pool, { kind: "anonymous", challengeId }, async (tx) => {
     const recent = await tx.query<{ n: number }>("SELECT auth_recent_challenge_count($1, $2) AS n", [destination, new Date(now.getTime() - 3_600_000)]);
     if ((recent.rows[0]?.n ?? 0) >= policy.otpMaxPerHour) throw new AppError("RATE_LIMITED", "Too many codes requested. Try again later.", { retry_after_s: 900 });
-    if (await tooManyWrongCodes(tx, destination, now)) throw new AppError("RATE_LIMITED", "Too many wrong codes for this address. Try again tomorrow, or use a passkey.", { retry_after_s: 3_600 });
     const user = await tx.query<{ id: string | null }>("SELECT auth_user_id_for_email($1) AS id", [email]);
     const userId = user.rows[0]?.id ?? null;
     await tx.query(
@@ -39,7 +38,12 @@ export async function startSignIn(
        VALUES ($1, 'EMAIL', $2, $3, $4, $5, $6, $7)`, [challengeId, destination, userId, input.purpose, hash, expiresAt, now]);
     return userId !== null ? "KNOWN" : input.purpose === "SIGN_UP" ? "NEW" : null;
   });
-  if (send === "NEW") await limitNewAddresses(deps.pool);
-  if (send) void deps.sender.sendSignInCode({ to: email, code, locale: input.locale ?? "en-CA" }).catch((error: unknown) => deps.onSendFailed?.(error));
+  const strangers = input.purpose === "SIGN_UP" && await mayWriteToStrangers(deps.pool);
+  if (send) void deliver().catch((error: unknown) => deps.onSendFailed?.(error));
   return { challengeId, expiresAt };
+
+  async function deliver(): Promise<void> {
+    if (send === "NEW" && !strangers) throw new Error("too many codes to unknown addresses this hour");
+    await deps.sender.sendSignInCode({ to: email ?? "", code, locale: input.locale ?? "en-CA" });
+  }
 }

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedProfile } from "../../db/src/seed/profiles.ts";
 import { SEED } from "../../db/src/seed/seedIds.ts";
 import { endSession, loadMerchantAccess, resolveSession, startSignIn, verifySignIn, type AuthCrypto, type IdentityPolicy } from "../src/identity/index.ts";
-import { NEW_ADDRESSES, STARTS_PER_VISITOR, TRIES_PER_VISITOR } from "../src/identity/signInLimits.ts";
+import { SIGN_UPS, STARTS_PER_VISITOR, TRIES_PER_VISITOR } from "../src/identity/signInLimits.ts";
 import { createTestDb, type TestDb } from "./fixtures/testDb.ts";
 
 const key = randomBytes(32);
@@ -75,15 +75,18 @@ describe("SEC-014 passwordless sign-in", () => {
   const bad = () => (lastCode === "000000" ? "111111" : "000000");
   const guess = (challengeId: string, code: string, visitor: string | null = null) => verifySignIn(deps, policy, { challengeId, code, kind: "MERCHANT", visitor });
 
-  it("RT-211: wrong codes add up over all codes of an address, and then the right one fails too", async () => {
+  it("RT-211: after 15 wrong codes each further code gets one try, and the owner can still sign in", async () => {
     const start = () => startSignIn({ ...deps, sender }, policy, { email: "manager@chatime.test", purpose: "SIGN_IN" });
     for (let round = 0; round < 3; round++) {
       const { challengeId } = await start();
-      const waiting = round === 2 ? { ...(await start()), code: lastCode } : null;
       for (let i = 0; i < 5; i++) await expect(guess(challengeId, bad())).rejects.toMatchObject({ code: "OTP_INVALID" });
-      if (waiting) await expect(guess(waiting.challengeId, waiting.code)).rejects.toMatchObject({ code: "OTP_INVALID" });
     }
-    await expect(start()).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    const guessed = await start();
+    const right = lastCode;
+    await expect(guess(guessed.challengeId, bad())).rejects.toMatchObject({ code: "OTP_INVALID" });
+    await expect(guess(guessed.challengeId, right)).rejects.toMatchObject({ code: "OTP_INVALID" }); // its one try is gone
+    const own = await start();
+    expect((await guess(own.challengeId, lastCode)).token).toBeTruthy();
   });
 
   it("RT-211: one visitor can't work through many accounts, neither asking for codes nor trying them", async () => {
@@ -96,9 +99,13 @@ describe("SEC-014 passwordless sign-in", () => {
   });
 
   it("RT-211: codes to addresses we don't know have a limit for everyone together", async () => {
-    await db.owner.query("INSERT INTO rate_limit_windows (key, window_start, hits) VALUES ($1, now(), $2) ON CONFLICT (key) DO UPDATE SET window_start = now(), hits = $2", [`${NEW_ADDRESSES.name}:all`, NEW_ADDRESSES.max]);
+    await db.owner.query("INSERT INTO rate_limit_windows (key, window_start, hits) VALUES ($1, now(), $2) ON CONFLICT (key) DO UPDATE SET window_start = now(), hits = $2", [`${SIGN_UPS.name}:all`, SIGN_UPS.max]);
     const before = sent.length;
-    await expect(startSignIn({ ...deps, sender }, policy, { email: "stranger@example.test", purpose: "SIGN_UP" })).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    const failed: unknown[] = [];
+    const onSendFailed = (e: unknown) => failed.push(e);
+    // The same answer as for anybody else: a refusal here would tell strangers which addresses have an account.
+    expect(await startSignIn({ ...deps, sender, onSendFailed }, policy, { email: "stranger@example.test", purpose: "SIGN_UP" })).toHaveProperty("challengeId");
+    await expect.poll(() => failed.length).toBe(1);
     expect(sent.length).toBe(before);
     await startSignIn({ ...deps, sender }, policy, { email: "alice@test.maple", purpose: "SIGN_UP" }); // people we know still get theirs
     expect(sent.length).toBe(before + 1);
