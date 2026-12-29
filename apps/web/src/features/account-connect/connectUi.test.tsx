@@ -11,7 +11,7 @@ const show = (attempt: string | null) => renderToStaticMarkup(<I18nProvider loca
 
 it("says which account, what the assistant may do, and warns about links from others, before one button", () => {
   const out = show("ext_auth_01HXYZ");
-  for (const words of ["You are signed in as m•••@example.test.", "Build carts and prepare orders for you", "every payment still needs your tap", "Only continue if you started this", ">Connect</button>"]) expect(out).toContain(words.replace(/'/g, "'"));
+  for (const words of ["You are signed in as m•••@example.test.", "Build carts and prepare orders for you", "every payment still needs your tap", "Only continue if you started this", ">Connect</button>"]) expect(out).toContain(words);
   expect(out).not.toMatch(/connect\.[a-z]/);
 });
 
