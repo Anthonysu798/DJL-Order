@@ -53,7 +53,8 @@ test("EC-255: an inviter's link, and a friend who joins with it and confirms a n
   await expect(friend.getByText(t("growth.failed"))).toBeVisible();
   await friend.getByRole("button", { name: t("growth.join.accept") }).click();
   await friend.waitForURL("**/account/invite");
-  const last4 = String(randomInt(1000, 10_000));
+  // Never ends in 99: mockPhoneLine calls those internet numbers, and no code is sent to them.
+  const last4 = `${randomInt(10, 100)}${randomInt(10, 99)}`;
   await friend.getByLabel(t("growth.phone.label"), { exact: true }).fill(`647555${last4}`);
   await expectAccessible(friend);
   await shot(friend, "invite-phone");
