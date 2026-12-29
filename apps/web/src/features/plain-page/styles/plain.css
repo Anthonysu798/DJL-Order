@@ -22,6 +22,8 @@
     .pp-doc section + section { margin-top: 32px }
     .pp-doc h2 { font-size: 20px; font-weight: 700; line-height: 1.3 }
     .pp-doc p { margin-top: 8px; font-size: 16px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere }
+    .pp-doc ul { margin: 8px 0 0; padding-left: 22px; list-style: disc; font-size: 16px; line-height: 1.6; color: var(--muted) }
+    .pp-doc li + li { margin-top: 4px }
     .pp-toc h2 { padding: 0 12px 6px; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--subtle) }
     .pp-toc a { display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border-radius: 10px; font-size: 14px; font-weight: 500; line-height: 1.35; color: var(--muted); transition: background-color .15s linear,color .15s linear }
     .pp-toc a:hover { background: rgb(0 0 0/.05); color: var(--m-ink) }

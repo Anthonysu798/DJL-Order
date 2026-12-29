@@ -31,3 +31,4 @@ export { FleetHealth, FleetInstance, FleetSample, FleetService, FleetStatus } fr
 export { AssistantBudget, AssistantSuggestion, SuggestedStep, SuggestionApplied, SuggestionApply, SuggestionRead } from "./assistantOps.ts";
 export { FUNNEL_DAYS, FUNNEL_INVITERS_MIN, FUNNEL_REASONS, FUNNEL_STEPS, FunnelInviter, FunnelReason, FunnelStep, FunnelStepKey, ReferralFunnel, ReferralFunnelQuery } from "./referralFunnel.ts";
 export { StaffSessionEnds } from "./sessions.ts";
+export { AdminFinance, FinanceDay, FinanceDays, FinanceItem, FinanceResolution } from "./finance.ts";

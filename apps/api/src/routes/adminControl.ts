@@ -1,9 +1,9 @@
 // Fee changes (specs/09 §6, ADM-011), the audit log (09 §1) and privacy requests (EC-200, EC-202). Mounted by adminRoutes.
 // Repeats are safe: one pending fee change per store, a decided one can't be decided again, a finished request stays finished.
 import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
-import { AuditPage, AuditQuery, FeeDecision, FeePolicies, FeeProposalBody, IncidentAction, IncidentBody, Incidents, PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequests } from "@maple/contracts";
+import { AdminFinance, AuditPage, AuditQuery, FeeDecision, FeePolicies, FeeProposalBody, FinanceDays, FinanceResolution, IncidentAction, IncidentBody, Incidents, PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequests } from "@maple/contracts";
 import {
-  actOnIncident, actOnPrivacyRequest, decideFeeProposal, exportAuditLog, listFeePolicies, listIncidents, listPrivacyRequests, openAccessRequest, proposeFeePolicy, readAuditLog, recordIncident, type PrivacyDeps,
+  actOnIncident, actOnPrivacyRequest, decideFeeProposal, exportAuditLog, listFeePolicies, listIncidents, listPrivacyRequests, openAccessRequest, proposeFeePolicy, readAdminFinance, readAuditLog, recordIncident, resolveFinanceItem, type PrivacyDeps,
 } from "@maple/core";
 import type { ActorOf } from "../http/adminActor.ts";
 import type { ApiVariables } from "../http/middleware/index.ts";
@@ -56,6 +56,17 @@ function privacyRoutes(app: App, deps: PrivacyDeps, actorOf: ActorOf): void {
   });
 }
 
+/** 09 §7: what we earned per day, and where Stripe and our books disagree. */
+function financeRoutes(app: App, deps: PrivacyDeps & { readonly env: string }, actorOf: ActorOf): void {
+  app.openapi(createRoute({ method: "get", path: "/v1/admin/finance", tags, request: { query: z.strictObject({ days: FinanceDays.default("30") }) }, responses: { 200: { description: "Figures per day and open differences (FINANCE, ADMIN)", ...json(AdminFinance) } } }),
+    async (c) => c.json(await readAdminFinance(deps, await actorOf(c), c.req.valid("query").days), 200));
+  app.openapi(createRoute({ method: "post", path: "/v1/admin/finance/items/{id}/resolution", tags, request: { params, body: json(FinanceResolution) }, responses: { 204: { description: "Closed with a reason; no money moves" } } }), async (c) => {
+    idempotencyKey(c);
+    await resolveFinanceItem(deps, await actorOf(c), c.req.valid("param").id, c.req.valid("json"));
+    return c.body(null, 204);
+  });
+}
+
 /** 10 §5, OPS-R11: the register the law wants kept. */
 function incidentRoutes(app: App, deps: PrivacyDeps, actorOf: ActorOf): void {
   const page = { 200: { description: "The privacy-incident register, open ones first (ADMIN)", ...json(Incidents) } };
@@ -70,9 +81,10 @@ function incidentRoutes(app: App, deps: PrivacyDeps, actorOf: ActorOf): void {
   });
 }
 
-export function adminControlRoutes(app: App, deps: PrivacyDeps, actorOf: ActorOf): void {
+export function adminControlRoutes(app: App, deps: PrivacyDeps & { readonly env: string }, actorOf: ActorOf): void {
   feeRoutes(app, deps, actorOf);
   auditRoutes(app, deps, actorOf);
   privacyRoutes(app, deps, actorOf);
   incidentRoutes(app, deps, actorOf);
+  financeRoutes(app, deps, actorOf);
 }
