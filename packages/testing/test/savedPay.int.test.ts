@@ -169,6 +169,23 @@ describe("paying from a chat with a saved card", () => {
     expect([charges, (await orders(t.cart_id)).length, await holds(t.cart_id)]).toEqual([1, 1, 1]);
   });
 
+  it("a second tap that arrives while the first is being written down reads how it goes, and is no error", async () => {
+    await keepCard();
+    const t = await total();
+    const offer = need(t.offer);
+    const tap = { userId: aliceId, app: "CLAUDE" as const, cartId: t.cart_id, quoteId: String(t.args["quote_id"]), quoteHash: String(t.args["quote_hash"]), cardId: offer.payment_method_ref, code: offer.confirm_nonce };
+    let connects = 0;
+    // The second tap has read "not used yet"; before its next look at the database the first one goes through.
+    const pool = new Proxy(w.commerce.pool, { get(target, name) {
+      const value = Reflect.get(target, name, target) as unknown;
+      if (name !== "connect") return typeof value === "function" ? value.bind(target) : value;
+      return async () => { if (++connects === 2) expect((await confirmSavedPayment(w.commerce, tap)).state).toBe("SENDING"); return target.connect(); };
+    } });
+    expect((await confirmSavedPayment({ ...w.commerce, pool }, tap)).state).toBe("SENDING");
+    await worker();
+    expect([charges, (await orders(t.cart_id)).length, await holds(t.cart_id)]).toEqual([1, 1, 1]);
+  });
+
   it("a code from another person, cart, card or price is refused", async () => {
     await keepCard();
     const t = await total();
