@@ -7,7 +7,7 @@ const KEEP_DAYS = 180;
 const EVENT_DAYS = 90; // Stripe, Uber and DoorDash send again for days, never for months
 const BATCH = 5_000;
 const NEWS: readonly OutboxTopic[] = [
-  "notify.send", "merchant.notify", "customer.receipt", "driver.notify", "webhook.process", "webhook.conflict_check", "order.deadline_timer", "order.unwatched", "order.auto_accept", "support.case",
+  "notify.send", "merchant.notify", "customer.receipt", "driver.notify", "webhook.process", "webhook.conflict_check", "order.deadline_timer", "order.unwatched", "order.auto_accept", "support.case", "duty.alert",
 ];
 
 export async function sweepOutbox(deps: { readonly pool: Pick<Pool, "query">; readonly clock: { now(): Date } }): Promise<number> {

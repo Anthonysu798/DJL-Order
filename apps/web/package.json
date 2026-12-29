@@ -10,6 +10,7 @@
     "@fontsource-variable/geist-mono": "5.3.1",
     "@maple/contracts": "workspace:*",
     "@maple/i18n": "workspace:*",
+    "@maple/observability": "workspace:*",
     "@maple/ui": "workspace:*",
     "@simplewebauthn/browser": "14.2.0",
     "@stripe/connect-js": "3.5.1",

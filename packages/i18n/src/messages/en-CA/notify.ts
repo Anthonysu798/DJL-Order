@@ -30,6 +30,10 @@ export const notify = {
     account_farewell: { subject: "Your DJL Order account is being deleted", body: "You asked us to delete your account. We are doing it now. Your name, contact details and addresses are removed. Order and tax records stay for 7 years, as the law requires, without your name.\n\nThis is the last email we send you about this account." },
   },
   merchant: {
+    duty_opened: { subject: "DJL Order {what} at {where}", body: "A problem needs you now: {what}, {where}.\n\nOpen the list: {url}", sms: "DJL Order: {what}, {where}. Look now: {url}" },
+    duty_late: { subject: "Still open: {what} at {where}", body: "Nobody has taken this yet and its time is up: {what}, {where}.\n\nOpen the list: {url}", sms: "DJL Order: still open and late: {what}, {where}. {url}" },
+    duty_gave_up: { subject: "DJL Order: {what} background steps gave up", body: "In the last hour {what} background steps gave up or lost their answer. Kinds: {where}.\n\nLook at the log for outbox.settled, then at {url}", sms: "DJL Order: {what} background steps gave up ({where})." },
+    duty_invariant: { subject: "DJL Order: check {what} failed", body: "A rule that must always hold is broken: {what}, {where} times. This is a bug: look at the log for invariant.violated before anything else changes.\n\n{url}", sms: "DJL Order: check {what} failed, {where} times." },
     order_new: { sms: "DJL Order: new order {code} at {store}. Open the order board to accept it." },
     order_unwatched: { sms: "DJL Order: order {code} ({amount}) at {store} is waiting and no order screen is open. Open the order board now to accept it." },
     store_no_device: { sms: "DJL Order: {store} is open but no screen is receiving orders. Open the order board on your tablet, or pause the store." },

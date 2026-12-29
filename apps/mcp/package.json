@@ -11,6 +11,7 @@
     "@maple/db": "workspace:*",
     "@maple/domain": "workspace:*",
     "@maple/i18n": "workspace:*",
+    "@maple/observability": "workspace:*",
     "@modelcontextprotocol/hono": "2.0.2",
     "@modelcontextprotocol/server": "2.5.0",
     "hono": "4.13.26",

@@ -24,7 +24,7 @@ export interface LoggerOptions {
   readonly bindings?: LogFields;
 }
 
-const stdoutSink: LogSink = (line) => { process.stdout.write(`${line}\n`); };
+export const stdoutSink: LogSink = (line) => { process.stdout.write(`${line}\n`); };
 
 export function createLogger(opts: LoggerOptions): Logger {
   const min = ORDER[opts.level ?? "info"];

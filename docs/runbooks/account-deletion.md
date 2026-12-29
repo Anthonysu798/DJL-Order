@@ -26,9 +26,9 @@ Orders, payments, refunds and tax records stay for 7 years, linked to a user wit
 marketing consent stays (CASL), as hashes only. Backups age out on their own schedule (specs/01 section 7).
 
 ## Needs a decision before launch
-Two kinds of record are write-once in the database, so nothing clears them:
-- `quotes.address_snapshot_enc`: the drop-off address of delivery orders, encrypted.
+The drop-off address of delivery orders (`quotes.address_snapshot_enc`) is cleared with the account, and masked to city and postal
+code after 90 days for everybody else (0074). One kind of record is still write-once, so nothing clears it:
 - `order_items.special_instructions` and `for_person`: notes a customer typed on an item.
 
-Privacy counsel should say whether these may stay as order records. If not, the write-once triggers need an audited
+Privacy counsel should say whether it may stay as an order record. If not, the write-once trigger needs an audited
 exception, which is a security rule change a person must approve (AGENTS section 5).

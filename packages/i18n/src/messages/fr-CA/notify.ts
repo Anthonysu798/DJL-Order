@@ -29,6 +29,10 @@ export const notify = {
     account_farewell: { subject: "Votre compte DJL Order est en cours de suppression", body: "Vous nous avez demandé de supprimer votre compte. Nous le faisons maintenant. Votre nom, vos coordonnées et vos adresses sont effacés. Les dossiers de commandes et de taxes sont conservés 7 ans, comme la loi l’exige, sans votre nom.\n\nC’est le dernier courriel que nous vous envoyons au sujet de ce compte." },
   },
   merchant: {
+    duty_opened: { subject: "DJL Order {what} chez {where}", body: "Un problème vous attend : {what}, {where}.\n\nOuvrir la liste : {url}", sms: "DJL Order : {what}, {where}. À voir maintenant : {url}" },
+    duty_late: { subject: "Toujours ouvert : {what} chez {where}", body: "Personne ne s’en est encore occupé et le délai est passé : {what}, {where}.\n\nOuvrir la liste : {url}", sms: "DJL Order : toujours ouvert et en retard : {what}, {where}. {url}" },
+    duty_gave_up: { subject: "DJL Order : {what} étapes en arrière-plan abandonnées", body: "Dans la dernière heure, {what} étapes en arrière-plan ont été abandonnées ou n’ont pas eu de réponse. Types : {where}.\n\nVoir outbox.settled dans le journal, puis {url}", sms: "DJL Order : {what} étapes abandonnées ({where})." },
+    duty_invariant: { subject: "DJL Order : la vérification {what} a échoué", body: "Une règle qui doit toujours être vraie ne l’est plus : {what}, {where} fois. C’est un bogue : voir invariant.violated dans le journal avant tout autre changement.\n\n{url}", sms: "DJL Order : la vérification {what} a échoué, {where} fois." },
     order_new: { sms: "DJL Order : nouvelle commande {code} chez {store}. Ouvrez le tableau des commandes pour l’accepter." },
     order_unwatched: { sms: "DJL Order : la commande {code} ({amount}) chez {store} attend et aucun écran de commandes n’est ouvert. Ouvrez le tableau des commandes pour l’accepter." },
     store_no_device: { sms: "DJL Order : {store} est ouvert, mais aucun écran ne reçoit les commandes. Ouvrez le tableau des commandes sur votre tablette ou mettez le restaurant en pause." },

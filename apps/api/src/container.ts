@@ -9,7 +9,7 @@ import {
 import { createPool, databaseReady, safeLogins } from "@maple/db";
 import { TERMS_VERSION } from "@maple/i18n/server";
 import { countedPayments, createHealthReporter, createProcessMeter, mapsLookupAllowed, ownCourierFor, posTokenReader, systemClock, type CourierAccess, type FulfillmentDeps, type Geocoder, type HealthReporter } from "@maple/core";
-import { createLogger, type Logger } from "@maple/observability";
+import { createLogger, reportingSink, stdoutSink, type Logger } from "@maple/observability";
 import type { Pool } from "pg";
 import { loadConfig, type ApiConfig } from "./config.ts";
 import { loadPaymentsEnv } from "./paymentsConfig.ts";
@@ -69,7 +69,10 @@ function fulfillmentDeps(access: CourierAccess, systemPool: Pool | null, maps: M
 
 export function createContainer(env: Record<string, string | undefined>): AppDeps & { config: ApiConfig; fleet: HealthReporter; close: () => Promise<void> } {
   const config = loadConfig(env);
-  const logger = createLogger({ service: "api", level: config.logLevel, bindings: { version: config.version } });
+  const logger = createLogger({
+    service: "api", level: config.logLevel, bindings: { version: config.version },
+    sink: reportingSink(stdoutSink, { dsn: env["SENTRY_DSN"], environment: config.mapleEnv, release: config.version }),
+  });
   const note = loadApiNotifyEnv(env, config.devShortcuts); // refuses to start without an email provider outside local/ci
   const pool = createPool(config.databaseUrl);
   const maps = mapsFor(config, pool, logger);
@@ -114,5 +117,5 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   const system = { ...sampler, instanceId: fleet.instanceId, record: (status: number, ms: number) => { sampler.record(status, ms); fleet.record(status >= 500, ms); } };
   // 09 §9a: the model when there is a key; the stand-in only with dev shortcuts; otherwise not connected.
   const assistant = config.assistantApiKey ? claudeAssistant({ apiKey: config.assistantApiKey }) : config.devShortcuts ? practiceAssistant() : null;
-  return { config, logger, ready, notWorking, services, system, fleet, assistant, close: async () => { fleet.stop(); system.stop(); await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
+  return { config, logger, ready, notWorking, workerSeenAt: async () => (await pool.query<{ at: Date | null }>("SELECT worker_seen_at() AS at")).rows[0]?.at ?? null, services, system, fleet, assistant, close: async () => { fleet.stop(); system.stop(); await pool.end(); await adminPool?.end(); await groupPool?.end(); } };
 }

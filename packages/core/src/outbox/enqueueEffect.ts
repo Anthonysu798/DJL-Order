@@ -6,7 +6,7 @@ import type { ClientBase } from "pg";
 export type OutboxTopic =
   | "payment.saved_charge" | "payment.capture" | "payment.void" | "payment.refund" | "appfee.refund"
   | "pos.submit" | "pos.cancel" | "delivery.create" | "delivery.cancel" | "delivery.refresh" | "notify.send" | "webhook.process" | "webhook.conflict_check" | "store.stop_orders" | "store.resume_orders"
-  | "merchant.notify" | "customer.receipt" | "order.deadline_timer" | "order.auto_accept" | "checkout.expire_session" | "order.cancel_approved" | "order.pickup_instead" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "order.unwatched" | "account.farewell" | "account.passkey_added" | "account.card_notice" | "card.detach" | "card.tidy" | "card.forget_customer" | "waitlist.invite" | "growth.order_placed";
+  | "merchant.notify" | "customer.receipt" | "order.deadline_timer" | "order.auto_accept" | "checkout.expire_session" | "order.cancel_approved" | "order.pickup_instead" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "order.unwatched" | "account.farewell" | "account.passkey_added" | "account.card_notice" | "card.detach" | "card.tidy" | "card.forget_customer" | "waitlist.invite" | "growth.order_placed" | "duty.alert";
 
 /** A customer notice is always about an order: the worker finds the address through it. */
 export interface CustomerNotice { readonly order_id: string; readonly audience: "CUSTOMER"; readonly template: string; readonly refund_id?: string; readonly message_id?: string }
@@ -36,6 +36,8 @@ export type Effect = EffectBase & (
   | { readonly topic: "merchant.notify"; readonly payload: MerchantNotice }
   | { readonly topic: "team.invite"; readonly payload: { readonly invite_id: string } }
   | { readonly topic: "admin.alert"; readonly payload: AdminAlert }
+  /** The person on duty; never anything about a customer. */
+  | { readonly topic: "duty.alert"; readonly payload: { readonly template: "duty.opened" | "duty.late" | "duty.gave_up" | "duty.invariant"; readonly what: string; readonly where: string } }
   | { readonly topic: "support.case"; readonly payload: { readonly case_id: string; readonly message_id?: string } }
   | { readonly topic: "driver.notify"; readonly payload: DriverNotice }
   | { readonly topic: "account.farewell"; readonly payload: { readonly request_id: string } }
@@ -43,7 +45,7 @@ export type Effect = EffectBase & (
   | { readonly topic: "account.card_notice"; readonly payload: { readonly saved_method_id: string; readonly template: string } }
   | { readonly topic: "card.detach"; readonly payload: { readonly saved_method_id: string } }
   | { readonly topic: "waitlist.invite"; readonly payload: { readonly entry_id: string } }
-  | { readonly topic: Exclude<OutboxTopic, "waitlist.invite" | "account.card_notice" | "card.detach" | "account.farewell" | "account.passkey_added" | "notify.send" | "merchant.notify" | "team.invite" | "admin.alert" | "support.case" | "driver.notify">; readonly payload: Record<string, unknown> }
+  | { readonly topic: Exclude<OutboxTopic, "waitlist.invite" | "account.card_notice" | "card.detach" | "account.farewell" | "account.passkey_added" | "notify.send" | "merchant.notify" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "duty.alert">; readonly payload: Record<string, unknown> }
 );
 
 /** Returns false when an effect with the same key already exists (nothing new is queued). */

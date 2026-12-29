@@ -5,7 +5,7 @@ import {
 } from "@maple/adapters";
 import { countedPayments, countsTestOrders, posTokenReader, createHealthReporter, systemClock, type HealthReporter } from "@maple/core";
 import { createPool, safeLogins } from "@maple/db";
-import { createLogger, type Logger } from "@maple/observability";
+import { createLogger, reportingSink, stdoutSink, type Logger } from "@maple/observability";
 import { loadConfig, type WorkerConfig } from "./config.ts";
 import { assistantJob, countedJobs, deliveryHandlers, deliveryJobs, fleetJobs, growthHandlers, growthJobs, invariantJob, mockCourierJob, orderHandlers, outboxDispatchJob, runInvariants, paymentHandlers, paymentSweepJobs, posJobs, renderNotification, storeLocationJob } from "./jobs/index.ts";
 import { loadWorkerNotifyEnv } from "./notifyConfig.ts";
@@ -20,7 +20,10 @@ export function createContainer(env: Record<string, string | undefined>): {
   config: WorkerConfig; jobs: Job[]; fleet: HealthReporter; logger: Logger; checkInvariantsOnce: () => Promise<number>; ready: () => Promise<boolean>; close: () => Promise<void>;
 } {
   const config = loadConfig(env);
-  const logger = createLogger({ service: "worker", level: config.logLevel, bindings: { version: config.version } });
+  const logger = createLogger({
+    service: "worker", level: config.logLevel, bindings: { version: config.version },
+    sink: reportingSink(stdoutSink, { dsn: env["SENTRY_DSN"], environment: env["MAPLE_ENV"] ?? "production", release: config.version }),
+  });
   const pool = createPool(config.databaseUrl, 5, 30_000);
   const deps = { pool, logger, clock: systemClock };
   const pay = loadWorkerPaymentsEnv(env);
@@ -56,7 +59,7 @@ export function createContainer(env: Record<string, string | undefined>): {
   const access = { key: config.credentialsKey, uberDirect: uberDirectFactory(), doorDashDrive: doorDashDriveFactory(), mock: practice };
   if (!config.credentialsKey) logger.error("credentials.disabled", { reason: "CREDENTIALS_KEY_HEX is not set" });
   const delivery = { ...deps, piiKey: pay.piiKey, delivery: practice, access };
-  const handlers = { ...paymentHandlers(sys), ...orderHandlers(sys, notify, pos), ...deliveryHandlers(delivery), ...growthHandlers({ ...sys, tokenPepper: note.tokenPepper }) };
+  const handlers = { ...paymentHandlers(sys), ...orderHandlers(sys, notify, pos, note.duty), ...deliveryHandlers(delivery), ...growthHandlers({ ...sys, tokenPepper: note.tokenPepper }) };
   const jobs = [outboxDispatchJob(deps, handlers), ...paymentSweepJobs(sys, note.webOrigin), ...deliveryJobs(delivery), ...posJobs(pos), ...growthJobs({ ...deps, testOrders: countsTestOrders(pay.env) }), invariantJob(deps)];
   if (note.mockCourierStepSeconds) jobs.push(mockCourierJob(delivery, note.mockCourierStepSeconds));
   if (config.mapsApiKey) {

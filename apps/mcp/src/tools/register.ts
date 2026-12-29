@@ -64,7 +64,9 @@ async function run(tool: ToolDefinition, args: unknown, ctx: ToolContext): Promi
     }
     return await tool.handler(input, ctx);
   } catch (error) {
-    return toFailure(error);
+    const failure = toFailure(error);
+    if (failure.code === "INTERNAL" || failure.code === "RETRYABLE") ctx.services.onToolError?.(tool.name, error);
+    return failure;
   }
 }
 

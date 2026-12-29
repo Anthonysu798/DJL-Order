@@ -1,7 +1,7 @@
 // Privacy requests, soonest due first (PRIV-004/005, EC-200, EC-202). Deletion runs by itself; the row says what it waits
 // for. A copy is made here, sent from the support mailbox by a person, then marked as sent.
 "use client";
-import type { PrivacyAction, PrivacyRequestRow, PrivacyRequests } from "@maple/contracts";
+import type { Incidents, PrivacyAction, PrivacyRequestRow, PrivacyRequests } from "@maple/contracts";
 import { formatCount, formatDay, useLocale, useT } from "@maple/i18n";
 import { Button, Field, PageBody, Panel, StatusChip } from "@maple/ui";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ import { useState } from "react";
 import { ConfirmSheet, ListFoot, ListSearch, useAdminAction, useListSearch, type OwnWords } from "../admin-actions/index.ts";
 import { ADMIN_TIME_ZONE, AdminHeader, ConsoleEmpty, FigureStrip, type Figure } from "../admin-shell/index.ts";
 import { apiCall } from "../api/index.ts";
+import { IncidentLog } from "./IncidentLog.tsx";
 import { PersonalCopy, type Copy } from "./PersonalCopy.tsx";
 
 const isDone = (r: PrivacyRequestRow) => r.status === "COMPLETED" || r.status === "REJECTED";
@@ -70,7 +71,7 @@ function AddRequest({ onClose, onChanged }: { readonly onClose: () => void; read
   );
 }
 
-export function PrivacyView({ initial }: { readonly initial: PrivacyRequests }) {
+export function PrivacyView({ initial, incidents }: { readonly initial: PrivacyRequests; readonly incidents: Incidents }) {
   const t = useT();
   const router = useRouter();
   const [list, setList] = useState(initial);
@@ -98,6 +99,7 @@ export function PrivacyView({ initial }: { readonly initial: PrivacyRequests }) 
           {list.requests.length === 0 ? <ConsoleEmpty art="ticket" title={t("tools.privacy.empty")} body={t("tools.privacy.emptyBody")} />
             : <ListFoot search={search}><ul className="-mt-2 divide-y divide-line">{search.shown.map((r) => <Row key={r.id} r={r} onAsk={(a) => setAsking({ r, action: a })} />)}</ul></ListFoot>}
         </Panel>
+        <IncidentLog initial={incidents} />
       </PageBody>
       {adding ? <AddRequest onClose={() => setAdding(false)} onChanged={setList} /> : null}
       {asking && words ? (

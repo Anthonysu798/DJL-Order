@@ -21,6 +21,7 @@ export {
   OrderSupportReply, OrderSupportThread, StoreOrderMessages, SupportCaseAction, SupportCaseDetail, SupportCaseList, SupportCaseRow, SupportCategory, SupportMessage, SupportMessageBody, SupportPriority, SupportQuery,
   SupportStatus, SupportThread,
 } from "./support.ts";
+export { IncidentAction, IncidentBody, IncidentRow, Incidents, IncidentSeverity } from "./incidents.ts";
 export { PrivacyAction, PrivacyExport, PrivacyRequestBody, PrivacyRequestRow, PrivacyRequests } from "./privacy.ts";
 export {
   Area, AREA_CHECKS, AreaChange, AreaCheck, AreaCheckChange, AreaCheckKey, areaChecksFor, AreaCity, AreaCityChange, AreaImpact, AreaImpactQuery, AreaList, CityRule, PlaceStatus,

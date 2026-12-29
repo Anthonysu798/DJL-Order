@@ -29,6 +29,8 @@ export interface AppDeps {
   readonly tools?: readonly ToolDefinition[];
   /** Told about every answer but the health probes: its status and how long it took. For the console's list of running
    * processes (09 §11a); nothing about the caller goes in. */
+  /** Told about an error outside the tools, whose caller gets only a 500. */
+  readonly onError?: (error: unknown) => void;
   readonly onAnswer?: (status: number, ms: number) => void;
 }
 
@@ -90,6 +92,6 @@ export function buildApp(deps: AppDeps): Hono {
   if (onAnswer) outer.use("*", async (c, next) => { const from = performance.now(); let status = 500; try { await next(); status = c.res.status; } finally { onAnswer(status, performance.now() - from); } });
   outer.route("/", app);
   outer.notFound((c) => c.json({ error: "not_found" }, 404));
-  outer.onError((_error, c) => c.json({ error: "internal_error" }, 500));
+  outer.onError((error, c) => { deps.onError?.(error); return c.json({ error: "internal_error" }, 500); });
   return outer;
 }
