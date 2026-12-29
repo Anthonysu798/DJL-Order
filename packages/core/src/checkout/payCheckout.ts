@@ -60,7 +60,16 @@ async function assertAccountReady(deps: CommerceDeps, account: Awaited<ReturnTyp
   if (!account || account.cardPaymentsStatus !== "active") throw noCards();
   const fresh = account.readinessCheckedAt !== null && now.getTime() - account.readinessCheckedAt.getTime() < READINESS_CACHE_MS;
   if (fresh || account.provider !== deps.payments.provider) return;
-  if ((await deps.payments.accountReadiness(account.accountId)).cardPayments !== "active") throw noCards();
+  let ready;
+  try {
+    ready = await deps.payments.accountReadiness(account.accountId);
+  } catch (error) {
+    const provider = asProviderError(error);
+    if (!provider) throw error;
+    if (provider.kind === "AUTH" || provider.kind === "NOT_FOUND") throw noCards(); // the restaurant left Stripe, or us
+    throw new AppError("PROVIDER_UNAVAILABLE", "The payment service is slow to respond; try again", { retry_same_request: true });
+  }
+  if (ready.cardPayments !== "active") throw noCards();
 }
 
 /** A definitive "no session was created" rolls the version back to OPEN; an unknown outcome keeps it for a same-key retry. */

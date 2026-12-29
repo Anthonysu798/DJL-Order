@@ -51,7 +51,7 @@ listen() { # name, then the options of stripe listen. The tool prints its secret
 }
 
 STRIPE_PROJECT=djl-order
-ORDER_EVENTS=checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,payment_intent.amount_capturable_updated,payment_intent.canceled,payment_intent.payment_failed,payment_intent.succeeded,refund.created,refund.updated,refund.failed,charge.dispute.created,charge.dispute.updated,charge.dispute.closed,payout.created,payout.updated,payout.paid,payout.failed,payout.canceled
+ORDER_EVENTS=checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.expired,payment_intent.amount_capturable_updated,payment_intent.canceled,payment_intent.payment_failed,payment_intent.succeeded,refund.created,refund.updated,refund.failed,account.application.deauthorized,charge.dispute.created,charge.dispute.updated,charge.dispute.closed,payout.created,payout.updated,payout.paid,payout.failed,payout.canceled
 ACCOUNT_EVENTS='v2.core.account[configuration.merchant].capability_status_updated,v2.core.account[requirements].updated'
 ALL="web worker mcp api stripe-orders stripe-accounts"
 

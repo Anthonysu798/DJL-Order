@@ -4,7 +4,7 @@ import { AppError, publicPhotoUrl, type SearchResult, type SearchStoresRequest, 
 import { nearestPerBrand, RANKING_VERSION, rankStores, type Clock } from "@maple/domain";
 import { withActor } from "@maple/db";
 import type { Pool } from "pg";
-import { loadSchedule } from "../stores/index.ts";
+import { loadSchedule } from "../storeHours/index.ts";
 import { findCandidates, findMatchedItems, type CandidateRow } from "./candidates.ts";
 import { decodeCursor, encodeCursor } from "./cursor.ts";
 import type { Geocoder, ResolvedPlace } from "./ports.ts";

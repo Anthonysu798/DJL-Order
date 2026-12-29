@@ -1,7 +1,7 @@
 // What a cart needs to know about its store right now: facts, schedule and the active menu with the 86 overlay
 // and closed category windows applied (CART-008/009). Reads go through public RLS policies (LIVE/PAUSED stores only).
 import { AppError } from "@maple/contracts";
-import { isWithinWindows, type CartMenu, type HoursService, type StoreSchedule } from "@maple/domain";
+import { isWithinWindows, type CartMenu } from "@maple/domain";
 import type { ClientBase } from "pg";
 import { readMenuContent } from "../catalog/index.ts";
 
@@ -93,20 +93,6 @@ export async function loadCartStore(tx: ClientBase, cartId: string): Promise<Car
   return {
     name: r.name, slug: r.slug, timezone: r.timezone, pickupInstructions: r.pickup_instructions, legalName: r.legal_name,
     address: `${r.address_line1}, ${r.city}, ${r.province} ${r.postal_code}`,
-  };
-}
-
-export async function loadStoreSchedule(tx: ClientBase, storeId: string, timeZone: string): Promise<StoreSchedule> {
-  const weekly = await tx.query<{ weekday: number; opens_at: string; closes_at: string; service: HoursService }>(
-    "SELECT weekday, to_char(opens_at, 'HH24:MI') AS opens_at, to_char(closes_at, 'HH24:MI') AS closes_at, service FROM store_hours WHERE store_id = $1",
-    [storeId]);
-  const overrides = await tx.query<{ date: string; closed: boolean; opens_at: string | null; closes_at: string | null }>(
-    `SELECT to_char(date, 'YYYY-MM-DD') AS date, closed, to_char(opens_at, 'HH24:MI') AS opens_at, to_char(closes_at, 'HH24:MI') AS closes_at
-     FROM store_hours_overrides WHERE store_id = $1`, [storeId]);
-  return {
-    timeZone,
-    weekly: weekly.rows.map((r) => ({ weekday: r.weekday, opensAt: r.opens_at, closesAt: r.closes_at, service: r.service })),
-    overrides: overrides.rows.map((r) => ({ date: r.date, closed: r.closed, opensAt: r.opens_at, closesAt: r.closes_at })),
   };
 }
 

@@ -1,9 +1,11 @@
 // Outbox dispatcher (runs in the worker as app_system). At-least-once delivery with a lease:
-// claim → call handler → settle. A crash mid-call leaves the row IN_FLIGHT until the lease passes; it is then marked
-// UNKNOWN for reconciliation, never re-sent blind (AGENTS §5: unknown provider outcome → UNKNOWN, reconcile by query).
+// claim one → call its handler → settle, so a lease covers one call and a second worker never takes a row that only waits
+// in line. A crash mid-call leaves the row IN_FLIGHT until the lease passes. What acts at a provider is then marked UNKNOWN
+// for reconciliation, never re-sent blind (AGENTS §5); everything else simply runs again (onceOnly.ts).
 import type { Pool } from "pg";
 import type { Logger } from "@maple/observability";
 import type { OutboxTopic } from "./enqueueEffect.ts";
+import { mayRunAgain, onceOnlyTopics, triesFor } from "./onceOnly.ts";
 
 export interface OutboxRow {
   readonly id: string;
@@ -27,11 +29,15 @@ export interface DispatchOptions {
   readonly pool: Pool;
   readonly handlers: OutboxHandlers;
   readonly now: Date;
+  /** The time as the batch goes on, so each lease starts when its call does. Left out: `now` for all. */
+  readonly clock?: () => Date;
   readonly logger: Logger;
   readonly batchSize?: number;
   readonly leaseMs?: number;
   readonly maxAttempts?: number;
 }
+
+const LEASE_EXPIRED = "lease expired before the outcome was recorded";
 
 export interface DispatchReport { claimed: number; done: number; retried: number; unknown: number; dead: number; expiredLeases: number }
 
@@ -41,12 +47,14 @@ export function backoffMs(attempts: number): number {
 
 export async function dispatchOnce(opts: DispatchOptions): Promise<DispatchReport> {
   const report: DispatchReport = { claimed: 0, done: 0, retried: 0, unknown: 0, dead: 0, expiredLeases: 0 };
+  const time = opts.clock ?? (() => opts.now);
   report.expiredLeases = await expireLeases(opts.pool, opts.now);
-  const rows = await claim(opts.pool, opts.now, opts.batchSize ?? 20, opts.leaseMs ?? 60_000);
-  report.claimed = rows.length;
-  for (const row of rows) {
+  while (report.claimed < (opts.batchSize ?? 20)) {
+    const row = await claim(opts.pool, opts.now, time(), opts.leaseMs ?? 60_000);
+    if (!row) break;
+    report.claimed++;
     const outcome = await runHandler(opts, row);
-    const settled = await settle(opts.pool, row, outcome, opts.now, opts.maxAttempts ?? 8);
+    const settled = await settle(opts.pool, row, outcome, time(), opts.maxAttempts ?? triesFor(row.topic));
     if (settled === "DONE") report.done++;
     else if (settled === "PENDING") report.retried++;
     else if (settled === "UNKNOWN") report.unknown++;
@@ -62,38 +70,43 @@ async function runHandler(opts: DispatchOptions, row: OutboxRow): Promise<Outcom
   try {
     return await handler(row);
   } catch (error) {
-    // A handler that throws did not say whether the provider acted: treat as unknown, never as retryable.
+    // A handler that throws did not say whether the provider acted: unknown where that matters, tried again where it doesn't.
     opts.logger.error("outbox.handler_threw", { outbox_id: row.id, topic: row.topic, err: error });
-    return { kind: "UNKNOWN", error: error instanceof Error ? error.name : "thrown" };
+    return { kind: mayRunAgain(row.topic) ? "RETRY" : "UNKNOWN", error: error instanceof Error ? error.name : "thrown" };
   }
 }
 
-async function claim(pool: Pool, now: Date, limit: number, leaseMs: number): Promise<OutboxRow[]> {
+/** `due`: rows waiting since before the batch began. A row put back by this batch waits for the next one. */
+async function claim(pool: Pool, due: Date, now: Date, leaseMs: number): Promise<OutboxRow | null> {
   const res = await pool.query<{ id: string; topic: OutboxTopic; aggregate_id: string; effect_key: string; payload: Record<string, unknown>; attempts: number }>(
     `UPDATE outbox SET status = 'IN_FLIGHT', attempts = attempts + 1, available_at = $2::timestamptz + make_interval(secs => $3::double precision / 1000)
-     WHERE id IN (SELECT id FROM outbox WHERE status = 'PENDING' AND available_at <= $2 ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED)
+     WHERE id IN (SELECT id FROM outbox WHERE status = 'PENDING' AND available_at <= $1 ORDER BY available_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
      RETURNING id, topic, aggregate_id, effect_key, payload, attempts`,
-    [limit, now, leaseMs],
+    [due, now, leaseMs],
   );
-  return res.rows.map((r) => ({ id: String(r.id), topic: r.topic, aggregateId: r.aggregate_id, effectKey: r.effect_key, payload: r.payload, attempts: r.attempts }));
+  const r = res.rows[0];
+  return r ? { id: String(r.id), topic: r.topic, aggregateId: r.aggregate_id, effectKey: r.effect_key, payload: r.payload, attempts: r.attempts } : null;
 }
 
 async function settle(pool: Pool, row: OutboxRow, outcome: Outcome, now: Date, maxAttempts: number): Promise<"DONE" | "PENDING" | "UNKNOWN" | "DEAD"> {
   let status: "DONE" | "PENDING" | "UNKNOWN" | "DEAD" = outcome.kind === "RETRY" ? "PENDING" : outcome.kind;
   if (status === "PENDING" && row.attempts >= maxAttempts) status = "DEAD";
   const next = status === "PENDING" ? new Date(now.getTime() + backoffMs(row.attempts)) : now;
+  // `attempts` says it is still this call's row. A call that outlived its lease knows the answer all the same, so it may
+  // replace the UNKNOWN another worker wrote meanwhile.
   await pool.query(
-    `UPDATE outbox SET status = $2, available_at = $3, last_error = $4 WHERE id = $1 AND status = 'IN_FLIGHT'`,
-    [row.id, status, next, outcome.kind === "DONE" ? null : outcome.error.slice(0, 500)],
+    `UPDATE outbox SET status = $2, available_at = $3, last_error = $4
+     WHERE id = $1 AND attempts = $5 AND (status = 'IN_FLIGHT' OR (status = 'UNKNOWN' AND last_error = $6))`,
+    [row.id, status, next, outcome.kind === "DONE" ? null : outcome.error.slice(0, 500), row.attempts, LEASE_EXPIRED],
   );
   return status;
 }
 
 async function expireLeases(pool: Pool, now: Date): Promise<number> {
   const res = await pool.query(
-    `UPDATE outbox SET status = 'UNKNOWN', last_error = 'lease expired before the outcome was recorded'
+    `UPDATE outbox SET status = CASE WHEN topic = ANY ($2) THEN 'UNKNOWN' ELSE 'PENDING' END, last_error = $3
      WHERE status = 'IN_FLIGHT' AND available_at < $1`,
-    [now],
+    [now, onceOnlyTopics(), LEASE_EXPIRED],
   );
   return res.rowCount ?? 0;
 }

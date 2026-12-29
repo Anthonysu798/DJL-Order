@@ -13,7 +13,7 @@ import { decryptPii } from "../pii/index.ts";
 import { attachCredit, creditIsHeld } from "../credits/index.ts";
 import { enqueueEffect } from "../outbox/index.ts";
 import { alreadyReleased, refuseHold } from "./releaseHold.ts";
-import { saleStopped } from "./storeStop.ts";
+import { closedNow, saleStopped } from "./storeStop.ts";
 import { insertOrderSnapshot, lightUserFor } from "./orderRows.ts";
 import { addOrderEvent, inSystemTx, openException, type SystemPaymentsDeps } from "./systemDeps.ts";
 
@@ -111,7 +111,7 @@ async function placeOrder(deps: AuthorizedDeps, tx: PoolClient, c: CheckoutJoin,
     });
     return "MISMATCH";
   }
-  const stop = await saleStopped(tx, c.store_id, c.payment_started_at ?? now);
+  const stop = await saleStopped(tx, c.store_id, c.payment_started_at ?? now) ?? (await closedNow(tx, c.store_id, c.body.fulfillment, now) ? "CLOSED" : null);
   if (stop) {
     await refuseHold(tx, { id: c.id, status: "AWAITING_PAYMENT" }, pi, stop, now);
     return "STOPPED";

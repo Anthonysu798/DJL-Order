@@ -1,7 +1,7 @@
 // EC-080 / EC-084: the restaurant said no or never answered. Up to three open restaurants of a similar kind near that
 // restaurant (never near the customer: their location is not needed and not used), for the same way of getting the food.
 import type { ClientBase } from "pg";
-import { loadSchedule } from "../stores/index.ts";
+import { loadSchedule } from "../storeHours/index.ts";
 import { findCandidates } from "./candidates.ts";
 import { storeOffer } from "./storeOffer.ts";
 

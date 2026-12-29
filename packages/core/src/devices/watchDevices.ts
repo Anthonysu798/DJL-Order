@@ -4,7 +4,7 @@ import { DEVICE_OFFLINE_MS } from "@maple/contracts";
 import { isOpenAt } from "@maple/domain";
 import { enqueueEffect, type Outcome, type OutboxRow } from "../outbox/index.ts";
 import { inSystemTx, serviceDay, type SweepReport, type SystemPaymentsDeps } from "../payments/index.ts";
-import { loadSchedule } from "../stores/index.ts";
+import { loadSchedule } from "../storeHours/index.ts";
 
 type Deps = Pick<SystemPaymentsDeps, "pool" | "clock" | "logger">;
 export const NO_DEVICE_MS = 10 * 60_000;

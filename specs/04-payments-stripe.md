@@ -161,7 +161,7 @@ Two event destinations, each with its own signing secret (DECISIONS-LOG 2026-12-
 - `POST /v1/webhooks/stripe`: snapshot events from **connected accounts** (`event.account` identifies the restaurant), verified with `constructEvent`.
 - `POST /v1/webhooks/stripe-v2`: **thin** v2 account events for our own account, verified with `parseEventNotification`; the worker re-reads the account.
 
-The order is created only from a re-retrieved PaymentIntent in `requires_capture` (never from the session's `payment_status`). In M3, refund events are not routed (pending refunds are polled) and `merchant.notify` / `customer.receipt` are added in M5.
+The order is created only from a re-retrieved PaymentIntent in `requires_capture` (never from the session's `payment_status`). Refund events (`refund.updated`, `refund.failed`) make the worker read this restaurant's open refunds again; a refund is sent once and never again, because Stripe forgets its key after a day (https://docs.stripe.com/api/idempotent_requests). A sweep every 6 h covers a lost event. `account.application.deauthorized` pauses the restaurant once its account no longer answers; a dispute whose payment we don't know goes to staff after two minutes. A hold that arrives after closing time makes no order and is released and `merchant.notify` / `customer.receipt` are added in M5.
 
 Processing contract (applies to every provider webhook in the system):
 1. Verify signature on the **raw body** (`constructEvent`), tolerance 5 min. Reject → 400.

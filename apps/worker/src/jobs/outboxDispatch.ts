@@ -9,7 +9,7 @@ export function outboxDispatchJob(deps: JobDeps, handlers: OutboxHandlers): Job 
     name: "outbox.dispatch",
     everyMs: 1_000,
     run: async () => {
-      const report = await dispatchOnce({ pool: deps.pool, handlers, now: deps.clock.now(), logger: deps.logger });
+      const report = await dispatchOnce({ pool: deps.pool, handlers, now: deps.clock.now(), clock: () => deps.clock.now(), logger: deps.logger });
       if (report.claimed + report.expiredLeases > 0) deps.logger.info("outbox.batch", { ...report });
     },
   };

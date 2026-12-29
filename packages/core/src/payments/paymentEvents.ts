@@ -76,15 +76,14 @@ const SETTLED = new Set(["won", "warning_closed"]);
 /** charge.dispute.* (scenario 10): record the dispute; reserveRefund refuses refunds while one is open. The staff case and
  *  the owners' email (04 §8, 08 §9) come with the first news only: later news never opens a case somebody closed. */
 export async function onDispute(deps: SystemPaymentsDeps, disputeId: string, paymentIntentId: string | null, accountId: string,
-  details: { amountCents: number; reason: string | null; status: string; evidenceDueBy: Date | null }): Promise<void> {
-  if (!paymentIntentId) return;
+  details: { amountCents: number; reason: string | null; status: string; evidenceDueBy: Date | null }): Promise<"RECORDED" | "NO_ORDER"> {
   const now = deps.clock.now();
-  await inSystemTx(deps.pool, async (tx) => {
+  return inSystemTx(deps.pool, async (tx) => {
     const { rows } = await tx.query<{ id: string; order_id: string; store_id: string }>(
       `SELECT p.id, p.order_id, o.store_id FROM payments p JOIN orders o ON o.id = p.order_id
        WHERE p.payment_intent_id = $1 AND p.stripe_account_id = $2`, [paymentIntentId, accountId]);
     const p = rows[0];
-    if (!p) return;
+    if (!p) return "NO_ORDER";
     const known = await tx.query("SELECT 1 FROM disputes WHERE stripe_dispute_id = $1", [disputeId]);
     await tx.query(
       `INSERT INTO disputes (id, payment_id, order_id, stripe_dispute_id, reason, amount_cents, status, evidence_due_by, created_at)
@@ -92,9 +91,23 @@ export async function onDispute(deps: SystemPaymentsDeps, disputeId: string, pay
        ON CONFLICT (stripe_dispute_id) DO UPDATE SET status = EXCLUDED.status, evidence_due_by = EXCLUDED.evidence_due_by`,
       [p.id, p.order_id, disputeId, details.reason, details.amountCents, details.status, details.evidenceDueBy, now]);
     if (details.status === "lost") await creditAfterDispute(tx, { orderId: p.order_id, storeId: p.store_id, now }, disputeId); // EC-254
-    if (known.rowCount || SETTLED.has(details.status)) return;
+    if (known.rowCount || SETTLED.has(details.status)) return "RECORDED";
     await openException(tx, { orderId: p.order_id, storeId: p.store_id, type: "DISPUTE_OPENED", severity: "P1", slaMinutes: 24 * 60, details: { dispute_id: disputeId, ...await disputeRate(tx, p.store_id, now) }, now });
     await enqueueEffect(tx, { topic: "merchant.notify", aggregateId: p.order_id, effectKey: `dispute.opened:${disputeId}`, availableAt: now,
       payload: { order_id: p.order_id, template: "payment.disputed", channel: "EMAIL", dispute_id: disputeId } });
+    return "RECORDED";
+  });
+}
+
+/** Nobody here knows this payment, also after waiting: money is moving at a restaurant's account and a person has to find out why. */
+export async function disputeWithoutOrder(deps: SystemPaymentsDeps, d: { disputeId: string; paymentIntentId: string | null; accountId: string; status: string }): Promise<void> {
+  const now = deps.clock.now();
+  await inSystemTx(deps.pool, async (tx) => {
+    const { rows } = await tx.query<{ store_id: string | null; known: boolean }>(
+      `SELECT (SELECT s.id FROM stripe_accounts a JOIN stores s ON s.merchant_id = a.merchant_id WHERE a.account_id = $1 ORDER BY s.created_at LIMIT 1) AS store_id,
+              EXISTS (SELECT 1 FROM order_exceptions x WHERE x.type = 'DISPUTE_OPENED' AND x.details->>'dispute_id' = $2) AS known`, [d.accountId, d.disputeId]);
+    if (rows[0]?.known) return; // its later news
+    await openException(tx, { orderId: null, storeId: rows[0]?.store_id ?? null, type: "DISPUTE_OPENED", severity: "P1", slaMinutes: 24 * 60, now,
+      details: { dispute_id: d.disputeId, payment_intent_id: d.paymentIntentId, account_id: d.accountId, dispute_status: d.status, no_order: true } });
   });
 }
