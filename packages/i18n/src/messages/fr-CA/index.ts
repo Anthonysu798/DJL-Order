@@ -75,7 +75,7 @@ export const frCA = {
     offlinePage: { title: "Vous êtes hors ligne", body: "Cette page a besoin d'une connexion. Vérifiez votre Wi-Fi ou vos données mobiles, puis réessayez." },
     states: { downloadFailed: "Le téléchargement a échoué. Vérifiez votre connexion et que votre session est toujours ouverte, puis réessayez.",
       loading: "Chargement…", offline: "Vous êtes hors ligne. La connexion reprendra automatiquement.", reconnecting: "Reconnexion…",
-      errorTitle: "Cela n'a pas fonctionné", errorBody: "Rien n'a été modifié. Réessayez ou contactez le soutien DJL Order si cela continue.",
+      errorTitle: "Cela n'a pas fonctionné", errorBody: "Rien n'a été modifié. Réessayez ou contactez le soutien DJL Order si cela continue.", keepTrying: "Cette page réessaie d’elle-même.",
       emptyTitle: "Rien pour l'instant", saved: "Enregistré", comingIn: "Cette page arrive à l'étape {milestone}.", stale: "Données de {time}. Actualisation…",
     },
     money: { total: "Total", subtotal: "Sous-total", serviceFee: "Frais de service", delivery: "Livraison", tax: "Taxes", tip: "Pourboire", discount: "Rabais", credit: "Crédit DJL" },

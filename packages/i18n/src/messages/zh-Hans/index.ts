@@ -75,7 +75,7 @@ export const zhHans = {
     offlinePage: { title: "您已离线", body: "此页面需要网络。请检查 Wi-Fi 或移动数据，然后重试。" },
     states: { downloadFailed: "文件下载失败。请检查网络连接，并确认您仍处于登录状态，然后重试。",
       loading: "加载中…", offline: "网络已断开。恢复后会自动重新连接并同步。", reconnecting: "正在重新连接…",
-      errorTitle: "操作没有成功", errorBody: "没有任何更改。请重试；如果一直出现，请联系 DJL Order 客服。",
+      errorTitle: "操作没有成功", errorBody: "没有任何更改。请重试；如果一直出现，请联系 DJL Order 客服。", keepTrying: "本页会自动重试。",
       emptyTitle: "暂无内容", saved: "已保存", comingIn: "此页面将在 {milestone} 阶段完成。", stale: "显示的是 {time} 的数据，正在刷新…",
     },
     money: { total: "合计", subtotal: "小计", serviceFee: "服务费", delivery: "配送费", tax: "税", tip: "小费", discount: "折扣", credit: "DJL 抵扣金" },

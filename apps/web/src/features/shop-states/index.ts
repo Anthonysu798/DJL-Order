@@ -4,3 +4,4 @@ export { NotFoundView, type NotFoundViewProps } from "./NotFoundView.tsx";
 export { SignInGate, type SignInGateProps } from "./SignInGate.tsx";
 export { SomethingWrongView, type SomethingWrongViewProps } from "./SomethingWrongView.tsx";
 export { TooManyView, type TooManyViewProps } from "./TooManyView.tsx";
+export { isDashboard } from "./useKeepTrying.ts";

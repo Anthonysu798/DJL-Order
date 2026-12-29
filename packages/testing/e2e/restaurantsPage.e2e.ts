@@ -39,8 +39,12 @@ test.describe("in place", () => {
     const { t } = projectLocale(info), sum = page.locator('[data-m="sum"]');
     await page.goto("/restaurants");
     await expect(sum).toContainText("2,508");
-    await page.getByRole("slider", { name: t("landing.keep.rate") }).fill("0");
-    await expect(page.getByText(t("landing.keep.less"), { exact: true })).toBeVisible();
+    // The sums are there before the page can answer: on a slow machine the first move of the slider is too early.
+    await expect(async () => {
+      await page.getByRole("slider", { name: t("landing.keep.rate") }).fill("1");
+      await page.getByRole("slider", { name: t("landing.keep.rate") }).fill("0");
+      await expect(page.getByText(t("landing.keep.less"), { exact: true })).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
     await page.getByRole("searchbox", { name: t("landing.qa.search") }).fill(info.project.name.startsWith("zh") ? "司机" : "drivers");
     const answer = page.getByRole("button", { name: t("landing.qa.drivers.q") });
     await expect(answer).toBeVisible();

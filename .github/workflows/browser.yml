@@ -1,0 +1,51 @@
+# The browser tests (packages/testing/e2e) against the whole system with practice payments. Not run before 2026-12-28, which is how a
+# crash of the staff console got merged. On a pull request: English on a desktop and Chinese on a phone, in four parts. Every night: all four.
+name: browser
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 7 * * *"
+permissions:
+  contents: read # SDL-006
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  browser:
+    name: browser (${{ matrix.part }}/4)
+    runs-on: ubuntu-24.04 # ubuntu-latest is 26.04 now, which this Playwright has no browser for
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgis/postgis:16-3.5
+        env: { POSTGRES_USER: maple, POSTGRES_PASSWORD: maple, POSTGRES_DB: maple }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U maple" --health-interval 5s --health-timeout 5s --health-retries 20
+      mailpit:
+        image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+        ports: ["18025:8025"]
+    env:
+      DATABASE_URL: postgres://maple:maple@localhost:5432/maple
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @maple/testing exec playwright install --with-deps chromium
+      - run: packages/testing/e2e/stack.sh
+      - name: Browser tests
+        run: pnpm test:e2e $PROJECTS --shard=${{ matrix.part }}/4
+        env:
+          PROJECTS: ${{ github.event_name == 'schedule' && ' ' || '--project=en-light-1280 --project=zh-dark-375' }}
+      - name: What the servers said
+        if: failure()
+        run: tail -n 60 .e2e-logs/*.log || true

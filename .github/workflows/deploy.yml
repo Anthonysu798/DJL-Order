@@ -1,0 +1,86 @@
+# Deploys one commit of main, the steps of docs/runbooks/deploy.md. Staging follows main by itself once the repository variable
+# DEPLOY_STAGING is "on" (ci.yml starts this when its checks pass, on the very commit it tested); production starts by hand and waits for the reviewers of the GitHub environment "production" (SDL-010).
+# Each environment holds its own FLY_API_TOKEN, app names and addresses. The website goes through Vercel's own GitHub connection.
+name: deploy
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to
+        type: choice
+        options: [staging, production]
+        required: true
+  workflow_call:
+    inputs:
+      environment: { type: string, required: true }
+    secrets:
+      FLY_API_TOKEN: { required: false }
+permissions:
+  contents: read # SDL-006
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false # a migration is never cut off
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: ${{ inputs.environment }}
+    env:
+      SHA: ${{ github.sha }}
+      APP_API: ${{ vars.FLY_APP_API }}
+      APP_MCP: ${{ vars.FLY_APP_MCP }}
+      APP_WORKER: ${{ vars.FLY_APP_WORKER }}
+      APP_MIGRATE: ${{ vars.FLY_APP_MIGRATE }}
+    # For the look afterwards, which runs npm packages and so never shares a job with the deploy key.
+    outputs:
+      web: ${{ vars.SMOKE_WEB }}
+      api: ${{ vars.SMOKE_API }}
+      mcp: ${{ vars.SMOKE_MCP }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Every setting is there
+        env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
+        run: |
+          for name in FLY_API_TOKEN APP_API APP_MCP APP_WORKER APP_MIGRATE; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not set for this environment (docs/runbooks/deploy.md)"; exit 1; fi
+          done
+      - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
+      - name: Build the api image, which also carries the migrations
+        env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
+        run: >-
+          flyctl deploy . --app "$APP_API" --config infra/fly/api.toml --dockerfile infra/Dockerfile
+          --build-arg "GIT_SHA=$SHA" --build-only --push --image-label "$SHA" --remote-only
+      - name: Migrate
+        env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
+        run: >-
+          flyctl machine run "registry.fly.io/$APP_API:$SHA" /app/packages/db/src/migrate/cli.ts
+          --app "$APP_MIGRATE" --region yyz --rm --restart no
+      - name: Api
+        env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
+        run: flyctl deploy . --app "$APP_API" --config infra/fly/api.toml --image "registry.fly.io/$APP_API:$SHA"
+      - name: Chat server
+        env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
+        run: flyctl deploy . --app "$APP_MCP" --config infra/fly/mcp.toml --dockerfile infra/Dockerfile --build-arg "GIT_SHA=$SHA" --remote-only
+      - name: Worker
+        env: { FLY_API_TOKEN: "${{ secrets.FLY_API_TOKEN }}" }
+        run: flyctl deploy . --app "$APP_WORKER" --config infra/fly/worker.toml --dockerfile infra/Dockerfile --build-arg "GIT_SHA=$SHA" --remote-only
+  look:
+    name: Look at what runs now (reads only)
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm smoke
+        env:
+          SMOKE_WEB: ${{ needs.deploy.outputs.web }}
+          SMOKE_API: ${{ needs.deploy.outputs.api }}
+          SMOKE_MCP: ${{ needs.deploy.outputs.mcp }}
+          SMOKE_SHA: ${{ github.sha }}
