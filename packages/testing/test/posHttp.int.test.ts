@@ -27,7 +27,7 @@ beforeAll(async () => {
     pool: db.poolAs("app_rw"), clock, pepper: new Uint8Array(32).fill(7), geocoder: mockGeocoder(), sender: { sendSignInCode: async (m: { code: string }) => { codes.push(m.code); } },
     payments: new MockPaymentsAdapter(), piiKey: PII, webOrigin: ORIGIN, env: "ci",
   };
-  const make = (services: ReturnType<typeof buildServices>) => buildApp({ config: loadConfig({}), logger: log, ready: async () => true, services });
+  const make = (services: ReturnType<typeof buildServices>) => buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: log, ready: async () => true, services });
   app = make(buildServices({ ...base, pos: { till: t.work, square: t.link, deliverect: null, livemode: false } }));
   bare = make(buildServices(base));
 });

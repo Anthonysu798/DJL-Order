@@ -48,7 +48,7 @@ export function rtApi(db: TestDb, extra: Partial<Parameters<typeof buildServices
     pool: db.poolAs("app_rw"), pepper: new Uint8Array(32).fill(7), geocoder: mockGeocoder(), sender: { sendSignInCode: async (m) => { codes.push(m.code); } },
     payments: new MockPaymentsAdapter(), piiKey: new Uint8Array(32).fill(9), webOrigin: ORIGIN, env: "ci", ...extra,
   });
-  const app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
+  const app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services });
   const json = (method: string, body: unknown, headers: Record<string, string> = {}) =>
     ({ method, headers: { "Content-Type": "application/json", Origin: ORIGIN, ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   return {

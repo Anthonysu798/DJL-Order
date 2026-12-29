@@ -8,6 +8,7 @@ import type { PoolClient } from "pg";
 import { openSession } from "./openSession.ts";
 import type { IdentityDeps, IdentityPolicy, SessionKind } from "./ports.ts";
 import type { SessionDevice } from "./sessionDevice.ts";
+import { limitVisitor, triesPerCode, TRIES_PER_VISITOR } from "./signInLimits.ts";
 import { signUpUser, type SignUpProfileInput } from "./signUpUser.ts";
 
 export interface VerifySignInInput {
@@ -18,6 +19,8 @@ export interface VerifySignInInput {
   readonly signUp?: SignUpProfileInput;
   /** Where the request came from, remembered with the new session (SEC-013). */
   readonly device?: SessionDevice;
+  /** Who tries, for the limit per visitor (visitorOf). */
+  readonly visitor?: string | null;
 }
 export interface VerifySignInResult { readonly token: string; readonly userId: string; readonly expiresAt: Date; readonly created: boolean }
 
@@ -31,6 +34,7 @@ const EXPIRED: Failure = { ok: false, reason: "EXPIRED", message: "This code has
 const WRONG: Failure = { ok: false, reason: "WRONG_CODE", message: "That code is not right. Check the latest email and try again." };
 
 export async function verifySignIn(deps: IdentityDeps, policy: IdentityPolicy, input: VerifySignInInput): Promise<VerifySignInResult> {
+  await limitVisitor(deps, TRIES_PER_VISITOR, input.visitor);
   const outcome = await withActor(deps.pool, { kind: "anonymous", challengeId: input.challengeId }, (tx) => attempt(tx, deps, policy, input));
   if (outcome.ok) return outcome.result;
   if (outcome.reason === "PROFILE_REQUIRED") {
@@ -45,7 +49,8 @@ async function attempt(tx: PoolClient, deps: IdentityDeps, policy: IdentityPolic
     `SELECT user_id, purpose, destination_hash, code_hash, attempts, expires_at, consumed_at FROM auth_challenges
      WHERE id = $1 AND purpose IN ('SIGN_IN', 'STEP_UP', 'SIGN_UP') FOR UPDATE`, [input.challengeId]);
   const ch = found.rows[0];
-  if (!ch || ch.consumed_at || ch.expires_at <= now || ch.attempts >= policy.otpMaxAttempts) return EXPIRED;
+  if (!ch || ch.consumed_at || ch.expires_at <= now) return EXPIRED;
+  if (ch.attempts >= await triesPerCode(tx, { destination: ch.destination_hash, attempts: ch.attempts }, policy.otpMaxAttempts, now)) return EXPIRED;
   const matches = deps.crypto.otpMatches(input.code, input.challengeId, ch.code_hash);
   const signUpPossible = matches && ch.user_id === null && ch.purpose === "SIGN_UP";
   if (!matches || (ch.user_id === null && !signUpPossible)) {

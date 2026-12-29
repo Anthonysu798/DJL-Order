@@ -167,7 +167,7 @@ describe("the courier company's calls (05 §4.6)", () => {
       pool: w.h.deps.pool, pepper: new Uint8Array(32).fill(7), geocoder: mockGeocoder(), clock: w.h.clock, secureCookies: false, sender: { sendSignInCode: async () => undefined }, payments: w.h.mock,
       piiKey: w.h.sys.piiKey, webOrigin: "http://localhost:3000", env: "ci", admin, couriers: { access: w.settings.access, verify: deps.verify, livemode: false },
     });
-    const app = buildApp({ config: loadConfig({}), logger: log, ready: async () => true, services });
+    const app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: log, ready: async () => true, services });
     const raw = event(o, { id: "evt-http" }).replace(/^{/, "{ "); // bytes as sent, not as JSON.stringify would write them
     const post = (to: string, secret: string) => app.request(`/v1/webhooks/couriers/${to}`, { method: "POST", headers: { "x-uber-signature": createHmac("sha256", secret).update(raw).digest("hex") }, body: raw });
     expect((await post(account, SIGNING)).status).toBe(200);

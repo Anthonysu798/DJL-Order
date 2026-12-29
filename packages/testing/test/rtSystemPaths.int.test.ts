@@ -262,7 +262,7 @@ describe("RT-020: the staff api for everybody else", () => {
     const clock = w.h.clock;
     const signer = rtApi(db, { clock });
     const app = buildApp({
-      config: loadConfig({ WEB_ORIGINS: `${ORIGIN},${CONSOLE}`, ADMIN_ORIGIN: CONSOLE }), logger: memoryLogger("api"), ready: async () => true,
+      config: loadConfig({ MAPLE_ENV: "local", WEB_ORIGINS: `${ORIGIN},${CONSOLE}`, ADMIN_ORIGIN: CONSOLE }), logger: memoryLogger("api"), ready: async () => true,
       services: buildServices({
         pool: db.poolAs("app_rw"), clock, pepper: new Uint8Array(32).fill(7), piiKey: new Uint8Array(32).fill(9), geocoder: mockGeocoder(), sender: { sendSignInCode: async () => undefined },
         payments: new MockPaymentsAdapter(), webOrigin: ORIGIN, adminOrigin: CONSOLE, env: "ci", admin: { ...w.h.sys, requireMfa: false },

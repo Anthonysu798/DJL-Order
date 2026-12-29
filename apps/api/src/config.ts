@@ -96,7 +96,7 @@ export function loadConfig(env: Record<string, string | undefined>): ApiConfig {
     const u = new URL(origin);
     if (e.NODE_ENV === "production" && u.protocol !== "https:") throw new Error("WEB_ORIGINS must be https in production");
   }
-  const mapleEnv = e.MAPLE_ENV ?? (e.NODE_ENV === "production" ? "production" : "local");
+  const mapleEnv = e.MAPLE_ENV ?? "production";
   const devShortcuts = (mapleEnv === "local" || mapleEnv === "ci") && e.NODE_ENV !== "production" && LOOPBACK.has(e.API_BIND_HOST);
   const databaseUrl = e.DATABASE_URL ?? DEV_DATABASE_URL;
   if (!devShortcuts && !e.AUTH_PEPPER_HEX) throw new Error("AUTH_PEPPER_HEX is required outside local development");

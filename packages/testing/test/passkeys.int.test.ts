@@ -58,7 +58,7 @@ beforeAll(async () => {
   await seedProfile(db.owner, "dev");
   await db.owner.query("UPDATE platform_roles SET mfa_enrolled_at = NULL");
   const payments = new MockPaymentsAdapter();
-  const build = (adminOrigin: string | null) => buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services: buildServices({
+  const build = (adminOrigin: string | null) => buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services: buildServices({
     pool: db.poolAs("app_rw"), pepper: KEY, geocoder: mockGeocoder(), clock, payments, piiKey: KEY, webOrigin: ORIGIN, adminOrigin, env: "ci",
     sender: { sendSignInCode: async (m) => { codes.push(m.code); } },
     admin: { pool: db.poolAs("app_system"), clock, payments, logger: memoryLogger("api"), requireMfa: true },

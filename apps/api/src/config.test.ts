@@ -9,12 +9,17 @@ const PII = "b".repeat(64);
 const MAPS = { GOOGLE_MAPS_API_KEY: "m".repeat(39), TRUSTED_IP_HEADER: "fly-client-ip", EDGE_PROXY_SECRET: "e".repeat(32), DATABASE_URL: "postgres://api@db.maple.test/maple" };
 
 describe("dev shortcuts", () => {
-  it("are on for a local API on loopback (the defaults)", () => {
-    expect(loadConfig({})).toMatchObject({ mapleEnv: "local", devShortcuts: true });
+  it("are on for an API on loopback that says it is local", () => {
+    expect(loadConfig({ MAPLE_ENV: "local" })).toMatchObject({ mapleEnv: "local", devShortcuts: true });
     expect(loadConfig({ MAPLE_ENV: "ci" }).devShortcuts).toBe(true);
   });
 
-  it("are off when the API listens beyond loopback, even with MAPLE_ENV unset", () => {
+  it("are never on because a setting was forgotten: without MAPLE_ENV the API takes itself for production (RT-212)", () => {
+    expect(() => loadConfig({})).toThrow(/AUTH_PEPPER_HEX/);
+    expect(() => loadConfig({ NODE_ENV: "development", DATABASE_URL: "postgres://api@127.0.0.1/maple" })).toThrow(/AUTH_PEPPER_HEX/);
+  });
+
+  it("are off when the API listens beyond loopback", () => {
     const config = loadConfig({ API_BIND_HOST: "0.0.0.0", AUTH_PEPPER_HEX: PEPPER, ...MAPS });
     expect(config.devShortcuts).toBe(false);
     expect(() => loadConfig({ API_BIND_HOST: "0.0.0.0" })).toThrow(/AUTH_PEPPER_HEX/);
@@ -26,7 +31,7 @@ describe("dev shortcuts", () => {
   });
 
   it("a deployed API refuses to start with the dozen areas of the mock address lookup", () => {
-    expect(loadConfig({}).mapsApiKey).toBeNull();
+    expect(loadConfig({ MAPLE_ENV: "local" }).mapsApiKey).toBeNull();
     expect(() => loadConfig({ MAPLE_ENV: "staging", AUTH_PEPPER_HEX: PEPPER })).toThrow(/GOOGLE_MAPS_API_KEY/);
   });
 
@@ -45,14 +50,19 @@ describe("dev shortcuts", () => {
   });
 
   it("DJL Order's GST/HST number is optional, and refused when it can't be one", () => {
-    expect(loadConfig({}).gstHstNumber).toBe("");
-    expect(loadConfig({ MAPLE_GST_HST_NUMBER: "123456789RT0001" }).gstHstNumber).toBe("123456789RT0001");
-    expect(() => loadConfig({ MAPLE_GST_HST_NUMBER: "123456789" })).toThrow(/123456789RT0001/);
+    expect(loadConfig({ MAPLE_ENV: "local" }).gstHstNumber).toBe("");
+    expect(loadConfig({ MAPLE_ENV: "local", MAPLE_GST_HST_NUMBER: "123456789RT0001" }).gstHstNumber).toBe("123456789RT0001");
+    expect(() => loadConfig({ MAPLE_ENV: "local", MAPLE_GST_HST_NUMBER: "123456789" })).toThrow(/123456789RT0001/);
+  });
+
+  it("a deployed API refuses to send customers to a localhost address (RT-212)", () => {
+    const mode = { devShortcuts: false, mapleEnv: "production" };
+    for (const WEB_PUBLIC_ORIGIN of [undefined, "http://www.maple.test"]) expect(() => loadPaymentsEnv({ PAYMENTS_ADAPTER: "stripe", PII_KEY_HEX: PII, WEB_PUBLIC_ORIGIN }, mode)).toThrow(/WEB_PUBLIC_ORIGIN must be https/);
   });
 
   it("carries both PII keys while one replaces the other (SEC-022)", () => {
     const mode = { devShortcuts: false, mapleEnv: "staging" };
-    const stripe = { PAYMENTS_ADAPTER: "stripe", PII_KEY_HEX: PII, STRIPE_RK_API: "rk_test_x", STRIPE_PUBLISHABLE_KEY: "pk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x", STRIPE_V2_WEBHOOK_SECRET: "whsec_y" };
+    const stripe = { WEB_PUBLIC_ORIGIN: "https://www.maple.test", PAYMENTS_ADAPTER: "stripe", PII_KEY_HEX: PII, STRIPE_RK_API: "rk_test_x", STRIPE_PUBLISHABLE_KEY: "pk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_x", STRIPE_V2_WEBHOOK_SECRET: "whsec_y" };
     expect(loadPaymentsEnv(stripe, mode).piiKey).toHaveLength(32);
     expect(loadPaymentsEnv({ ...stripe, PII_KEY_PREVIOUS_HEX: "c".repeat(64) }, mode).piiKey).toHaveLength(64);
     expect(() => loadPaymentsEnv({ ...stripe, PII_KEY_PREVIOUS_HEX: PII }, mode)).toThrow(/old key/);
@@ -63,15 +73,14 @@ describe("dev shortcuts", () => {
   });
 
   it("ADMIN_IP_ALLOWLIST: empty is no restriction, and one bad entry stops the start (09 §1)", () => {
-    expect(loadConfig({}).adminIpAllowlist).toEqual([]);
-    expect(loadConfig({ ADMIN_IP_ALLOWLIST: "203.0.113.0/24, 2001:db8::/32" }).adminIpAllowlist).toMatchObject([{ family: 4, bits: 24 }, { family: 6, bits: 32 }]);
-    expect(() => loadConfig({ ADMIN_IP_ALLOWLIST: "203.0.113.0/24, office" })).toThrow(/ADMIN_IP_ALLOWLIST: "office"/);
+    expect(loadConfig({ MAPLE_ENV: "local" }).adminIpAllowlist).toEqual([]);
+    expect(loadConfig({ MAPLE_ENV: "local", ADMIN_IP_ALLOWLIST: "203.0.113.0/24, 2001:db8::/32" }).adminIpAllowlist).toMatchObject([{ family: 4, bits: 24 }, { family: 6, bits: 32 }]);
+    expect(() => loadConfig({ MAPLE_ENV: "local", ADMIN_IP_ALLOWLIST: "203.0.113.0/24, office" })).toThrow(/ADMIN_IP_ALLOWLIST: "office"/);
   });
 
   it("the public development keys only for a machine that says it is local or ci", () => {
-    expect(() => loadPaymentsEnv({}, loadConfig({}))).toThrow(/PII_KEY_HEX/);
-    expect(loadPaymentsEnv({ PII_KEY_HEX: PII }, loadConfig({})).piiKey).toHaveLength(32);
-    expect(loadConfig({}).credentialsKey).toBeNull();
+    expect(() => loadPaymentsEnv({}, loadConfig({ MAPLE_ENV: "local" }))).toThrow(/PII_KEY_HEX/);
+    expect(loadConfig({ AUTH_PEPPER_HEX: PEPPER, ...MAPS }).credentialsKey).toBeNull();
     for (const env of ["local", "ci"]) expect(loadConfig({ MAPLE_ENV: env }).credentialsKey).toHaveLength(32);
   });
 });

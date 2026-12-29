@@ -25,7 +25,7 @@ function start(photoHosts: string): App {
     sender: { sendSignInCode: async () => undefined },
     payments: new MockPaymentsAdapter(), piiKey: new Uint8Array(32).fill(9), webOrigin: ORIGIN, env: "ci",
   });
-  return buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
+  return buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services });
 }
 
 beforeAll(async () => {

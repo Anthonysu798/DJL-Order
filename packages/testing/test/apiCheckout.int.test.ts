@@ -38,7 +38,7 @@ beforeAll(async () => {
     sender: { sendSignInCode: async () => undefined },
     payments: mock, testCard: mock, piiKey, webOrigin: ORIGIN, env: "ci",
   });
-  app = buildApp({ config: loadConfig({}), logger: apiLog, ready: async () => true, services });
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: apiLog, ready: async () => true, services });
   sys = { pool: db.poolAs("app_system"), clock, payments: mock, logger: workerLog, piiKey };
   handlers = {
     "webhook.process": (row) => processPaymentEvent(sys, row),

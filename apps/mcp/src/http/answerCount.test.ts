@@ -7,7 +7,7 @@ describe("answers counted for the console's list of running instances (09 §11a)
   it("tells the status and the time of every answer, and leaves the health probes out", async () => {
     const seen: [number, number][] = [];
     const app = buildApp({
-      config: loadConfig({}), bearer: () => async () => undefined, services: stubServices(), webOrigin: "http://localhost:3000", ready: async () => true,
+      config: loadConfig({ MAPLE_ENV: "local" }), bearer: () => async () => undefined, services: stubServices(), webOrigin: "http://localhost:3000", ready: async () => true,
       onAnswer: (status, ms) => { seen.push([status, ms]); },
     });
     const get = (path: string) => app.fetch(new Request(`http://localhost:4100${path}`, { headers: { host: "localhost:4100" } }));
@@ -23,7 +23,7 @@ describe("answers counted for the console's list of running instances (09 §11a)
   it("counts a refused body as the refusal it got, not as a server error", async () => {
     const seen: number[] = [];
     const app = buildApp({
-      config: loadConfig({}), bearer: () => async () => undefined, services: stubServices(), webOrigin: "http://localhost:3000", ready: async () => true,
+      config: loadConfig({ MAPLE_ENV: "local" }), bearer: () => async () => undefined, services: stubServices(), webOrigin: "http://localhost:3000", ready: async () => true,
       onAnswer: (status) => { seen.push(status); },
     });
     const res = await app.fetch(new Request("http://localhost:4100/mcp", { method: "POST", headers: { host: "localhost:4100", "content-type": "application/json" }, body: "not json" }));
@@ -32,7 +32,7 @@ describe("answers counted for the console's list of running instances (09 §11a)
   });
 
   it("an app built without a counter answers as before", async () => {
-    const app = buildApp({ config: loadConfig({}), bearer: () => async () => undefined, services: stubServices(), webOrigin: "http://localhost:3000", ready: async () => true });
+    const app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), bearer: () => async () => undefined, services: stubServices(), webOrigin: "http://localhost:3000", ready: async () => true });
     expect((await app.fetch(new Request("http://localhost:4100/nothing-here", { headers: { host: "localhost:4100" } }))).status).toBe(404);
   });
 });

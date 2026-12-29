@@ -32,13 +32,13 @@ export interface AppDeps {
   readonly onAnswer?: (status: number, ms: number) => void;
 }
 
-const metadataFor = (config: McpConfig, resource: URL) => ({
+const metadataFor = (oauth: NonNullable<McpConfig["oauth"]>, resource: URL) => ({
   resourceServerUrl: resource,
   scopesSupported: [...SCOPES],
   oauthMetadata: {
-    issuer: config.oauth.issuer,
-    authorization_endpoint: config.oauth.authorizationEndpoint,
-    token_endpoint: config.oauth.tokenEndpoint,
+    issuer: oauth.issuer,
+    authorization_endpoint: oauth.authorizationEndpoint,
+    token_endpoint: oauth.tokenEndpoint,
     response_types_supported: ["code"],
     code_challenge_methods_supported: ["S256"],
   },
@@ -71,10 +71,11 @@ export function buildApp(deps: AppDeps): Hono {
   const endpoints = mcpEndpoints(config.publicUrl, deps.webOrigin);
   // Host/Origin validation (DNS rebinding) and a 64 KB JSON body cap, both from the SDK adapter.
   const app = createMcpHonoApp({ host: config.bindHost, allowedHosts: config.allowedHosts, maxRequestBodySize: MAX_BODY_BYTES });
-  app.all("/.well-known/*", (c) => {
-    // The path names the resource; the general endpoint also answers the path-less authorization server document.
-    for (const e of [...endpoints].reverse()) {
-      const found = oauthMetadataResponse(c.req.raw, metadataFor(config, e.url));
+  // Only what this server is and who signs people in for it. The sign-in service describes itself at its own address: a copy
+  // here would name an issuer on another host, which clients must refuse (RFC 8414 §3.3).
+  app.all("/.well-known/oauth-protected-resource/*", (c) => {
+    for (const e of config.oauth ? [...endpoints].reverse() : []) {
+      const found = config.oauth && oauthMetadataResponse(c.req.raw, metadataFor(config.oauth, e.url));
       if (found) return found;
     }
     return c.json({ error: "not_found" }, 404);

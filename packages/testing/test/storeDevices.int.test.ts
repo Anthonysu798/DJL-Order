@@ -31,7 +31,7 @@ beforeAll(async () => {
     pool: db.poolAs("app_rw"), pepper: new Uint8Array(32).fill(7), geocoder: mockGeocoder(), sender: { sendSignInCode: async (m) => { mail.push(m); } },
     payments: new MockPaymentsAdapter(), piiKey: new Uint8Array(32).fill(9), webOrigin: ORIGIN, env: "ci",
   });
-  app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services });
 });
 afterAll(async () => { await db.dispose(); });
 beforeEach(async () => { await db.owner.query("UPDATE merchant_devices SET revoked_at = now() WHERE revoked_at IS NULL"); });

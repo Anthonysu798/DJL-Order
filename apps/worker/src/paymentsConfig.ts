@@ -36,7 +36,7 @@ export interface WorkerPaymentsEnv {
 
 export function loadWorkerPaymentsEnv(raw: Record<string, string | undefined>): WorkerPaymentsEnv {
   const e = Env.parse(raw);
-  const mapleEnv = e.MAPLE_ENV ?? (e.NODE_ENV === "production" ? "production" : "local");
+  const mapleEnv = e.MAPLE_ENV ?? "production";
   const devShortcuts = (mapleEnv === "local" || mapleEnv === "ci") && e.NODE_ENV !== "production";
   if (!devShortcuts && (e.PAYMENTS_ADAPTER === "mock" || !e.PII_KEY_HEX)) {
     throw new Error("Outside local development, set PAYMENTS_ADAPTER=stripe and PII_KEY_HEX");

@@ -220,7 +220,7 @@ describe("/admin/areas (09 §3.4)", () => {
   });
 
   it("over HTTP: staff only, one address per action, nothing unknown in the body", async () => {
-    const app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services: buildServices({
+    const app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services: buildServices({
       pool: h.deps.pool, pepper: new Uint8Array(32).fill(9), geocoder: mockGeocoder(), clock: h.clock, payments: h.mock, piiKey: new Uint8Array(32).fill(9), webOrigin: "http://localhost:3000", env: "ci",
       sender: { sendSignInCode: async () => {} }, admin: deps,
     }) });

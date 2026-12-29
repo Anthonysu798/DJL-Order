@@ -31,7 +31,7 @@ beforeAll(async () => {
     ...h.sys, tokenPepper: pepper, webOrigin: ORIGIN, sender: { supports: () => true, send: async () => ({ providerRef: "x" }) } as never,
     render: (_who, template, _locale, _channel, vars) => { mails.push({ template, vars }); return { subject: "s", body: "b" }; },
   }, row);
-  app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services: buildServices({
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services: buildServices({
     pool: db.poolAs("app_rw"), pepper, geocoder: { geocode: async () => null } as never, clock: h.clock,
     sender: { sendSignInCode: async (m) => { codes.push(m.code); } }, payments: h.mock, piiKey: h.deps.piiKey, webOrigin: ORIGIN, env: "ci",
   }) });

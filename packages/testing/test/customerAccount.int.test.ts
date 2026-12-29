@@ -27,7 +27,7 @@ beforeAll(async () => {
     sender: { sendSignInCode: async (m) => { codes.push(m.code); } }, payments: h.mock, piiKey: h.deps.piiKey, webOrigin: ORIGIN, env: "ci",
     ...(h.deps.fulfillment ? { fulfillment: h.deps.fulfillment } : {}),
   });
-  app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services });
   alice = await signIn("alice@test.maple");
 });
 afterAll(async () => { await db.dispose(); });

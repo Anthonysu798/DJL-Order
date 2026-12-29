@@ -27,7 +27,7 @@ beforeAll(async () => {
     sender: { sendSignInCode: async (m) => { codes.push(m); } }, payments: h.mock, piiKey: h.deps.piiKey, webOrigin: ORIGIN, env: "ci",
     admin: { ...h.sys, requireMfa: false }, ...(h.deps.fulfillment ? { fulfillment: h.deps.fulfillment } : {}),
   });
-  app = buildApp({ config: loadConfig({}), logger: memoryLogger("api"), ready: async () => true, services });
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: memoryLogger("api"), ready: async () => true, services });
 });
 afterAll(async () => { await db.dispose(); });
 

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedProfile } from "../../db/src/seed/profiles.ts";
 import { SEED } from "../../db/src/seed/seedIds.ts";
 import { endSession, loadMerchantAccess, resolveSession, startSignIn, verifySignIn, type AuthCrypto, type IdentityPolicy } from "../src/identity/index.ts";
+import { SIGN_UPS, STARTS_PER_VISITOR, TRIES_PER_VISITOR } from "../src/identity/signInLimits.ts";
 import { createTestDb, type TestDb } from "./fixtures/testDb.ts";
 
 const key = randomBytes(32);
@@ -69,6 +70,54 @@ describe("SEC-014 passwordless sign-in", () => {
   it("rate-limits codes per address (5 per hour)", async () => {
     for (let i = 0; i < 5; i++) await startSignIn({ ...deps, sender }, policy, { email: "bob@test.maple", purpose: "SIGN_IN" });
     await expect(startSignIn({ ...deps, sender }, policy, { email: "bob@test.maple", purpose: "SIGN_IN" })).rejects.toMatchObject({ code: "RATE_LIMITED" });
+  });
+
+  const bad = () => (lastCode === "000000" ? "111111" : "000000");
+  const guess = (challengeId: string, code: string, visitor: string | null = null) => verifySignIn(deps, policy, { challengeId, code, kind: "MERCHANT", visitor });
+
+  it("RT-211: after 15 wrong codes each further code gets one try, and the owner can still sign in", async () => {
+    const start = () => startSignIn({ ...deps, sender }, policy, { email: "manager@chatime.test", purpose: "SIGN_IN" });
+    for (let round = 0; round < 3; round++) {
+      const { challengeId } = await start();
+      for (let i = 0; i < 5; i++) await expect(guess(challengeId, bad())).rejects.toMatchObject({ code: "OTP_INVALID" });
+    }
+    const guessed = await start();
+    const right = lastCode;
+    await expect(guess(guessed.challengeId, bad())).rejects.toMatchObject({ code: "OTP_INVALID" });
+    await expect(guess(guessed.challengeId, right)).rejects.toMatchObject({ code: "OTP_INVALID" }); // its one try is gone
+    const own = await start();
+    expect((await guess(own.challengeId, lastCode)).token).toBeTruthy();
+  });
+
+  it("RT-211: one visitor can't work through many accounts, neither asking for codes nor trying them", async () => {
+    const ask = (i: number, visitor: string) => startSignIn({ ...deps, sender }, policy, { email: `owner${i}@example.test`, purpose: "SIGN_IN", visitor });
+    for (let i = 0; i < STARTS_PER_VISITOR.max; i++) await ask(i, "203.0.113.7");
+    await expect(ask(99, "203.0.113.7")).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    const other = await ask(99, "203.0.113.8");
+    for (let i = 0; i < TRIES_PER_VISITOR.max; i++) await expect(guess(other.challengeId, "000000", "203.0.113.9")).rejects.toMatchObject({ code: "OTP_INVALID" });
+    await expect(guess(other.challengeId, "000000", "203.0.113.9")).rejects.toMatchObject({ code: "RATE_LIMITED" });
+  });
+
+  it("RT-211: codes to addresses we don't know have a limit for everyone together", async () => {
+    await db.owner.query("INSERT INTO rate_limit_windows (key, window_start, hits) VALUES ($1, now(), $2) ON CONFLICT (key) DO UPDATE SET window_start = now(), hits = $2", [`${SIGN_UPS.name}:all`, SIGN_UPS.max]);
+    const before = sent.length;
+    const failed: unknown[] = [];
+    const onSendFailed = (e: unknown) => failed.push(e);
+    // The same answer as for anybody else: a refusal here would tell strangers which addresses have an account.
+    expect(await startSignIn({ ...deps, sender, onSendFailed }, policy, { email: "stranger@example.test", purpose: "SIGN_UP" })).toHaveProperty("challengeId");
+    await expect.poll(() => failed.length).toBe(1);
+    expect(sent.length).toBe(before);
+    await startSignIn({ ...deps, sender }, policy, { email: "alice@test.maple", purpose: "SIGN_UP" }); // people we know still get theirs
+    expect(sent.length).toBe(before + 1);
+  });
+
+  it("RT-211: a slow or failing email service doesn't show that the account exists", async () => {
+    const failed: unknown[] = [];
+    let release = (): void => undefined;
+    const slow = { sendSignInCode: () => new Promise<void>((_, reject) => { release = () => reject(new Error("down")); }) };
+    await startSignIn({ ...deps, sender: slow, onSendFailed: (e) => failed.push(e) }, policy, { email: "ops@test.maple", purpose: "SIGN_IN" }); // answers while the email hangs
+    release();
+    await expect.poll(() => failed.length).toBe(1);
   });
 
   it("a session token cannot read another user's session row (RLS)", async () => {

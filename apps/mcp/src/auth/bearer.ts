@@ -6,6 +6,11 @@ import { AccessTokenError, verifyAccessToken, type AccessTokenConfig } from "@ma
 
 export type BearerCheck = (request: Request) => Promise<AuthInfo | Response | undefined>;
 
+/** A server without a sign-in service (config.oauth null): guests are welcome, and no token can be good. */
+export const noAccounts: BearerCheck = async (request) => (request.headers.has("authorization")
+  ? Response.json({ error: "invalid_token", error_description: "Accounts can't be connected here yet" }, { status: 401, headers: { "WWW-Authenticate": 'Bearer error="invalid_token"' } })
+  : undefined);
+
 export function optionalBearer(resourceUrl: URL, tokenConfig: AccessTokenConfig): BearerCheck {
   const required = requireBearerAuth({
     verifier: {

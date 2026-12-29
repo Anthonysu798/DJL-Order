@@ -42,6 +42,8 @@ export interface ServiceInputs {
   readonly pushPublicKey?: string | null;
   /** Absent → no file is accepted (fail closed). */
   readonly cleanPhoto?: PhotoCleaner;
+  /** A sign-in code could not be sent; the person has their answer already. */
+  readonly onSendFailed?: (error: unknown) => void;
 }
 
 export function buildServices(inputs: ServiceInputs): ApiServices {
@@ -59,6 +61,7 @@ export function buildServices(inputs: ServiceInputs): ApiServices {
     await sender.sendStorePhoneCode(m);
   } };
   return {
+    ...(inputs.onSendFailed ? { onSendFailed: inputs.onSendFailed } : {}),
     pool, clock, sender, geocoder, secureCookies, geocodeAddress: inputs.fulfillment?.geocodeAddress ?? null,
     piiKey: inputs.piiKey,
     passkeys: createPasskeys(pepper, { SIGN_IN: { origin: inputs.webOrigin, name: "DJL Order" }, STAFF: { origin: inputs.adminOrigin ?? inputs.webOrigin, name: "DJL Order Admin" } }),

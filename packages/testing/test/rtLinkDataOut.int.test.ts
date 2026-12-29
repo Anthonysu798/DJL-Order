@@ -137,7 +137,7 @@ beforeAll(async () => {
   h.handlers["pos.submit"] = (row) => submitToPos(work, row);
   h.handlers["delivery.create"] = (row) => dispatchDelivery({ pool, clock, logger: log, piiKey: h.sys.piiKey, delivery: null, access }, row);
   const codes: string[] = [];
-  app = buildApp({ config: loadConfig({}), logger: log, ready: async () => true, services: buildServices({
+  app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger: log, ready: async () => true, services: buildServices({
     pool: h.deps.pool, clock, pepper: new Uint8Array(32).fill(7), geocoder: mockGeocoder(), sender: { sendSignInCode: async (m) => { codes.push(m.code); } }, payments: h.mock, piiKey: h.sys.piiKey, webOrigin: ORIGIN, env: "ci",
     admin: { ...h.sys, requireMfa: false }, couriers: { access, verify: { UBER_DIRECT: verifyUberDirectWebhook, DOORDASH_DRIVE: verifyDoorDashDriveWebhook }, livemode: false },
     pos: { till: work, square: link, livemode: false, deliverect: { link: dvLink, read: (kind, raw, headers) => readDeliverectHook(kind, raw, headers, { secret: SECRET, clock }), webhookBase: "https://api.maple.test" } },

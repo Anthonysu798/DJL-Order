@@ -4,7 +4,7 @@ import { destinationHash, normalizeEmail, remoteKeys } from "@maple/auth";
 import { countedPayments, createHealthReporter, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type HealthReporter, type SharedLimit } from "@maple/core";
 import { createPool, databaseReady, safeLogins } from "@maple/db";
 import { TERMS_VERSION } from "@maple/i18n/server";
-import { optionalBearer } from "./auth/index.ts";
+import { noAccounts, optionalBearer } from "./auth/index.ts";
 import { loadConfig, type McpConfig } from "./config.ts";
 import { friendsCanJoin } from "./friendsPage.ts";
 import type { AppDeps } from "./http/index.ts";
@@ -14,8 +14,9 @@ import { reportUnlistedApps } from "./unlistedApps.ts";
 
 export function createContainer(env: Record<string, string | undefined>): AppDeps & { config: McpConfig; fleet: HealthReporter; close: () => Promise<void> } {
   const config = loadConfig(env);
-  const keys = remoteKeys(config.oauth.jwksUrl);
-  const bearer = (resource: URL) => optionalBearer(resource, { issuer: config.oauth.issuer, resource: resource.href, keys });
+  const { oauth } = config;
+  const keys = oauth ? remoteKeys(oauth.jwksUrl) : null;
+  const bearer = (resource: URL) => (oauth && keys ? optionalBearer(resource, { issuer: oauth.issuer, resource: resource.href, keys }) : noAccounts);
   const pool = createPool(config.databaseUrl);
   const pay = loadPaymentsEnv(env, config);
   const clock = systemClock;

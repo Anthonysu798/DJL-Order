@@ -35,7 +35,7 @@ beforeAll(async () => {
   await seedProfile(db.owner, "dev");
   const payments = new MockPaymentsAdapter();
   deps = { pool: db.poolAs("app_system"), clock, payments, logger: memoryLogger("api"), requireMfa: true };
-  const build = (env: Record<string, string>) => buildApp({ config: loadConfig(env), logger: memoryLogger("api"), ready: async () => true, services: buildServices({
+  const build = (env: Record<string, string>) => buildApp({ config: loadConfig({ MAPLE_ENV: "local", ...env }), logger: memoryLogger("api"), ready: async () => true, services: buildServices({
     pool: db.poolAs("app_rw"), pepper: KEY, geocoder: mockGeocoder(), clock, payments, piiKey: KEY, webOrigin: ORIGIN, env: "ci", sender: { sendSignInCode: async () => {} },
   }) });
   app = build({});

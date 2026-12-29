@@ -7,7 +7,7 @@ import { CSRF_COOKIE, SESSION_COOKIE } from "./middleware/index.ts";
 const ORIGIN = "http://localhost:3000";
 function setup(ready = true) {
   const logger = memoryLogger("api");
-  const app = buildApp({ config: loadConfig({}), logger, ready: async () => ready });
+  const app = buildApp({ config: loadConfig({ MAPLE_ENV: "local" }), logger, ready: async () => ready });
   // Probe route to exercise CSRF + body limits like a real write endpoint.
   app.post("/v1/probe", (c) => c.json({ request_id: c.get("requestId"), data: { ok: true } }));
   return { app, logger };
