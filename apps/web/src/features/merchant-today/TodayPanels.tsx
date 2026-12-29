@@ -48,14 +48,20 @@ function Channels({ figures }: { readonly figures: TodayFigures }) {
 /** A panel alone on its row takes the whole row; two share it 7 to 5. Nothing to show yet: no row at all. */
 export function TodayPanels({ figures }: { readonly figures: TodayFigures }) {
   const t = useT();
+  const locale = useLocale();
   const { now } = figures;
-  if (now.decided === 0 && now.orders === 0 && figures.top_items.length === 0) return null;
+  if (now.decided === 0 && now.orders === 0 && figures.top_items.length === 0 && !figures.rating) return null;
   return (
     <div className="flex flex-wrap items-stretch gap-4">
       {now.decided > 0 ? <Acceptance figures={figures} /> : null}
       {now.orders > 0 ? <Channels figures={figures} /> : null}
       {figures.top_items.length > 0 ? (
         <Panel className="flex-[1_1_32rem]" title={t("today.charts.topItems")} description={t("today.charts.topItemsHint")}><TopItems items={figures.top_items} /></Panel>
+      ) : null}
+      {figures.rating ? (
+        <Panel className="flex-[1_1_16rem]" title={t("today.rating.title")} description={t("today.rating.hint")}>
+          <p className="text-ink"><span className="m-tnum text-3xl font-semibold">{new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(figures.rating.average)}</span> {t("today.rating.of", { count: figures.rating.count })}</p>
+        </Panel>
       ) : null}
     </div>
   );

@@ -2,8 +2,8 @@
 // it in the `X-Tracking-Token` header — never in a URL, so it stays out of logs, Referer and history. Cancel also
 // needs an allowed Origin (the custom header already forces a CORS preflight; this is belt and braces).
 import { createRoute, z, type OpenAPIHono } from "@hono/zod-openapi";
-import { AppError, CancelOrderOutput, NoCourierChoice, OrderIssueBody, OrderIssueResult, OrderReceipt, OrderSupportReply, OrderSupportThread, TrackedOrderStatus } from "@maple/contracts";
-import { cancelTrackedOrder, chooseWithoutCourier, getOrderSupport, orderReceipt, replyToSupport, reportTrackedIssue, trackOrder, type TrackingProof } from "@maple/core";
+import { AppError, CancelOrderOutput, NoCourierChoice, OrderIssueBody, OrderIssueResult, OrderRating, OrderRatingView, OrderReceipt, OrderSupportReply, OrderSupportThread, RateOrderBody, TrackedOrderStatus } from "@maple/contracts";
+import { cancelTrackedOrder, chooseWithoutCourier, getOrderSupport, orderReceipt, rateTrackedOrder, readTrackedRating, replyToSupport, reportTrackedIssue, trackOrder, type TrackingProof } from "@maple/core";
 import type { Context } from "hono";
 import { customerId, type ApiVariables } from "../http/middleware/index.ts";
 import type { ApiServices } from "../http/services.ts";
@@ -58,7 +58,21 @@ export function orderTrackingRoutes(app: App, services: ApiServices, origins: re
     return c.json({ case_id: r.caseId, reference: r.caseId.slice(-8), priority: r.priority }, 201);
   });
   noCourierRoute(app, services, origins);
+  ratingRoutes(app, services, origins);
   supportThreadRoutes(app, services, origins);
+}
+
+/** 07 §15: stars for a finished order, by whoever holds its link or placed it. */
+function ratingRoutes(app: App, services: ApiServices, origins: readonly string[]): void {
+  const deps = services.commerce;
+  const path = "/v1/orders/{id}/track/rating";
+  app.openapi(createRoute({ method: "get", path, tags, request: { params }, responses: { 200: { description: "Null while the order can't be rated", ...json(OrderRatingView) } } }),
+    async (c) => c.json({ rating: await readTrackedRating(deps, c.req.valid("param").id, trackingProof(c)) }, 200));
+  app.openapi(createRoute({ method: "post", path, tags, request: { params, body: json(RateOrderBody) }, responses: { 200: { description: "As it stands now", ...json(OrderRating) } } }),
+    async (c) => {
+      if (!origins.includes(c.req.header("origin") ?? "")) throw new AppError("CSRF_FAILED", "Refresh the page and try again.");
+      return c.json(await rateTrackedOrder(deps, c.req.valid("param").id, trackingProof(c), c.req.valid("json")), 200);
+    });
 }
 
 /** 05 §6.1: collect it instead, or cancel for a full refund. The answer is the order as it is now. */

@@ -124,6 +124,7 @@ export const frCA = {
     figures: "Chiffres du jour", loadFailed: "Impossible de charger les chiffres du jour. Ils reviendront avec la connexion.",
     needsYou: { more: "{count, plural, one {# autre au tableau} other {# autres au tableau}}", title: "À traiter maintenant", none: "Rien en attente. Les nouvelles commandes apparaissent ici et sur le tableau avec un son.", openBoard: "Ouvrir le tableau des commandes", waiting: "{count, plural, one {# commande en attente} other {# commandes en attente}}" },
     kpi: { orders: "Commandes", quiet: "Aucune commande aujourd'hui pour l'instant. Chaque heure s'affichera ici.", sales: "Ventes", acceptTime: "Délai moyen d'acceptation", acceptance: "Acceptées", refunds: "Remboursements", net: "Net pour vous", vsLastWeek: "vs {day} dernier", refundsLine: "Remboursements {amount} · {delta} vs {day} dernier", netHint: "Avant les frais de carte" },
+    rating: { title: "Ce que pensent les clients", hint: "Étoiles des commandes terminées depuis un an", of: "sur 5, d’après {count, plural, one {# évaluation} other {# évaluations}}" },
     charts: {
       perHour: "Commandes par heure", perHourHint: "Aujourd'hui, heure du restaurant", ordersUnit: "commandes", lastWeek: "{day} dernier : {count}",
       channels: "Provenance des commandes", channelsHint: "Part des commandes d'aujourd'hui",

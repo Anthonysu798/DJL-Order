@@ -16,6 +16,8 @@ export const TodayFigures = z.strictObject({
   channels: z.strictObject({ chatgpt: Count, claude: Count, web: Count, other: Count }),
   accept_times: z.array(z.strictObject({ code: z.string().max(12), seconds: Count })).max(60),
   top_items: z.array(z.strictObject({ name: z.string().max(120), quantity: Count })).max(5),
+  /** What customers gave the food in the last year; null below five ratings. */
+  rating: z.strictObject({ average: z.number().min(1).max(5), count: Count }).nullable(),
   missed: z.array(z.strictObject({ code: z.string().max(12), reason: z.enum(["MISSED", "REJECTED"]), at: IsoInstant })).max(20),
 });
 export type TodayFigures = z.infer<typeof TodayFigures>;

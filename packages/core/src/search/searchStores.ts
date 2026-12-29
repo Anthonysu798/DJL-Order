@@ -1,6 +1,6 @@
 // search_restaurants / POST /v1/search/stores (specs/06 §5.1, CAT-004, CAT-009). Anonymous, read-only.
 // Hard filters → rank (domain rank-v2) → page. Empty results say why, so the agent can tell the user.
-import { AppError, publicPhotoUrl, type SearchResult, type SearchStoresRequest, type SearchStoresResponse } from "@maple/contracts";
+import { AppError, publicPhotoUrl, RATINGS_TO_SHOW, type SearchResult, type SearchStoresRequest, type SearchStoresResponse } from "@maple/contracts";
 import { nearestPerBrand, RANKING_VERSION, rankStores, type Clock } from "@maple/domain";
 import { withActor } from "@maple/db";
 import type { Pool } from "pg";
@@ -62,7 +62,7 @@ function toResult(r: CandidateRow, o: StoreOffer, at: Date, feeCents: number, ho
     delivery: o.delivery.available ? { available: true, eta_min_range: o.delivery.etaRange, fee_estimate_cents_range: o.delivery.feeRange } : { available: false },
     service_fee_cents: feeCents,
     price_level: r.price_level ?? undefined,
-    rating: r.rating_avg !== null && r.rating_count > 0 ? { avg: r.rating_avg, count: r.rating_count } : undefined,
+    rating: r.rating_avg !== null && r.rating_count >= RATINGS_TO_SHOW ? { avg: r.rating_avg, count: r.rating_count } : undefined,
     matched_items: items && items.length > 0 ? items : undefined,
     // Prices on DJL Order are the restaurant's in-store prices (PRD D3), so every store carries the badge.
     badges: isNew ? ["IN_STORE_PRICES", "NEW"] : ["IN_STORE_PRICES"],

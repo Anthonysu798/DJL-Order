@@ -1,7 +1,7 @@
 // Browser calls for the tracking page (apps/api routes/orderTracking.ts). The capability travels only in the
 // `X-Tracking-Token` header — never in the path or query — and responses are `no-store`. 404 = wrong or expired
 // token, or no such order: the page shows one calm "link isn't valid" state for all three.
-import type { CancelReason as CancelReasonSchema, NoCourierChoice, OrderIssueBody, OrderIssueResult, OrderReceipt, OrderSupportThread, PushOffer, PushSubscribeBody, WebReorderResult } from "@maple/contracts";
+import type { CancelReason as CancelReasonSchema, NoCourierChoice, OrderIssueBody, OrderIssueResult, OrderRating, OrderRatingView, OrderReceipt, OrderSupportThread, PushOffer, PushSubscribeBody, RateOrderBody, WebReorderResult } from "@maple/contracts";
 import { apiCall, apiData } from "../api/index.ts";
 import type { CancelResult, TrackedOrder } from "./trackingModel.ts";
 
@@ -16,6 +16,8 @@ export const trackingApi = {
   get: (orderId: string, token: string | null) =>
     apiData<TrackedOrder>("GET", `/v1/orders/${enc(orderId)}/track`, undefined, undefined, auth(token)),
   receipt: (orderId: string, token: string | null) => apiData<OrderReceipt>("GET", `/v1/orders/${enc(orderId)}/receipt`, undefined, undefined, auth(token)),
+  rating: (orderId: string, token: string | null) => apiData<OrderRatingView>("GET", `/v1/orders/${enc(orderId)}/track/rating`, undefined, undefined, auth(token)),
+  rate: (orderId: string, token: string | null, body: RateOrderBody) => apiData<OrderRating>("POST", `/v1/orders/${enc(orderId)}/track/rating`, body, undefined, auth(token)),
   /** `idem` is held by the confirm dialog so a retried tap replays instead of repeating (AGENTS §5). */
   cancel: (orderId: string, token: string | null, reason: CancelReason, idem: string) =>
     apiData<CancelResult>("POST", `/v1/orders/${enc(orderId)}/track/cancel`, { reason }, idem, auth(token)),

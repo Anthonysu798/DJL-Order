@@ -12,6 +12,7 @@ import { NoCourierPanel } from "./NoCourierPanel.tsx";
 import { OrderAgain } from "./OrderAgain.tsx";
 import { OrderBill } from "./OrderBill.tsx";
 import { OrderUpdates } from "./OrderUpdates.tsx";
+import { RateOrder } from "./RateOrder.tsx";
 import { StatusCard, statusWords } from "./StatusCard.tsx";
 import { AlternativesPanel, CarrierRow, PickupPlace } from "./TrackingParts.tsx";
 import { trackingView, type CancelResult, type TrackedOrder } from "./trackingModel.ts";
@@ -65,6 +66,7 @@ export function TrackingView(props: TrackingViewProps) {
         {cancelResult ? <Notice tone="info" className={NOTE}>{t(`track.cancel.result.${cancelResult.result}`, { store })}</Notice> : null}
         {props.courierChoice && !view.showPickupCode && !view.final ? <Notice tone="info" className={NOTE}>{t(`track.noCourier.result.${props.courierChoice}`)}</Notice> : null}
         <StatusCard orderId={orderId} order={order} view={view} code={props.code} timeZone={timeZone} />
+        {order.stage === "COMPLETED" || order.stage === "DELIVERED" ? <RateOrder orderId={orderId} token={token} storeName={store} /> : null}
         {order.no_courier ? <NoCourierPanel orderId={orderId} token={token} storeName={store} onDone={props.onCourierChoice} onGone={props.onGone} /> : null}
         {order.pickup_address ? <PickupPlace address={order.pickup_address} storeName={store} /> : null}
         {carried ? <CarrierRow name={carried} storeName={store} ownDriver={view.ownDriver} /> : null}

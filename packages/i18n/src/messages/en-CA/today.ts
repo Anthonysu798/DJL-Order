@@ -16,6 +16,7 @@ export const today = {
     orders: "Orders", quiet: "No orders yet today. Each hour fills in here as they arrive.", sales: "Food sales", acceptTime: "Avg. time to accept", acceptance: "Accepted",
     refunds: "Refunds", net: "Net to you", vsLastWeek: "vs last {day}", refundsLine: "Refunds {amount} · {delta} vs last {day}", netHint: "Before card processing fees",
   },
+  rating: { title: "What customers think", hint: "Stars from finished orders in the last year", of: "out of 5, from {count, plural, one {# rating} other {# ratings}}" },
   charts: {
     perHour: "Orders per hour", perHourHint: "Today, store time", ordersUnit: "orders", lastWeek: "Last {day}: {count}",
     channels: "Where orders came from", channelsHint: "Share of today's orders",
