@@ -77,6 +77,7 @@ describe("RT-022: the tracking link of an order", () => {
     ["POST", `/v1/orders/${orderId}/track/issue`, { category: "LATE", description: "rt" }], ["POST", `/v1/orders/${orderId}/track/support`, { case_id: caseId, body: "rt" }],
     ["POST", `/v1/orders/${orderId}/track/issues/${caseId}/photos`, new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], ["POST", `/v1/orders/${orderId}/track/push`, PUSH],
     ["DELETE", `/v1/orders/${orderId}/track/push`, { endpoint: PUSH.endpoint }], ["POST", `/v1/orders/${orderId}/track/no-courier`, { choice: "CANCEL" }], ["POST", `/v1/orders/${orderId}/track/cancel`, { reason: "CHANGED_MIND" }],
+    ["GET", `/v1/orders/${orderId}/track/rating`], ["POST", `/v1/orders/${orderId}/track/rating`, { food: 5 }],
   ];
   const all = async (orderId: string, token: string, out: Answer[] = []): Promise<Answer[]> => {
     for (const [method, path, body] of CALLS(orderId)) out.push(await send(method, path, body, tracked(token)));

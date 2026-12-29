@@ -4,7 +4,7 @@ import { uuidv7, withActor } from "@maple/db";
 import type { ClientBase } from "pg";
 import { customerDbContext, type CommerceDeps } from "../cart/index.ts";
 import { hitSharedLimit, type SharedLimit } from "../limits/index.ts";
-import { trackingActor, type TrackingProof } from "../orders/index.ts";
+import { trackingActor, visibleOrder, type TrackingProof } from "../orders/index.ts";
 
 const CHANGES: SharedLimit = { name: "order.rating", max: 10, windowMs: 3_600_000 };
 
@@ -16,8 +16,11 @@ export async function readOrderRating(tx: ClientBase, orderId: string): Promise<
 }
 
 export async function readTrackedRating(deps: CommerceDeps, orderId: string, proof: TrackingProof): Promise<OrderRating | null> {
-  const { actor } = trackingActor(deps, orderId, proof);
-  return withActor(deps.pool, customerDbContext(actor), (tx) => readOrderRating(tx, orderId));
+  const { actor, lookup } = trackingActor(deps, orderId, proof);
+  return withActor(deps.pool, customerDbContext(actor), async (tx) => {
+    await visibleOrder(tx, actor, lookup, deps.clock.now()); // a guest's link ends after a day here too (06 §4, RT-022)
+    return readOrderRating(tx, orderId);
+  });
 }
 
 export async function rateTrackedOrder(deps: CommerceDeps, orderId: string, proof: TrackingProof, body: RateOrderBody): Promise<OrderRating> {

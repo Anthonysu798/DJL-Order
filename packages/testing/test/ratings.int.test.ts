@@ -57,6 +57,12 @@ describe("stars", () => {
     const buyer = (await db.owner.query("SELECT user_id FROM orders WHERE id = $1", [a.id])).rows[0].user_id;
     await db.owner.query("INSERT INTO merchant_members (merchant_id, user_id, role) VALUES ($1, $2, 'STAFF')", [owner.merchantIds[0], buyer]);
     await expect(rate(a, 5)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    const guest = await collected();
+    const now = h.clock.now().toISOString();
+    h.clock.advance(25 * 3_600_000); // RT-022: the link in a guest's hands is over after a day
+    await expect(rate(guest, 5)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(readTrackedRating(h.deps, guest.id, guest.proof)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    h.clock.set(now);
     await db.owner.query("UPDATE orders SET completed_at = now() - interval '31 days', version = version + 1 WHERE id = $1", [b.id]); // the database's own clock counts
     await expect(rate(b, 5)).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(db.poolAs("app_rw").query("UPDATE reviews SET food_rating = 5")).rejects.toMatchObject({ code: "42501" });

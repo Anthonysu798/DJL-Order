@@ -45,7 +45,7 @@ export const track = {
   ended: { CANCELED: "已取消", REFUNDED: "已退款", PAYMENT_ISSUE: "付款問題" },
   pickupPlace: { title: "取餐地址", directions: "查看路線" },
   courierPage: "查看外送員位置",
-  rate: { title: "這次怎麼樣？", lead: "您的評分會計入 {store} 的平均分。餐廳只看到平均分，看不到是誰打的分。", food: "餐點", delivery: "外送", stars: "{count} 星", send: "送出", change: "修改", thanks: "謝謝。30 天內可以修改。", failed: "沒有成功，請再試一次。" },
+  rate: { title: "這次怎麼樣？", lead: "您的評分會計入 {store} 的平均分。餐廳只看到平均分，看不到是誰打的分。", food: "餐點", delivery: "外送", stars: "{count} 星", send: "送出", change: "修改", thanks: "謝謝。您仍可以修改。", failed: "沒有成功，請再試一次。" },
   pickupCode: { title: "取餐碼", hint: "請在櫃檯出示此取餐碼。" },
   noCourier: {
     title: "沒有找到外送員", detail: "您的訂單在 {store}。請選擇接下來怎麼做。",
