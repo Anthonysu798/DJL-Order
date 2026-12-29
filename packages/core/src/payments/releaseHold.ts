@@ -62,7 +62,7 @@ export async function raiseStuckReleases(deps: SystemPaymentsDeps): Promise<numb
          FROM outbox ob JOIN checkouts c ON c.id = ob.aggregate_id JOIN quotes q ON q.id = c.quote_id
         WHERE ob.topic = 'payment.void' AND ob.payload ? 'checkout_id'
           AND (ob.status IN ('DEAD','UNKNOWN') OR (ob.status = 'PENDING' AND ob.attempts >= 4 AND ob.created_at < $1))
-          AND NOT EXISTS (SELECT 1 FROM order_exceptions x WHERE x.type = 'PAYMENT_UNKNOWN' AND x.details->>'outbox_id' = ob.id::text) LIMIT 100`,
+          AND NOT EXISTS (SELECT 1 FROM order_exceptions x WHERE x.type = 'PAYMENT_UNKNOWN' AND x.details ? 'outbox_id' AND x.details->>'outbox_id' = ob.id::text) LIMIT 100`,
       [new Date(now.getTime() - 10 * 60_000)]);
     for (const r of rows) {
       await openException(tx, {

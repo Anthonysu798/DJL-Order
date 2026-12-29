@@ -9,7 +9,7 @@ export const connect = {
   can: { carts: "Remplir des paniers et préparer des commandes pour vous", orders: "Voir vos commandes et leur état", addresses: "Utiliser vos adresses enregistrées, sans voir la rue" },
   never: "Il ne peut pas modifier votre compte, et chaque paiement demande encore votre confirmation. Vous pouvez le déconnecter dans l’assistant en tout temps.",
   action: "Connecter",
-  stranger: "Continuez seulement si vous avez lancé ceci vous-même dans votre assistant. Si quelqu’un vous a envoyé ce lien, fermez la page.",
+  stranger: "Continuez seulement si vous avez lancé ceci vous-même dans votre assistant. La page suivante nomme l’application qui demande l’accès : acceptez seulement si c’est ChatGPT ou Claude. Si quelqu’un vous a envoyé ce lien, fermez la page.",
   again: "Pour votre sécurité, connectez-vous une nouvelle fois avant de relier un assistant.",
   againAction: "Se connecter de nouveau",
   failed: "Cela n’a pas fonctionné. Réessayez dans un moment.",

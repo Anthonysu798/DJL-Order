@@ -13,4 +13,5 @@ const SHORT_LIVED: ReadonlySet<OutboxTopic> = new Set<OutboxTopic>(["pos.submit"
 export const mayRunAgain = (topic: OutboxTopic): boolean => !ONCE_ONLY.has(topic);
 export const onceOnlyTopics = (): OutboxTopic[] => [...ONCE_ONLY];
 /** 14 tries reach a little over an hour, so an outage at the email, text or payment company is waited out. */
-export const triesFor = (topic: OutboxTopic): number => (SHORT_LIVED.has(topic) ? 8 : 14);
+export const MOST_TRIES = 14;
+export const triesFor = (topic: OutboxTopic): number => (SHORT_LIVED.has(topic) ? 8 : MOST_TRIES);

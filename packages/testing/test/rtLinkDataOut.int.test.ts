@@ -211,8 +211,11 @@ afterAll(async () => { await db.dispose(); });
 const to = (host: string) => sent.filter((s) => s.host === host);
 const body = (host: string, o: Placed, path: RegExp) => to(host).find((s) => s.method === "POST" && path.test(s.path) && JSON.stringify(s.body).includes(o.id))?.body ?? {};
 /** Every leaf that says something about the person. The phone is left out on purpose: specs/05 §4.2 sends it, specs/10 PRIV-009 masks it. */
+/** Our own hash as Square's key for a step (derivedKey): letters by chance, now and then "m5s". Any other key is still looked at. */
+const HASHED_KEY = /^(?:pay|payorder|cancel)-[\w-]{30,43}$/;
 function personal(value: unknown, path = ""): Record<string, unknown> {
   if (typeof value === "object" && value !== null) return Object.assign({}, ...Object.entries(value).map(([k, v]) => personal(v, path ? `${path}.${k}` : k)));
+  if (/(?:^|\.)idempotency_key$/.test(path) && HASHED_KEY.test(String(value))) return {};
   return PERSONAL.test(String(value)) || /dropoff_l(at|ong)itude/.test(path) ? { [path]: value } : {};
 }
 

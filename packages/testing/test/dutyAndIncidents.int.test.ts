@@ -28,7 +28,7 @@ const drain = async () => {
 };
 const problem = (severity: "P0" | "P1" | "P2", key: string) => inSystemTx(h.sys.pool, (tx) =>
   openException(tx, { orderId: null, storeId: seedIds.bobaLab, type: "PAYMENT_UNKNOWN", severity, slaMinutes: 15, details: { key }, now: h.clock.now() }));
-const hear = async () => { const from = mail.sent.length; await alertDuty(h.sys); await drain(); return mail.sent.slice(from); };
+const hear = async () => { const from = mail.sent.length; await alertDuty({ ...h.sys, env: "ci" }); await drain(); return mail.sent.slice(from); };
 
 describe("the person on duty", () => {
   it("hears of a P1 once by email and text, again when it is late and nobody took it, and never of a P2", async () => {
@@ -42,6 +42,20 @@ describe("the person on duty", () => {
     h.clock.advance(16 * 60_000);
     expect((await hear()).map((m) => m.channel).sort()).toEqual(["EMAIL", "SMS"]);
     expect(await hear()).toEqual([]);
+  });
+
+  it("a dispute's day to answer is longer than a day away, and being late with it is still told; test orders only where all are", async () => {
+    const before = h.clock.now().toISOString();
+    await inSystemTx(h.sys.pool, (tx) => openException(tx, { orderId: null, storeId: seedIds.bobaLab, type: "DISPUTE_OPENED", severity: "P1", slaMinutes: 24 * 60, details: { key: "slow" }, now: h.clock.now() }));
+    expect(await hear()).toHaveLength(2);
+    h.clock.advance(24 * 3_600_000 + 60_000);
+    expect((await hear()).filter((m) => m.body.includes("DISPUTE_OPENED"))).toHaveLength(2);
+    const order = (await db.owner.query("SELECT id FROM orders WHERE NOT livemode LIMIT 1")).rows[0]?.id as string | undefined;
+    if (order) {
+      await inSystemTx(h.sys.pool, (tx) => openException(tx, { orderId: order, storeId: seedIds.bobaLab, type: "CAPTURE_FAILED", severity: "P0", slaMinutes: 15, details: {}, now: h.clock.now() }));
+      expect((await alertDuty({ ...h.sys, env: "production" })).changed).toBe(0);
+    }
+    h.clock.set(before);
   });
 
   it("nobody is told again about a problem somebody has taken", async () => {

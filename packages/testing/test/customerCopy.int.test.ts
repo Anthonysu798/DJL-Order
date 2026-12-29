@@ -58,6 +58,26 @@ describe("the customer's copy", () => {
     expect(m?.body).not.toMatch(/undefined|notify\.|legal\.|track\./);
     expect(m?.body).not.toContain(`guest${n}@`);
   });
+
+  it("also when Stripe's message about the charge is here before the answer to our own request, and only once", async () => {
+    const c = await guestReadyToPay(h, ++n);
+    const events = h.mock.simulateConfirm(c.clientSecret, "authorize");
+    await deliver(h, events);
+    const id = (await orderFor(db.owner, c.checkoutId))?.id ?? "";
+    const p = (await db.owner.query("SELECT payment_intent_id AS pi, stripe_account_id AS account FROM payments WHERE order_id = $1", [id])).rows[0];
+    await inSystemTx(h.sys.pool, async (tx) => {
+      await tx.query("UPDATE orders SET fulfillment_status = 'ACCEPTED', accepted_at = $2, version = version + 1 WHERE id = $1", [id, h.clock.now()]);
+      await tx.query("UPDATE payments SET status = 'CAPTURE_PENDING', version = version + 1 WHERE order_id = $1", [id]);
+    });
+    await h.mock.capture({ paymentIntentId: p.pi, accountId: p.account }, `capture:${id}`); // Stripe charged; its answer to us got lost
+    const [first] = events;
+    if (!first) throw new Error("no event");
+    await deliver(h, [{ ...first, id: `${first.id}_captured`, type: "payment_intent.succeeded", data: { object: { id: p.pi, object: "payment_intent" } } } as unknown as typeof first]);
+    expect((await db.owner.query("SELECT status FROM payments WHERE order_id = $1", [id])).rows).toEqual([{ status: "CAPTURED" }]);
+    await inSystemTx(h.sys.pool, (tx) => enqueueEffect(tx, { topic: "payment.capture", aggregateId: id, effectKey: `capture:${id}`, payload: { order_id: id }, availableAt: h.clock.now() }));
+    for (let i = 0; i < 2; i++) await drain(h); // our own request is tried again
+    expect(to(`guest${n}@example.test`).filter((x) => x.subject?.startsWith("Your receipt"))).toHaveLength(1);
+  });
 });
 
 describe("a restaurant without texts", () => {

@@ -19,7 +19,8 @@ async function maskAddresses(deps: ForgetDeps, before: Date): Promise<{ changed:
   const { rows } = await deps.pool.query<{ id: string; sealed: Buffer }>(
     `SELECT q.id, q.address_snapshot_enc AS sealed FROM quotes q WHERE q.address_snapshot_enc IS NOT NULL AND q.address_masked_at IS NULL AND q.created_at < $1
        AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.quote_id = q.id AND o.fulfillment_status IN ('PLACED','ACCEPTED','PREPARING','READY','OUT_FOR_DELIVERY'))
-     ORDER BY q.created_at LIMIT $2`, [before, BATCH]);
+     ORDER BY md5(q.id::text || $3) LIMIT $2`, // another order every hour: addresses that can't be opened never stand in front of the rest
+    [before, BATCH, deps.clock.now().toISOString().slice(0, 13)]);
   let changed = 0;
   let failed = 0;
   for (const q of rows) {

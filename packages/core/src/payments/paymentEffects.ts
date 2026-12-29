@@ -40,11 +40,15 @@ export async function settlePayment(deps: SystemPaymentsDeps, orderId: string, t
     if (to === "CAPTURE_FAILED") {
       await openException(tx, { orderId, storeId: p.store_id, type: "CAPTURE_FAILED", severity: "P0", slaMinutes: 15, details: {}, now });
     }
-    if (to === "CAPTURED") {
-      await enqueueEffect(tx, { topic: "customer.receipt", aggregateId: orderId, effectKey: `receipt:${orderId}`, payload: { order_id: orderId }, availableAt: now });
-      await queueCourier(tx, orderId, now);
-    }
+    if (to === "CAPTURED") await afterCapture(tx, orderId, now);
   });
+}
+
+/** What a charge sets off: the receipt and the first courier. Called by whoever writes CAPTURED first, our own call or Stripe's
+ *  message about it; the effect keys keep each to one. */
+export async function afterCapture(tx: PoolClient, orderId: string, now: Date): Promise<void> {
+  await enqueueEffect(tx, { topic: "customer.receipt", aggregateId: orderId, effectKey: `receipt:${orderId}`, payload: { order_id: orderId }, availableAt: now });
+  await queueCourier(tx, orderId, now);
 }
 
 /** The credit and the restaurant's books in the same transaction as the outcome (EC-252, EC-266). Also for webhooks. */

@@ -10,6 +10,8 @@ export const WRONG_CODES_BEFORE_ONE_TRY = 15;
 /** A restaurant's staff share one address, so this counts people behind it, not one person's typing mistakes. */
 export const STARTS_PER_VISITOR: SharedLimit = { name: "otp.start.ip", max: 20, windowMs: HOUR_MS };
 export const TRIES_PER_VISITOR: SharedLimit = { name: "otp.try.ip", max: 40, windowMs: HOUR_MS };
+/** New accounts from one visitor: far fewer, or a few dozen connections would use up everybody's share below. */
+export const SIGN_UPS_PER_VISITOR: SharedLimit = { name: "otp.sign_up.ip", max: 10, windowMs: HOUR_MS };
 /** Sign-ups from everyone together. Past it, addresses without an account get no email: a flood would cost us our email sender,
  * and with it every sign-in. */
 export const SIGN_UPS: SharedLimit = { name: "otp.sign_up.all", max: 600, windowMs: HOUR_MS };
@@ -20,8 +22,9 @@ export async function limitVisitor(deps: { readonly pool: Pool; readonly crypto:
   refuseIf(await hitSharedLimit(deps, limit, deps.crypto.destinationHash(visitor).toString("hex").slice(0, 32)));
 }
 
-/** False once there were too many. Counted for known addresses too, and never shown: the answer or its time would tell them apart. */
-export const mayWriteToStrangers = async (pool: Pool): Promise<boolean> => (await hitSharedLimit({ pool }, SIGN_UPS, "all")) === null;
+/** False once there were too many. Known addresses are counted as well, on a line of their own: that takes nothing from newcomers, and
+ *  the answer takes as long, so its time doesn't tell which addresses have an account. */
+export const mayWriteToStrangers = async (pool: Pool, known: boolean): Promise<boolean> => (await hitSharedLimit({ pool }, SIGN_UPS, known ? "known" : "all")) === null;
 
 /**
  * How many tries this code gets. After 15 wrong ones at the address within a day, on whatever codes, each further code gets one:

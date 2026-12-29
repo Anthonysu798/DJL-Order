@@ -1,4 +1,4 @@
-// order.call_store {order_id}, a minute and a half after an order came in (08 §4.4, MRC-013): nobody has taken it, so the restaurant's
+// order.call_store {order_id}, a minute and a half after an order came in, or halfway to its deadline if that is sooner (08 §4.4, MRC-010): nobody has taken it, so the restaurant's
 // phone rings once. Only a number that was checked by a code, only while the switch and the restaurant's own setting are on.
 import { capabilityEnabled } from "../access/index.ts";
 import type { Outcome, OutboxRow } from "../outbox/index.ts";
@@ -7,7 +7,7 @@ import type { NotificationLocale, NotifyDeps } from "./notifyDeps.ts";
 import { OWNER_LOCALE } from "./sendNotification.ts";
 
 export const CALL_SWITCH = "notifications.voice_calls";
-const STILL_USEFUL_MS = 30_000; // somebody has to walk to the tablet and press Accept
+const STILL_USEFUL_MS = 20_000; // somebody has to walk to the tablet and press Accept
 
 export async function callAboutOrder(deps: NotifyDeps, row: OutboxRow): Promise<Outcome> {
   if (!deps.sender.supports("VOICE")) return { kind: "DONE" };

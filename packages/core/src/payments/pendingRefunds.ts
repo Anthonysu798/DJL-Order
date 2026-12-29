@@ -15,7 +15,8 @@ export async function settlePendingRefunds(deps: SystemPaymentsDeps, accountId: 
     `SELECT r.id, p.payment_intent_id AS pi, p.stripe_account_id AS account FROM refunds r JOIN payments p ON p.id = r.payment_id
      WHERE r.status IN ('SUBMITTED','UNKNOWN') AND r.created_at > $1 AND ($2::text IS NULL OR p.stripe_account_id = $2)
        AND NOT EXISTS (SELECT 1 FROM outbox o WHERE o.aggregate_id = p.order_id AND o.topic = 'payment.refund' AND o.status IN ('PENDING','IN_FLIGHT'))
-     ORDER BY r.created_at LIMIT 100`, [new Date(now.getTime() - LOOK_BACK_DAYS * 86_400_000), accountId]);
+     ORDER BY md5(r.id::text || $3) LIMIT 100`, // another order every hour: ones Stripe never shows can't crowd out the rest
+    [new Date(now.getTime() - LOOK_BACK_DAYS * 86_400_000), accountId, now.toISOString().slice(0, 13)]);
   let changed = 0;
   let failed = 0;
   for (const r of rows) {
