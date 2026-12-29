@@ -56,6 +56,10 @@ export function EditablePanels({ form, set, disabled, errorField, isOwner }: Edi
             <input type="checkbox" checked={form.accepts_pickup} disabled={disabled} className="size-4 accent-[var(--m-accent)]" onChange={(e) => set("accepts_pickup", e.target.checked)} />
             {t("settings.ordering.pickupOn")}
           </label>
+          <label className="flex min-h-11 items-start gap-3 text-[15px] text-ink sm:col-span-2">
+            <input type="checkbox" checked={form.voice_escalation_enabled} disabled={disabled} className="mt-1 size-4 accent-[var(--m-accent)]" onChange={(e) => set("voice_escalation_enabled", e.target.checked)} />
+            <span className="flex flex-col">{t("settings.ordering.callOn")}<span className="text-sm text-ink-subtle">{t("settings.ordering.callHint")}</span></span>
+          </label>
         </div>
       </Panel>
     </>

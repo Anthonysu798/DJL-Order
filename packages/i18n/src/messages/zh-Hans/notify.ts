@@ -72,6 +72,8 @@ export const notify = {
     admin_pricing: { subject: "DJL Order 紧急：价格对不上", body: "结账 {key} 已被拦下：明细与总额不一致（{scope} 分）。没有向顾客收费。这是我们的定价错误，请尽快修复，以免影响更多顾客。" },
     support_message: { subject: "DJL Order 关于订单 {code} 的消息", body: "我们的客服就 {store} 的订单 {code} 给您留言：\n\n{message}\n\n您也可以在订单看板上查看：{dashboard_url}" },
     payment_disputed: { subject: "请在 {date} 前回应：订单 {code} 有争议", body: "顾客就 {store} 的订单 {code}（{amount}）向银行提出了争议。请在 {date} 前回应，否则银行会在没有您说明的情况下作出决定。\n\n请在“财务”的“争议”中回应：{dashboard_url}/finance\n\n请不要为此订单退款，款项现由银行处理。" },
+    payment_dispute_due: { subject: "{date} 是回应的最后一天：订单 {code}", body: "{store} 的订单 {code}（{amount}）的争议仍未回应。银行等到 {date}，之后会在没有您说明的情况下作出决定，这笔钱通常就拿不回来了。\n\n请在“财务”的“争议”中回应：{dashboard_url}/finance\n\n如果您已经回应，请忽略此邮件。" },
+    order_waiting: { voice: "这里是 DJL Order。有一个新订单正在等待，请查看您的平板并接单。" },
     payment_disputed_no_date: { subject: "订单 {code} 有争议", body: "顾客就 {store} 的订单 {code}（{amount}）向银行提出了争议。请在“财务”的“争议”中查看银行的要求并回应：{dashboard_url}/finance\n\n请不要为此订单退款，款项现由银行处理。" },
     fee_change_customer: { subject: "DJL Order 服务费将于 {date} 调整", body: "从 {date} 起，{store} 的顾客每单支付 {amount} 的 DJL Order 服务费，付款前会向顾客显示。您无需多付。您的后台：{dashboard_url}" },
     fee_change_merchant: { subject: "DJL Order 服务费将于 {date} 调整", body: "从 {date} 起，{store} 每单支付 {amount} 的 DJL Order 服务费，从每笔付款中扣除，顾客不再看到这项费用。您的后台：{dashboard_url}" },

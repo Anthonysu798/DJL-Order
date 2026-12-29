@@ -3,7 +3,7 @@ export { isOpenAt, closingTimeAfter, nextOpening, DEFAULT_HORIZON_DAYS } from ".
 export { asapCutoff, PICKUP_CLOSE_BUFFER_MINUTES } from "./cutoff.ts";
 export type { AsapCutoffInput, AsapCutoffResult } from "./cutoff.ts";
 export { isWithinWindows, endOfServiceDay, SERVICE_DAY_ENDS_AT_MINUTES } from "./serviceWindows.ts";
-export { localParts } from "./zone.ts";
+export { addDays, localParts, wallToInstant } from "./zone.ts";
 export type { LocalParts } from "./zone.ts";
 export type { HoursOverride, HoursService, ServiceKind, StoreSchedule, WeeklyHoursRow } from "./schedule.ts";
 export { storeZone } from "./storeZone.ts";

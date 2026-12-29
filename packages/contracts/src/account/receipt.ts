@@ -11,7 +11,7 @@ export const PaidCard = z.strictObject({ brand: CardBrand, last4: z.string().reg
 export type PaidCard = z.infer<typeof PaidCard>;
 
 /** The order page's status: what assistants get, plus the card once it is charged and a DJL credit that was used. */
-export const TrackedOrderStatus = OrderStatusOutput.extend({ card: PaidCard.optional(), credit_cents: z.number().int().min(1).max(500).optional() });
+export const TrackedOrderStatus = OrderStatusOutput.extend({ card: PaidCard.optional(), credit_cents: z.number().int().min(1).max(500).optional(), courier_url: z.url({ protocol: /^https$/ }).max(500).optional() });
 export type TrackedOrderStatus = z.infer<typeof TrackedOrderStatus>;
 
 export const OrderReceipt = z.strictObject({

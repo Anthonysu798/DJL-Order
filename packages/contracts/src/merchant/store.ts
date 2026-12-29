@@ -39,6 +39,8 @@ export const StoreView = z.strictObject({
   open_now: z.boolean(), closes_at: IsoInstant.nullable(), next_open_at: IsoInstant.nullable(),
   accepts_pickup: z.boolean(), accepts_delivery: z.boolean(), order_source: z.enum(["DIRECT", "POS"]),
   prep_time_minutes: z.number().int(), accept_timeout_seconds: z.number().int(),
+  /** The store's phone rings once when nobody takes an order (08 §4.4). */
+  voice_escalation_enabled: z.boolean(),
   min_order_cents: z.number().int(), max_order_cents: z.number().int(),
   cuisine_tags: z.array(z.string()), pickup_instructions: z.string().nullable(), phone_e164: z.string(),
   hours: z.array(WeeklyHoursWire), overrides: z.array(HoursOverrideWire),
@@ -53,6 +55,7 @@ export const StoreSettingsPatch = z.strictObject({
   cuisine_tags: z.array(z.string().regex(/^[a-z_]{2,24}$/)).max(5).optional(),
   prep_time_minutes: z.number().int().min(3).max(120).optional(),
   accept_timeout_seconds: z.number().int().min(60).max(600).optional(),
+  voice_escalation_enabled: z.boolean().optional(),
   min_order_cents: z.number().int().min(0).max(500_000).optional(),
   accepts_pickup: z.boolean().optional(),
   /** OWNER only: drivers and customers call it, and a new number has not been checked yet. */

@@ -44,6 +44,7 @@ export const track = {
   eta: { pickup: "預計取餐時間", delivery: "預計送達時間" },
   ended: { CANCELED: "已取消", REFUNDED: "已退款", PAYMENT_ISSUE: "付款問題" },
   pickupPlace: { title: "取餐地址", directions: "查看路線" },
+  courierPage: "查看外送員位置",
   pickupCode: { title: "取餐碼", hint: "請在櫃檯出示此取餐碼。" },
   noCourier: {
     title: "沒有找到外送員", detail: "您的訂單在 {store}。請選擇接下來怎麼做。",

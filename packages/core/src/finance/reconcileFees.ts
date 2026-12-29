@@ -1,13 +1,13 @@
-// finance.daily (specs/04 §11, 09 §7): match the platform's application fees at Stripe to our payment rows for one UTC
-// day and queue every difference in `reconciliation_items` for FINANCE. Read-only toward the provider; it never
+// finance.daily (specs/04 §11, 09 §7): match the platform's application fees at Stripe to our payment rows for one of
+// our own days (Toronto, as the budgets and fee changes) and queue every difference in `reconciliation_items` for FINANCE. Read-only toward the provider; it never
 // changes a payment, refund or fee — a mismatch is for a human to explain. Idempotent: re-running a day adds nothing.
-// TODO(product): run per store-local business day once statements need it (UTC today).
+import { addDays, localParts, wallToInstant } from "@maple/domain";
 import { uuidv7 } from "@maple/db";
 import type { ApplicationFeeRecord } from "@maple/adapters";
 import { inSystemTx, type SystemPaymentsDeps } from "../payments/index.ts";
 import type { SweepReport } from "../payments/index.ts";
 
-const DAY_MS = 86_400_000;
+const BOOKS_ZONE = "America/Toronto";
 const SLACK_MS = 3_600_000; // a capture at 23:59 may show a fee created at 00:00:02
 
 type Kind = "APP_FEE_MISMATCH" | "MISSING_APP_FEE" | "ORPHAN_STRIPE_CHARGE";
@@ -15,9 +15,10 @@ interface Item { kind: Kind; orderId: string | null; externalRef: string | null;
 interface Captured { order_id: string; payment_intent_id: string; application_fee_cents: string }
 interface Known { order_id: string; payment_intent_id: string; application_fee_cents: string }
 
-export function utcDay(day: Date): { from: Date; to: Date; runDate: string } {
-  const from = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()));
-  return { from, to: new Date(from.getTime() + DAY_MS), runDate: from.toISOString().slice(0, 10) };
+/** The day of our books an instant falls on: 23 or 25 hours long when the clocks change. */
+export function booksDay(at: Date): { from: Date; to: Date; runDate: string } {
+  const runDate = localParts(at, BOOKS_ZONE).date;
+  return { from: wallToInstant(runDate, 0, BOOKS_ZONE), to: wallToInstant(addDays(runDate, 1), 0, BOOKS_ZONE), runDate };
 }
 
 /** Pure matching: Stripe's fees vs our captured payments and known payment intents. */
@@ -44,7 +45,7 @@ export function compareFees(fees: readonly ApplicationFeeRecord[], captured: rea
 }
 
 export async function reconcileFeesForDay(deps: SystemPaymentsDeps, day: Date): Promise<SweepReport> {
-  const d = utcDay(day);
+  const d = booksDay(day);
   // EC-076: test orders never enter finance. The mock provider only makes test orders, so there they are the books.
   const all = deps.payments.provider === "mock";
   const listed = await deps.payments.listApplicationFees({ from: new Date(d.from.getTime() - SLACK_MS), to: new Date(d.to.getTime() + SLACK_MS) });

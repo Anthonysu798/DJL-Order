@@ -13,7 +13,7 @@ const ID = "00000000-0000-7000-8000-000000000101";
 const view = (orders_off: StoreView["orders_off"]): StoreView => ({
   id: ID, slug: "boba", name: "Boba Lab", description: null, city: "Toronto", province: "ON", timezone: "America/Toronto", status: "LIVE", version: 1, pause: null, orders_off,
   busy: { extra_minutes: 0, until: null }, open_now: true, closes_at: null, next_open_at: null, accepts_pickup: true, accepts_delivery: false, order_source: "DIRECT",
-  prep_time_minutes: 15, accept_timeout_seconds: 180, min_order_cents: 0, max_order_cents: 50_000, cuisine_tags: [], pickup_instructions: null, phone_e164: "+14165550123", hours: [], overrides: [],
+  prep_time_minutes: 15, accept_timeout_seconds: 180, voice_escalation_enabled: true, min_order_cents: 0, max_order_cents: 50_000, cuisine_tags: [], pickup_instructions: null, phone_e164: "+14165550123", hours: [], overrides: [],
 });
 const me = (role: "OWNER" | "STAFF"): MeResponse => ({
   user: { id: ID, display_name: null, locale: "en-CA" }, merchants: [], stores: [{ id: ID, slug: "boba", name: "Boba Lab", city: "Toronto", status: "LIVE", role }], recent_auth_at: "2026-12-21T18:00:00.000Z",

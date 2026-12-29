@@ -27,7 +27,7 @@ function notifyErrorKind(error: unknown): string {
 
 type Delivered = { readonly status: "SENT"; readonly providerId: string } | { readonly status: "FAILED" | "UNKNOWN"; readonly providerId: null };
 type Message = { readonly key: string; readonly channel: NoticeChannel; readonly send: () => Promise<{ readonly providerMessageId: string }> };
-type Mail = { readonly key: string; readonly channel: OutboundChannel; readonly to: string; readonly subject: string | null; readonly body: string };
+type Mail = { readonly key: string; readonly channel: OutboundChannel; readonly to: string; readonly subject: string | null; readonly body: string; readonly locale?: string };
 type About = Omit<Parameters<typeof record>[1], "key" | "channel" | "status" | "providerId">;
 
 /** Sent → SENT; REJECTED (this recipient) and GONE (a browser that left) → FAILED, final; TRANSIENT (definitely not sent) → retry; UNKNOWN (may have
@@ -59,4 +59,4 @@ export async function sendWith(deps: NotifyDeps, m: Message, row: About): Promis
 
 /** The same for an email or a text, through the configured sender. */
 export const sendOne = (deps: NotifyDeps, m: Mail, row: About): Promise<Outcome | null> =>
-  sendWith(deps, { key: m.key, channel: m.channel, send: () => deps.sender.send({ channel: m.channel, to: m.to, subject: m.subject, body: m.body, idempotencyKey: m.key }) }, row);
+  sendWith(deps, { key: m.key, channel: m.channel, send: () => deps.sender.send({ channel: m.channel, to: m.to, subject: m.subject, body: m.body, idempotencyKey: m.key, ...(m.locale ? { locale: m.locale } : {}) }) }, row);

@@ -87,6 +87,7 @@ export function StatusCard({ orderId, order, view, code, timeZone }: StatusCardP
           <h1 id="track-status" className="oc-h">{words.title}</h1>
           <p className="m oc-sub">{words.detail}</p>
           {eta ? <p className="oc-eta"><span className="m oc-sub">{t(`track.eta.${view.line}`)}</span> <span className="oc-time">{eta}</span></p> : null}
+          {order.courier_url ? <p className="oc-sub"><a className="btn w d press" href={order.courier_url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{t("track.courierPage")}</a></p> : null}
           {counter ? <HandoverCode code={counter} at="counter" /> : null}
           {door ? <HandoverCode code={door} at="door" /> : null}
         </div>

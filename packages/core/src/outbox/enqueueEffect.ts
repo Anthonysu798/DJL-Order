@@ -6,7 +6,7 @@ import type { ClientBase } from "pg";
 export type OutboxTopic =
   | "payment.saved_charge" | "payment.capture" | "payment.void" | "payment.refund" | "appfee.refund"
   | "pos.submit" | "pos.cancel" | "delivery.create" | "delivery.cancel" | "delivery.refresh" | "notify.send" | "webhook.process" | "webhook.conflict_check" | "store.stop_orders" | "store.resume_orders"
-  | "merchant.notify" | "customer.receipt" | "order.deadline_timer" | "order.auto_accept" | "checkout.expire_session" | "order.cancel_approved" | "order.pickup_instead" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "order.unwatched" | "account.farewell" | "account.passkey_added" | "account.card_notice" | "card.detach" | "card.tidy" | "card.forget_customer" | "waitlist.invite" | "growth.order_placed" | "duty.alert";
+  | "merchant.notify" | "customer.receipt" | "order.deadline_timer" | "order.auto_accept" | "order.call_store" | "order.cancel_approved" | "order.pickup_instead" | "team.invite" | "admin.alert" | "support.case" | "driver.notify" | "order.unwatched" | "account.farewell" | "account.passkey_added" | "account.card_notice" | "card.detach" | "card.tidy" | "card.forget_customer" | "waitlist.invite" | "growth.order_placed" | "duty.alert";
 
 /** A customer notice is always about an order: the worker finds the address through it. */
 export interface CustomerNotice { readonly order_id: string; readonly audience: "CUSTOMER"; readonly template: string; readonly refund_id?: string; readonly message_id?: string }

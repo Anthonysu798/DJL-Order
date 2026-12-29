@@ -67,7 +67,7 @@ First open on a device shows **"Start taking orders"** full-screen button. Tappi
 |---|---|
 | 0 s | SSE event + push to all store devices + chime |
 | 60 s | Second push "Order K7P-2QX waiting — 2 min left", louder chime pattern |
-| 90 s (P1) | Automated Twilio voice call to store phone: "You have a new Maple order waiting. Please check your tablet." (once per order, not between 23:00–07:00 store-local unless open) |
+| 90 s | Automated Twilio voice call to store phone: "You have a new Maple order waiting. Please check your tablet." (once per order, not between 23:00–07:00 store-local unless open) |
 | `accept_timeout_seconds` (default 180) | Order `EXPIRED` → void authorization → customer notified; card moves to **Missed orders**; banner "You missed an order. The customer was not charged." |
 | 3rd miss in a day | Store auto-paused 30 min (`pause_reason = 'MISSED_ORDERS'`), owner SMS; protects customers |
 

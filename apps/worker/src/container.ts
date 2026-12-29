@@ -1,6 +1,6 @@
 // Composition root: the only file in apps/worker that wires infrastructure (docs/CODEBASE.md §3).
 import {
-  createPaymentsAdapter, forTier, createSquareOAuth, DeliverectAdapter, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPosAdapter, postmarkNotifier, routingNotifier, SquareAdapter, twilioNotifier, type NotificationSender, type PosProvider, uberDirectFactory, webPushSender,
+  createPaymentsAdapter, forTier, createSquareOAuth, DeliverectAdapter, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPosAdapter, postmarkNotifier, routingNotifier, SquareAdapter, twilioCaller, twilioNotifier, type NotificationSender, type PosProvider, uberDirectFactory, webPushSender,
   claudeAssistant, practiceAssistant,
 } from "@maple/adapters";
 import { countedPayments, countsTestOrders, posTokenReader, createHealthReporter, systemClock, type HealthReporter } from "@maple/core";
@@ -32,7 +32,7 @@ export function createContainer(env: Record<string, string | undefined>): {
   // Configured providers first; in local/ci the rest falls back to Mailpit (texts as mail to sms-<last 4>@phone.maple.test).
   const senders: NotificationSender[] = [];
   if (note.postmark) senders.push(postmarkNotifier(note.postmark));
-  if (note.twilio) senders.push(twilioNotifier(note.twilio));
+  if (note.twilio) senders.push(twilioNotifier(note.twilio), ...(note.voiceFrom ? [twilioCaller({ ...note.twilio, from: note.voiceFrom })] : []));
   if (note.devShortcuts) senders.push(mailpitNotifier(note.mailpitUrl), mailpitSmsNotifier(note.mailpitUrl));
   const sender = routingNotifier(senders);
   // Security review L1: a deployed worker without a provider sends nothing on that channel. Say so loudly at every start.

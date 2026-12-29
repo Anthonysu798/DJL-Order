@@ -30,6 +30,8 @@ const Env = z.object({
   TWILIO_ACCOUNT_SID: z.string().regex(/^AC[0-9a-f]{32}$/).optional(),
   TWILIO_API_KEY_SID: z.string().regex(/^SK[0-9a-f]{32}$/).optional(),
   TWILIO_API_KEY_SECRET: z.string().min(16).optional(),
+  /** A number of ours that can call. Without it nobody is called; texts and emails go out as before. */
+  TWILIO_VOICE_FROM: z.string().regex(/^\+1\d{10}$/).optional(),
   TWILIO_MESSAGING_SERVICE_SID: z.string().regex(/^MG[0-9a-f]{32}$/).optional(),
 });
 
@@ -59,6 +61,7 @@ export interface WorkerNotifyEnv {
   readonly mockCourierStepSeconds: number | null;
   readonly postmark: PostmarkEnv | null;
   readonly twilio: TwilioEnv | null;
+  readonly voiceFrom: string | null;
   readonly vapid: VapidEnv | null;
   readonly company: Company | null;
   readonly duty: Duty;
@@ -85,6 +88,7 @@ export function loadWorkerNotifyEnv(raw: Record<string, string | undefined>): Wo
   const tw = allOrNone("Twilio", {
     accountSid: e.TWILIO_ACCOUNT_SID, apiKeySid: e.TWILIO_API_KEY_SID, apiKeySecret: e.TWILIO_API_KEY_SECRET, messagingServiceSid: e.TWILIO_MESSAGING_SERVICE_SID,
   });
+  if (e.TWILIO_VOICE_FROM && !tw) throw new Error("TWILIO_VOICE_FROM needs the other TWILIO_ settings");
   const vapid = allOrNone("Web Push", { publicKey: e.VAPID_PUBLIC_KEY, privateKey: e.VAPID_PRIVATE_KEY, subject: e.VAPID_SUBJECT });
   // Review L7: outside local/ci a worker without an email provider would drop every receipt silently.
   if (!devShortcuts && !pm) throw new Error("POSTMARK_SERVER_TOKEN and POSTMARK_FROM are required outside local development");
@@ -99,6 +103,6 @@ export function loadWorkerNotifyEnv(raw: Record<string, string | undefined>): Wo
     duty, company: company ? { legalName: company.COMPANY_LEGAL_NAME, address: company.COMPANY_ADDRESS, email: company.SUPPORT_EMAIL } : null,
     tokenPepper: Buffer.from(e.AUTH_PEPPER_HEX ?? DEV_PEPPER_HEX, "hex"), webOrigin: e.WEB_PUBLIC_ORIGIN, mailpitUrl: e.MAILPIT_URL, devShortcuts,
     mockCourierStepSeconds: devShortcuts ? e.MOCK_COURIER_STEP_SECONDS ?? null : null,
-    postmark: pm ? { ...pm, messageStream: e.POSTMARK_MESSAGE_STREAM } : null, twilio: tw, vapid,
+    postmark: pm ? { ...pm, messageStream: e.POSTMARK_MESSAGE_STREAM } : null, twilio: tw, voiceFrom: e.TWILIO_VOICE_FROM ?? null, vapid,
   };
 }

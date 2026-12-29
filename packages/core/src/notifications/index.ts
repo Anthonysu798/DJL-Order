@@ -10,3 +10,4 @@ export { sendPasskeyNotice } from "./sendPasskeyNotice.ts";
 export { sendAdminAlert } from "./sendAdminAlert.ts";
 export { sendCustomerNotification, sendMerchantNotification } from "./sendNotification.ts";
 export { sendOne } from "./deliverNotice.ts";
+export { callAboutOrder } from "./callStore.ts";

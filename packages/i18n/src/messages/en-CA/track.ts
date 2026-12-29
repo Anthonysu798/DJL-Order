@@ -44,6 +44,7 @@ export const track = {
   eta: { pickup: "Ready around", delivery: "Arriving around" },
   ended: { CANCELED: "Canceled", REFUNDED: "Refunded", PAYMENT_ISSUE: "Payment problem" },
   pickupPlace: { title: "Pick up at", directions: "Get directions" },
+  courierPage: "Follow the courier",
   pickupCode: { title: "Pickup code", hint: "Show this code at the counter." },
   noCourier: {
     title: "We couldn't find a courier", detail: "{store} has your order. Choose what happens next.",

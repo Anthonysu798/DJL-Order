@@ -62,7 +62,7 @@ export async function sendCustomerNotification(deps: NotifyDeps, row: OutboxRow)
 }
 
 /** Store alerts go out in the store owner's account language (M8 A8); en-CA when no owner is set. */
-const OWNER_LOCALE = `COALESCE((SELECT u.locale FROM merchant_members m JOIN users u ON u.id = m.user_id
+export const OWNER_LOCALE = `COALESCE((SELECT u.locale FROM merchant_members m JOIN users u ON u.id = m.user_id
    WHERE m.merchant_id = s.merchant_id AND m.role = 'OWNER' AND m.revoked_at IS NULL ORDER BY m.created_at LIMIT 1), 'en-CA') AS locale`;
 
 /** Every active owner of the store, each in their own language. The reviewer's note is loaded here, not queued. */

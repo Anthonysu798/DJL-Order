@@ -19,6 +19,7 @@ export interface SettingsForm {
   cuisine_tags: string[];
   prep_time_minutes: number;
   accept_timeout_seconds: number;
+  voice_escalation_enabled: boolean;
   min_order: string;
   accepts_pickup: boolean;
   phone: string;
@@ -27,7 +28,7 @@ export interface SettingsForm {
 export function formFromView(v: StoreView, locale: Locale = "en-CA"): SettingsForm {
   return {
     name: v.name, description: v.description ?? "", pickup_instructions: v.pickup_instructions ?? "", cuisine_tags: [...v.cuisine_tags],
-    prep_time_minutes: v.prep_time_minutes, accept_timeout_seconds: v.accept_timeout_seconds, min_order: centsToInput(v.min_order_cents, locale), accepts_pickup: v.accepts_pickup,
+    prep_time_minutes: v.prep_time_minutes, accept_timeout_seconds: v.accept_timeout_seconds, voice_escalation_enabled: v.voice_escalation_enabled, min_order: centsToInput(v.min_order_cents, locale), accepts_pickup: v.accepts_pickup,
     phone: v.phone_e164.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3"),
   };
 }
@@ -47,6 +48,7 @@ export function buildPatch(view: StoreView, f: SettingsForm): PatchResult {
   if (f.cuisine_tags.join(",") !== view.cuisine_tags.join(",")) patch.cuisine_tags = f.cuisine_tags;
   if (f.prep_time_minutes !== view.prep_time_minutes) patch.prep_time_minutes = f.prep_time_minutes;
   if (f.accept_timeout_seconds !== view.accept_timeout_seconds) patch.accept_timeout_seconds = f.accept_timeout_seconds;
+  if (f.voice_escalation_enabled !== view.voice_escalation_enabled) patch.voice_escalation_enabled = f.voice_escalation_enabled;
   if (minCents !== view.min_order_cents) patch.min_order_cents = minCents;
   if (f.accepts_pickup !== view.accepts_pickup) patch.accepts_pickup = f.accepts_pickup;
   if (phone !== view.phone_e164) patch.phone_e164 = phone;
