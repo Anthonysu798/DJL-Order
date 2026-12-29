@@ -3,6 +3,7 @@
 // Mailpit unless Postmark / Twilio are configured (TODO(product): sender identity, A2P registration).
 // Provider settings are all-or-nothing per channel: a half-configured channel is an error, not a silent fallback.
 import { z } from "zod";
+import type { Company } from "./companyFooter.ts";
 
 const Env = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -15,6 +16,10 @@ const Env = z.object({
   POSTMARK_SERVER_TOKEN: z.string().min(1).optional(),
   POSTMARK_FROM: z.string().min(3).max(200).optional(),
   POSTMARK_MESSAGE_STREAM: z.string().min(1).default("outbound"),
+  /** Who runs DJL Order, at the foot of every email (CASL). Required in production; our repository is public, so it is never in the code. */
+  COMPANY_LEGAL_NAME: z.string().trim().min(3).max(200).optional(),
+  COMPANY_ADDRESS: z.string().trim().min(10).max(300).optional(),
+  SUPPORT_EMAIL: z.email().optional(),
   VAPID_PUBLIC_KEY: z.string().regex(/^B[A-Za-z0-9_-]{86}$/).optional(),
   VAPID_PRIVATE_KEY: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
   VAPID_SUBJECT: z.string().regex(/^(mailto:[^@\s]+@[^@\s]+|https:\/\/\S+)$/).optional(),
@@ -51,6 +56,7 @@ export interface WorkerNotifyEnv {
   readonly postmark: PostmarkEnv | null;
   readonly twilio: TwilioEnv | null;
   readonly vapid: VapidEnv | null;
+  readonly company: Company | null;
 }
 
 function loopbackDb(url: string | undefined): boolean {
@@ -77,7 +83,10 @@ export function loadWorkerNotifyEnv(raw: Record<string, string | undefined>): Wo
   const vapid = allOrNone("Web Push", { publicKey: e.VAPID_PUBLIC_KEY, privateKey: e.VAPID_PRIVATE_KEY, subject: e.VAPID_SUBJECT });
   // Review L7: outside local/ci a worker without an email provider would drop every receipt silently.
   if (!devShortcuts && !pm) throw new Error("POSTMARK_SERVER_TOKEN and POSTMARK_FROM are required outside local development");
+  const company = allOrNone("Company", { COMPANY_LEGAL_NAME: e.COMPANY_LEGAL_NAME, COMPANY_ADDRESS: e.COMPANY_ADDRESS, SUPPORT_EMAIL: e.SUPPORT_EMAIL });
+  if (mapleEnv === "production" && !company) throw new Error("COMPANY_LEGAL_NAME, COMPANY_ADDRESS and SUPPORT_EMAIL are required in production: every email has to say who sent it");
   return {
+    company: company ? { legalName: company.COMPANY_LEGAL_NAME, address: company.COMPANY_ADDRESS, email: company.SUPPORT_EMAIL } : null,
     tokenPepper: Buffer.from(e.AUTH_PEPPER_HEX ?? DEV_PEPPER_HEX, "hex"), webOrigin: e.WEB_PUBLIC_ORIGIN, mailpitUrl: e.MAILPIT_URL, devShortcuts,
     mockCourierStepSeconds: devShortcuts ? e.MOCK_COURIER_STEP_SECONDS ?? null : null,
     postmark: pm ? { ...pm, messageStream: e.POSTMARK_MESSAGE_STREAM } : null, twilio: tw, vapid,

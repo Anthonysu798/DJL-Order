@@ -1,6 +1,9 @@
 // zh-Hans: 顾客与餐厅通知（仅交易类，不含营销）。
 export const notify = {
   /** Browser notices (07 §7): this title, then a `push` line. The code and the stage, nothing else. */
+  receipt: { subject: "{store} 订单 {code} 的收据", intro: "{name}，您好：{store} 已接受您的订单 {code}，您的银行卡已扣款。请保留这封邮件：它是您的收据，也是您所同意条款的副本。查看订单：{track_url}", terms: "您同意的条款（版本 {version}）" },
+  about_store: "DJL Order：{store} 需要您处理",
+  footer: "DJL Order 由 {company} 运营，地址：{address}。如有疑问，请写信至 {email}。",
   push_title: "订单 {code}",
   customer: {
     order_placed: { subject: "订单 {code} 已发送给 {store}", body: "{name}，您好！{store} 已收到您的订单 {code}。目前只是预授权：餐厅接单后才会扣款。查看进度：{track_url}", sms: "DJL Order：{store} 已收到您的订单 {code}。餐厅接单后才会扣款。查看进度：{track_url}" },
@@ -20,7 +23,7 @@ export const notify = {
     order_delivered: { subject: "订单 {code} 已送达", body: "您在 {store} 的订单 {code} 已送达。有问题？请在此告诉我们：{track_url}", push: "您的订单已送达。" },
     order_delivery_failed: { subject: "订单 {code} 未能送达", body: "您在 {store} 的订单 {code} 未能送达。我们的团队正在处理，并会联系您。详情：{track_url}", sms: "DJL Order：{store} 的订单 {code} 未能送达。我们的团队会联系您。{track_url}", push: "您的订单未能送达。我们的团队会联系您。" },
     support_reply: { subject: "DJL Order 回复了订单 {code} 的问题", body: "{name}，您好：\n\n{message}\n\n在这里回复我们：{help_url}" },
-    waitlist_open: { subject: "DJL Order 已在{place}开通", body: "您曾让我们在 DJL Order 于{place}开通时通知您。现在就可以向那里的餐厅点餐：{url}\n\n这是关于此事的唯一一封邮件，您的邮箱已从名单中移除。" },
+    waitlist_open: { subject: "DJL Order 已在{place}开通", body: "您曾让我们在 DJL Order 于{place}开通时通知您。现在就可以向那里的餐厅点餐：{url}\n\n这是关于此事的唯一一封邮件，您的邮箱已从名单中移除。\n\n如需自行将邮箱从名单中移除：{leave_url}" },
     account_card_added: { subject: "您的 DJL Order 账户保存了一张银行卡", body: "尾号 {last4} 的银行卡已保存到您的 DJL Order 账户。\n\n如果是您本人操作，无需处理。如果不是，请在这里移除：{cards_url}" },
     account_card_chat_on: { subject: "您的银行卡现在可以在聊天中付款", body: "尾号 {last4} 的银行卡现在可以支付您在聊天中确认的订单。每笔订单都要您点按付款，我们每次都会发送收据邮件。\n\n如果不是您本人操作，请在这里关闭或移除该卡：{cards_url}" },
     account_farewell: { subject: "正在删除您的 DJL Order 账户", body: "您申请删除账户，我们现在开始处理。您的姓名、联系方式和地址会被删除。依法须保留 7 年的订单和税务记录将不再包含您的姓名。\n\n这是关于此账户的最后一封邮件。" },
@@ -54,7 +57,7 @@ export const notify = {
     admin_switch_off: { subject: "DJL Order 开关已关闭：{key}", body: "{key} 已对 {scope} 关闭。操作人和原因请见管理后台的开关页面。" },
     admin_allergy: { subject: "DJL Order 紧急：订单 {key} 报告过敏反应", body: "顾客报告对{scope}的订单 {key} 出现过敏反应。请立即打开处理队列并致电顾客，时限 5 分钟。" },
     admin_safety: { subject: "DJL Order 紧急：司机觉得不安全，订单 {key}", body: "为 {scope} 配送订单 {key} 的司机表示觉得不安全。请立即致电餐厅并打开员工队列。需在 5 分钟内处理。" },
-    waitlist_sign_up: { subject: "{place}的餐厅可以加入 DJL Order 了", body: "您曾让我们在{place}的餐厅可以注册时通知您。现在就可以设置您的餐厅：{url}\n\n这是关于此事的唯一一封邮件，您的邮箱已从名单中移除。" },
+    waitlist_sign_up: { subject: "{place}的餐厅可以加入 DJL Order 了", body: "您曾让我们在{place}的餐厅可以注册时通知您。现在就可以设置您的餐厅：{url}\n\n这是关于此事的唯一一封邮件，您的邮箱已从名单中移除。\n\n如需自行将邮箱从名单中移除：{leave_url}" },
     account_passkey_added: { subject: "您的 DJL Order 账户添加了通行密钥", body: "有人为您的 DJL Order 账户添加了通行密钥，无需邮件验证码即可登录。\n\n如果是您本人，无需任何操作。如果不是，请登录并打开设置，移除您不认识的通行密钥，并回复此邮件。" },
     admin_mfa_reset: { subject: "DJL Order：一名员工的登录方式已重置", body: "员工编号 {key} 的通行密钥和验证器已由员工编号 {scope} 移除。如果这不在您预料之中，请立即致电这两人，并按管理员 MFA 手册处理。" },
     admin_locked: { subject: "DJL Order：员工登录已锁定 {scope} 分钟", body: "连续五次输错验证码，一个员工账户已锁定 {scope} 分钟。操作者已能通过该员工的邮箱登录。员工编号 {key}。如果不是本人操作，请立即按管理员 MFA 手册处理。" },

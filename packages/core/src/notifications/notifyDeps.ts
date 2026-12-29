@@ -4,7 +4,7 @@ import type { NotificationSender, OutboundChannel, PushSender } from "@maple/ada
 import type { Clock } from "@maple/domain";
 import type { Logger } from "@maple/observability";
 import type { Pool } from "pg";
-import type { LocaleCodeValue } from "@maple/contracts";
+import type { LocaleCodeValue, OrderReceipt } from "@maple/contracts";
 
 export type NotificationLocale = LocaleCodeValue;
 
@@ -17,6 +17,9 @@ export type RenderNotification = (
   audience: "CUSTOMER" | "MERCHANT", template: string, locale: NotificationLocale, channel: NoticeChannel, vars: Readonly<Record<string, string>>,
 ) => RenderedMessage | null;
 
+/** The receipt email (sendReceipt.ts). */
+export type RenderReceipt = (locale: NotificationLocale, receipt: OrderReceipt, vars: { readonly name: string; readonly track_url: string }) => RenderedMessage;
+
 export interface NotifyDeps {
   /** app_system pool. */
   readonly pool: Pool;
@@ -27,6 +30,8 @@ export interface NotifyDeps {
   /** Absent: no VAPID keys, so nothing is pushed. */
   readonly push?: PushSender;
   readonly render: RenderNotification;
+  /** Absent: no receipt emails (tests about other notices). */
+  readonly renderReceipt?: RenderReceipt;
   /** Signs the tracking link (`/o/{order}#t=`); the same pepper as the API's token hashing. */
   readonly tokenPepper: Uint8Array;
   /** Origin of the customer site, for tracking links (https). */

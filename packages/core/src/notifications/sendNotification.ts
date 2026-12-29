@@ -103,7 +103,12 @@ export async function sendMerchantNotification(deps: NotifyDeps, row: OutboxRow)
     const facts = { ...fee.facts, ...about.facts, ...await messageFacts(deps, row, "RESTAURANT"), ...await permitFacts(deps, row), ...await payoutFacts(deps, row), ...await creditPayoutFacts(deps, row), ...blockerFacts(row), ...await tillFacts(deps, template, { orderId, storeId: s.store_id }) };
     return emailOwners(deps, row, { id: s.store_id, name: s.store_name, template: about.template, orderId, code: s.short_code ?? "", facts });
   }
-  if (row.payload["channel"] !== "SMS" || !deps.sender.supports("SMS")) return { kind: "DONE" };
+  if (row.payload["channel"] !== "SMS") return { kind: "DONE" };
+  // Without a text provider the owners get the same words by email: a sleeping tablet must never be the only place that knows (MRC-013).
+  if (!deps.sender.supports("SMS")) {
+    return emailOwners(deps, row, { id: s.store_id, name: s.store_name, template, orderId, code: s.short_code ?? "",
+      facts: { ...await tillFacts(deps, template, { orderId, storeId: s.store_id }), ...(s.total_cents ? { amount_cents: s.total_cents } : {}) } });
+  }
   const text = deps.render("MERCHANT", template, s.locale, "SMS", { ...await tillFacts(deps, template, { orderId, storeId: s.store_id }), store: s.store_name, code: s.short_code ?? "", ...(s.total_cents ? { amount_cents: s.total_cents } : {}) });
   if (!text) return { kind: "DONE" };
   let retry: Outcome | null = null;

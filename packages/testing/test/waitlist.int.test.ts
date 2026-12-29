@@ -110,7 +110,7 @@ describe("telling them", () => {
     await drain();
     await drain();
     expect(mail.sent.map((m) => m.to).sort()).toEqual(["lee@example.test", "sam@example.test"]);
-    expect(mail.sent[0]).toMatchObject({ subject: "CUSTOMER waitlist.open fr-CA", body: JSON.stringify({ place: "Toronto", url: "https://www.maple.test/search" }) });
+    expect(mail.sent[0]).toMatchObject({ subject: "CUSTOMER waitlist.open fr-CA", body: JSON.stringify({ place: "Toronto", url: "https://www.maple.test/search", leave_url: "https://www.maple.test/waitlist/leave" }) });
     expect(await count("place_key = 'toronto' AND email_enc IS NOT NULL")).toBe(0);
     expect((await listWaitlist(deps, as("OPS"))).some((p) => p.place_key === "toronto")).toBe(false);
     expect((await db.owner.query("SELECT after FROM audit_log WHERE action = 'waitlist.invited'")).rows).toEqual([{ after: { emails: 2 } }]);

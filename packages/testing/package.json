@@ -18,6 +18,7 @@
     "@maple/adapters": "workspace:*",
     "@maple/app-api": "workspace:*",
     "@maple/app-mcp": "workspace:*",
+    "@maple/app-worker": "workspace:*",
     "@maple/core": "workspace:*",
     "@maple/db": "workspace:*",
     "@maple/domain": "workspace:*",

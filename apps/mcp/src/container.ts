@@ -1,5 +1,5 @@
 // Composition root: the only file in apps/mcp that wires infrastructure (docs/CODEBASE.md §3).
-import { createPaymentsAdapter, googleGeocoder, MockDeliveryAdapter, mockGeocoder } from "@maple/adapters";
+import { createPaymentsAdapter, forTier, googleGeocoder, MockDeliveryAdapter, mockGeocoder } from "@maple/adapters";
 import { destinationHash, normalizeEmail, remoteKeys } from "@maple/auth";
 import { countedPayments, createHealthReporter, hitSharedLimit, mapsLookupAllowed, resolveLinkedUser, systemClock, type HealthReporter, type SharedLimit } from "@maple/core";
 import { createPool, databaseReady, safeLogins } from "@maple/db";
@@ -35,7 +35,7 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   };
   const services = {
     commerce: {
-      pool, clock, payments: countedPayments(createPaymentsAdapter(pay.adapter), pool), tokenPepper: pepper, piiKey: pay.piiKey,
+      pool, clock, payments: countedPayments(createPaymentsAdapter(forTier(pay.adapter, { mapleEnv: config.mapleEnv, termsVersion: TERMS_VERSION })), pool), tokenPepper: pepper, piiKey: pay.piiKey,
       webOrigin: pay.webOrigin, termsVersion: TERMS_VERSION, env: pay.env, normalizeEmail, emailHash: (n: string) => destinationHash(n, pepper), fulfillment,
     },
     search: { pool, clock, geocoder: area },

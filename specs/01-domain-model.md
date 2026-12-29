@@ -1036,7 +1036,7 @@ Envelope: `{ id, type, version: 1, occurred_at, aggregate: {kind, id}, correlati
 |---|---|
 | Orders, payments, refunds, tax lines, audit | 7 years (CRA record-keeping: 6 years after the tax year) |
 | Delivery addresses on orders | Encrypted; masked to postal code + city after 90 days |
-| Courier live locations | 30 days, then deleted |
+| Courier live locations | 30 days, then deleted (`forgetOldData.ts`, with the two rows around this one) |
 | Guest carts never converted | 7 days |
 | MCP request logs (no PII, no prompts) | 30 days |
 | Support case photos | 180 days |
@@ -1513,7 +1513,7 @@ Envelope: `{ id, type, version: 1, occurred_at, aggregate: {kind, id}, correlati
 |---|---|
 | Orders, payments, refunds, tax lines, audit | 7 years (CRA record-keeping: 6 years after the tax year) |
 | Delivery addresses on orders | Encrypted; masked to postal code + city after 90 days |
-| Courier live locations | 30 days, then deleted |
+| Courier live locations | 30 days, then deleted (`forgetOldData.ts`, with the two rows around this one) |
 | Guest carts never converted | 7 days |
 | MCP request logs (no PII, no prompts) | 30 days |
 | Support case photos | 180 days |

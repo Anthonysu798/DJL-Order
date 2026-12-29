@@ -3,10 +3,11 @@ import { createSystemSampler } from "./http/systemSampler.ts";
 import { randomUUID } from "node:crypto";
 import {
   claudeAssistant, practiceAssistant,
-  cleanPhoto, createPaymentsAdapter, createSquareOAuth, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPaymentsAdapter, mockAddressGeocoder, mockGeocoder, mockPhoneLine,
+  cleanPhoto, createPaymentsAdapter, forTier, createSquareOAuth, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPaymentsAdapter, mockAddressGeocoder, mockGeocoder, mockPhoneLine,
   DELIVERECT_CAPABILITIES, DeliverectAdapter, postmarkNotifier, readDeliverectHook, routingNotifier, SQUARE_SCOPES, SquareAdapter, twilioNotifier, twilioPhoneLine, uberDirectFactory, verifyDoorDashDriveWebhook, verifyUberDirectWebhook, type NotificationSender,
 } from "@maple/adapters";
 import { createPool, databaseReady, safeLogins } from "@maple/db";
+import { TERMS_VERSION } from "@maple/i18n/server";
 import { countedPayments, createHealthReporter, createProcessMeter, mapsLookupAllowed, ownCourierFor, posTokenReader, systemClock, type CourierAccess, type FulfillmentDeps, type Geocoder, type HealthReporter } from "@maple/core";
 import { createLogger, type Logger } from "@maple/observability";
 import type { Pool } from "pg";
@@ -73,7 +74,7 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   const pool = createPool(config.databaseUrl);
   const maps = mapsFor(config, pool, logger);
   const pay = loadPaymentsEnv(env, config);
-  const provider = createPaymentsAdapter(pay.adapter);
+  const provider = createPaymentsAdapter(forTier(pay.adapter, { mapleEnv: config.mapleEnv, termsVersion: TERMS_VERSION }));
   const payments = countedPayments(provider, pool); // EC-074
   // 09: admin services run as app_system on their own small pool; MFA enrolment is required outside local/ci.
   const adminPool = config.adminDatabaseUrl ? createPool(config.adminDatabaseUrl, 3) : null;

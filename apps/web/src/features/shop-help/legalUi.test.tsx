@@ -5,6 +5,12 @@ import { describe, expect, it } from "vitest";
 import { LEGAL_PAGES, LegalPage, type LegalPageName } from "./LegalPage.tsx";
 
 const t = getTranslator("en-CA");
+it("names the company behind DJL Order once its details are set", () => {
+  const page = (company: { company: string; address: string } | null) => renderToStaticMarkup(<LegalPage t={t} page="privacy" email="a@b.test" terms={termsText(undefined, "en-CA")} company={company} />);
+  expect(page({ company: "Example Holdings Inc.", address: "1 Test Street, Toronto" })).toContain("DJL Order is a service of Example Holdings Inc., 1 Test Street, Toronto.");
+  expect(page(null)).not.toContain("is a service of");
+});
+
 const show = (terms: ShownTerms, page: LegalPageName = "terms") => renderToStaticMarkup(<LegalPage t={t} page={page} email="a@b.test" terms={terms} />).replace(/&#x27;/g, "'");
 
 describe("legal pages", () => {

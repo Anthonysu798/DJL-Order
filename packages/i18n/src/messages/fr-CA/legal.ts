@@ -6,6 +6,7 @@ export const legal = {
   version: "Version {version}",
   older: "Voici la version {version}, qui a été remplacée. C'est le texte que vous avez accepté si votre reçu l'indique.",
   olderGone: "La version {version} est une ancienne version, et son texte n'est plus ici. Voici le texte actuel.",
+  company: "DJL Order est un service de {company}, {address}.",
   terms: {
     title: "Conditions d'utilisation", lead: "En bref : vous achetez au restaurant, et DJL Order transmet la commande.",
     seller: { title: "À qui vous achetez", body: "Le restaurant vous vend la nourriture et encaisse le paiement. Il est le commerçant officiel, et son nom figure sur votre reçu." },
@@ -24,8 +25,8 @@ export const legal = {
     collect: { title: "Ce que nous recueillons", body: "Pour une commande, il nous faut un nom, un courriel ou un téléphone, les articles choisis et l'état du paiement. Pour la livraison, il nous faut aussi l'adresse. Les données de carte vont directement à Stripe; nous ne voyons jamais le numéro complet." },
     assistants: { title: "Depuis ChatGPT ou Claude", body: "Nous recevons seulement ce qu'exige une commande, comme un code postal et les articles choisis. Nous ne conservons pas votre conversation et n'acceptons ni adresse ni position exacte par un assistant." },
     use: { title: "Comment nous l'utilisons", body: "Pour passer votre commande, envoyer reçus et suivis, prévenir la fraude et respecter la loi et la fiscalité. Nous ne créons pas de profils publicitaires. Les messages promotionnels exigent d'abord votre accord clair." },
-    share: { title: "Qui le reçoit", body: "Le restaurant choisi, Stripe pour le paiement, les services qui envoient nos courriels et textos, et une entreprise de livraison au besoin. Nous ne vendons pas de renseignements personnels." },
-    keep: { title: "Combien de temps", body: "Nous gardons les commandes aussi longtemps que la loi fiscale l'exige, et supprimons ou anonymisons le reste quand il n'est plus utile. Les coordonnées et adresses sont chiffrées." },
+    share: { title: "Qui le reçoit", body: "Le restaurant choisi, Stripe pour le paiement, les services qui envoient nos courriels et textos, et une entreprise de livraison au besoin. Notre site est hébergé aux États-Unis et certaines de ces entreprises s'y trouvent aussi : vos renseignements peuvent donc être traités hors du Canada. Nous ne vendons pas de renseignements personnels." },
+    keep: { title: "Combien de temps", body: "Nous gardons les commandes 7 ans, comme la loi fiscale l'exige. D'une adresse de livraison, nous ne gardons que la ville et le code postal après 90 jours. Les numéros de téléphone, les adresses de livraison et le courriel d'une commande sans compte sont chiffrés." },
     choices: { title: "Ce que vous pouvez demander", body: "Vous pouvez demander à voir, corriger ou supprimer vos renseignements, ou retirer un consentement. Certaines commandes doivent être conservées pour des raisons fiscales." },
     cookies: { title: "Témoins", body: "Nous utilisons seulement les témoins nécessaires : langue, connexion et paiement en cours. Votre panier reste dans votre navigateur. Il n'y a aucun traceur publicitaire." },
     contact: { title: "Nous joindre", body: "Écrivez à {email} pour toute question ou demande sur la confidentialité." },
