@@ -24,14 +24,16 @@ themselves from GitHub (`.github/workflows/deploy.yml`) once this is set up:
    | api, mcp, worker | `MAPLE_ENV` (`staging` or `production`), `AUTH_PEPPER_HEX`, `PII_KEY_HEX`, `GOOGLE_MAPS_API_KEY`, `STRIPE_PUBLISHABLE_KEY`, `WEB_PUBLIC_ORIGIN`. The pepper and the PII key are the same in all three |
    | api, worker | `CREDENTIALS_KEY_HEX`: the same in both, never in mcp. Without it no restaurant can connect a courier or POS account |
    | api, mcp | `DATABASE_URL` (the `app_rw` login), `STRIPE_RK_API` |
-   | api | `EDGE_PROXY_SECRET`, `WEB_ORIGINS`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_V2_WEBHOOK_SECRET`; `ADMIN_DATABASE_URL` (an `app_system` login) and `ADMIN_ORIGIN`, for the staff console and for a restaurant's own food-safety stop, which fails without them, and for restaurants' own courier accounts; `VAPID_PUBLIC_KEY`; optionally `ADMIN_IP_ALLOWLIST` (addresses and CIDR blocks that may reach the staff API, `admin-mfa.md`) |
+   | api | `EDGE_PROXY_SECRET`, `WEB_ORIGINS`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_V2_WEBHOOK_SECRET`; `ADMIN_DATABASE_URL` (an `app_system` login) and `ADMIN_ORIGIN`, for the staff console and for a restaurant's own food-safety stop, which fails without them, and for restaurants' own courier accounts; `VAPID_PUBLIC_KEY`; for connected accounts `WORKOS_API_KEY` and `OAUTH_ISSUER` (`connect-assistants.md`); optionally `ADMIN_IP_ALLOWLIST` (addresses and CIDR blocks that may reach the staff API, `admin-mfa.md`) |
    | mcp | `MCP_PUBLIC_URL`; for connected accounts `OAUTH_ISSUER`, `OAUTH_JWKS_URL`, `OAUTH_AUTHORIZATION_ENDPOINT`, `OAUTH_TOKEN_ENDPOINT` (all four or none; without them guests can still order); `MAPLE_API_ORIGIN` (the api's address, for group orders from chats: without it, or while the api has no `ADMIN_DATABASE_URL`, none starts); for saved cards in chats `SAVED_PAY_CLAUDE_CLIENT_IDS`, `SAVED_PAY_CHATGPT_CLIENT_IDS` (`saved-card-payments.md`, also the Stripe permissions) |
    | worker | `WORKER_DATABASE_URL` (the `app_system` login), `STRIPE_RK_WORKER`, `POSTMARK_SERVER_TOKEN`, `POSTMARK_FROM`; in production `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS`, `SUPPORT_EMAIL` (the foot of every email); Twilio (without it restaurants get their alerts by email), `VAPID_*` |
    | api, for Deliverect | `DELIVERECT_ENVIRONMENT`, `DELIVERECT_WEBHOOK_BASE_URL`, `DELIVERECT_WEBHOOK_SECRET` (below) |
    | worker, for Deliverect | `DELIVERECT_ENVIRONMENT`, `DELIVERECT_CHANNEL_NAME`, `DELIVERECT_CLIENT_ID`, `DELIVERECT_CLIENT_SECRET` |
    | Vercel | `MAPLE_API_ORIGIN`, `EDGE_PROXY_SECRET` (the same value as the api), `PUBLIC_WEB_URL` (https, the address people visit; without it the sitemap is empty), `ADMIN_HOST`, `SUPPORT_EMAIL`, `PRIVACY_EMAIL`, `COMPANY_LEGAL_NAME`, `COMPANY_ADDRESS` |
 
-4. **Vercel project:** root directory `apps/web`. Previews point at the staging api, never at production.
+4. **Staging only, the test kitchen and the reviewers' account:** `MAPLE_ENV=staging SEED_STAGING_HOST=<database host> MIGRATION_DATABASE_URL=… pnpm db:seed --profile=review`.
+   It gives nobody a staff role: make the first ADMIN as in `admin-mfa.md`.
+5. **Vercel project:** root directory `apps/web`. Previews point at the staging api, never at production.
 
 ## Deliverect
 - **Production** needs `DELIVERECT_WEBHOOK_SECRET`, made in our Deliverect partner account after certification; the api doesn't start without it.

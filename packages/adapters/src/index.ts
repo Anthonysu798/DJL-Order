@@ -8,3 +8,4 @@ export * from "./delivery/index.ts";
 export * from "./photos/index.ts";
 export * from "./push/index.ts";
 export * from "./assistant/index.ts";
+export * from "./accountLink/index.ts";

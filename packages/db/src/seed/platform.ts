@@ -18,7 +18,7 @@ const CAPABILITY_KEYS = [
   "notifications.voice_calls", "notify.web_push", "cart.group", "growth.earn", "growth.spend", "pos.square", "pos.deliverect", "ops.ai_assistant",
 ] as const;
 
-export async function seedPlatform(c: ClientBase): Promise<void> {
+export async function seedPlatform(c: ClientBase, staff = true): Promise<void> {
   for (const [id, email, name, reviewMode] of USERS) {
     await c.query(
       `INSERT INTO users (id, auth_subject, email, display_name, review_mode) VALUES ($1, $2, $3, $4, $5)
@@ -33,7 +33,7 @@ export async function seedPlatform(c: ClientBase): Promise<void> {
      ON CONFLICT (id) DO NOTHING`,
     [seedId(10), seedId(11), SEED.alice],
   );
-  for (const [user, role] of [[SEED.admin, "ADMIN"], [SEED.ops, "OPS"], [SEED.support, "SUPPORT"]] as const) {
+  for (const [user, role] of staff ? [[SEED.admin, "ADMIN"], [SEED.ops, "OPS"], [SEED.support, "SUPPORT"]] as const : []) {
     await c.query(
       "INSERT INTO platform_roles (user_id, role, mfa_enrolled_at) VALUES ($1, $2, now()) ON CONFLICT DO NOTHING",
       [user, role],

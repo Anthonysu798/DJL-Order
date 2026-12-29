@@ -5,3 +5,4 @@ export {
 } from "./account.ts";
 export { OrderReceipt, PaidCard, TrackedOrderStatus, WebReorderResult } from "./receipt.ts";
 export { SaveCardBody, SavedCard, SavedCards, SetCardChatBody, CardForm } from "./savedCards.ts";
+export { ConnectBody, ConnectResult } from "./connect.ts";

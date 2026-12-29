@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import {
   claudeAssistant, practiceAssistant,
   cleanPhoto, createPaymentsAdapter, forTier, createSquareOAuth, doorDashDriveFactory, googleGeocoder, mailpitNotifier, mailpitSmsNotifier, MockDeliveryAdapter, MockPaymentsAdapter, mockAddressGeocoder, mockGeocoder, mockPhoneLine,
-  DELIVERECT_CAPABILITIES, DeliverectAdapter, postmarkNotifier, readDeliverectHook, routingNotifier, SQUARE_SCOPES, SquareAdapter, twilioNotifier, twilioPhoneLine, uberDirectFactory, verifyDoorDashDriveWebhook, verifyUberDirectWebhook, type NotificationSender,
+  DELIVERECT_CAPABILITIES, DeliverectAdapter, postmarkNotifier, readDeliverectHook, routingNotifier, SQUARE_SCOPES, SquareAdapter, twilioNotifier, twilioPhoneLine, uberDirectFactory, verifyDoorDashDriveWebhook, verifyUberDirectWebhook, type NotificationSender, workosAccountLinker,
 } from "@maple/adapters";
 import { createPool, databaseReady, safeLogins } from "@maple/db";
 import { TERMS_VERSION } from "@maple/i18n/server";
@@ -99,6 +99,7 @@ export function createContainer(env: Record<string, string | undefined>): AppDep
   const transport = routingNotifier(senders);
   if (!transport.supports("SMS")) logger.error("notifications.disabled", { channel: "SMS", reason: "no provider configured" });
   const services = buildServices({
+    accountLinker: config.accountLink ? workosAccountLinker(config.accountLink) : null,
     onSendFailed: (err) => logger.error("sign_in.code_not_sent", { err }),
     admin, groupPool,
     ...(note.twilio ? { lineOf: twilioPhoneLine(note.twilio).lineOf } : config.devShortcuts ? { lineOf: mockPhoneLine().lineOf } : {}),

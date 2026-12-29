@@ -5,7 +5,7 @@ import {
   OTP_MAX_ATTEMPTS, OTP_MAX_PER_HOUR, OTP_TTL_MS, SESSION_TTL_MS,
 } from "@maple/auth";
 import { AppError } from "@maple/contracts";
-import { countsTestOrders, systemClock, type AdminDeps, type CodeSender, type CommerceDeps, type CourierAccess, type CourierWebhookDeps, type DriverCodeSender, type FriendPhoneDeps, type FulfillmentDeps, type Geocoder, type PhotoCleaner, type StorePhoneCodeSender } from "@maple/core";
+import { countsTestOrders, systemClock, type AccountLinker, type AdminDeps, type CodeSender, type CommerceDeps, type CourierAccess, type CourierWebhookDeps, type DriverCodeSender, type FriendPhoneDeps, type FulfillmentDeps, type Geocoder, type PhotoCleaner, type StorePhoneCodeSender } from "@maple/core";
 import { TERMS_VERSION } from "@maple/i18n/server";
 import type { Pool } from "pg";
 import type { ApiServices, TestCardDriver } from "./services.ts";
@@ -42,6 +42,8 @@ export interface ServiceInputs {
   readonly pushPublicKey?: string | null;
   /** Absent → no file is accepted (fail closed). */
   readonly cleanPhoto?: PhotoCleaner;
+  /** Absent → no assistant can be connected. */
+  readonly accountLinker?: AccountLinker | null;
   /** A sign-in code could not be sent; the person has their answer already. */
   readonly onSendFailed?: (error: unknown) => void;
 }
@@ -62,6 +64,7 @@ export function buildServices(inputs: ServiceInputs): ApiServices {
   } };
   return {
     ...(inputs.onSendFailed ? { onSendFailed: inputs.onSendFailed } : {}),
+    accountLinker: inputs.accountLinker ?? null,
     pool, clock, sender, geocoder, secureCookies, geocodeAddress: inputs.fulfillment?.geocodeAddress ?? null,
     piiKey: inputs.piiKey,
     passkeys: createPasskeys(pepper, { SIGN_IN: { origin: inputs.webOrigin, name: "DJL Order" }, STAFF: { origin: inputs.adminOrigin ?? inputs.webOrigin, name: "DJL Order Admin" } }),

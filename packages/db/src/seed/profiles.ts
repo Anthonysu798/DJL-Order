@@ -11,8 +11,9 @@ import { MAPLE_TEST_KITCHEN, SMALL_STORES, SOLDOUT_SUSHI } from "./stores/smallS
 export const PROFILES = ["dev", "e2e", "review"] as const;
 export type SeedProfile = (typeof PROFILES)[number];
 
-export async function seedProfile(c: ClientBase, profile: SeedProfile): Promise<void> {
-  await seedPlatform(c);
+/** `staff: false`: nobody gets into the console through a made-up address (staging). */
+export async function seedProfile(c: ClientBase, profile: SeedProfile, opts: { readonly staff: boolean } = { staff: true }): Promise<void> {
+  await seedPlatform(c, opts.staff);
   await seedBobaLab(c);
   if (profile === "review") {
     await seedStore(c, MAPLE_TEST_KITCHEN);

@@ -11,6 +11,7 @@
     "test:int": "vitest run test --exclude 'smoke/**' --testTimeout=30000 --hookTimeout=60000",
     "eval:agents": "node evals/run.ts",
     "smoke": "vitest run smoke --testTimeout=20000",
+    "test:load": "load/run.sh",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "test:speed": "pnpm --filter @maple/app-web build && node speed/prepare.ts && lhci autorun --config=speed/lighthouserc.mjs && playwright test -c speed/playwright.config.mjs"
   },
