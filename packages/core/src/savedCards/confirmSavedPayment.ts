@@ -101,14 +101,22 @@ async function take(deps: CommerceDeps, tx: PoolClient, tap: SavedPayTap, c: Con
 }
 
 export async function confirmSavedPayment(deps: CommerceDeps, tap: SavedPayTap): Promise<SavedPaymentState> {
-  const before = await withActor(deps.pool, own(tap.userId), async (tx) => {
+  const already = () => withActor(deps.pool, own(tap.userId), async (tx) => {
     const c = await confirmationOf(deps, tx, tap, false);
     if (c.used_at) return readState(tx, c.id);
     if (c.expires_at <= deps.clock.now()) throw new AppError("QUOTE_EXPIRED", "This price has expired; get a new quote");
     return null;
   });
+  const before = await already();
   if (before) return before;
-  await expireStalePayment(deps, { kind: "user", userId: tap.userId }, tap.quoteId); // a payment page left open for this cart
+  try {
+    await expireStalePayment(deps, { kind: "user", userId: tap.userId }, tap.quoteId); // a payment page left open for this cart
+  } catch (error) {
+    // The payment in progress may be this very tap, sent twice: then the answer is how it goes, not an error.
+    const meanwhile = error instanceof AppError && error.code === "CART_LOCKED" ? await already() : null;
+    if (meanwhile) return meanwhile;
+    throw error;
+  }
   const now = deps.clock.now();
   return withActor(deps.pool, own(tap.userId), async (tx) => {
     // One tap of a person at a time, so two at once cannot both pass the daily limit.
